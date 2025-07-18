@@ -1,0 +1,12 @@
+{
+  "name": "learnoncue",
+  "version": "1.0.0",
+  "description": "LearnOnCue is a comprehensive educational platform designed specifically for the Egyptian education system, serving all educational stages from kindergarten through secondary school. The platform facilitates the sale and delivery of recorded lessons and private tutoring sessions, providing a complete digital learning ecosystem.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
