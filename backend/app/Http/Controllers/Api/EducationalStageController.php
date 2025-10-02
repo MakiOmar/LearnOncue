@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\EducationalStage;
+use App\Traits\ApiResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class EducationalStageController extends Controller
+{
+    use ApiResponse;
+
+    /**
+     * Display a listing of educational stages.
+     */
+    public function index()
+    {
+        $stages = EducationalStage::with(['schoolType', 'semesters', 'subjects'])
+            ->withCount(['subjects'])
+            ->withCount(['userEducationalStages as students_count' => function($query) {
+                $query->whereHas('user', function($q) {
+                    $q->whereIn('role', ['student', 'school_student']);
+                });
+            }])
+            ->get();
+        return $this->successResponse($stages, 'Educational stages retrieved successfully');
+    }
+
+    /**
+     * Store a newly created educational stage.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'name_ar' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'description_ar' => 'nullable|string',
+            'school_type_id' => 'required|exists:school_types,id',
+            'order' => 'required|integer|min:1',
+            'is_active' => 'boolean'
+        ]);
+
+        $stage = EducationalStage::create($validated);
+        return $this->successResponse($stage->load('schoolType'), 'Educational stage created successfully', 201);
+    }
+
+    /**
+     * Display the specified educational stage.
+     */
+    public function show(EducationalStage $educationalStage)
+    {
+        return $this->successResponse(
+            $educationalStage->load(['schoolType', 'semesters', 'subjects']),
+            'Educational stage retrieved successfully'
+        );
+    }
+
+    /**
+     * Update the specified educational stage.
+     */
+    public function update(Request $request, EducationalStage $educationalStage)
+    {
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'name_ar' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string',
+            'description_ar' => 'nullable|string',
+            'school_type_id' => 'sometimes|required|exists:school_types,id',
+            'order' => 'sometimes|required|integer|min:1',
+            'is_active' => 'boolean'
+        ]);
+
+        $educationalStage->update($validated);
+        return $this->successResponse(
+            $educationalStage->load('schoolType'),
+            'Educational stage updated successfully'
+        );
+    }
+
+    /**
+     * Remove the specified educational stage.
+     */
+    public function destroy(EducationalStage $educationalStage)
+    {
+        try {
+            // Start a database transaction to ensure data consistency
+            \DB::beginTransaction();
+
+            $stageName = $educationalStage->name;
+            $deletedCounts = [];
+
+            // 1. Delete related content first (as it may reference subjects)
+            $contentCount = $educationalStage->content()->count();
+            if ($contentCount > 0) {
+                $educationalStage->content()->delete();
+                $deletedCounts[] = "{$contentCount} content items";
+            }
+
+            // 2. Delete related subjects (and their associated data)
+            $subjectsCount = $educationalStage->subjects()->count();
+            if ($subjectsCount > 0) {
+                // Delete subjects (this will cascade to related data if foreign key constraints are set up)
+                $educationalStage->subjects()->delete();
+                $deletedCounts[] = "{$subjectsCount} subjects";
+            }
+
+            // 3. Delete user educational stage associations
+            $userStageCount = $educationalStage->userEducationalStages()->count();
+            if ($userStageCount > 0) {
+                $educationalStage->userEducationalStages()->delete();
+                $deletedCounts[] = "{$userStageCount} user-stage associations";
+            }
+
+            // 4. Delete educational paths
+            $pathsCount = $educationalStage->educationalPaths()->count();
+            if ($pathsCount > 0) {
+                $educationalStage->educationalPaths()->delete();
+                $deletedCounts[] = "{$pathsCount} educational paths";
+            }
+
+            // 5. Delete semesters
+            $semestersCount = $educationalStage->semesters()->count();
+            if ($semestersCount > 0) {
+                $educationalStage->semesters()->delete();
+                $deletedCounts[] = "{$semestersCount} semesters";
+            }
+
+            // 6. Delete subject grades
+            $subjectGradesCount = $educationalStage->subjectGrades()->count();
+            if ($subjectGradesCount > 0) {
+                $educationalStage->subjectGrades()->delete();
+                $deletedCounts[] = "{$subjectGradesCount} subject grades";
+            }
+
+            // 7. Update users that reference this stage (set to null)
+            $usersCount = $educationalStage->users()->count();
+            if ($usersCount > 0) {
+                $educationalStage->users()->update(['educational_stage_id' => null]);
+                $deletedCounts[] = "updated {$usersCount} users";
+            }
+
+            // 8. Finally, delete the educational stage itself
+            $educationalStage->delete();
+
+            // Commit the transaction
+            \DB::commit();
+
+            // Prepare success message
+            $message = "Educational stage '{$stageName}' deleted successfully";
+            if (!empty($deletedCounts)) {
+                $message .= ". Also deleted: " . implode(', ', $deletedCounts);
+            }
+
+            return $this->successResponse(
+                [
+                    'deleted_stage' => $stageName,
+                    'deleted_related_data' => $deletedCounts
+                ],
+                $message
+            );
+
+        } catch (\Exception $e) {
+            // Rollback the transaction on any error
+            \DB::rollBack();
+            
+            return $this->errorResponse(
+                'Failed to delete educational stage: ' . $e->getMessage(),
+                500
+            );
+        }
+    }
+
+    /**
+     * Get stages by school type.
+     */
+    public function bySchoolType($schoolTypeId)
+    {
+        $stages = EducationalStage::where('school_type_id', $schoolTypeId)
+            ->with(['schoolType', 'semesters', 'subjects'])
+            ->withCount(['subjects'])
+            ->withCount(['userEducationalStages as students_count' => function($query) {
+                $query->whereHas('user', function($q) {
+                    $q->whereIn('role', ['student', 'school_student']);
+                });
+            }])
+            ->orderBy('order')
+            ->get();
+
+        return $this->successResponse($stages, 'Educational stages retrieved successfully');
+    }
+} 
