@@ -1,0 +1,214 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import LoginView from '@/views/LoginView.vue'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      redirect: '/login'
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginView,
+      meta: { requiresGuest: true }
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: () => import('@/views/RegisterView.vue'),
+      meta: { requiresGuest: true }
+    },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('@/views/ForgotPasswordView.vue'),
+      meta: { requiresGuest: true }
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: () => import('@/views/ResetPasswordView.vue'),
+      meta: { requiresGuest: true }
+    },
+    // Admin routes
+    {
+      path: '/admin',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+      children: [
+        {
+          path: '',
+          redirect: '/admin/dashboard'
+        },
+        {
+          path: 'dashboard',
+          name: 'admin-dashboard',
+          component: () => import('@/views/admin/DashboardView.vue')
+        },
+        {
+          path: 'users',
+          name: 'admin-users',
+          component: () => import('@/views/admin/UsersView.vue')
+        },
+        {
+          path: 'educational-stages',
+          name: 'admin-educational-stages',
+          component: () => import('@/views/admin/EducationalStagesView.vue')
+        },
+        {
+          path: 'school-types',
+          name: 'admin-school-types',
+          component: () => import('@/views/admin/SchoolTypesView.vue')
+        },
+        {
+          path: 'subjects',
+          name: 'admin-subjects',
+          component: () => import('@/views/admin/SubjectsView.vue')
+        },
+        {
+          path: 'content',
+          name: 'admin-content',
+          component: () => import('@/views/admin/ContentView.vue')
+        },
+        {
+          path: 'levels',
+          name: 'admin-levels',
+          component: () => import('@/views/admin/LevelsManagementView.vue')
+        }
+      ]
+    },
+    // Teacher routes
+    {
+      path: '/teacher',
+      component: () => import('@/layouts/TeacherLayout.vue'),
+      meta: { requiresAuth: true, requiresTeacher: true },
+      children: [
+        {
+          path: '',
+          redirect: '/teacher/dashboard'
+        },
+        {
+          path: 'dashboard',
+          name: 'teacher-dashboard',
+          component: () => import('@/views/teacher/DashboardView.vue')
+        },
+        {
+          path: 'subjects',
+          name: 'teacher-subjects',
+          component: () => import('@/views/teacher/SubjectsView.vue')
+        },
+        {
+          path: 'content',
+          name: 'teacher-content',
+          component: () => import('@/views/teacher/ContentView.vue')
+        },
+        {
+          path: 'students',
+          name: 'teacher-students',
+          component: () => import('@/views/teacher/StudentsView.vue')
+        }
+      ]
+    },
+    // Student routes
+    {
+      path: '/student',
+      component: () => import('@/layouts/StudentLayout.vue'),
+      meta: { requiresAuth: true, requiresStudent: true },
+      children: [
+        {
+          path: '',
+          redirect: '/student/dashboard'
+        },
+        {
+          path: 'dashboard',
+          name: 'student-dashboard',
+          component: () => import('@/views/student/DashboardView.vue')
+        },
+        {
+          path: 'subjects',
+          name: 'student-subjects',
+          component: () => import('@/views/student/SubjectsView.vue')
+        },
+        {
+          path: 'content',
+          name: 'student-content',
+          component: () => import('@/views/student/ContentView.vue')
+        },
+        {
+          path: 'progress',
+          name: 'student-progress',
+          component: () => import('@/views/student/ProgressView.vue')
+        }
+      ]
+    },
+    // General dashboard (fallback)
+    {
+      path: '/dashboard',
+      name: 'dashboard',
+      component: () => import('@/views/DashboardView.vue'),
+      meta: { requiresAuth: true }
+    },
+    // 404 page
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue')
+    }
+  ]
+})
+
+// Navigation guards
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore()
+  
+  // Initialize auth if not already done
+  if (!authStore.isAuthenticated) {
+    authStore.initializeAuth()
+  }
+
+  // Routes that require authentication
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    next('/login')
+    return
+  }
+
+  // Routes that require admin role
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    next('/dashboard')
+    return
+  }
+
+  // Routes that require teacher role
+  if (to.meta.requiresTeacher && !authStore.isTeacher) {
+    next('/dashboard')
+    return
+  }
+
+  // Routes that require student role
+  if (to.meta.requiresStudent && !authStore.isStudent) {
+    next('/dashboard')
+    return
+  }
+
+  // Routes that require guest (not authenticated)
+  if (to.meta.requiresGuest && authStore.isAuthenticated) {
+    // Redirect based on user role
+    if (authStore.isAdmin) {
+      next('/admin/dashboard')
+    } else if (authStore.isTeacher) {
+      next('/teacher/dashboard')
+    } else if (authStore.isStudent) {
+      next('/student/dashboard')
+    } else {
+      next('/dashboard')
+    }
+    return
+  }
+
+  next()
+})
+
+export default router

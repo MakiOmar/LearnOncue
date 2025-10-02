@@ -1,0 +1,384 @@
+<template>
+  <div>
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('subjects.title') }}</h1>
+      <p class="mt-2 text-secondary-600">{{ $t('subjects.manage_subjects_courses') }}</p>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="card mb-6">
+      <div class="flex flex-col md:flex-row gap-4">
+        <div class="flex-1">
+          <input
+            v-model="searchQuery"
+            type="text"
+            :placeholder="$t('subjects.search_subjects_placeholder')"
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            @input="debounceSearch"
+          />
+        </div>
+        <div class="flex gap-2">
+          <select
+            v-model="stageFilter"
+            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          >
+            <option value="">{{ $t('subjects.all_stages') }}</option>
+            <option v-for="stage in stages" :key="stage.id" :value="stage.id">
+              {{ stage.name }}
+            </option>
+          </select>
+          <button
+            @click="showCreateModal = true"
+            class="btn btn-primary"
+          >
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            {{ $t('subjects.add_subject') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subjects Table -->
+    <div class="card">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-gray-200">
+              <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.subject_name') }}</th>
+              <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.stage') }}</th>
+              <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.subject_code') }}</th>
+              <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.status') }}</th>
+              <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.content_count') }}</th>
+              <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="loading" class="border-b border-gray-100">
+              <td colspan="6" class="py-8 text-center text-gray-500">
+                <div class="flex items-center justify-center">
+                  <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  {{ $t('subjects.loading_subjects') }}
+                </div>
+              </td>
+            </tr>
+            <tr v-else-if="filteredSubjects.length === 0" class="border-b border-gray-100">
+              <td colspan="6" class="py-8 text-center text-gray-500">
+                {{ $t('subjects.no_subjects_found') }}
+              </td>
+            </tr>
+            <tr
+              v-for="subject in filteredSubjects"
+              :key="subject.id"
+              class="border-b border-gray-100 hover:bg-gray-50"
+            >
+              <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
+                <div>
+                  <div class="font-medium text-gray-900">{{ subject.name }}</div>
+                  <div class="text-sm text-gray-500">{{ subject.description || $t('subjects.no_description') }}</div>
+                </div>
+              </td>
+              <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  {{ subject.educational_stage?.name }}
+                </span>
+              </td>
+              <td class="py-4 px-4 text-gray-900 font-mono" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ subject.code }}</td>
+              <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
+                <span
+                  :class="subject.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                  class="px-2 py-1 rounded-full text-xs font-medium"
+                >
+                  {{ subject.is_active ? $t('subjects.active') : $t('subjects.inactive') }}
+                </span>
+              </td>
+              <td class="py-4 px-4 text-gray-900" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ subject.content_count || 0 }}</td>
+              <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
+                <div class="flex items-center space-x-2">
+                  <button
+                    @click="viewContent(subject)"
+                    class="text-green-600 hover:text-green-800 p-1"
+                    :title="$t('subjects.view_content')"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                  <button
+                    @click="editSubject(subject)"
+                    class="text-blue-600 hover:text-blue-800 p-1"
+                    :title="$t('subjects.edit_subject_title_alt')"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+                  <button
+                    @click="deleteSubject(subject)"
+                    class="text-red-600 hover:text-red-800 p-1"
+                    :title="$t('subjects.delete_subject_title')"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Create/Edit Subject Modal -->
+    <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+        <h3 class="text-lg font-semibold mb-4">
+          {{ showEditModal ? $t('subjects.edit_subject_title') : $t('subjects.create_new_subject') }}
+        </h3>
+        
+        <form @submit.prevent="showEditModal ? updateSubject() : createSubject()">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.subject_name') }}</label>
+              <input
+                v-model="subjectForm.name"
+                type="text"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.subject_code') }}</label>
+              <input
+                v-model="subjectForm.code"
+                type="text"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                :placeholder="$t('subjects.subject_code_placeholder')"
+              />
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.subject_description') }}</label>
+              <textarea
+                v-model="subjectForm.description"
+                rows="3"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              ></textarea>
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.educational_stage') }}</label>
+              <select
+                v-model="subjectForm.educational_stage_id"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              >
+                <option value="">{{ $t('subjects.select_stage') }}</option>
+                <option v-for="stage in stages" :key="stage.id" :value="stage.id">
+                  {{ stage.name }}
+                </option>
+              </select>
+            </div>
+            
+            <div class="flex items-center">
+              <input
+                v-model="subjectForm.is_active"
+                type="checkbox"
+                id="is_active"
+                class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+              />
+              <label for="is_active" class="ml-2 block text-sm text-gray-900">
+                {{ $t('subjects.active') }}
+              </label>
+            </div>
+          </div>
+          
+          <div class="flex justify-end space-x-3 mt-6">
+            <button
+              @click="closeModal"
+              class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+            >
+              {{ $t('common.cancel') }}
+            </button>
+            <button
+              type="submit"
+              :disabled="submitting"
+              class="btn btn-primary"
+            >
+              {{ submitting ? $t('common.loading') : (showEditModal ? $t('common.update') : $t('common.create')) }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useLanguage } from '@/composables/useLanguage'
+import { subjectsAPI, educationalStagesAPI } from '@/services/api'
+import { useToast } from '@/composables/useToast'
+
+const { showToast } = useToast()
+const { t } = useI18n()
+const { isRTL } = useLanguage()
+
+// Reactive data
+const subjects = ref<any[]>([])
+const stages = ref<any[]>([])
+const loading = ref(false)
+const submitting = ref(false)
+const searchQuery = ref('')
+const stageFilter = ref('')
+const showCreateModal = ref(false)
+const showEditModal = ref(false)
+const editingSubject = ref<any>(null)
+
+// Form data
+const subjectForm = ref({
+  name: '',
+  code: '',
+  description: '',
+  educational_stage_id: '',
+  is_active: true
+})
+
+// Computed
+const filteredSubjects = computed(() => {
+  let filtered = subjects.value
+
+  if (searchQuery.value) {
+    const query = searchQuery.value.toLowerCase()
+    filtered = filtered.filter(subject => 
+      subject.name.toLowerCase().includes(query) ||
+      subject.code.toLowerCase().includes(query) ||
+      subject.description?.toLowerCase().includes(query)
+    )
+  }
+
+  if (stageFilter.value) {
+    filtered = filtered.filter(subject => subject.educational_stage_id == stageFilter.value)
+  }
+
+  return filtered
+})
+
+// Methods
+const loadSubjects = async () => {
+  loading.value = true
+  try {
+    const response = await subjectsAPI.getAll()
+    // Handle paginated response structure
+    const subjectsData = response.data?.data?.data || response.data?.data || []
+    subjects.value = Array.isArray(subjectsData) ? subjectsData : []
+  } catch (error: any) {
+    showToast(t('subjects.error_loading_subjects'), 'error')
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadStages = async () => {
+  try {
+    const response = await educationalStagesAPI.getAll()
+    // Handle paginated response structure
+    const stagesData = response.data?.data?.data || response.data?.data || []
+    stages.value = Array.isArray(stagesData) ? stagesData : []
+  } catch (error: any) {
+    showToast(t('subjects.error_loading_stages'), 'error')
+  }
+}
+
+const debounceSearch = () => {
+  setTimeout(() => {
+    // Search is handled by computed property
+  }, 300)
+}
+
+const createSubject = async () => {
+  submitting.value = true
+  try {
+    await subjectsAPI.create(subjectForm.value)
+    showToast(t('subjects.subject_created_success'), 'success')
+    closeModal()
+    loadSubjects()
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('subjects.error_creating_subject'), 'error')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const editSubject = (subject: any) => {
+  editingSubject.value = subject
+  subjectForm.value = {
+    name: subject.name,
+    code: subject.code,
+    description: subject.description || '',
+    educational_stage_id: subject.educational_stage_id,
+    is_active: subject.is_active
+  }
+  showEditModal.value = true
+}
+
+const updateSubject = async () => {
+  submitting.value = true
+  try {
+    if (editingSubject.value) {
+      await subjectsAPI.update(editingSubject.value.id, subjectForm.value)
+      showToast(t('subjects.subject_updated_success'), 'success')
+      closeModal()
+      loadSubjects()
+    }
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('subjects.error_updating_subject'), 'error')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const deleteSubject = async (subject: any) => {
+  if (!confirm(t('subjects.delete_subject_confirm', { name: subject.name }))) return
+  
+  try {
+    await subjectsAPI.delete(subject.id)
+    showToast(t('subjects.subject_deleted_success'), 'success')
+    loadSubjects()
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('subjects.error_deleting_subject'), 'error')
+  }
+}
+
+const viewContent = (subject: any) => {
+  showToast(t('subjects.viewing_content_for', { name: subject.name }), 'info')
+}
+
+const closeModal = () => {
+  showCreateModal.value = false
+  showEditModal.value = false
+  editingSubject.value = null
+  subjectForm.value = {
+    name: '',
+    code: '',
+    description: '',
+    educational_stage_id: '',
+    is_active: true
+  }
+}
+
+// Lifecycle
+onMounted(() => {
+  loadSubjects()
+  loadStages()
+})
+</script> 

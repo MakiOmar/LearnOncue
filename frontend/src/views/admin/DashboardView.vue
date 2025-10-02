@@ -1,0 +1,227 @@
+<template>
+  <div>
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('dashboard.welcome') }} {{ $t('roles.admin') }}</h1>
+      <p class="mt-2 text-secondary-600">{{ $t('dashboard.welcome') }} {{ authStore.user?.name || $t('roles.admin') }}!</p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div class="card">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center">
+              <svg class="h-6 w-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+              </svg>
+            </div>
+          </div>
+          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
+            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.total_users') }}</p>
+            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_users || 0 }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <div class="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center">
+              <svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+              </svg>
+            </div>
+          </div>
+          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
+            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.total_content') }}</p>
+            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_content || 0 }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <div class="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center">
+              <svg class="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+              </svg>
+            </div>
+          </div>
+          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
+            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.total_stages') }}</p>
+            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_stages || 0 }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <div class="h-12 w-12 bg-purple-100 rounded-lg flex items-center justify-center">
+              <svg class="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+            </div>
+          </div>
+          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
+            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.total_subjects') }}</p>
+            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_subjects || 0 }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions and Recent Activity -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div class="card">
+        <h3 class="text-lg font-semibold text-secondary-900 mb-6">{{ $t('dashboard.quick_actions') }}</h3>
+        <div class="space-y-3">
+          <router-link
+            to="/admin/users"
+            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
+          >
+            <div class="h-10 w-10 bg-primary-100 rounded-lg flex items-center justify-center group-hover:bg-primary-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
+              <svg class="h-5 w-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="font-medium text-secondary-900">{{ $t('users.user_management') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('users.user_management') }}</p>
+            </div>
+          </router-link>
+
+          <router-link
+            to="/admin/educational-stages"
+            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
+          >
+            <div class="h-10 w-10 bg-blue-100 rounded-lg flex items-center justify-center group-hover:bg-blue-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
+              <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="font-medium text-secondary-900">{{ $t('educational_stages.stage_management') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('educational_stages.stage_management') }}</p>
+            </div>
+          </router-link>
+
+          <router-link
+            to="/admin/subjects"
+            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
+          >
+            <div class="h-10 w-10 bg-green-100 rounded-lg flex items-center justify-center group-hover:bg-green-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
+              <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="font-medium text-secondary-900">{{ $t('subjects.subject_management') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('subjects.subject_management') }}</p>
+            </div>
+          </router-link>
+
+          <router-link
+            to="/admin/content"
+            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
+          >
+            <div class="h-10 w-10 bg-purple-100 rounded-lg flex items-center justify-center group-hover:bg-purple-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
+              <svg class="h-5 w-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="font-medium text-secondary-900">{{ $t('content.content_management') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('content.content_management') }}</p>
+            </div>
+          </router-link>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="text-lg font-semibold text-secondary-900 mb-6">{{ $t('dashboard.recent_activity') }}</h3>
+        <div class="space-y-4">
+          <div v-for="activity in recentActivity" :key="activity.id" class="flex items-start" :class="{ 'space-x-reverse space-x-3': isRTL, 'space-x-3': !isRTL }">
+            <div class="flex-shrink-0">
+              <div class="h-8 w-8 bg-secondary-100 rounded-full flex items-center justify-center">
+                <svg class="h-4 w-4 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm text-secondary-900">{{ activity.message }}</p>
+              <p class="text-xs text-secondary-500 mt-1">{{ activity.time }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '@/stores/auth'
+import { useLanguage } from '@/composables/useLanguage'
+import { dashboardAPI } from '@/services/api'
+import { useToast } from '@/composables/useToast'
+
+const { t } = useI18n()
+const { isRTL } = useLanguage()
+
+const authStore = useAuthStore()
+const { showToast } = useToast()
+
+const loading = ref(false)
+const stats = ref({
+  total_users: 0,
+  total_content: 0,
+  total_stages: 0,
+  total_subjects: 0
+})
+
+const recentActivity = ref([
+  {
+    id: 1,
+    message: t('dashboard.recent_activity_new_user'),
+    time: '2 hours ago'
+  },
+  {
+    id: 2,
+    message: t('dashboard.recent_activity_content_published'),
+    time: '4 hours ago'
+  },
+  {
+    id: 3,
+    message: t('dashboard.recent_activity_new_subject'),
+    time: '1 day ago'
+  },
+  {
+    id: 4,
+    message: t('dashboard.recent_activity_stage_updated'),
+    time: '2 days ago'
+  }
+])
+
+const loadStats = async () => {
+  loading.value = true
+  try {
+    const response = await dashboardAPI.getAdminStats()
+    // Handle paginated response structure
+    const statsData = response.data?.data?.data || response.data?.data || response.data
+    stats.value = statsData || {}
+  } catch (error: any) {
+    console.error('Error loading stats:', error)
+    showToast('Error loading dashboard stats', 'error')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadStats()
+})
+</script> 
