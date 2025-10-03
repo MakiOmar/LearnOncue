@@ -47,7 +47,6 @@
           <thead>
             <tr class="border-b border-gray-200">
               <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.subject_name') }}</th>
-              <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.stage') }}</th>
               <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.subject_code') }}</th>
               <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.status') }}</th>
               <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.content_count') }}</th>
@@ -56,7 +55,7 @@
           </thead>
           <tbody>
             <tr v-if="loading" class="border-b border-gray-100">
-              <td colspan="6" class="py-8 text-center text-gray-500">
+              <td colspan="5" class="py-8 text-center text-gray-500">
                 <div class="flex items-center justify-center">
                   <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -67,7 +66,7 @@
               </td>
             </tr>
             <tr v-else-if="filteredSubjects.length === 0" class="border-b border-gray-100">
-              <td colspan="6" class="py-8 text-center text-gray-500">
+              <td colspan="5" class="py-8 text-center text-gray-500">
                 {{ $t('subjects.no_subjects_found') }}
               </td>
             </tr>
@@ -81,11 +80,6 @@
                   <div class="font-medium text-gray-900">{{ getLocalizedSubjectName(subject) }}</div>
                   <div class="text-sm text-gray-500">{{ subject.description || $t('subjects.no_description') }}</div>
                 </div>
-              </td>
-              <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  {{ getLocalizedEducationalStageName(subject.educational_stage) }}
-                </span>
               </td>
               <td class="py-4 px-4 text-gray-900 font-mono" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ subject.code }}</td>
               <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
