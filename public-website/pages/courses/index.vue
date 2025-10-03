@@ -104,7 +104,7 @@
                   :key="level.id"
                   :value="level.id"
                 >
-                  {{ level.name }}
+                  {{ getLocalizedLevelName(level) }}
                 </option>
               </select>
             </div>
@@ -411,6 +411,8 @@
 </template>
 
 <script setup lang="ts">
+import { getLocalizedLevelName } from '@/utils/levelUtils'
+
 // SEO Meta
 useHead({
   title: 'All Courses - LearnOnCue',

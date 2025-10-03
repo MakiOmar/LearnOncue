@@ -116,10 +116,10 @@
             <tr v-for="level in levels" :key="level.id" class="hover:bg-secondary-50">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm font-medium text-secondary-900">
-                  {{ level.name }}
+                  {{ getLocalizedLevelName(level) }}
                 </div>
-                <div v-if="level.name_ar" class="text-sm text-secondary-500">
-                  {{ level.name_ar }}
+                <div v-if="getAlternateLevelName(level)" class="text-sm text-secondary-500">
+                  {{ getAlternateLevelName(level) }}
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -320,9 +320,26 @@ import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'
+import { getLocalizedLevelName } from '@/utils/levelUtils'
+import { getCurrentLocale } from '@/i18n'
 
 const { t } = useI18n()
 const { showToast } = useToast()
+
+// Utility functions for localized level names
+const getAlternateLevelName = (level: any): string => {
+  if (!level) return ''
+  
+  const locale = getCurrentLocale()
+  
+  // For Arabic locale, show English name as alternate
+  if (locale === 'ar') {
+    return level.name_en || level.name || ''
+  }
+  
+  // For English locale, show Arabic name as alternate
+  return level.name_ar || ''
+}
 
 // Reactive data
 const loading = ref(false)

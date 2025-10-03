@@ -212,7 +212,7 @@
                       class="form-checkbox"
                     />
                     <label :for="`level_${level.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
-                      {{ level.name }}
+                      {{ getLocalizedLevelName(level) }}
                       <span class="text-xs text-gray-500 font-normal">({{ level.level_number }})</span>
                     </label>
                     <div v-if="subjectForm.level_ids.includes(level.id)" class="flex items-center space-x-2">
@@ -281,6 +281,7 @@ import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { subjectsAPI, educationalStagesAPI, levelsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { getLocalizedLevelName } from '@/utils/levelUtils'
 
 const { showToast } = useToast()
 const { t } = useI18n()
