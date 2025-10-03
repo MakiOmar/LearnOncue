@@ -188,20 +188,6 @@
               ></textarea>
             </div>
             
-            <div class="form-group">
-              <label class="form-label-required">{{ $t('subjects.educational_stage') }}</label>
-              <select
-                v-model="subjectForm.educational_stage_id"
-                required
-                @change="loadLevelsForStage"
-                class="form-select"
-              >
-                <option value="">{{ $t('subjects.select_stage') }}</option>
-                <option v-for="stage in stages" :key="stage.id" :value="stage.id">
-                  {{ stage.name }}
-                </option>
-              </select>
-            </div>
 
             <!-- Levels Checklist -->
             <div v-if="availableLevels.length > 0" class="form-grid-full form-group">
@@ -442,7 +428,6 @@ const subjectForm = ref({
   name_en: '',
   code: '',
   description: '',
-  educational_stage_id: '',
   level_ids: [] as number[],
   required_levels: [] as number[],
   educational_stage_ids: [] as number[],
@@ -522,21 +507,6 @@ const loadEducationalPaths = async () => {
   }
 }
 
-const loadLevelsForStage = async () => {
-  if (!subjectForm.value.educational_stage_id) {
-    availableLevels.value = []
-    return
-  }
-  
-  try {
-    const response = await levelsAPI.getByStage(Number(subjectForm.value.educational_stage_id))
-    const levelsData = response.data?.data || []
-    availableLevels.value = Array.isArray(levelsData) ? levelsData : []
-  } catch (error: any) {
-    showToast(t('subjects.error_loading_levels'), 'error')
-    availableLevels.value = []
-  }
-}
 
 const debounceSearch = () => {
   setTimeout(() => {
@@ -588,7 +558,6 @@ const editSubject = async (subject: any) => {
     name_en: subject.name_en || '',
     code: subject.code || '',
     description: subject.description || '',
-    educational_stage_id: subject.educational_stage_id,
     level_ids: subject.levels ? subject.levels.map((level: any) => level.id) : [],
     required_levels: subject.levels ? subject.levels.filter((level: any) => level.pivot.is_required).map((level: any) => level.id) : [],
     educational_stage_ids: subject.educational_stages ? subject.educational_stages.map((stage: any) => stage.id) : [],
@@ -600,8 +569,8 @@ const editSubject = async (subject: any) => {
     is_active: subject.is_active
   }
   
-  // Load levels for the selected stage
-  await loadLevelsForStage()
+  // Load all levels for the subject
+  await loadAllLevels()
   showEditModal.value = true
 }
 
@@ -648,7 +617,6 @@ const closeModal = () => {
     name_en: '',
     code: '',
     description: '',
-    educational_stage_id: '',
     level_ids: [],
     required_levels: [],
     educational_stage_ids: [],

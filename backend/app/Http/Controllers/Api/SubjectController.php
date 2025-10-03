@@ -48,7 +48,6 @@ class SubjectController extends Controller
             'name_en' => 'required|string|max:255',
             'code' => 'nullable|string|max:20|unique:subjects,code',
             'description' => 'nullable|string',
-            'educational_stage_id' => 'nullable|exists:educational_stages,id', // Made nullable since we'll use many-to-many
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
@@ -167,7 +166,6 @@ class SubjectController extends Controller
             'name_en' => 'sometimes|required|string|max:255',
             'code' => 'nullable|string|max:20|unique:subjects,code,' . $subject->id,
             'description' => 'nullable|string',
-            'educational_stage_id' => 'nullable|exists:educational_stages,id',
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
@@ -278,8 +276,10 @@ class SubjectController extends Controller
      */
     public function byStage($stageId)
     {
-        $subjects = Subject::where('educational_stage_id', $stageId)
-            ->with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes'])
+        $subjects = Subject::whereHas('educationalStages', function ($query) use ($stageId) {
+            $query->where('educational_stages.id', $stageId);
+        })
+            ->with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths'])
             ->get();
 
         return $this->successResponse($subjects, 'Subjects retrieved successfully');
