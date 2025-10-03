@@ -189,46 +189,6 @@
             </div>
             
 
-            <!-- Levels Checklist -->
-            <div v-if="availableLevels.length > 0" class="form-grid-full form-group">
-              <label class="form-label">{{ $t('subjects.available_levels') }}</label>
-              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
-                <div class="space-y-3">
-                  <div 
-                    v-for="level in availableLevels" 
-                    :key="level.id" 
-                    class="checkbox-container"
-                    :class="{ checked: subjectForm.level_ids.includes(level.id) }"
-                  >
-                    <input
-                      :id="`level_${level.id}`"
-                      v-model="subjectForm.level_ids"
-                      :value="level.id"
-                      type="checkbox"
-                      class="form-checkbox"
-                    />
-                    <label :for="`level_${level.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
-                      {{ getLocalizedLevelName(level) }}
-                      <span class="text-xs text-gray-500 font-normal">({{ level.level_number }})</span>
-                    </label>
-                    <div v-if="subjectForm.level_ids.includes(level.id)" class="flex items-center space-x-2">
-                      <input
-                        :id="`required_${level.id}`"
-                        v-model="subjectForm.required_levels"
-                        :value="level.id"
-                        type="checkbox"
-                        class="form-checkbox text-green-600"
-                        :title="$t('subjects.mark_required')"
-                      />
-                      <label :for="`required_${level.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
-                        {{ $t('subjects.required') }}
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p class="form-help">{{ $t('subjects.levels_help_text') }}</p>
-            </div>
 
             <!-- Educational Stages Checklist -->
             <div v-if="stages.length > 0" class="form-grid-full form-group">
@@ -268,6 +228,47 @@
                 </div>
               </div>
               <p class="form-help">{{ $t('subjects.stages_help_text') }}</p>
+            </div>
+
+            <!-- Levels Checklist -->
+            <div v-if="availableLevels.length > 0" class="form-grid-full form-group">
+              <label class="form-label">{{ $t('subjects.available_levels') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div class="space-y-3">
+                  <div 
+                    v-for="level in availableLevels" 
+                    :key="level.id" 
+                    class="checkbox-container"
+                    :class="{ checked: subjectForm.level_ids.includes(level.id) }"
+                  >
+                    <input
+                      :id="`level_${level.id}`"
+                      v-model="subjectForm.level_ids"
+                      :value="level.id"
+                      type="checkbox"
+                      class="form-checkbox"
+                    />
+                    <label :for="`level_${level.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
+                      {{ getLocalizedLevelName(level) }}
+                      <span class="text-xs text-gray-500 font-normal">({{ level.level_number }})</span>
+                    </label>
+                    <div v-if="subjectForm.level_ids.includes(level.id)" class="flex items-center space-x-2">
+                      <input
+                        :id="`required_${level.id}`"
+                        v-model="subjectForm.required_levels"
+                        :value="level.id"
+                        type="checkbox"
+                        class="form-checkbox text-green-600"
+                        :title="$t('subjects.mark_required')"
+                      />
+                      <label :for="`required_${level.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
+                        {{ $t('subjects.required') }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="form-help">{{ $t('subjects.levels_help_text') }}</p>
             </div>
 
             <!-- School Types Checklist -->
@@ -528,7 +529,7 @@ const openCreateModal = async () => {
   await getLevelsForSelectedStages()
   
   // Step 4: Select all available levels by default
-  subjectForm.value.level_ids = availableLevels.value.map(level => level.id)
+  subjectForm.value.level_ids = availableLevels.value.map((level: any) => level.id)
   
   // Step 5: Load paths for selected levels (this will trigger the watcher)
   await getPathsForSelectedLevels()
@@ -682,6 +683,7 @@ const getLevelsForSelectedStages = async () => {
     console.error('Error loading levels for stages:', error)
     availableLevels.value = []
   }
+
 }
 
 // Helper function to get educational paths for selected levels
@@ -765,4 +767,5 @@ onMounted(() => {
   loadSchoolTypes()
   loadEducationalPaths()
 })
+</script> 
 </script> 
