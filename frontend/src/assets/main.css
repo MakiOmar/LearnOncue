@@ -27,15 +27,18 @@
   
   /* Enhanced Form Styling */
   .input-field {
-    @apply w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500 transition-all duration-300 bg-white shadow-sm;
+    @apply w-full px-4 py-3.5 border-0 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 transition-all duration-300 bg-white;
     font-size: 0.95rem;
     line-height: 1.5;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   }
   
   .input-field:hover {
-    @apply border-gray-300 shadow-md;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  }
+  
+  .input-field:focus {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   }
   
   .input-field::placeholder {
@@ -44,11 +47,12 @@
   }
   
   .input-field:disabled {
-    @apply bg-gray-50 text-gray-500 cursor-not-allowed border-gray-200;
+    @apply bg-gray-50 text-gray-500 cursor-not-allowed;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   }
   
   .form-select {
-    @apply w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500 transition-all duration-300 bg-white shadow-sm;
+    @apply w-full px-4 py-3.5 border-0 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 transition-all duration-300 bg-white;
     font-size: 0.95rem;
     line-height: 1.5;
     background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
@@ -59,25 +63,29 @@
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  }
-  
-  .form-select:hover {
-    @apply border-gray-300 shadow-md;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   }
   
+  .form-select:hover {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  }
+  
+  .form-select:focus {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  }
+  
   .form-select:disabled {
-    @apply bg-gray-50 text-gray-500 cursor-not-allowed border-gray-200;
+    @apply bg-gray-50 text-gray-500 cursor-not-allowed;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   }
   
   /* Enhanced Number Input */
   .form-number {
-    @apply w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500 transition-all duration-300 bg-white shadow-sm;
+    @apply w-full px-4 py-3.5 border-0 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 transition-all duration-300 bg-white;
     font-size: 0.95rem;
     line-height: 1.5;
     -moz-appearance: textfield;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   }
   
   .form-number::-webkit-outer-spin-button,
@@ -87,22 +95,28 @@
   }
   
   .form-number:hover {
-    @apply border-gray-300 shadow-md;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  }
+  
+  .form-number:focus {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   }
   
   /* Enhanced Textarea */
   .form-textarea {
-    @apply w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 focus:border-primary-500 transition-all duration-300 bg-white shadow-sm resize-y;
+    @apply w-full px-4 py-3.5 border-0 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary-500/20 transition-all duration-300 bg-white resize-y;
     font-size: 0.95rem;
     line-height: 1.6;
     min-height: 120px;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   }
   
   .form-textarea:hover {
-    @apply border-gray-300 shadow-md;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  }
+  
+  .form-textarea:focus {
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   }
   
   .form-textarea::placeholder {
@@ -243,7 +257,15 @@
   .form-select.error,
   .form-number.error,
   .form-textarea.error {
-    @apply border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-500/20;
+    @apply bg-red-50 focus:ring-red-500/20;
+    box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.2), 0 2px 4px -1px rgba(239, 68, 68, 0.1);
+  }
+  
+  .input-field.error:focus,
+  .form-select.error:focus,
+  .form-number.error:focus,
+  .form-textarea.error:focus {
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1), 0 10px 15px -3px rgba(239, 68, 68, 0.2), 0 4px 6px -2px rgba(239, 68, 68, 0.1);
   }
   
   /* Loading States */
@@ -270,8 +292,8 @@
   .form-select:focus,
   .form-number:focus,
   .form-textarea:focus {
-    @apply ring-4 ring-primary-500/20 border-primary-500;
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    @apply ring-4 ring-primary-500/20;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   }
   
   /* Form Footer */
