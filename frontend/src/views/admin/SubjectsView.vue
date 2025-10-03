@@ -78,7 +78,7 @@
             >
               <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
                 <div>
-                  <div class="font-medium text-gray-900">{{ subject.name }}</div>
+                  <div class="font-medium text-gray-900">{{ getLocalizedSubjectName(subject) }}</div>
                   <div class="text-sm text-gray-500">{{ subject.description || $t('subjects.no_description') }}</div>
                 </div>
               </td>
@@ -292,6 +292,7 @@ import { useLanguage } from '@/composables/useLanguage'
 import { subjectsAPI, educationalStagesAPI, levelsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
+import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 
 const { showToast } = useToast()
 const { t } = useI18n()

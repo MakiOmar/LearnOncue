@@ -139,7 +139,7 @@
             <tr v-for="classItem in classes" :key="classItem.id" class="hover:bg-secondary-50">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm font-medium text-secondary-900">
-                  {{ classItem.subject?.name || '-' }}
+                  {{ getLocalizedSubjectName(classItem.subject) || '-' }}
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -354,6 +354,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/apiService'
+import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 
 const { t } = useI18n()
 const { showToast } = useToast()
