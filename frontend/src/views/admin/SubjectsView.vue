@@ -247,7 +247,7 @@
             </div>
           </div>
           
-          <div class="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
+          <div class="form-footer">
             <button
               @click="closeModal"
               type="button"
