@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -74,7 +75,21 @@ class User extends Authenticatable
     public function educationalStages()
     {
         return $this->belongsToMany(EducationalStage::class, 'user_educational_stages')
-                    ->withPivot('is_current', 'is_teaching')
+                    ->withPivot('is_current', 'is_teaching', 'sort_order')
+                    ->withTimestamps();
+    }
+
+    public function schoolTypes()
+    {
+        return $this->belongsToMany(SchoolType::class, 'user_school_types')
+                    ->withPivot('is_current', 'is_teaching', 'sort_order')
+                    ->withTimestamps();
+    }
+
+    public function educationalPaths()
+    {
+        return $this->belongsToMany(EducationalPath::class, 'user_educational_paths')
+                    ->withPivot('is_current', 'is_teaching', 'sort_order')
                     ->withTimestamps();
     }
 

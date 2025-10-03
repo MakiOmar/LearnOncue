@@ -91,6 +91,16 @@ export const educationalStagesAPI = {
   getSubjects: (stageId: number) => api.get(`/educational-stages/${stageId}/subjects`),
 }
 
+// Educational Paths API
+export const educationalPathsAPI = {
+  getAll: () => api.get('/educational-paths'),
+  getById: (id: number) => api.get(`/educational-paths/${id}`),
+  getByStage: (stageId: number) => api.get(`/educational-paths/by-stage/${stageId}`),
+  create: (data: any) => api.post('/educational-paths', data),
+  update: (id: number, data: any) => api.put(`/educational-paths/${id}`, data),
+  delete: (id: number) => api.delete(`/educational-paths/${id}`)
+}
+
 // Subjects API
 export const subjectsAPI = {
   getAll: (params?: any) => api.get('/subjects', { params }),

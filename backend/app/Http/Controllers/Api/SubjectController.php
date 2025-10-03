@@ -16,7 +16,7 @@ class SubjectController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Subject::with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']);
+        $query = Subject::with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']);
 
         // Filter by educational stage
         if ($request->has('educational_stage_id')) {
@@ -61,7 +61,11 @@ class SubjectController extends Controller
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id'
+            'required_school_types.*' => 'exists:school_types,id',
+            'educational_path_ids' => 'nullable|array',
+            'educational_path_ids.*' => 'exists:educational_paths,id',
+            'required_paths' => 'nullable|array',
+            'required_paths.*' => 'exists:educational_paths,id'
         ]);
 
         $subject = Subject::create($validated);
@@ -117,8 +121,25 @@ class SubjectController extends Controller
             $subject->schoolTypes()->attach($schoolTypeData);
         }
 
+        // Attach educational paths if provided
+        if (isset($validated['educational_path_ids']) && is_array($validated['educational_path_ids'])) {
+            $requiredPaths = $validated['required_paths'] ?? [];
+            
+            $pathData = [];
+            foreach ($validated['educational_path_ids'] as $index => $pathId) {
+                $pathData[$pathId] = [
+                    'is_required' => in_array($pathId, $requiredPaths),
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->educationalPaths()->attach($pathData);
+        }
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']),
             'Subject created successfully',
             201
         );
@@ -130,7 +151,7 @@ class SubjectController extends Controller
     public function show(Subject $subject)
     {
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']),
             'Subject retrieved successfully'
         );
     }
@@ -159,7 +180,11 @@ class SubjectController extends Controller
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id'
+            'required_school_types.*' => 'exists:school_types,id',
+            'educational_path_ids' => 'nullable|array',
+            'educational_path_ids.*' => 'exists:educational_paths,id',
+            'required_paths' => 'nullable|array',
+            'required_paths.*' => 'exists:educational_paths,id'
         ]);
 
         $subject->update($validated);
@@ -212,8 +237,24 @@ class SubjectController extends Controller
             $subject->schoolTypes()->sync($schoolTypeData);
         }
 
+        // Update educational paths if provided
+        if (isset($validated['educational_path_ids'])) {
+            $requiredPaths = $validated['required_paths'] ?? [];
+            
+            $pathData = [];
+            foreach ($validated['educational_path_ids'] as $index => $pathId) {
+                $pathData[$pathId] = [
+                    'is_required' => in_array($pathId, $requiredPaths),
+                    'sort_order' => $index,
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->educationalPaths()->sync($pathData);
+        }
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']),
             'Subject updated successfully'
         );
     }

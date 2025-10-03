@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Api\EducationalStageController;
+use App\Http\Controllers\Api\EducationalPathController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\LevelController;
 use App\Http\Controllers\Api\ContentController;
@@ -56,6 +57,7 @@ Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
 // Public educational data routes
 Route::get('/school-types', [SchoolTypeController::class, 'index']);
 Route::get('/educational-stages', [EducationalStageController::class, 'index']);
+Route::get('/educational-paths', [EducationalPathController::class, 'index']);
 Route::get('/subjects', [SubjectController::class, 'index']);
 Route::get('/levels', [LevelController::class, 'index']);
 
@@ -108,6 +110,19 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/', [EducationalStageController::class, 'store']);
             Route::put('/{educationalStage}', [EducationalStageController::class, 'update']);
             Route::delete('/{educationalStage}', [EducationalStageController::class, 'destroy']);
+        });
+    });
+
+    // Educational Paths (protected routes - additional functionality)
+    Route::prefix('educational-paths')->group(function () {
+        Route::get('/{educationalPath}', [EducationalPathController::class, 'show']);
+        Route::get('/by-stage/{stageId}', [EducationalPathController::class, 'byStage']);
+        
+        // Admin only routes
+        Route::middleware('role:admin')->group(function () {
+            Route::post('/', [EducationalPathController::class, 'store']);
+            Route::put('/{educationalPath}', [EducationalPathController::class, 'update']);
+            Route::delete('/{educationalPath}', [EducationalPathController::class, 'destroy']);
         });
     });
 

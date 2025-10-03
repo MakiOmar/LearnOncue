@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EducationalPath extends Model
@@ -38,6 +39,27 @@ class EducationalPath extends Model
     public function userEducationalPaths(): HasMany
     {
         return $this->hasMany(UserEducationalPath::class, 'path_id');
+    }
+
+    public function subjectRelations(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class, 'subject_educational_paths')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
+    public function userRelations(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_educational_paths')
+                    ->withPivot('is_current', 'is_teaching', 'sort_order')
+                    ->withTimestamps();
+    }
+
+    public function schoolTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(SchoolType::class, 'educational_path_school_types')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
     }
 
     public function content(): HasMany

@@ -407,10 +407,13 @@
     "stages_help_text": "Select the educational stages where this subject will be available. Mark as required for mandatory stages.",
     "available_school_types": "Available School Types",
     "school_types_help_text": "Select the school types where this subject will be available. Mark as required for mandatory school types.",
+    "available_educational_paths": "Available Educational Paths",
+    "educational_paths_help_text": "Select the educational paths where this subject will be available. Mark as required for mandatory paths.",
     "mark_required": "Mark as required",
     "required": "Required",
     "error_loading_levels": "Error loading levels",
     "error_loading_school_types": "Error loading school types",
+    "error_loading_educational_paths": "Error loading educational paths",
     "subject_name_placeholder": "Enter subject name",
     "subject_description_placeholder": "Enter subject description"
   },

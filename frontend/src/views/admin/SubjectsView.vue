@@ -323,6 +323,46 @@
               </div>
               <p class="form-help">{{ $t('subjects.school_types_help_text') }}</p>
             </div>
+
+            <!-- Educational Paths Checklist -->
+            <div v-if="educationalPaths.length > 0" class="form-grid-full form-group">
+              <label class="form-label">{{ $t('subjects.available_educational_paths') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div class="space-y-3">
+                  <div 
+                    v-for="path in educationalPaths" 
+                    :key="path.id" 
+                    class="checkbox-container"
+                    :class="{ checked: subjectForm.educational_path_ids.includes(path.id) }"
+                  >
+                    <input
+                      :id="`path_${path.id}`"
+                      v-model="subjectForm.educational_path_ids"
+                      :value="path.id"
+                      type="checkbox"
+                      class="form-checkbox"
+                    />
+                    <label :for="`path_${path.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
+                      {{ getLocalizedEducationalPathName(path) }}
+                    </label>
+                    <div v-if="subjectForm.educational_path_ids.includes(path.id)" class="flex items-center space-x-2">
+                      <input
+                        :id="`required_path_${path.id}`"
+                        v-model="subjectForm.required_paths"
+                        :value="path.id"
+                        type="checkbox"
+                        class="form-checkbox text-green-600"
+                        :title="$t('subjects.mark_required')"
+                      />
+                      <label :for="`required_path_${path.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
+                        {{ $t('subjects.required') }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="form-help">{{ $t('subjects.educational_paths_help_text') }}</p>
+            </div>
             
             <div class="form-grid-full form-group">
               <div class="checkbox-container">
@@ -369,12 +409,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
-import { subjectsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI } from '@/services/api'
+import { subjectsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI, educationalPathsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
+import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
 
 const { showToast } = useToast()
 const { t } = useI18n()
@@ -384,6 +425,7 @@ const { isRTL } = useLanguage()
 const subjects = ref<any[]>([])
 const stages = ref<any[]>([])
 const schoolTypes = ref<any[]>([])
+const educationalPaths = ref<any[]>([])
 const availableLevels = ref<any[]>([])
 const loading = ref(false)
 const submitting = ref(false)
@@ -407,6 +449,8 @@ const subjectForm = ref({
   required_stages: [] as number[],
   school_type_ids: [] as number[],
   required_school_types: [] as number[],
+  educational_path_ids: [] as number[],
+  required_paths: [] as number[],
   is_active: true
 })
 
@@ -467,6 +511,17 @@ const loadSchoolTypes = async () => {
   }
 }
 
+const loadEducationalPaths = async () => {
+  try {
+    const response = await educationalPathsAPI.getAll()
+    // Handle paginated response structure
+    const pathsData = response.data?.data?.data || response.data?.data || []
+    educationalPaths.value = Array.isArray(pathsData) ? pathsData : []
+  } catch (error: any) {
+    showToast(t('subjects.error_loading_educational_paths'), 'error')
+  }
+}
+
 const loadLevelsForStage = async () => {
   if (!subjectForm.value.educational_stage_id) {
     availableLevels.value = []
@@ -494,6 +549,7 @@ const openCreateModal = () => {
   // Set all relations as selected by default
   subjectForm.value.educational_stage_ids = stages.value.map(stage => stage.id)
   subjectForm.value.school_type_ids = schoolTypes.value.map(schoolType => schoolType.id)
+  subjectForm.value.educational_path_ids = educationalPaths.value.map(path => path.id)
   // Load all levels and select them by default
   loadAllLevels()
 }
@@ -539,6 +595,8 @@ const editSubject = async (subject: any) => {
     required_stages: subject.educational_stages ? subject.educational_stages.filter((stage: any) => stage.pivot.is_required).map((stage: any) => stage.id) : [],
     school_type_ids: subject.school_types ? subject.school_types.map((schoolType: any) => schoolType.id) : [],
     required_school_types: subject.school_types ? subject.school_types.filter((schoolType: any) => schoolType.pivot.is_required).map((schoolType: any) => schoolType.id) : [],
+    educational_path_ids: subject.educational_paths ? subject.educational_paths.map((path: any) => path.id) : [],
+    required_paths: subject.educational_paths ? subject.educational_paths.filter((path: any) => path.pivot.is_required).map((path: any) => path.id) : [],
     is_active: subject.is_active
   }
   
@@ -597,6 +655,8 @@ const closeModal = () => {
     required_stages: [],
     school_type_ids: [],
     required_school_types: [],
+    educational_path_ids: [],
+    required_paths: [],
     is_active: true
   }
 }
@@ -606,5 +666,6 @@ onMounted(() => {
   loadSubjects()
   loadStages()
   loadSchoolTypes()
+  loadEducationalPaths()
 })
 </script> 

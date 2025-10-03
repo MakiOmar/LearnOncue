@@ -88,6 +88,13 @@ class Subject extends Model
                     ->withTimestamps();
     }
 
+    public function educationalPaths(): BelongsToMany
+    {
+        return $this->belongsToMany(EducationalPath::class, 'subject_educational_paths')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
     // Scopes
     public function scopeActive($query)
     {
