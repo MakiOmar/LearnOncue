@@ -768,4 +768,3 @@ onMounted(() => {
   loadEducationalPaths()
 })
 </script> 
-</script> 
