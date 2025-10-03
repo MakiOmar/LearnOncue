@@ -137,50 +137,52 @@
 
     <!-- Create/Edit Subject Modal -->
     <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-        <h3 class="text-lg font-semibold mb-4">
+      <div class="form-modal">
+        <h3 class="form-modal-title">
           {{ showEditModal ? $t('subjects.edit_subject_title') : $t('subjects.create_new_subject') }}
         </h3>
         
         <form @submit.prevent="showEditModal ? updateSubject() : createSubject()">
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.subject_name') }}</label>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label-required">{{ $t('subjects.subject_name') }}</label>
               <input
                 v-model="subjectForm.name"
                 type="text"
                 required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                class="input-field"
+                :placeholder="$t('subjects.subject_name_placeholder')"
               />
             </div>
             
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.subject_code') }}</label>
+            <div class="form-group">
+              <label class="form-label-required">{{ $t('subjects.subject_code') }}</label>
               <input
                 v-model="subjectForm.code"
                 type="text"
                 required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                class="input-field"
                 :placeholder="$t('subjects.subject_code_placeholder')"
               />
             </div>
             
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.subject_description') }}</label>
+            <div class="form-grid-full form-group">
+              <label class="form-label">{{ $t('subjects.subject_description') }}</label>
               <textarea
                 v-model="subjectForm.description"
                 rows="3"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                class="form-textarea"
+                :placeholder="$t('subjects.subject_description_placeholder')"
               ></textarea>
             </div>
             
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('subjects.educational_stage') }}</label>
+            <div class="form-group">
+              <label class="form-label-required">{{ $t('subjects.educational_stage') }}</label>
               <select
                 v-model="subjectForm.educational_stage_id"
                 required
                 @change="loadLevelsForStage"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                class="form-select"
               >
                 <option value="">{{ $t('subjects.select_stage') }}</option>
                 <option v-for="stage in stages" :key="stage.id" :value="stage.id">
@@ -190,64 +192,74 @@
             </div>
 
             <!-- Levels Checklist -->
-            <div v-if="availableLevels.length > 0">
-              <label class="block text-sm font-medium text-gray-700 mb-2">{{ $t('subjects.available_levels') }}</label>
-              <div class="max-h-48 overflow-y-auto border border-gray-300 rounded-md p-3 bg-gray-50">
-                <div class="space-y-2">
-                  <div v-for="level in availableLevels" :key="level.id" class="flex items-center">
+            <div v-if="availableLevels.length > 0" class="form-grid-full form-group">
+              <label class="form-label">{{ $t('subjects.available_levels') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div class="space-y-3">
+                  <div 
+                    v-for="level in availableLevels" 
+                    :key="level.id" 
+                    class="checkbox-container"
+                    :class="{ checked: subjectForm.level_ids.includes(level.id) }"
+                  >
                     <input
                       :id="`level_${level.id}`"
                       v-model="subjectForm.level_ids"
                       :value="level.id"
                       type="checkbox"
-                      class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      class="form-checkbox"
                     />
-                    <label :for="`level_${level.id}`" class="ml-2 block text-sm text-gray-900 flex-1">
+                    <label :for="`level_${level.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
                       {{ level.name }}
-                      <span class="text-xs text-gray-500">({{ level.level_number }})</span>
+                      <span class="text-xs text-gray-500 font-normal">({{ level.level_number }})</span>
                     </label>
-                    <input
-                      v-if="subjectForm.level_ids.includes(level.id)"
-                      :id="`required_${level.id}`"
-                      v-model="subjectForm.required_levels"
-                      :value="level.id"
-                      type="checkbox"
-                      class="h-3 w-3 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-                      :title="$t('subjects.mark_required')"
-                    />
-                    <label v-if="subjectForm.level_ids.includes(level.id)" :for="`required_${level.id}`" class="ml-1 text-xs text-green-600">
-                      {{ $t('subjects.required') }}
-                    </label>
+                    <div v-if="subjectForm.level_ids.includes(level.id)" class="flex items-center space-x-2">
+                      <input
+                        :id="`required_${level.id}`"
+                        v-model="subjectForm.required_levels"
+                        :value="level.id"
+                        type="checkbox"
+                        class="form-checkbox text-green-600"
+                        :title="$t('subjects.mark_required')"
+                      />
+                      <label :for="`required_${level.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
+                        {{ $t('subjects.required') }}
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>
-              <p class="text-xs text-gray-500 mt-1">{{ $t('subjects.levels_help_text') }}</p>
+              <p class="form-help">{{ $t('subjects.levels_help_text') }}</p>
             </div>
             
-            <div class="flex items-center">
-              <input
-                v-model="subjectForm.is_active"
-                type="checkbox"
-                id="is_active"
-                class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-              />
-              <label for="is_active" class="ml-2 block text-sm text-gray-900">
-                {{ $t('subjects.active') }}
-              </label>
+            <div class="form-grid-full form-group">
+              <div class="checkbox-container">
+                <input
+                  v-model="subjectForm.is_active"
+                  type="checkbox"
+                  id="is_active"
+                  class="form-checkbox"
+                />
+                <label for="is_active" class="text-sm font-medium text-gray-900 cursor-pointer">
+                  {{ $t('subjects.active') }}
+                </label>
+              </div>
             </div>
           </div>
           
-          <div class="flex justify-end space-x-3 mt-6">
+          <div class="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
             <button
               @click="closeModal"
-              class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+              type="button"
+              class="btn-secondary"
             >
               {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="submitting"
-              class="btn btn-primary"
+              class="btn-primary"
+              :class="{ 'btn-loading': submitting }"
             >
               {{ submitting ? $t('common.loading') : (showEditModal ? $t('common.update') : $t('common.create')) }}
             </button>
