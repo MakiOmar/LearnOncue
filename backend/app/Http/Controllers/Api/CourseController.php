@@ -177,6 +177,35 @@ class CourseController extends Controller
     }
 
     /**
+     * Display the specified course by slug.
+     */
+    public function showBySlug($slug)
+    {
+        $course = Course::where('slug', $slug)->first();
+        
+        if (!$course) {
+            return $this->errorResponse('Course not found', 404);
+        }
+
+        $course->load([
+            'instructor:id,name,email,profile_image',
+            'educationalStage:id,name,name_ar,name_en',
+            'schoolType:id,name,name_ar,name_en',
+            'level:id,name,name_ar,name_en,level_number',
+            'subject:id,name,name_ar,name_en',
+            'lessons' => function ($query) {
+                $query->orderBy('order_index');
+            },
+            'quizzes',
+            'enrollments' => function ($query) {
+                $query->where('status', 'active')->count();
+            }
+        ]);
+
+        return $this->successResponse($course, 'Course retrieved successfully');
+    }
+
+    /**
      * Update the specified course.
      */
     public function update(Request $request, Course $course)

@@ -47,6 +47,22 @@ Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'
 Route::post('/reset-password', [PasswordResetController::class, 'reset']);
 Route::post('/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
 
+// Public course catalog routes
+Route::get('/courses', [CourseController::class, 'index']);
+Route::get('/courses/featured', [CourseController::class, 'featured']);
+Route::get('/courses/{course}', [CourseController::class, 'show']);
+Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
+
+// Public educational data routes
+Route::get('/school-types', [SchoolTypeController::class, 'index']);
+Route::get('/educational-stages', [EducationalStageController::class, 'index']);
+Route::get('/subjects', [SubjectController::class, 'index']);
+Route::get('/levels', [LevelController::class, 'index']);
+
+// Public currency routes
+Route::get('/currencies', [CurrencyController::class, 'index']);
+Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
+
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
     // User profile
@@ -69,9 +85,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ]);
     });
 
-    // School Types
+    // School Types (protected routes - additional functionality)
     Route::prefix('school-types')->group(function () {
-        Route::get('/', [SchoolTypeController::class, 'index']);
         Route::get('/{schoolType}', [SchoolTypeController::class, 'show']);
         
         // Admin only routes
@@ -82,9 +97,8 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
 
-    // Educational Stages
+    // Educational Stages (protected routes - additional functionality)
     Route::prefix('educational-stages')->group(function () {
-        Route::get('/', [EducationalStageController::class, 'index']);
         Route::get('/{educationalStage}', [EducationalStageController::class, 'show']);
         Route::get('/by-school-type/{schoolTypeId}', [EducationalStageController::class, 'bySchoolType']);
         
@@ -96,9 +110,8 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
 
-    // Subjects
+    // Subjects (protected routes - additional functionality)
     Route::prefix('subjects')->group(function () {
-        Route::get('/', [SubjectController::class, 'index']);
         Route::get('/{subject}', [SubjectController::class, 'show']);
         Route::get('/by-stage/{stageId}', [SubjectController::class, 'byStage']);
         Route::get('/by-path/{pathId}', [SubjectController::class, 'byPath']);
@@ -112,9 +125,8 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
 
-    // Levels
+    // Levels (protected routes - additional functionality)
     Route::prefix('levels')->group(function () {
-        Route::get('/', [LevelController::class, 'index']);
         Route::get('/{level}', [LevelController::class, 'show']);
         Route::get('/by-stage/{stageId}', [LevelController::class, 'byStage']);
         Route::get('/by-number/{number}', [LevelController::class, 'byNumber']);
@@ -186,11 +198,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/system-maintenance', [AdminController::class, 'systemMaintenance']);
     });
 
-    // Courses
+    // Courses (protected routes - additional functionality)
     Route::prefix('courses')->group(function () {
-        Route::get('/', [CourseController::class, 'index']);
-        Route::get('/featured', [CourseController::class, 'featured']);
-        Route::get('/{course}', [CourseController::class, 'show']);
         Route::get('/by-instructor/{instructorId}', [CourseController::class, 'byInstructor']);
         Route::get('/{course}/stats', [CourseController::class, 'stats']);
         Route::get('/{course}/enrolled-users', [CourseController::class, 'enrolledUsers']);
@@ -280,10 +289,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/purchases/{purchase}/refund', [PaymentController::class, 'refund']);
     });
 
-    // Currency routes
+    // Currency routes (protected routes - additional functionality)
     Route::prefix('currencies')->group(function () {
-        Route::get('/', [CurrencyController::class, 'index']);
-        Route::get('/frontend', [CurrencyController::class, 'getForFrontend']);
         Route::get('/settings', [CurrencyController::class, 'getSettings']);
         Route::get('/{currency}', [CurrencyController::class, 'show']);
         Route::get('/{currency}/exchange-rates', [CurrencyController::class, 'getExchangeRates']);

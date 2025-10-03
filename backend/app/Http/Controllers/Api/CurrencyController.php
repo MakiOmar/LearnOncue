@@ -18,8 +18,7 @@ class CurrencyController extends Controller
 
     public function __construct()
     {
-        $this->middleware('auth:sanctum');
-        $this->middleware('role:admin')->except(['index', 'show', 'getForFrontend', 'getSettings']);
+        // Middleware is handled in routes
     }
 
     /**
