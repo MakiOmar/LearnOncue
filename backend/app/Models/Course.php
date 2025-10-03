@@ -45,11 +45,16 @@ class Course extends Model
         'target_audience',
         'published_at',
         'sort_order',
+        'currency_id',
+        'price_usd',
+        'sale_price_usd',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
         'sale_price' => 'decimal:2',
+        'price_usd' => 'decimal:2',
+        'sale_price_usd' => 'decimal:2',
         'rating' => 'decimal:2',
         'is_featured' => 'boolean',
         'is_certificate_available' => 'boolean',
@@ -84,6 +89,11 @@ class Course extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
+    }
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
     }
 
     public function lessons(): HasMany

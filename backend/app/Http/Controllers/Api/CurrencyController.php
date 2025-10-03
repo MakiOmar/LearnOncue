@@ -1,0 +1,351 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Currency;
+use App\Models\CurrencySetting;
+use App\Models\ExchangeRate;
+use App\Services\CurrencyExchangeService;
+use App\Traits\ApiResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class CurrencyController extends Controller
+{
+    use ApiResponse;
+
+    public function __construct()
+    {
+        $this->middleware('auth:sanctum');
+        $this->middleware('role:admin')->except(['index', 'show', 'getForFrontend', 'getSettings']);
+    }
+
+    /**
+     * Display a listing of currencies.
+     */
+    public function index(Request $request)
+    {
+        $query = Currency::query();
+
+        // Filter by active status
+        if ($request->has('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
+        // Search
+        if ($request->has('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('code', 'like', "%{$search}%")
+                  ->orWhere('name', 'like', "%{$search}%")
+                  ->orWhere('name_ar', 'like', "%{$search}%");
+            });
+        }
+
+        $currencies = $query->ordered()->get();
+
+        return $this->successResponse($currencies, 'Currencies retrieved successfully');
+    }
+
+    /**
+     * Store a newly created currency.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:3|unique:currencies,code',
+            'name' => 'required|string|max:255',
+            'name_ar' => 'required|string|max:255',
+            'symbol' => 'required|string|max:10',
+            'symbol_ar' => 'nullable|string|max:10',
+            'position' => 'required|in:before,after',
+            'decimal_places' => 'integer|min:0|max:4',
+            'decimal_separator' => 'string|max:1',
+            'thousands_separator' => 'string|max:1',
+            'is_active' => 'boolean',
+            'is_default' => 'boolean',
+            'is_base' => 'boolean',
+            'sort_order' => 'integer|min:0',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // If this is set as default, unset other defaults
+            if ($validated['is_default'] ?? false) {
+                Currency::where('is_default', true)->update(['is_default' => false]);
+            }
+
+            // If this is set as base, unset other bases
+            if ($validated['is_base'] ?? false) {
+                Currency::where('is_base', true)->update(['is_base' => false]);
+            }
+
+            $currency = Currency::create($validated);
+
+            DB::commit();
+            return $this->successResponse($currency, 'Currency created successfully', 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to create currency: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Display the specified currency.
+     */
+    public function show(Currency $currency)
+    {
+        $currency->load(['fromExchangeRates.toCurrency', 'toExchangeRates.fromCurrency']);
+        return $this->successResponse($currency, 'Currency retrieved successfully');
+    }
+
+    /**
+     * Update the specified currency.
+     */
+    public function update(Request $request, Currency $currency)
+    {
+        $validated = $request->validate([
+            'code' => ['sometimes', 'required', 'string', 'max:3', Rule::unique('currencies')->ignore($currency->id)],
+            'name' => 'sometimes|required|string|max:255',
+            'name_ar' => 'sometimes|required|string|max:255',
+            'symbol' => 'sometimes|required|string|max:10',
+            'symbol_ar' => 'nullable|string|max:10',
+            'position' => 'sometimes|required|in:before,after',
+            'decimal_places' => 'integer|min:0|max:4',
+            'decimal_separator' => 'string|max:1',
+            'thousands_separator' => 'string|max:1',
+            'is_active' => 'boolean',
+            'is_default' => 'boolean',
+            'is_base' => 'boolean',
+            'sort_order' => 'integer|min:0',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // If this is set as default, unset other defaults
+            if (isset($validated['is_default']) && $validated['is_default']) {
+                Currency::where('is_default', true)->where('id', '!=', $currency->id)->update(['is_default' => false]);
+            }
+
+            // If this is set as base, unset other bases
+            if (isset($validated['is_base']) && $validated['is_base']) {
+                Currency::where('is_base', true)->where('id', '!=', $currency->id)->update(['is_base' => false]);
+            }
+
+            $currency->update($validated);
+
+            DB::commit();
+            return $this->successResponse($currency, 'Currency updated successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to update currency: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Remove the specified currency.
+     */
+    public function destroy(Currency $currency)
+    {
+        // Check if currency is in use
+        if ($currency->courses()->exists() || $currency->lessons()->exists() || $currency->purchases()->exists()) {
+            return $this->errorResponse('Cannot delete currency that is in use', 422);
+        }
+
+        // Check if it's the default currency
+        if ($currency->is_default) {
+            return $this->errorResponse('Cannot delete the default currency', 422);
+        }
+
+        // Check if it's the base currency
+        if ($currency->is_base) {
+            return $this->errorResponse('Cannot delete the base currency', 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            // Delete associated exchange rates
+            $currency->fromExchangeRates()->delete();
+            $currency->toExchangeRates()->delete();
+            
+            $currency->delete();
+
+            DB::commit();
+            return $this->successResponse(null, 'Currency deleted successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to delete currency: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get currencies for frontend.
+     */
+    public function getForFrontend(Request $request)
+    {
+        $locale = $request->get('locale', 'en');
+        $currencies = Currency::getForFrontend($locale);
+        
+        return $this->successResponse($currencies, 'Currencies retrieved successfully');
+    }
+
+    /**
+     * Get currency settings.
+     */
+    public function getSettings()
+    {
+        $settings = CurrencySetting::getForFrontend();
+        return $this->successResponse($settings, 'Currency settings retrieved successfully');
+    }
+
+    /**
+     * Update currency settings.
+     */
+    public function updateSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'multi_currency_enabled' => 'boolean',
+            'default_currency_id' => 'nullable|exists:currencies,id',
+            'exchange_rate_source' => 'required|in:manual,api',
+            'api_provider' => 'nullable|string|max:50',
+            'api_key' => 'nullable|string|max:255',
+            'update_interval_hours' => 'integer|min:1|max:168', // Max 1 week
+            'auto_update_enabled' => 'boolean',
+        ]);
+
+        // Validate API settings if API source is selected
+        if ($validated['exchange_rate_source'] === 'api') {
+            if (empty($validated['api_provider'])) {
+                return $this->errorResponse('API provider is required when using API source', 422);
+            }
+        }
+
+        $settings = CurrencySetting::updateSettings($validated);
+        
+        return $this->successResponse($settings, 'Currency settings updated successfully');
+    }
+
+    /**
+     * Get exchange rates for a currency.
+     */
+    public function getExchangeRates(Request $request, Currency $currency)
+    {
+        $rates = ExchangeRate::where(function ($query) use ($currency) {
+            $query->where('from_currency_id', $currency->id)
+                  ->orWhere('to_currency_id', $currency->id);
+        })
+        ->with(['fromCurrency', 'toCurrency'])
+        ->active()
+        ->get();
+
+        return $this->successResponse($rates, 'Exchange rates retrieved successfully');
+    }
+
+    /**
+     * Update exchange rate.
+     */
+    public function updateExchangeRate(Request $request)
+    {
+        $validated = $request->validate([
+            'from_currency_id' => 'required|exists:currencies,id',
+            'to_currency_id' => 'required|exists:currencies,id',
+            'rate' => 'required|numeric|min:0',
+            'source' => 'required|in:manual,api',
+            'api_provider' => 'nullable|string|max:50',
+        ]);
+
+        if ($validated['from_currency_id'] === $validated['to_currency_id']) {
+            return $this->errorResponse('From and to currencies cannot be the same', 422);
+        }
+
+        $exchangeRate = ExchangeRate::getOrCreate(
+            $validated['from_currency_id'],
+            $validated['to_currency_id'],
+            $validated['rate']
+        );
+
+        $exchangeRate->update([
+            'rate' => $validated['rate'],
+            'source' => $validated['source'],
+            'api_provider' => $validated['api_provider'],
+            'last_updated' => now(),
+            'is_active' => true,
+        ]);
+
+        return $this->successResponse($exchangeRate, 'Exchange rate updated successfully');
+    }
+
+    /**
+     * Update exchange rates from API.
+     */
+    public function updateRatesFromApi(Request $request, CurrencyExchangeService $exchangeService)
+    {
+        $force = $request->boolean('force', false);
+        $result = $exchangeService->updateRatesFromApi($force);
+        
+        if ($result['success']) {
+            return $this->successResponse($result, 'Exchange rates updated successfully');
+        } else {
+            return $this->errorResponse($result['message'], 400);
+        }
+    }
+
+    /**
+     * Test API connection.
+     */
+    public function testApiConnection(CurrencyExchangeService $exchangeService)
+    {
+        $result = $exchangeService->testApiConnection();
+        
+        if ($result['success']) {
+            return $this->successResponse($result, 'API connection successful');
+        } else {
+            return $this->errorResponse($result['message'], 400);
+        }
+    }
+
+    /**
+     * Get available API providers.
+     */
+    public function getApiProviders()
+    {
+        $providers = CurrencyExchangeService::getApiProviders();
+        return $this->successResponse($providers, 'API providers retrieved successfully');
+    }
+
+    /**
+     * Convert amount between currencies.
+     */
+    public function convertAmount(Request $request)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0',
+            'from_currency_id' => 'required|exists:currencies,id',
+            'to_currency_id' => 'required|exists:currencies,id',
+        ]);
+
+        $exchangeService = app(CurrencyExchangeService::class);
+        $convertedAmount = $exchangeService->convertAmount(
+            $validated['amount'],
+            $validated['from_currency_id'],
+            $validated['to_currency_id']
+        );
+
+        if ($convertedAmount === null) {
+            return $this->errorResponse('Exchange rate not found', 404);
+        }
+
+        $fromCurrency = Currency::find($validated['from_currency_id']);
+        $toCurrency = Currency::find($validated['to_currency_id']);
+
+        return $this->successResponse([
+            'original_amount' => $validated['amount'],
+            'converted_amount' => $convertedAmount,
+            'from_currency' => $fromCurrency,
+            'to_currency' => $toCurrency,
+            'rate' => $exchangeService->getExchangeRate($validated['from_currency_id'], $validated['to_currency_id'])
+        ], 'Amount converted successfully');
+    }
+}

@@ -228,6 +228,24 @@ export const quizzesAPI = {
   delete: (id: number) => api.delete(`/quizzes/${id}`),
 }
 
+// Currencies API
+export const currenciesAPI = {
+  getAll: (params?: any) => api.get('/currencies', { params }),
+  getById: (id: number) => api.get(`/currencies/${id}`),
+  getForFrontend: (locale?: string) => api.get('/currencies/frontend', { params: { locale } }),
+  getSettings: () => api.get('/currencies/settings'),
+  updateSettings: (data: any) => api.put('/currencies/settings', data),
+  getExchangeRates: (currencyId: number) => api.get(`/currencies/${currencyId}/exchange-rates`),
+  convertAmount: (data: any) => api.post('/currencies/convert', data),
+  create: (data: any) => api.post('/currencies', data),
+  update: (id: number, data: any) => api.put(`/currencies/${id}`, data),
+  delete: (id: number) => api.delete(`/currencies/${id}`),
+  updateExchangeRate: (data: any) => api.post('/currencies/exchange-rates', data),
+  updateRatesFromApi: (force?: boolean) => api.post('/currencies/update-rates', { force }),
+  testApiConnection: () => api.post('/currencies/test-api'),
+  getApiProviders: () => api.get('/currencies/api-providers'),
+}
+
 // Dashboard API
 export const dashboardAPI = {
   getAdminStats: () => api.get('/dashboard/admin-stats'),

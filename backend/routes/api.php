@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\CurrencyController;
 
 /*
 |--------------------------------------------------------------------------
@@ -277,6 +278,28 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/lessons/{lesson}/purchase', [PaymentController::class, 'purchaseLesson']);
         Route::get('/purchase-history', [PaymentController::class, 'purchaseHistory']);
         Route::post('/purchases/{purchase}/refund', [PaymentController::class, 'refund']);
+    });
+
+    // Currency routes
+    Route::prefix('currencies')->group(function () {
+        Route::get('/', [CurrencyController::class, 'index']);
+        Route::get('/frontend', [CurrencyController::class, 'getForFrontend']);
+        Route::get('/settings', [CurrencyController::class, 'getSettings']);
+        Route::get('/{currency}', [CurrencyController::class, 'show']);
+        Route::get('/{currency}/exchange-rates', [CurrencyController::class, 'getExchangeRates']);
+        Route::post('/convert', [CurrencyController::class, 'convertAmount']);
+        
+        // Admin routes
+        Route::middleware('role:admin')->group(function () {
+            Route::post('/', [CurrencyController::class, 'store']);
+            Route::put('/{currency}', [CurrencyController::class, 'update']);
+            Route::delete('/{currency}', [CurrencyController::class, 'destroy']);
+            Route::put('/settings', [CurrencyController::class, 'updateSettings']);
+            Route::post('/exchange-rates', [CurrencyController::class, 'updateExchangeRate']);
+            Route::post('/update-rates', [CurrencyController::class, 'updateRatesFromApi']);
+            Route::post('/test-api', [CurrencyController::class, 'testApiConnection']);
+            Route::get('/api-providers', [CurrencyController::class, 'getApiProviders']);
+        });
     });
 });
 
