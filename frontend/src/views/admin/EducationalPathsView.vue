@@ -334,10 +334,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
-import { educationalPathsAPI, educationalStagesAPI, schoolTypesAPI } from '@/services/api'
+import { educationalPathsAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
@@ -552,6 +552,17 @@ const closeDeleteModal = () => {
   showDeleteModal.value = false
   pathToDelete.value = null
 }
+
+// Watchers
+watch(() => pathForm.value.educational_stage_id, (newStageId) => {
+  if (newStageId) {
+    loadLevelsForStage()
+  } else {
+    availableLevels.value = []
+    pathForm.value.level_ids = []
+    pathForm.value.required_levels = []
+  }
+})
 
 // Lifecycle
 onMounted(() => {
