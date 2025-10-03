@@ -37,6 +37,13 @@ class SchoolType extends Model
         return $this->hasMany(EducationalStage::class);
     }
 
+    public function subjectRelations(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class, 'subject_school_types')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
     // Scopes
     public function scopeActive($query)
     {

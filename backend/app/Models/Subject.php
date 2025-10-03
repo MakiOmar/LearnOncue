@@ -74,6 +74,20 @@ class Subject extends Model
                     ->withTimestamps();
     }
 
+    public function educationalStages(): BelongsToMany
+    {
+        return $this->belongsToMany(EducationalStage::class, 'subject_educational_stages')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
+    public function schoolTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(SchoolType::class, 'subject_school_types')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
     // Scopes
     public function scopeActive($query)
     {

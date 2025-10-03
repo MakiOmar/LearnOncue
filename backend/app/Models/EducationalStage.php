@@ -51,6 +51,13 @@ class EducationalStage extends Model
         return $this->hasMany(Subject::class);
     }
 
+    public function subjectRelations(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class, 'subject_educational_stages')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

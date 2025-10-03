@@ -16,7 +16,7 @@ class SubjectController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Subject::with(['educationalStage', 'educationalPath', 'levels']);
+        $query = Subject::with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']);
 
         // Filter by educational stage
         if ($request->has('educational_stage_id')) {
@@ -48,12 +48,20 @@ class SubjectController extends Controller
             'name_en' => 'required|string|max:255',
             'code' => 'nullable|string|max:20|unique:subjects,code',
             'description' => 'nullable|string',
-            'educational_stage_id' => 'required|exists:educational_stages,id',
+            'educational_stage_id' => 'nullable|exists:educational_stages,id', // Made nullable since we'll use many-to-many
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
             'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id'
+            'required_levels.*' => 'exists:levels,id',
+            'educational_stage_ids' => 'nullable|array',
+            'educational_stage_ids.*' => 'exists:educational_stages,id',
+            'required_stages' => 'nullable|array',
+            'required_stages.*' => 'exists:educational_stages,id',
+            'school_type_ids' => 'nullable|array',
+            'school_type_ids.*' => 'exists:school_types,id',
+            'required_school_types' => 'nullable|array',
+            'required_school_types.*' => 'exists:school_types,id'
         ]);
 
         $subject = Subject::create($validated);
@@ -75,8 +83,42 @@ class SubjectController extends Controller
             $subject->levels()->attach($levelData);
         }
 
+        // Attach educational stages if provided
+        if (isset($validated['educational_stage_ids']) && is_array($validated['educational_stage_ids'])) {
+            $requiredStages = $validated['required_stages'] ?? [];
+            
+            $stageData = [];
+            foreach ($validated['educational_stage_ids'] as $index => $stageId) {
+                $stageData[$stageId] = [
+                    'is_required' => in_array($stageId, $requiredStages),
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->educationalStages()->attach($stageData);
+        }
+
+        // Attach school types if provided
+        if (isset($validated['school_type_ids']) && is_array($validated['school_type_ids'])) {
+            $requiredSchoolTypes = $validated['required_school_types'] ?? [];
+            
+            $schoolTypeData = [];
+            foreach ($validated['school_type_ids'] as $index => $schoolTypeId) {
+                $schoolTypeData[$schoolTypeId] = [
+                    'is_required' => in_array($schoolTypeId, $requiredSchoolTypes),
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->schoolTypes()->attach($schoolTypeData);
+        }
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']),
             'Subject created successfully',
             201
         );
@@ -88,7 +130,7 @@ class SubjectController extends Controller
     public function show(Subject $subject)
     {
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']),
             'Subject retrieved successfully'
         );
     }
@@ -104,12 +146,20 @@ class SubjectController extends Controller
             'name_en' => 'sometimes|required|string|max:255',
             'code' => 'nullable|string|max:20|unique:subjects,code,' . $subject->id,
             'description' => 'nullable|string',
-            'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
+            'educational_stage_id' => 'nullable|exists:educational_stages,id',
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
             'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id'
+            'required_levels.*' => 'exists:levels,id',
+            'educational_stage_ids' => 'nullable|array',
+            'educational_stage_ids.*' => 'exists:educational_stages,id',
+            'required_stages' => 'nullable|array',
+            'required_stages.*' => 'exists:educational_stages,id',
+            'school_type_ids' => 'nullable|array',
+            'school_type_ids.*' => 'exists:school_types,id',
+            'required_school_types' => 'nullable|array',
+            'required_school_types.*' => 'exists:school_types,id'
         ]);
 
         $subject->update($validated);
@@ -130,8 +180,40 @@ class SubjectController extends Controller
             $subject->levels()->sync($levelData);
         }
 
+        // Update educational stages if provided
+        if (isset($validated['educational_stage_ids'])) {
+            $requiredStages = $validated['required_stages'] ?? [];
+            
+            $stageData = [];
+            foreach ($validated['educational_stage_ids'] as $index => $stageId) {
+                $stageData[$stageId] = [
+                    'is_required' => in_array($stageId, $requiredStages),
+                    'sort_order' => $index,
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->educationalStages()->sync($stageData);
+        }
+
+        // Update school types if provided
+        if (isset($validated['school_type_ids'])) {
+            $requiredSchoolTypes = $validated['required_school_types'] ?? [];
+            
+            $schoolTypeData = [];
+            foreach ($validated['school_type_ids'] as $index => $schoolTypeId) {
+                $schoolTypeData[$schoolTypeId] = [
+                    'is_required' => in_array($schoolTypeId, $requiredSchoolTypes),
+                    'sort_order' => $index,
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->schoolTypes()->sync($schoolTypeData);
+        }
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes']),
             'Subject updated successfully'
         );
     }
@@ -156,7 +238,7 @@ class SubjectController extends Controller
     public function byStage($stageId)
     {
         $subjects = Subject::where('educational_stage_id', $stageId)
-            ->with(['educationalStage', 'educationalPath', 'levels'])
+            ->with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes'])
             ->get();
 
         return $this->successResponse($subjects, 'Subjects retrieved successfully');

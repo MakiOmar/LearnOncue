@@ -28,7 +28,7 @@
             </option>
           </select>
           <button
-            @click="showCreateModal = true"
+            @click="openCreateModal"
             class="btn btn-primary"
           >
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -243,6 +243,86 @@
               </div>
               <p class="form-help">{{ $t('subjects.levels_help_text') }}</p>
             </div>
+
+            <!-- Educational Stages Checklist -->
+            <div v-if="stages.length > 0" class="form-grid-full form-group">
+              <label class="form-label">{{ $t('subjects.available_educational_stages') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div class="space-y-3">
+                  <div 
+                    v-for="stage in stages" 
+                    :key="stage.id" 
+                    class="checkbox-container"
+                    :class="{ checked: subjectForm.educational_stage_ids.includes(stage.id) }"
+                  >
+                    <input
+                      :id="`stage_${stage.id}`"
+                      v-model="subjectForm.educational_stage_ids"
+                      :value="stage.id"
+                      type="checkbox"
+                      class="form-checkbox"
+                    />
+                    <label :for="`stage_${stage.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
+                      {{ getLocalizedEducationalStageName(stage) }}
+                    </label>
+                    <div v-if="subjectForm.educational_stage_ids.includes(stage.id)" class="flex items-center space-x-2">
+                      <input
+                        :id="`required_stage_${stage.id}`"
+                        v-model="subjectForm.required_stages"
+                        :value="stage.id"
+                        type="checkbox"
+                        class="form-checkbox text-green-600"
+                        :title="$t('subjects.mark_required')"
+                      />
+                      <label :for="`required_stage_${stage.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
+                        {{ $t('subjects.required') }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="form-help">{{ $t('subjects.stages_help_text') }}</p>
+            </div>
+
+            <!-- School Types Checklist -->
+            <div v-if="schoolTypes.length > 0" class="form-grid-full form-group">
+              <label class="form-label">{{ $t('subjects.available_school_types') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div class="space-y-3">
+                  <div 
+                    v-for="schoolType in schoolTypes" 
+                    :key="schoolType.id" 
+                    class="checkbox-container"
+                    :class="{ checked: subjectForm.school_type_ids.includes(schoolType.id) }"
+                  >
+                    <input
+                      :id="`school_type_${schoolType.id}`"
+                      v-model="subjectForm.school_type_ids"
+                      :value="schoolType.id"
+                      type="checkbox"
+                      class="form-checkbox"
+                    />
+                    <label :for="`school_type_${schoolType.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
+                      {{ getLocalizedSchoolTypeName(schoolType) }}
+                    </label>
+                    <div v-if="subjectForm.school_type_ids.includes(schoolType.id)" class="flex items-center space-x-2">
+                      <input
+                        :id="`required_school_type_${schoolType.id}`"
+                        v-model="subjectForm.required_school_types"
+                        :value="schoolType.id"
+                        type="checkbox"
+                        class="form-checkbox text-green-600"
+                        :title="$t('subjects.mark_required')"
+                      />
+                      <label :for="`required_school_type_${schoolType.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
+                        {{ $t('subjects.required') }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="form-help">{{ $t('subjects.school_types_help_text') }}</p>
+            </div>
             
             <div class="form-grid-full form-group">
               <div class="checkbox-container">
@@ -289,11 +369,12 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
-import { subjectsAPI, educationalStagesAPI, levelsAPI } from '@/services/api'
+import { subjectsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
+import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 
 const { showToast } = useToast()
 const { t } = useI18n()
@@ -302,6 +383,7 @@ const { isRTL } = useLanguage()
 // Reactive data
 const subjects = ref<any[]>([])
 const stages = ref<any[]>([])
+const schoolTypes = ref<any[]>([])
 const availableLevels = ref<any[]>([])
 const loading = ref(false)
 const submitting = ref(false)
@@ -321,6 +403,10 @@ const subjectForm = ref({
   educational_stage_id: '',
   level_ids: [] as number[],
   required_levels: [] as number[],
+  educational_stage_ids: [] as number[],
+  required_stages: [] as number[],
+  school_type_ids: [] as number[],
+  required_school_types: [] as number[],
   is_active: true
 })
 
@@ -370,6 +456,17 @@ const loadStages = async () => {
   }
 }
 
+const loadSchoolTypes = async () => {
+  try {
+    const response = await schoolTypesAPI.getAll()
+    // Handle paginated response structure
+    const schoolTypesData = response.data?.data?.data || response.data?.data || []
+    schoolTypes.value = Array.isArray(schoolTypesData) ? schoolTypesData : []
+  } catch (error: any) {
+    showToast(t('subjects.error_loading_school_types'), 'error')
+  }
+}
+
 const loadLevelsForStage = async () => {
   if (!subjectForm.value.educational_stage_id) {
     availableLevels.value = []
@@ -390,6 +487,27 @@ const debounceSearch = () => {
   setTimeout(() => {
     // Search is handled by computed property
   }, 300)
+}
+
+const openCreateModal = () => {
+  showCreateModal.value = true
+  // Set all relations as selected by default
+  subjectForm.value.educational_stage_ids = stages.value.map(stage => stage.id)
+  subjectForm.value.school_type_ids = schoolTypes.value.map(schoolType => schoolType.id)
+  // Load all levels and select them by default
+  loadAllLevels()
+}
+
+const loadAllLevels = async () => {
+  try {
+    const response = await levelsAPI.getAll()
+    const levelsData = response.data?.data?.data || response.data?.data || []
+    availableLevels.value = Array.isArray(levelsData) ? levelsData : []
+    // Select all levels by default
+    subjectForm.value.level_ids = availableLevels.value.map(level => level.id)
+  } catch (error: any) {
+    showToast(t('subjects.error_loading_levels'), 'error')
+  }
 }
 
 const createSubject = async () => {
@@ -417,6 +535,10 @@ const editSubject = async (subject: any) => {
     educational_stage_id: subject.educational_stage_id,
     level_ids: subject.levels ? subject.levels.map((level: any) => level.id) : [],
     required_levels: subject.levels ? subject.levels.filter((level: any) => level.pivot.is_required).map((level: any) => level.id) : [],
+    educational_stage_ids: subject.educational_stages ? subject.educational_stages.map((stage: any) => stage.id) : [],
+    required_stages: subject.educational_stages ? subject.educational_stages.filter((stage: any) => stage.pivot.is_required).map((stage: any) => stage.id) : [],
+    school_type_ids: subject.school_types ? subject.school_types.map((schoolType: any) => schoolType.id) : [],
+    required_school_types: subject.school_types ? subject.school_types.filter((schoolType: any) => schoolType.pivot.is_required).map((schoolType: any) => schoolType.id) : [],
     is_active: subject.is_active
   }
   
@@ -471,6 +593,10 @@ const closeModal = () => {
     educational_stage_id: '',
     level_ids: [],
     required_levels: [],
+    educational_stage_ids: [],
+    required_stages: [],
+    school_type_ids: [],
+    required_school_types: [],
     is_active: true
   }
 }
@@ -479,5 +605,6 @@ const closeModal = () => {
 onMounted(() => {
   loadSubjects()
   loadStages()
+  loadSchoolTypes()
 })
 </script> 
