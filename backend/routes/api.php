@@ -60,6 +60,7 @@ Route::get('/educational-stages', [EducationalStageController::class, 'index']);
 Route::get('/educational-paths', [EducationalPathController::class, 'index']);
 Route::get('/subjects', [SubjectController::class, 'index']);
 Route::get('/levels', [LevelController::class, 'index']);
+Route::get('/levels/by-stage/{stageId}', [LevelController::class, 'byStage']);
 
 // Public currency routes
 Route::get('/currencies', [CurrencyController::class, 'index']);
