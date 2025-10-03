@@ -1,11 +1,12 @@
-import './assets/main.css'
-
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
 import App from './App.vue'
 import router from './router'
 import { i18n } from './i18n'
+
+// Import CSS
+import './assets/main.css'
 
 // Function to initialize the app
 function initializeApp() {
@@ -21,7 +22,7 @@ function initializeApp() {
   document.body.classList.add('styles-loaded', 'app-ready')
 }
 
-// Wait for DOM and fonts to be ready
+// Wait for DOM to be ready
 function waitForReady() {
   return new Promise<void>((resolve) => {
     if (document.readyState === 'loading') {
@@ -57,7 +58,7 @@ async function startApp() {
     // Small delay to ensure CSS is processed
     setTimeout(() => {
       initializeApp()
-    }, 50)
+    }, 100)
   } catch (error) {
     console.warn('Error during app initialization:', error)
     // Fallback: initialize anyway

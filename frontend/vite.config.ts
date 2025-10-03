@@ -20,9 +20,15 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true
+    host: true,
+    fs: {
+      strict: false
+    }
   },
   define: {
     global: 'globalThis',
+  },
+  css: {
+    devSourcemap: true
   }
 })
