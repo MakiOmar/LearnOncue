@@ -388,7 +388,18 @@
     "error_deleting_subject": "حدث خطأ أثناء حذف المادة",
     "delete_subject_confirm": "هل أنت متأكد من حذف {name}؟",
     "viewing_content_for": "عرض المحتوى للمادة {name}",
-    "subject_code_placeholder": "مثال: رياضيات101"
+    "subject_code_placeholder": "مثال: رياضيات101",
+    "subject_name_ar": "اسم المادة (العربية)",
+    "subject_name_en": "اسم المادة (الإنجليزية)",
+    "subject_name_ar_placeholder": "أدخل اسم المادة باللغة العربية",
+    "subject_name_en_placeholder": "أدخل اسم المادة باللغة الإنجليزية",
+    "available_levels": "المستويات المتاحة",
+    "levels_help_text": "اختر المستويات التي ستكون هذه المادة متاحة فيها. ضع علامة كمطلوب للمستويات الإجبارية.",
+    "mark_required": "ضع علامة كمطلوب",
+    "required": "مطلوب",
+    "error_loading_levels": "خطأ في تحميل المستويات",
+    "subject_name_placeholder": "أدخل اسم المادة",
+    "subject_description_placeholder": "أدخل وصف المادة"
   },
   "content": {
     "title": "المحتوى",

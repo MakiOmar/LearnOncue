@@ -43,7 +43,9 @@ class SubjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'nullable|string|max:255',
+            'name_ar' => 'required|string|max:255',
+            'name_en' => 'required|string|max:255',
             'code' => 'nullable|string|max:20|unique:subjects,code',
             'description' => 'nullable|string',
             'educational_stage_id' => 'required|exists:educational_stages,id',
@@ -97,7 +99,9 @@ class SubjectController extends Controller
     public function update(Request $request, Subject $subject)
     {
         $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
+            'name' => 'nullable|string|max:255',
+            'name_ar' => 'sometimes|required|string|max:255',
+            'name_en' => 'sometimes|required|string|max:255',
             'code' => 'nullable|string|max:20|unique:subjects,code,' . $subject->id,
             'description' => 'nullable|string',
             'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',

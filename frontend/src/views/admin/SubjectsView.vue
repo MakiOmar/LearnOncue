@@ -147,13 +147,24 @@
         <form @submit.prevent="showEditModal ? updateSubject() : createSubject()" class="form-modal-body">
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label-required">{{ $t('subjects.subject_name') }}</label>
+              <label class="form-label-required">{{ $t('subjects.subject_name_ar') }}</label>
               <input
-                v-model="subjectForm.name"
+                v-model="subjectForm.name_ar"
                 type="text"
                 required
                 class="input-field"
-                :placeholder="$t('subjects.subject_name_placeholder')"
+                :placeholder="$t('subjects.subject_name_ar_placeholder')"
+              />
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label-required">{{ $t('subjects.subject_name_en') }}</label>
+              <input
+                v-model="subjectForm.name_en"
+                type="text"
+                required
+                class="input-field"
+                :placeholder="$t('subjects.subject_name_en_placeholder')"
               />
             </div>
             
@@ -301,6 +312,8 @@ const editingSubject = ref<any>(null)
 // Form data
 const subjectForm = ref({
   name: '',
+  name_ar: '',
+  name_en: '',
   code: '',
   description: '',
   educational_stage_id: '',
@@ -394,8 +407,10 @@ const createSubject = async () => {
 const editSubject = async (subject: any) => {
   editingSubject.value = subject
   subjectForm.value = {
-    name: subject.name,
-    code: subject.code,
+    name: subject.name || '',
+    name_ar: subject.name_ar || '',
+    name_en: subject.name_en || '',
+    code: subject.code || '',
     description: subject.description || '',
     educational_stage_id: subject.educational_stage_id,
     level_ids: subject.levels ? subject.levels.map((level: any) => level.id) : [],
@@ -447,6 +462,8 @@ const closeModal = () => {
   availableLevels.value = []
   subjectForm.value = {
     name: '',
+    name_ar: '',
+    name_en: '',
     code: '',
     description: '',
     educational_stage_id: '',
