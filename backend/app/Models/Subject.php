@@ -64,6 +64,11 @@ class Subject extends Model
         return $this->hasMany(SubjectGrade::class);
     }
 
+    public function courses(): HasMany
+    {
+        return $this->hasMany(Course::class);
+    }
+
     // Scopes
     public function scopeActive($query)
     {

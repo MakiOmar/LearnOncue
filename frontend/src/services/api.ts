@@ -180,6 +180,54 @@ export const levelsAPI = {
   deleteMultiple: (ids: number[]) => api.post('/levels/delete-multiple', { ids }),
 }
 
+// Courses API
+export const coursesAPI = {
+  getAll: (params?: any) => api.get('/courses', { params }),
+  getById: (id: number) => api.get(`/courses/${id}`),
+  getFeatured: () => api.get('/courses/featured'),
+  getByInstructor: (instructorId: number) => api.get(`/courses/by-instructor/${instructorId}`),
+  getStats: (id: number) => api.get(`/courses/${id}/stats`),
+  getEnrolledUsers: (id: number) => api.get(`/courses/${id}/enrolled-users`),
+  enroll: (id: number, userId: number) => api.post(`/courses/${id}/enroll`, { user_id: userId }),
+  create: (data: any) => api.post('/courses', data),
+  update: (id: number, data: any) => api.put(`/courses/${id}`, data),
+  delete: (id: number) => api.delete(`/courses/${id}`),
+}
+
+// Lessons API
+export const lessonsAPI = {
+  getAll: (params?: any) => api.get('/lessons', { params }),
+  getById: (id: number) => api.get(`/lessons/${id}`),
+  getByCourse: (courseId: number) => api.get(`/lessons/by-course/${courseId}`),
+  getByType: (type: string) => api.get(`/lessons/by-type/${type}`),
+  getProgress: (id: number) => api.get(`/lessons/${id}/progress`),
+  getNext: (id: number) => api.get(`/lessons/${id}/next`),
+  getPrevious: (id: number) => api.get(`/lessons/${id}/previous`),
+  updateProgress: (id: number, data: any) => api.post(`/lessons/${id}/progress`, data),
+  complete: (id: number) => api.post(`/lessons/${id}/complete`),
+  reorder: (courseId: number, data: any) => api.post(`/lessons/reorder/${courseId}`, data),
+  create: (data: any) => api.post('/lessons', data),
+  update: (id: number, data: any) => api.put(`/lessons/${id}`, data),
+  delete: (id: number) => api.delete(`/lessons/${id}`),
+}
+
+// Quizzes API
+export const quizzesAPI = {
+  getAll: (params?: any) => api.get('/quizzes', { params }),
+  getById: (id: number) => api.get(`/quizzes/${id}`),
+  getByCourse: (courseId: number) => api.get(`/quizzes/by-course/${courseId}`),
+  getByLesson: (lessonId: number) => api.get(`/quizzes/by-lesson/${lessonId}`),
+  getStats: (id: number) => api.get(`/quizzes/${id}/stats`),
+  getQuestions: (id: number) => api.get(`/quizzes/${id}/questions`),
+  start: (id: number) => api.post(`/quizzes/${id}/start`),
+  submit: (id: number, data: any) => api.post(`/quizzes/${id}/submit`, data),
+  getAttempts: (id: number) => api.get(`/quizzes/${id}/attempts`),
+  getResults: (id: number) => api.get(`/quizzes/${id}/results`),
+  create: (data: any) => api.post('/quizzes', data),
+  update: (id: number, data: any) => api.put(`/quizzes/${id}`, data),
+  delete: (id: number) => api.delete(`/quizzes/${id}`),
+}
+
 // Dashboard API
 export const dashboardAPI = {
   getAdminStats: () => api.get('/dashboard/admin-stats'),

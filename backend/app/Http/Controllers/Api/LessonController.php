@@ -1,0 +1,388 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Lesson;
+use App\Models\Course;
+use App\Traits\ApiResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class LessonController extends Controller
+{
+    use ApiResponse;
+
+    /**
+     * Display a listing of the lessons.
+     */
+    public function index(Request $request)
+    {
+        $query = Lesson::with(['course:id,title,title_ar,title_en']);
+
+        // Filters
+        if ($request->has('course_id')) {
+            $query->where('course_id', $request->course_id);
+        }
+
+        if ($request->has('type')) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->has('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->has('is_preview')) {
+            $query->where('is_preview', $request->boolean('is_preview'));
+        }
+
+        if ($request->has('is_free')) {
+            $query->where('is_free', $request->boolean('is_free'));
+        }
+
+        if ($request->has('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('title_ar', 'like', "%{$search}%")
+                  ->orWhere('title_en', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        // Sorting
+        $sortBy = $request->get('sort_by', 'order_index');
+        $sortOrder = $request->get('sort_order', 'asc');
+        
+        if (in_array($sortBy, ['title', 'order_index', 'duration_minutes', 'created_at'])) {
+            $query->orderBy($sortBy, $sortOrder);
+        }
+
+        // Pagination
+        $perPage = $request->get('per_page', 15);
+        $lessons = $query->paginate($perPage);
+
+        return $this->successResponse($lessons, 'Lessons retrieved successfully');
+    }
+
+    /**
+     * Store a newly created lesson.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'title_ar' => 'nullable|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'description_ar' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'course_id' => 'required|exists:courses,id',
+            'type' => 'required|in:text,video,live,audio,document,interactive,assignment',
+            'content' => 'nullable|string',
+            'video_url' => 'nullable|string',
+            'audio_url' => 'nullable|string',
+            'document_url' => 'nullable|string',
+            'interactive_content' => 'nullable|string',
+            'attachments' => 'nullable|array',
+            'duration_minutes' => 'nullable|integer|min:0',
+            'order_index' => 'nullable|integer|min:0',
+            'is_preview' => 'boolean',
+            'is_free' => 'boolean',
+            'price' => 'nullable|numeric|min:0',
+            'thumbnail' => 'nullable|string',
+            'learning_objectives' => 'nullable|array',
+            'resources' => 'nullable|array',
+            'scheduled_at' => 'nullable|date|after:now',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // Generate slug
+            $baseSlug = Str::slug($validated['title']);
+            $slug = $baseSlug;
+            $counter = 1;
+            
+            while (Lesson::where('slug', $slug)->exists()) {
+                $slug = $baseSlug . '-' . $counter;
+                $counter++;
+            }
+            
+            $validated['slug'] = $slug;
+
+            // Set default order_index if not provided
+            if (!isset($validated['order_index'])) {
+                $maxOrder = Lesson::where('course_id', $validated['course_id'])->max('order_index') ?? 0;
+                $validated['order_index'] = $maxOrder + 1;
+            }
+
+            $lesson = Lesson::create($validated);
+            $lesson->load('course:id,title,title_ar,title_en');
+
+            // Update course stats
+            $course = Course::find($validated['course_id']);
+            $course->updateStats();
+
+            DB::commit();
+            return $this->successResponse($lesson, 'Lesson created successfully', 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to create lesson: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Display the specified lesson.
+     */
+    public function show(Lesson $lesson)
+    {
+        $lesson->load([
+            'course:id,title,title_ar,title_en,instructor_id',
+            'quiz:id,lesson_id,title,title_ar,title_en,type,time_limit_minutes'
+        ]);
+
+        return $this->successResponse($lesson, 'Lesson retrieved successfully');
+    }
+
+    /**
+     * Update the specified lesson.
+     */
+    public function update(Request $request, Lesson $lesson)
+    {
+        $validated = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'title_ar' => 'nullable|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'description_ar' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'type' => 'sometimes|required|in:text,video,live,audio,document,interactive,assignment',
+            'content' => 'nullable|string',
+            'video_url' => 'nullable|string',
+            'audio_url' => 'nullable|string',
+            'document_url' => 'nullable|string',
+            'interactive_content' => 'nullable|string',
+            'attachments' => 'nullable|array',
+            'duration_minutes' => 'nullable|integer|min:0',
+            'order_index' => 'nullable|integer|min:0',
+            'status' => 'sometimes|required|in:draft,published,archived',
+            'is_preview' => 'boolean',
+            'is_free' => 'boolean',
+            'price' => 'nullable|numeric|min:0',
+            'thumbnail' => 'nullable|string',
+            'learning_objectives' => 'nullable|array',
+            'resources' => 'nullable|array',
+            'scheduled_at' => 'nullable|date',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // Update slug if title changed
+            if (isset($validated['title']) && $validated['title'] !== $lesson->title) {
+                $baseSlug = Str::slug($validated['title']);
+                $slug = $baseSlug;
+                $counter = 1;
+                
+                while (Lesson::where('slug', $slug)->where('id', '!=', $lesson->id)->exists()) {
+                    $slug = $baseSlug . '-' . $counter;
+                    $counter++;
+                }
+                
+                $validated['slug'] = $slug;
+            }
+
+            // Update published_at if status changed to published
+            if (isset($validated['status']) && $validated['status'] === 'published' && !$lesson->published_at) {
+                $validated['published_at'] = now();
+            }
+
+            $lesson->update($validated);
+            $lesson->load('course:id,title,title_ar,title_en');
+
+            DB::commit();
+            return $this->successResponse($lesson, 'Lesson updated successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to update lesson: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Remove the specified lesson.
+     */
+    public function destroy(Lesson $lesson)
+    {
+        DB::beginTransaction();
+        try {
+            $courseId = $lesson->course_id;
+            $lesson->delete();
+
+            // Update course stats
+            $course = Course::find($courseId);
+            $course->updateStats();
+
+            DB::commit();
+            return $this->successResponse(null, 'Lesson deleted successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to delete lesson: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get lessons by course.
+     */
+    public function byCourse($courseId)
+    {
+        $lessons = Lesson::with(['quiz:id,lesson_id,title,title_ar,title_en,type'])
+            ->where('course_id', $courseId)
+            ->orderBy('order_index')
+            ->get();
+
+        return $this->successResponse($lessons, 'Course lessons retrieved successfully');
+    }
+
+    /**
+     * Get lessons by type.
+     */
+    public function byType($type)
+    {
+        $lessons = Lesson::with(['course:id,title,title_ar,title_en'])
+            ->where('type', $type)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return $this->successResponse($lessons, 'Lessons by type retrieved successfully');
+    }
+
+    /**
+     * Reorder lessons within a course.
+     */
+    public function reorder(Request $request, Course $course)
+    {
+        $validated = $request->validate([
+            'lesson_orders' => 'required|array',
+            'lesson_orders.*.id' => 'required|exists:lessons,id',
+            'lesson_orders.*.order_index' => 'required|integer|min:0',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            foreach ($validated['lesson_orders'] as $lessonOrder) {
+                Lesson::where('id', $lessonOrder['id'])
+                    ->where('course_id', $course->id)
+                    ->update(['order_index' => $lessonOrder['order_index']]);
+            }
+
+            DB::commit();
+            return $this->successResponse(null, 'Lessons reordered successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to reorder lessons: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get lesson progress for a user.
+     */
+    public function progress(Request $request, Lesson $lesson)
+    {
+        $userId = $request->user()->id;
+        $progress = $lesson->getProgressForUser($userId);
+
+        return $this->successResponse($progress, 'Lesson progress retrieved successfully');
+    }
+
+    /**
+     * Update lesson progress for a user.
+     */
+    public function updateProgress(Request $request, Lesson $lesson)
+    {
+        $validated = $request->validate([
+            'progress_percentage' => 'required|numeric|min:0|max:100',
+            'time_spent' => 'nullable|integer|min:0',
+            'watch_time' => 'nullable|integer|min:0',
+        ]);
+
+        $userId = $request->user()->id;
+        
+        // Check if user can access this lesson
+        if (!$lesson->canAccess($userId)) {
+            return $this->errorResponse('User does not have access to this lesson', 403);
+        }
+
+        DB::beginTransaction();
+        try {
+            $lesson->updateProgress(
+                $userId,
+                $validated['progress_percentage'],
+                $validated['time_spent'] ?? 0,
+                $validated['watch_time'] ?? 0
+            );
+
+            DB::commit();
+            return $this->successResponse(null, 'Lesson progress updated successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to update lesson progress: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Mark lesson as completed for a user.
+     */
+    public function complete(Request $request, Lesson $lesson)
+    {
+        $userId = $request->user()->id;
+        
+        // Check if user can access this lesson
+        if (!$lesson->canAccess($userId)) {
+            return $this->errorResponse('User does not have access to this lesson', 403);
+        }
+
+        DB::beginTransaction();
+        try {
+            $lesson->markAsCompleted($userId);
+
+            DB::commit();
+            return $this->successResponse(null, 'Lesson marked as completed successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to complete lesson: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get next lesson in course.
+     */
+    public function next(Lesson $lesson)
+    {
+        $nextLesson = $lesson->getNextLesson();
+        
+        if (!$nextLesson) {
+            return $this->successResponse(null, 'No next lesson found');
+        }
+
+        $nextLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
+        
+        return $this->successResponse($nextLesson, 'Next lesson retrieved successfully');
+    }
+
+    /**
+     * Get previous lesson in course.
+     */
+    public function previous(Lesson $lesson)
+    {
+        $previousLesson = $lesson->getPreviousLesson();
+        
+        if (!$previousLesson) {
+            return $this->successResponse(null, 'No previous lesson found');
+        }
+
+        $previousLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
+        
+        return $this->successResponse($previousLesson, 'Previous lesson retrieved successfully');
+    }
+}

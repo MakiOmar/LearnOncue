@@ -1,0 +1,379 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Traits\ApiResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class CourseController extends Controller
+{
+    use ApiResponse;
+
+    /**
+     * Display a listing of the courses.
+     */
+    public function index(Request $request)
+    {
+        $query = Course::with([
+            'instructor:id,name,email',
+            'educationalStage:id,name,name_ar,name_en',
+            'schoolType:id,name,name_ar,name_en',
+            'level:id,name,name_ar,name_en,level_number',
+            'subject:id,name,name_ar,name_en'
+        ]);
+
+        // Filters
+        if ($request->has('instructor_id')) {
+            $query->where('instructor_id', $request->instructor_id);
+        }
+
+        if ($request->has('educational_stage_id')) {
+            $query->where('educational_stage_id', $request->educational_stage_id);
+        }
+
+        if ($request->has('school_type_id')) {
+            $query->where('school_type_id', $request->school_type_id);
+        }
+
+        if ($request->has('level_id')) {
+            $query->where('level_id', $request->level_id);
+        }
+
+        if ($request->has('subject_id')) {
+            $query->where('subject_id', $request->subject_id);
+        }
+
+        if ($request->has('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->has('pricing_type')) {
+            $query->where('pricing_type', $request->pricing_type);
+        }
+
+        if ($request->has('is_featured')) {
+            $query->where('is_featured', $request->boolean('is_featured'));
+        }
+
+        if ($request->has('min_price') && $request->has('max_price')) {
+            $query->whereBetween('price', [$request->min_price, $request->max_price]);
+        }
+
+        if ($request->has('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('title_ar', 'like', "%{$search}%")
+                  ->orWhere('title_en', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        // Sorting
+        $sortBy = $request->get('sort_by', 'created_at');
+        $sortOrder = $request->get('sort_order', 'desc');
+        
+        if (in_array($sortBy, ['title', 'price', 'rating', 'students_count', 'created_at'])) {
+            $query->orderBy($sortBy, $sortOrder);
+        }
+
+        // Pagination
+        $perPage = $request->get('per_page', 15);
+        $courses = $query->paginate($perPage);
+
+        return $this->successResponse($courses, 'Courses retrieved successfully');
+    }
+
+    /**
+     * Store a newly created course.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'title_ar' => 'nullable|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'description_ar' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'thumbnail' => 'nullable|string',
+            'cover_image' => 'nullable|string',
+            'instructor_id' => 'required|exists:users,id',
+            'educational_stage_id' => 'required|exists:educational_stages,id',
+            'school_type_id' => 'required|exists:school_types,id',
+            'level_id' => 'required|exists:levels,id',
+            'subject_id' => 'required|exists:subjects,id',
+            'price' => 'required|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
+            'pricing_type' => 'required|in:free,paid,subscription',
+            'duration_hours' => 'nullable|integer|min:0',
+            'is_featured' => 'boolean',
+            'is_certificate_available' => 'boolean',
+            'certificate_template' => 'nullable|string',
+            'tags' => 'nullable|array',
+            'prerequisites' => 'nullable|array',
+            'learning_objectives' => 'nullable|array',
+            'target_audience' => 'nullable|array',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // Generate slug
+            $baseSlug = Str::slug($validated['title']);
+            $slug = $baseSlug;
+            $counter = 1;
+            
+            while (Course::where('slug', $slug)->exists()) {
+                $slug = $baseSlug . '-' . $counter;
+                $counter++;
+            }
+            
+            $validated['slug'] = $slug;
+            $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
+
+            $course = Course::create($validated);
+            $course->load([
+                'instructor:id,name,email',
+                'educationalStage:id,name,name_ar,name_en',
+                'schoolType:id,name,name_ar,name_en',
+                'level:id,name,name_ar,name_en,level_number',
+                'subject:id,name,name_ar,name_en'
+            ]);
+
+            DB::commit();
+            return $this->successResponse($course, 'Course created successfully', 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to create course: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Display the specified course.
+     */
+    public function show(Course $course)
+    {
+        $course->load([
+            'instructor:id,name,email,profile_image',
+            'educationalStage:id,name,name_ar,name_en',
+            'schoolType:id,name,name_ar,name_en',
+            'level:id,name,name_ar,name_en,level_number',
+            'subject:id,name,name_ar,name_en',
+            'lessons' => function ($query) {
+                $query->orderBy('order_index');
+            },
+            'quizzes',
+            'enrollments' => function ($query) {
+                $query->where('status', 'active')->count();
+            }
+        ]);
+
+        return $this->successResponse($course, 'Course retrieved successfully');
+    }
+
+    /**
+     * Update the specified course.
+     */
+    public function update(Request $request, Course $course)
+    {
+        $validated = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'title_ar' => 'nullable|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'description_ar' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'thumbnail' => 'nullable|string',
+            'cover_image' => 'nullable|string',
+            'instructor_id' => 'sometimes|required|exists:users,id',
+            'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
+            'school_type_id' => 'sometimes|required|exists:school_types,id',
+            'level_id' => 'sometimes|required|exists:levels,id',
+            'subject_id' => 'sometimes|required|exists:subjects,id',
+            'price' => 'sometimes|required|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
+            'pricing_type' => 'sometimes|required|in:free,paid,subscription',
+            'status' => 'sometimes|required|in:draft,published,archived',
+            'duration_hours' => 'nullable|integer|min:0',
+            'is_featured' => 'boolean',
+            'is_certificate_available' => 'boolean',
+            'certificate_template' => 'nullable|string',
+            'tags' => 'nullable|array',
+            'prerequisites' => 'nullable|array',
+            'learning_objectives' => 'nullable|array',
+            'target_audience' => 'nullable|array',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // Update slug if title changed
+            if (isset($validated['title']) && $validated['title'] !== $course->title) {
+                $baseSlug = Str::slug($validated['title']);
+                $slug = $baseSlug;
+                $counter = 1;
+                
+                while (Course::where('slug', $slug)->where('id', '!=', $course->id)->exists()) {
+                    $slug = $baseSlug . '-' . $counter;
+                    $counter++;
+                }
+                
+                $validated['slug'] = $slug;
+            }
+
+            // Update published_at if status changed to published
+            if (isset($validated['status']) && $validated['status'] === 'published' && !$course->published_at) {
+                $validated['published_at'] = now();
+            }
+
+            $course->update($validated);
+            $course->updateStats();
+            
+            $course->load([
+                'instructor:id,name,email',
+                'educationalStage:id,name,name_ar,name_en',
+                'schoolType:id,name,name_ar,name_en',
+                'level:id,name,name_ar,name_en,level_number',
+                'subject:id,name,name_ar,name_en'
+            ]);
+
+            DB::commit();
+            return $this->successResponse($course, 'Course updated successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to update course: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Remove the specified course.
+     */
+    public function destroy(Course $course)
+    {
+        DB::beginTransaction();
+        try {
+            $course->delete();
+            DB::commit();
+            return $this->successResponse(null, 'Course deleted successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to delete course: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get courses by instructor.
+     */
+    public function byInstructor($instructorId)
+    {
+        $courses = Course::with([
+            'educationalStage:id,name,name_ar,name_en',
+            'schoolType:id,name,name_ar,name_en',
+            'level:id,name,name_ar,name_en,level_number',
+            'subject:id,name,name_ar,name_en'
+        ])
+        ->where('instructor_id', $instructorId)
+        ->orderBy('created_at', 'desc')
+        ->get();
+
+        return $this->successResponse($courses, 'Instructor courses retrieved successfully');
+    }
+
+    /**
+     * Get featured courses.
+     */
+    public function featured()
+    {
+        $courses = Course::with([
+            'instructor:id,name,email,profile_image',
+            'educationalStage:id,name,name_ar,name_en',
+            'schoolType:id,name,name_ar,name_en',
+            'level:id,name,name_ar,name_en,level_number',
+            'subject:id,name,name_ar,name_en'
+        ])
+        ->featured()
+        ->published()
+        ->orderBy('sort_order')
+        ->limit(10)
+        ->get();
+
+        return $this->successResponse($courses, 'Featured courses retrieved successfully');
+    }
+
+    /**
+     * Get course statistics.
+     */
+    public function stats(Course $course)
+    {
+        $stats = [
+            'total_students' => $course->enrollments()->count(),
+            'active_students' => $course->enrollments()->where('status', 'active')->count(),
+            'completed_students' => $course->enrollments()->where('status', 'completed')->count(),
+            'total_lessons' => $course->lessons()->count(),
+            'published_lessons' => $course->lessons()->where('status', 'published')->count(),
+            'total_quizzes' => $course->quizzes()->count(),
+            'total_purchases' => $course->purchases()->where('payment_status', 'completed')->count(),
+            'total_revenue' => $course->purchases()->where('payment_status', 'completed')->sum('final_amount'),
+            'average_rating' => $course->rating,
+            'reviews_count' => $course->reviews_count,
+        ];
+
+        return $this->successResponse($stats, 'Course statistics retrieved successfully');
+    }
+
+    /**
+     * Enroll user in course.
+     */
+    public function enroll(Request $request, Course $course)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|exists:users,id',
+        ]);
+
+        $userId = $validated['user_id'];
+
+        // Check if already enrolled
+        if ($course->isEnrolledBy($userId)) {
+            return $this->errorResponse('User is already enrolled in this course', 400);
+        }
+
+        // Check if course is free or user has purchased it
+        if (!$course->canAccess($userId)) {
+            return $this->errorResponse('User does not have access to this course', 403);
+        }
+
+        DB::beginTransaction();
+        try {
+            $enrollment = $course->enrollments()->create([
+                'user_id' => $userId,
+                'status' => 'active',
+                'enrolled_at' => now(),
+            ]);
+
+            $course->update(['students_count' => $course->students_count + 1]);
+
+            DB::commit();
+            return $this->successResponse($enrollment, 'User enrolled successfully', 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to enroll user: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get enrolled users for a course.
+     */
+    public function enrolledUsers(Course $course)
+    {
+        $enrollments = $course->enrollments()
+            ->with(['user:id,name,email,profile_image'])
+            ->orderBy('enrolled_at', 'desc')
+            ->paginate(15);
+
+        return $this->successResponse($enrollments, 'Enrolled users retrieved successfully');
+    }
+}

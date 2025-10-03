@@ -125,6 +125,39 @@ class User extends Authenticatable
         return $this->hasMany(ContentAccess::class, 'assigned_by');
     }
 
+    // Course-related relationships
+    public function courses(): HasMany
+    {
+        return $this->hasMany(Course::class, 'instructor_id');
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(CourseEnrollment::class);
+    }
+
+    public function coursePurchases(): HasMany
+    {
+        return $this->hasMany(CoursePurchase::class);
+    }
+
+    public function quizAttempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
+    }
+
+    public function lessonProgress(): HasMany
+    {
+        return $this->hasMany(LessonProgress::class);
+    }
+
+    public function enrolledCourses()
+    {
+        return $this->belongsToMany(Course::class, 'course_enrollments')
+            ->withPivot(['status', 'progress_percentage', 'enrolled_at', 'completed_at'])
+            ->withTimestamps();
+    }
+
     // Scopes
     public function scopeActive($query)
     {

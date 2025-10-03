@@ -11,6 +11,9 @@ use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\SchoolTypeController;
+use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\QuizController;
 
 /*
 |--------------------------------------------------------------------------
@@ -158,6 +161,72 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/student-stats', [DashboardController::class, 'studentStats'])->middleware('role:student');
         Route::get('/content-stats', [DashboardController::class, 'contentStats'])->middleware('role:admin,teacher');
         Route::get('/user-stats', [DashboardController::class, 'userStats'])->middleware('role:admin');
+    });
+
+    // Courses
+    Route::prefix('courses')->group(function () {
+        Route::get('/', [CourseController::class, 'index']);
+        Route::get('/featured', [CourseController::class, 'featured']);
+        Route::get('/{course}', [CourseController::class, 'show']);
+        Route::get('/by-instructor/{instructorId}', [CourseController::class, 'byInstructor']);
+        Route::get('/{course}/stats', [CourseController::class, 'stats']);
+        Route::get('/{course}/enrolled-users', [CourseController::class, 'enrolledUsers']);
+        
+        // Course enrollment
+        Route::post('/{course}/enroll', [CourseController::class, 'enroll']);
+        
+        // Admin and instructor routes
+        Route::middleware('role:admin,instructor')->group(function () {
+            Route::post('/', [CourseController::class, 'store']);
+            Route::put('/{course}', [CourseController::class, 'update']);
+            Route::delete('/{course}', [CourseController::class, 'destroy']);
+        });
+    });
+
+    // Lessons
+    Route::prefix('lessons')->group(function () {
+        Route::get('/', [LessonController::class, 'index']);
+        Route::get('/{lesson}', [LessonController::class, 'show']);
+        Route::get('/by-course/{courseId}', [LessonController::class, 'byCourse']);
+        Route::get('/by-type/{type}', [LessonController::class, 'byType']);
+        Route::get('/{lesson}/progress', [LessonController::class, 'progress']);
+        Route::get('/{lesson}/next', [LessonController::class, 'next']);
+        Route::get('/{lesson}/previous', [LessonController::class, 'previous']);
+        
+        // Lesson progress
+        Route::post('/{lesson}/progress', [LessonController::class, 'updateProgress']);
+        Route::post('/{lesson}/complete', [LessonController::class, 'complete']);
+        
+        // Admin and instructor routes
+        Route::middleware('role:admin,instructor')->group(function () {
+            Route::post('/', [LessonController::class, 'store']);
+            Route::put('/{lesson}', [LessonController::class, 'update']);
+            Route::delete('/{lesson}', [LessonController::class, 'destroy']);
+            Route::post('/reorder/{course}', [LessonController::class, 'reorder']);
+        });
+    });
+
+    // Quizzes
+    Route::prefix('quizzes')->group(function () {
+        Route::get('/', [QuizController::class, 'index']);
+        Route::get('/{quiz}', [QuizController::class, 'show']);
+        Route::get('/by-course/{courseId}', [QuizController::class, 'byCourse']);
+        Route::get('/by-lesson/{lessonId}', [QuizController::class, 'byLesson']);
+        Route::get('/{quiz}/stats', [QuizController::class, 'stats']);
+        Route::get('/{quiz}/questions', [QuizController::class, 'questions']);
+        
+        // Quiz attempts
+        Route::post('/{quiz}/start', [QuizController::class, 'start']);
+        Route::post('/{quiz}/submit', [QuizController::class, 'submit']);
+        Route::get('/{quiz}/attempts', [QuizController::class, 'attempts']);
+        Route::get('/{quiz}/results', [QuizController::class, 'results']);
+        
+        // Admin and instructor routes
+        Route::middleware('role:admin,instructor')->group(function () {
+            Route::post('/', [QuizController::class, 'store']);
+            Route::put('/{quiz}', [QuizController::class, 'update']);
+            Route::delete('/{quiz}', [QuizController::class, 'destroy']);
+        });
     });
 });
 

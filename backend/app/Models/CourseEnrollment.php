@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class CourseEnrollment extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'course_id',
+        'status',
+        'progress_percentage',
+        'lessons_completed',
+        'total_lessons',
+        'enrolled_at',
+        'completed_at',
+        'last_accessed_at',
+        'progress_data',
+    ];
+
+    protected $casts = [
+        'progress_percentage' => 'decimal:2',
+        'progress_data' => 'array',
+        'enrolled_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'last_accessed_at' => 'datetime',
+    ];
+
+    // Relationships
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+
+    // Scopes
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
+
+    public function scopeCompleted($query)
+    {
+        return $query->where('status', 'completed');
+    }
+
+    public function scopeByUser($query, $userId)
+    {
+        return $query->where('user_id', $userId);
+    }
+
+    public function scopeByCourse($query, $courseId)
+    {
+        return $query->where('course_id', $courseId);
+    }
+
+    // Accessors
+    public function getIsCompletedAttribute()
+    {
+        return $this->status === 'completed' || $this->progress_percentage >= 100;
+    }
+
+    public function getIsActiveAttribute()
+    {
+        return $this->status === 'active';
+    }
+
+    // Methods
+    public function updateProgress()
+    {
+        $course = $this->course;
+        $totalLessons = $course->lessons()->count();
+        
+        if ($totalLessons === 0) {
+            $this->update([
+                'progress_percentage' => 100,
+                'status' => 'completed',
+                'completed_at' => now(),
+            ]);
+            return;
+        }
+
+        $completedLessons = $course->lessons()
+            ->whereHas('progress', function ($query) {
+                $query->where('user_id', $this->user_id)
+                      ->where('status', 'completed');
+            })
+            ->count();
+
+        $progressPercentage = ($completedLessons / $totalLessons) * 100;
+
+        $this->update([
+            'lessons_completed' => $completedLessons,
+            'total_lessons' => $totalLessons,
+            'progress_percentage' => $progressPercentage,
+            'status' => $progressPercentage >= 100 ? 'completed' : 'active',
+            'completed_at' => $progressPercentage >= 100 ? now() : null,
+            'last_accessed_at' => now(),
+        ]);
+    }
+
+    public function markAsCompleted()
+    {
+        $this->update([
+            'status' => 'completed',
+            'progress_percentage' => 100,
+            'completed_at' => now(),
+            'last_accessed_at' => now(),
+        ]);
+    }
+
+    public function getProgressData()
+    {
+        return $this->progress_data ?? [];
+    }
+
+    public function setProgressData($data)
+    {
+        $this->update(['progress_data' => $data]);
+    }
+
+    public function getLessonProgress($lessonId)
+    {
+        $progressData = $this->getProgressData();
+        return $progressData[$lessonId] ?? null;
+    }
+
+    public function setLessonProgress($lessonId, $data)
+    {
+        $progressData = $this->getProgressData();
+        $progressData[$lessonId] = $data;
+        $this->setProgressData($progressData);
+    }
+}
