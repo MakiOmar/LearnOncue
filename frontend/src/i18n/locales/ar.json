@@ -350,6 +350,8 @@
     "subject_name": "اسم المادة",
     "subject_name_en": "اسم المادة (الإنجليزية)",
     "subject_name_ar": "اسم المادة (العربية)",
+    "subject_code": "كود المادة",
+    "subject_description": "وصف المادة",
     "category": "الفئة",
     "educational_stage": "المرحلة التعليمية",
     "content_count": "عدد المحتويات",

@@ -393,6 +393,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+// Force reload to fix watch import issue
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { subjectsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI, educationalPathsAPI } from '@/services/api'

@@ -416,6 +416,7 @@
     "error_loading_school_types": "Error loading school types",
     "error_loading_educational_paths": "Error loading educational paths",
     "subject_name_placeholder": "Enter subject name",
+    "subject_description": "Subject Description",
     "subject_description_placeholder": "Enter subject description"
   },
   "educational_paths": {
