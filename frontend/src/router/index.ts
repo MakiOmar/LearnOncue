@@ -77,6 +77,11 @@ const router = createRouter({
           path: 'levels',
           name: 'admin-levels',
           component: () => import('@/views/admin/LevelsManagementView.vue')
+        },
+        {
+          path: 'courses',
+          name: 'admin-courses',
+          component: () => import('@/views/admin/CoursesManagementView.vue')
         }
       ]
     },

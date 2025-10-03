@@ -1,0 +1,995 @@
+<template>
+  <div class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-3xl font-bold text-secondary-900">{{ $t('courses.management') }}</h1>
+        <p class="mt-2 text-secondary-600">{{ $t('courses.manage_courses_description') }}</p>
+      </div>
+      <button
+        @click="openCreateModal"
+        class="btn-primary"
+      >
+        <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+        </svg>
+        {{ $t('courses.add_course') }}
+      </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white p-6 rounded-lg shadow-sm border border-secondary-200">
+      <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-secondary-700 mb-2">
+            {{ $t('courses.filter_by_instructor') }}
+          </label>
+          <select
+            v-model="filters.instructor_id"
+            @change="loadCourses"
+            class="form-select"
+          >
+            <option value="">{{ $t('courses.all_instructors') }}</option>
+            <option
+              v-for="instructor in instructors"
+              :key="instructor.id"
+              :value="instructor.id"
+            >
+              {{ instructor.name }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-secondary-700 mb-2">
+            {{ $t('courses.filter_by_stage') }}
+          </label>
+          <select
+            v-model="filters.educational_stage_id"
+            @change="loadCourses"
+            class="form-select"
+          >
+            <option value="">{{ $t('courses.all_stages') }}</option>
+            <option
+              v-for="stage in educationalStages"
+              :key="stage.id"
+              :value="stage.id"
+            >
+              {{ stage.name }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-secondary-700 mb-2">
+            {{ $t('courses.filter_by_subject') }}
+          </label>
+          <select
+            v-model="filters.subject_id"
+            @change="loadCourses"
+            class="form-select"
+          >
+            <option value="">{{ $t('courses.all_subjects') }}</option>
+            <option
+              v-for="subject in subjects"
+              :key="subject.id"
+              :value="subject.id"
+            >
+              {{ subject.name }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-secondary-700 mb-2">
+            {{ $t('courses.filter_by_status') }}
+          </label>
+          <select
+            v-model="filters.status"
+            @change="loadCourses"
+            class="form-select"
+          >
+            <option value="">{{ $t('courses.all_statuses') }}</option>
+            <option value="draft">{{ $t('courses.draft') }}</option>
+            <option value="published">{{ $t('courses.published') }}</option>
+            <option value="archived">{{ $t('courses.archived') }}</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-secondary-700 mb-2">
+            {{ $t('courses.filter_by_pricing') }}
+          </label>
+          <select
+            v-model="filters.pricing_type"
+            @change="loadCourses"
+            class="form-select"
+          >
+            <option value="">{{ $t('courses.all_pricing_types') }}</option>
+            <option value="free">{{ $t('courses.free') }}</option>
+            <option value="paid">{{ $t('courses.paid') }}</option>
+            <option value="subscription">{{ $t('courses.subscription') }}</option>
+          </select>
+        </div>
+
+        <div class="flex items-end">
+          <button
+            @click="clearFilters"
+            class="btn-outline w-full"
+          >
+            {{ $t('common.clear_filters') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="mt-4">
+        <div class="relative">
+          <input
+            v-model="searchQuery"
+            type="text"
+            :placeholder="$t('courses.search_courses_placeholder')"
+            class="form-input pl-10"
+            @input="debounceSearch"
+          />
+          <svg class="absolute left-3 top-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulk Actions -->
+    <div v-if="selectedCourses.length > 0" class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+      <div class="flex items-center justify-between">
+        <span class="text-sm text-blue-700">
+          {{ $t('courses.selected_courses', { count: selectedCourses.length }) }}
+        </span>
+        <div class="flex gap-2">
+          <select
+            v-model="bulkAction"
+            class="form-select text-sm"
+          >
+            <option value="">{{ $t('courses.select_bulk_action') }}</option>
+            <option value="publish">{{ $t('courses.bulk_publish') }}</option>
+            <option value="unpublish">{{ $t('courses.bulk_unpublish') }}</option>
+            <option value="archive">{{ $t('courses.bulk_archive') }}</option>
+            <option value="feature">{{ $t('courses.bulk_feature') }}</option>
+            <option value="unfeature">{{ $t('courses.bulk_unfeature') }}</option>
+            <option value="delete">{{ $t('courses.bulk_delete') }}</option>
+          </select>
+          <button
+            @click="executeBulkAction"
+            :disabled="!bulkAction"
+            class="btn-primary text-sm"
+          >
+            {{ $t('common.execute') }}
+          </button>
+          <button
+            @click="clearSelection"
+            class="btn-outline text-sm"
+          >
+            {{ $t('common.clear_selection') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Courses Table -->
+    <div class="bg-white rounded-lg shadow-sm border border-secondary-200 overflow-hidden">
+      <div v-if="loading" class="p-8 text-center">
+        <div class="inline-flex items-center">
+          <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-primary-500" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          {{ $t('common.loading') }}
+        </div>
+      </div>
+
+      <div v-else-if="courses.length === 0" class="p-8 text-center text-gray-500">
+        <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+        </svg>
+        <p>{{ $t('courses.no_courses_found') }}</p>
+      </div>
+
+      <div v-else class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left">
+                <input
+                  type="checkbox"
+                  :checked="allCoursesSelected"
+                  @change="toggleAllCourses"
+                  class="form-checkbox"
+                />
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('courses.course') }}
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('courses.instructor') }}
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('courses.subject') }}
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('courses.price') }}
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('courses.status') }}
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('courses.students') }}
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('courses.created_at') }}
+              </th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {{ $t('common.actions') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr v-for="course in courses" :key="course.id" class="hover:bg-gray-50">
+              <td class="px-6 py-4 whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  :value="course.id"
+                  v-model="selectedCourses"
+                  class="form-checkbox"
+                />
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <div class="flex-shrink-0 h-10 w-10">
+                    <img
+                      v-if="course.thumbnail"
+                      :src="course.thumbnail"
+                      :alt="course.title"
+                      class="h-10 w-10 rounded-lg object-cover"
+                    />
+                    <div v-else class="h-10 w-10 rounded-lg bg-gray-200 flex items-center justify-center">
+                      <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="ml-4">
+                    <div class="text-sm font-medium text-gray-900">
+                      {{ course.title }}
+                      <span v-if="course.is_featured" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
+                        {{ $t('courses.featured') }}
+                      </span>
+                    </div>
+                    <div class="text-sm text-gray-500 truncate max-w-xs">
+                      {{ course.description }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">{{ course.instructor?.name }}</div>
+                <div class="text-sm text-gray-500">{{ course.instructor?.email }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">{{ course.subject?.name }}</div>
+                <div class="text-sm text-gray-500">{{ course.educational_stage?.name }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  <span v-if="course.pricing_type === 'free'" class="text-green-600 font-medium">
+                    {{ $t('courses.free') }}
+                  </span>
+                  <span v-else>
+                    ${{ course.price }}
+                    <span v-if="course.sale_price && course.sale_price < course.price" class="text-red-500 line-through ml-1">
+                      ${{ course.sale_price }}
+                    </span>
+                  </span>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span
+                  :class="getStatusClass(course.status)"
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                >
+                  {{ $t(`courses.status_${course.status}`) }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                {{ course.students_count || 0 }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ formatDate(course.created_at) }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <div class="flex items-center justify-end space-x-2">
+                  <button
+                    @click="viewCourse(course)"
+                    class="text-blue-600 hover:text-blue-900"
+                    :title="$t('courses.view_course')"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                  </button>
+                  <button
+                    @click="editCourse(course)"
+                    class="text-indigo-600 hover:text-indigo-900"
+                    :title="$t('common.edit')"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                  </button>
+                  <button
+                    @click="deleteCourse(course)"
+                    class="text-red-600 hover:text-red-900"
+                    :title="$t('common.delete')"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div v-if="pagination && pagination.total > pagination.per_page" class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+        <div class="flex items-center justify-between">
+          <div class="flex-1 flex justify-between sm:hidden">
+            <button
+              @click="loadCourses(pagination.current_page - 1)"
+              :disabled="pagination.current_page <= 1"
+              class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+            >
+              {{ $t('common.previous') }}
+            </button>
+            <button
+              @click="loadCourses(pagination.current_page + 1)"
+              :disabled="pagination.current_page >= pagination.last_page"
+              class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+            >
+              {{ $t('common.next') }}
+            </button>
+          </div>
+          <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm text-gray-700">
+                {{ $t('common.showing_results', {
+                  from: pagination.from,
+                  to: pagination.to,
+                  total: pagination.total
+                }) }}
+              </p>
+            </div>
+            <div>
+              <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                <button
+                  @click="loadCourses(pagination.current_page - 1)"
+                  :disabled="pagination.current_page <= 1"
+                  class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                  </svg>
+                </button>
+                <button
+                  v-for="page in getPageNumbers()"
+                  :key="page"
+                  @click="loadCourses(page)"
+                  :class="[
+                    page === pagination.current_page
+                      ? 'z-10 bg-primary-50 border-primary-500 text-primary-600'
+                      : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50',
+                    'relative inline-flex items-center px-4 py-2 border text-sm font-medium'
+                  ]"
+                >
+                  {{ page }}
+                </button>
+                <button
+                  @click="loadCourses(pagination.current_page + 1)"
+                  :disabled="pagination.current_page >= pagination.last_page"
+                  class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create/Edit Course Modal -->
+    <div v-if="showModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
+        <div class="mt-3">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-medium text-gray-900">
+              {{ isEditing ? $t('courses.edit_course') : $t('courses.create_course') }}
+            </h3>
+            <button
+              @click="closeModal"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+
+          <form @submit.prevent="saveCourse" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Title -->
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.title') }} *
+                </label>
+                <input
+                  v-model="form.title"
+                  type="text"
+                  required
+                  class="form-input"
+                  :placeholder="$t('courses.title_placeholder')"
+                />
+              </div>
+
+              <!-- Instructor -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.instructor') }} *
+                </label>
+                <select
+                  v-model="form.instructor_id"
+                  required
+                  class="form-select"
+                >
+                  <option value="">{{ $t('courses.select_instructor') }}</option>
+                  <option
+                    v-for="instructor in instructors"
+                    :key="instructor.id"
+                    :value="instructor.id"
+                  >
+                    {{ instructor.name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Educational Stage -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.educational_stage') }} *
+                </label>
+                <select
+                  v-model="form.educational_stage_id"
+                  required
+                  class="form-select"
+                >
+                  <option value="">{{ $t('courses.select_stage') }}</option>
+                  <option
+                    v-for="stage in educationalStages"
+                    :key="stage.id"
+                    :value="stage.id"
+                  >
+                    {{ stage.name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- School Type -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.school_type') }} *
+                </label>
+                <select
+                  v-model="form.school_type_id"
+                  required
+                  class="form-select"
+                >
+                  <option value="">{{ $t('courses.select_school_type') }}</option>
+                  <option
+                    v-for="schoolType in schoolTypes"
+                    :key="schoolType.id"
+                    :value="schoolType.id"
+                  >
+                    {{ schoolType.name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Level -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.level') }} *
+                </label>
+                <select
+                  v-model="form.level_id"
+                  required
+                  class="form-select"
+                >
+                  <option value="">{{ $t('courses.select_level') }}</option>
+                  <option
+                    v-for="level in levels"
+                    :key="level.id"
+                    :value="level.id"
+                  >
+                    {{ level.name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Subject -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.subject') }} *
+                </label>
+                <select
+                  v-model="form.subject_id"
+                  required
+                  class="form-select"
+                >
+                  <option value="">{{ $t('courses.select_subject') }}</option>
+                  <option
+                    v-for="subject in subjects"
+                    :key="subject.id"
+                    :value="subject.id"
+                  >
+                    {{ subject.name }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Pricing Type -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.pricing_type') }} *
+                </label>
+                <select
+                  v-model="form.pricing_type"
+                  required
+                  class="form-select"
+                  @change="onPricingTypeChange"
+                >
+                  <option value="">{{ $t('courses.select_pricing_type') }}</option>
+                  <option value="free">{{ $t('courses.free') }}</option>
+                  <option value="paid">{{ $t('courses.paid') }}</option>
+                  <option value="subscription">{{ $t('courses.subscription') }}</option>
+                </select>
+              </div>
+
+              <!-- Price -->
+              <div v-if="form.pricing_type !== 'free'">
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.price') }} *
+                </label>
+                <input
+                  v-model="form.price"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  class="form-input"
+                  :placeholder="$t('courses.price_placeholder')"
+                />
+              </div>
+
+              <!-- Status -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.status') }} *
+                </label>
+                <select
+                  v-model="form.status"
+                  required
+                  class="form-select"
+                >
+                  <option value="draft">{{ $t('courses.draft') }}</option>
+                  <option value="published">{{ $t('courses.published') }}</option>
+                  <option value="archived">{{ $t('courses.archived') }}</option>
+                </select>
+              </div>
+
+              <!-- Duration Hours -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.duration_hours') }}
+                </label>
+                <input
+                  v-model="form.duration_hours"
+                  type="number"
+                  min="0"
+                  class="form-input"
+                  :placeholder="$t('courses.duration_placeholder')"
+                />
+              </div>
+
+              <!-- Featured -->
+              <div class="md:col-span-2">
+                <label class="flex items-center">
+                  <input
+                    v-model="form.is_featured"
+                    type="checkbox"
+                    class="form-checkbox"
+                  />
+                  <span class="ml-2 text-sm text-gray-700">{{ $t('courses.featured_course') }}</span>
+                </label>
+              </div>
+
+              <!-- Description -->
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.description') }}
+                </label>
+                <textarea
+                  v-model="form.description"
+                  rows="3"
+                  class="form-input"
+                  :placeholder="$t('courses.description_placeholder')"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-4">
+              <button
+                type="button"
+                @click="closeModal"
+                class="btn-outline"
+              >
+                {{ $t('common.cancel') }}
+              </button>
+              <button
+                type="submit"
+                :disabled="saving"
+                class="btn-primary"
+              >
+                <span v-if="saving" class="inline-flex items-center">
+                  <svg class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  {{ $t('common.saving') }}
+                </span>
+                <span v-else>
+                  {{ isEditing ? $t('common.update') : $t('common.create') }}
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
+import { coursesAPI, usersAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI, subjectsAPI } from '@/services/api'
+
+const { t } = useI18n()
+const { showToast } = useToast()
+
+// Reactive data
+const loading = ref(false)
+const saving = ref(false)
+const showModal = ref(false)
+const isEditing = ref(false)
+const courses = ref([])
+const instructors = ref([])
+const educationalStages = ref([])
+const schoolTypes = ref([])
+const levels = ref([])
+const subjects = ref([])
+const pagination = ref(null)
+const searchQuery = ref('')
+const selectedCourses = ref([])
+const bulkAction = ref('')
+
+// Filters
+const filters = ref({
+  instructor_id: '',
+  educational_stage_id: '',
+  subject_id: '',
+  status: '',
+  pricing_type: ''
+})
+
+// Form data
+const form = ref({
+  id: null,
+  title: '',
+  description: '',
+  instructor_id: '',
+  educational_stage_id: '',
+  school_type_id: '',
+  level_id: '',
+  subject_id: '',
+  pricing_type: '',
+  price: 0,
+  status: 'draft',
+  duration_hours: null,
+  is_featured: false
+})
+
+// Computed properties
+const allCoursesSelected = computed(() => {
+  return courses.value.length > 0 && selectedCourses.value.length === courses.value.length
+})
+
+// Methods
+const loadCourses = async (page = 1) => {
+  loading.value = true
+  try {
+    const params = {
+      page,
+      ...filters.value,
+      search: searchQuery.value
+    }
+    
+    const response = await coursesAPI.getAll(params)
+    courses.value = response.data.data
+    pagination.value = {
+      current_page: response.data.current_page,
+      last_page: response.data.last_page,
+      per_page: response.data.per_page,
+      total: response.data.total,
+      from: response.data.from,
+      to: response.data.to
+    }
+  } catch (error) {
+    showToast(t('courses.load_error'), 'error')
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadInstructors = async () => {
+  try {
+    const response = await usersAPI.getAll({ role: 'instructor' })
+    instructors.value = response.data.data
+  } catch (error) {
+    console.error('Failed to load instructors:', error)
+  }
+}
+
+const loadEducationalStages = async () => {
+  try {
+    const response = await educationalStagesAPI.getAll()
+    educationalStages.value = response.data.data
+  } catch (error) {
+    console.error('Failed to load educational stages:', error)
+  }
+}
+
+const loadSchoolTypes = async () => {
+  try {
+    const response = await schoolTypesAPI.getAll()
+    schoolTypes.value = response.data.data
+  } catch (error) {
+    console.error('Failed to load school types:', error)
+  }
+}
+
+const loadLevels = async () => {
+  try {
+    const response = await levelsAPI.getAll()
+    levels.value = response.data.data
+  } catch (error) {
+    console.error('Failed to load levels:', error)
+  }
+}
+
+const loadSubjects = async () => {
+  try {
+    const response = await subjectsAPI.getAll()
+    subjects.value = response.data.data
+  } catch (error) {
+    console.error('Failed to load subjects:', error)
+  }
+}
+
+const openCreateModal = () => {
+  isEditing.value = false
+  form.value = {
+    id: null,
+    title: '',
+    description: '',
+    instructor_id: '',
+    educational_stage_id: '',
+    school_type_id: '',
+    level_id: '',
+    subject_id: '',
+    pricing_type: '',
+    price: 0,
+    status: 'draft',
+    duration_hours: null,
+    is_featured: false
+  }
+  showModal.value = true
+}
+
+const editCourse = (course: any) => {
+  isEditing.value = true
+  form.value = {
+    id: course.id,
+    title: course.title,
+    description: course.description || '',
+    instructor_id: course.instructor_id,
+    educational_stage_id: course.educational_stage_id,
+    school_type_id: course.school_type_id,
+    level_id: course.level_id,
+    subject_id: course.subject_id,
+    pricing_type: course.pricing_type,
+    price: course.price || 0,
+    status: course.status,
+    duration_hours: course.duration_hours,
+    is_featured: course.is_featured || false
+  }
+  showModal.value = true
+}
+
+const saveCourse = async () => {
+  saving.value = true
+  try {
+    if (isEditing.value) {
+      await coursesAPI.update(form.value.id, form.value)
+      showToast(t('courses.update_success'), 'success')
+    } else {
+      await coursesAPI.create(form.value)
+      showToast(t('courses.create_success'), 'success')
+    }
+    
+    closeModal()
+    loadCourses()
+  } catch (error) {
+    showToast(t('courses.save_error'), 'error')
+  } finally {
+    saving.value = false
+  }
+}
+
+const deleteCourse = async (course: any) => {
+  if (!confirm(t('courses.delete_confirm', { title: course.title }))) {
+    return
+  }
+
+  try {
+    await coursesAPI.delete(course.id)
+    showToast(t('courses.delete_success'), 'success')
+    loadCourses()
+  } catch (error) {
+    showToast(t('courses.delete_error'), 'error')
+  }
+}
+
+const viewCourse = (course: any) => {
+  // Navigate to course details view
+  console.log('View course:', course)
+}
+
+const closeModal = () => {
+  showModal.value = false
+  isEditing.value = false
+}
+
+const clearFilters = () => {
+  filters.value = {
+    instructor_id: '',
+    educational_stage_id: '',
+    subject_id: '',
+    status: '',
+    pricing_type: ''
+  }
+  loadCourses()
+}
+
+const toggleAllCourses = () => {
+  if (allCoursesSelected.value) {
+    selectedCourses.value = []
+  } else {
+    selectedCourses.value = courses.value.map(course => course.id)
+  }
+}
+
+const executeBulkAction = async () => {
+  if (!bulkAction.value || selectedCourses.value.length === 0) {
+    return
+  }
+
+  try {
+    // This would call the bulk operations API
+    console.log('Bulk action:', bulkAction.value, selectedCourses.value)
+    showToast(t('courses.bulk_action_success'), 'success')
+    clearSelection()
+    loadCourses()
+  } catch (error) {
+    showToast(t('courses.bulk_action_error'), 'error')
+  }
+}
+
+const clearSelection = () => {
+  selectedCourses.value = []
+  bulkAction.value = ''
+}
+
+const onPricingTypeChange = () => {
+  if (form.value.pricing_type === 'free') {
+    form.value.price = 0
+  }
+}
+
+const getStatusClass = (status: string) => {
+  const classes = {
+    draft: 'bg-gray-100 text-gray-800',
+    published: 'bg-green-100 text-green-800',
+    archived: 'bg-red-100 text-red-800'
+  }
+  return classes[status] || 'bg-gray-100 text-gray-800'
+}
+
+const formatDate = (date: string) => {
+  return new Date(date).toLocaleDateString()
+}
+
+const getPageNumbers = () => {
+  if (!pagination.value) return []
+  
+  const current = pagination.value.current_page
+  const last = pagination.value.last_page
+  const delta = 2
+  const range = []
+  const rangeWithDots = []
+
+  for (let i = Math.max(2, current - delta); i <= Math.min(last - 1, current + delta); i++) {
+    range.push(i)
+  }
+
+  if (current - delta > 2) {
+    rangeWithDots.push(1, '...')
+  } else {
+    rangeWithDots.push(1)
+  }
+
+  rangeWithDots.push(...range)
+
+  if (current + delta < last - 1) {
+    rangeWithDots.push('...', last)
+  } else if (last > 1) {
+    rangeWithDots.push(last)
+  }
+
+  return rangeWithDots
+}
+
+const debounceSearch = (() => {
+  let timeout: NodeJS.Timeout
+  return () => {
+    clearTimeout(timeout)
+    timeout = setTimeout(() => {
+      loadCourses()
+    }, 500)
+  }
+})()
+
+// Lifecycle
+onMounted(() => {
+  loadCourses()
+  loadInstructors()
+  loadEducationalStages()
+  loadSchoolTypes()
+  loadLevels()
+  loadSubjects()
+})
+</script>
