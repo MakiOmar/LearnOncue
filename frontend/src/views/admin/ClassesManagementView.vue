@@ -144,7 +144,7 @@
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm text-secondary-900">
-                  {{ classItem.educational_stage?.name || '-' }}
+                  {{ getLocalizedEducationalStageName(classItem.educational_stage) || '-' }}
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -355,6 +355,7 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { apiService, semestersAPI } from '@/services/api'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
+import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 
 const { t } = useI18n()
 const { showToast } = useToast()

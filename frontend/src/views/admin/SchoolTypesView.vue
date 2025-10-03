@@ -92,10 +92,10 @@
                   </div>
                   <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
                     <div class="text-sm font-medium text-secondary-900">
-                      {{ getLocalizedContent(schoolType, 'name') || $t('common.no_name') }}
+                      {{ getLocalizedSchoolTypeName(schoolType) || $t('common.no_name') }}
                     </div>
                     <div class="text-sm text-secondary-500">
-                      {{ getLocalizedContent(schoolType, isRTL ? 'name_en' : 'name_ar') || $t('common.no_name') }}
+                      {{ getAlternateSchoolTypeName(schoolType) || $t('common.no_name') }}
                     </div>
                   </div>
                 </div>
@@ -310,6 +310,7 @@ import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { schoolTypesAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { getLocalizedSchoolTypeName, getAlternateSchoolTypeName } from '@/utils/schoolTypeUtils'
 
 const { t } = useI18n()
 const { isRTL } = useLanguage()

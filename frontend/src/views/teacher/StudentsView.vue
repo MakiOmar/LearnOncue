@@ -100,7 +100,7 @@
         <div class="space-y-3">
           <div class="flex justify-between text-sm">
             <span class="text-gray-600">Stage:</span>
-            <span class="text-gray-900 font-medium">{{ student.educational_stage?.name || 'Not assigned' }}</span>
+            <span class="text-gray-900 font-medium">{{ getLocalizedEducationalStageName(student.educational_stage) || 'Not assigned' }}</span>
           </div>
           
           <div class="flex justify-between text-sm">
@@ -239,6 +239,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { usersAPI, educationalStagesAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 
 const { showToast } = useToast()
 
@@ -285,7 +286,7 @@ const filteredStudents = computed(() => {
 const loadStudents = async () => {
   loading.value = true
   try {
-    const response = await usersAPI.getStudentsByStage(selectedStage.value)
+    const response = await usersAPI.getStudentsByStage(Number(stageFilter.value))
     // Handle paginated response structure
     const studentsData = response.data?.data?.data || response.data?.data || []
     students.value = Array.isArray(studentsData) ? studentsData : []

@@ -84,7 +84,7 @@
               </td>
               <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  {{ subject.educational_stage?.name }}
+                  {{ getLocalizedEducationalStageName(subject.educational_stage) }}
                 </span>
               </td>
               <td class="py-4 px-4 text-gray-900 font-mono" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ subject.code }}</td>
@@ -293,6 +293,7 @@ import { subjectsAPI, educationalStagesAPI, levelsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
+import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 
 const { showToast } = useToast()
 const { t } = useI18n()

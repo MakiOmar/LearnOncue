@@ -67,8 +67,8 @@
       >
         <div class="flex justify-between items-start mb-4">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900">{{ stage.name }}</h3>
-            <p class="text-sm text-gray-600">{{ stage.school_type?.name }}</p>
+            <h3 class="text-lg font-semibold text-gray-900">{{ getLocalizedEducationalStageName(stage) }}</h3>
+            <p class="text-sm text-gray-600">{{ getLocalizedSchoolTypeName(stage.school_type) }}</p>
           </div>
           <div class="flex space-x-2">
             <button
@@ -331,6 +331,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { educationalStagesAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
+import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import api from '@/services/api'
 
 const { t } = useI18n()

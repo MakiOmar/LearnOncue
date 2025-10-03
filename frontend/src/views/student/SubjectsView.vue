@@ -59,7 +59,7 @@
         <div class="flex justify-between items-start mb-4">
           <div class="flex-1">
             <h3 class="text-lg font-semibold text-gray-900 mb-1">{{ getLocalizedSubjectName(subject) }}</h3>
-            <p class="text-sm text-gray-600">{{ subject.educational_stage?.name }}</p>
+            <p class="text-sm text-gray-600">{{ getLocalizedEducationalStageName(subject.educational_stage) }}</p>
           </div>
           <div class="flex space-x-2">
             <button
@@ -237,6 +237,7 @@ import { ref, computed, onMounted } from 'vue'
 import { subjectsAPI, educationalStagesAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
+import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 
 const { showToast } = useToast()
 
