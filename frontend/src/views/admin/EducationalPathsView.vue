@@ -438,10 +438,15 @@ const loadLevelsForStage = async () => {
   }
   
   try {
+    console.log('Loading levels for stage:', pathForm.value.educational_stage_id)
     const response = await levelsAPI.getByStage(Number(pathForm.value.educational_stage_id))
+    console.log('Levels API response:', response)
     const levelsData = response.data?.data?.data || response.data?.data || []
+    console.log('Levels data:', levelsData)
     availableLevels.value = Array.isArray(levelsData) ? levelsData : []
+    console.log('Available levels set to:', availableLevels.value)
   } catch (error: any) {
+    console.error('Error loading levels:', error)
     showToast(t('educational_paths.error_loading_levels'), 'error')
     availableLevels.value = []
   }
@@ -556,9 +561,12 @@ const closeDeleteModal = () => {
 
 // Watchers
 watch(() => pathForm.value.educational_stage_id, (newStageId) => {
+  console.log('Educational stage changed to:', newStageId)
   if (newStageId) {
+    console.log('Loading levels for new stage...')
     loadLevelsForStage()
   } else {
+    console.log('Clearing levels...')
     availableLevels.value = []
     pathForm.value.level_ids = []
     pathForm.value.required_levels = []
