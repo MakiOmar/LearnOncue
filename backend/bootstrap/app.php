@@ -14,6 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
+            'course.ownership' => \App\Http\Middleware\CheckCourseOwnership::class,
+            'lesson.ownership' => \App\Http\Middleware\CheckLessonOwnership::class,
+            'quiz.ownership' => \App\Http\Middleware\CheckQuizOwnership::class,
+            'sanitize.input' => \App\Http\Middleware\SanitizeInput::class,
+            'rate.limit.quiz' => \App\Http\Middleware\RateLimitQuizAttempts::class,
+            'validate.uploads' => \App\Http\Middleware\ValidateFileUploads::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
