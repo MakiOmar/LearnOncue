@@ -158,11 +158,10 @@
             </div>
             
             <div class="form-group">
-              <label class="form-label-required">{{ $t('subjects.subject_code') }}</label>
+              <label class="form-label">{{ $t('subjects.subject_code') }}</label>
               <input
                 v-model="subjectForm.code"
                 type="text"
-                required
                 class="input-field"
                 :placeholder="$t('subjects.subject_code_placeholder')"
               />

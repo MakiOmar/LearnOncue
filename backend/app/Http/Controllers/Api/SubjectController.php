@@ -44,12 +44,9 @@ class SubjectController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'name_ar' => 'required|string|max:255',
+            'code' => 'nullable|string|max:20|unique:subjects,code',
             'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
             'educational_stage_id' => 'required|exists:educational_stages,id',
-            'educational_path_id' => 'nullable|exists:educational_paths,id',
-            'teaching_language' => 'required|in:arabic,english,french',
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
@@ -101,12 +98,9 @@ class SubjectController extends Controller
     {
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
-            'name_ar' => 'sometimes|required|string|max:255',
+            'code' => 'nullable|string|max:20|unique:subjects,code,' . $subject->id,
             'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
             'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
-            'educational_path_id' => 'nullable|exists:educational_paths,id',
-            'teaching_language' => 'sometimes|required|in:arabic,english,french',
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',

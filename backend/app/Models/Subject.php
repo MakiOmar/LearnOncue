@@ -16,6 +16,7 @@ class Subject extends Model
         'name',
         'name_ar',
         'name_en',
+        'code',
         'category',
         'educational_stage_id',
         'semester_id',
