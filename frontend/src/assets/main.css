@@ -14,24 +14,42 @@
   body {
     margin: 0;
     padding: 0;
+    transition: visibility 0.1s ease-in-out;
+  }
+  
+  /* Ensure smooth loading transition */
+  body.styles-loaded {
+    transition: visibility 0.1s ease-in-out;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
+    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 flex items-center;
   }
   
   .btn-secondary {
-    @apply bg-secondary-200 hover:bg-secondary-300 text-secondary-800 font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:ring-offset-2;
+    @apply bg-secondary-200 hover:bg-secondary-300 text-secondary-800 font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:ring-offset-2 flex items-center;
   }
   
   .btn-outline {
-    @apply border border-primary-600 text-primary-600 hover:bg-primary-50 font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
+    @apply border border-primary-600 text-primary-600 hover:bg-primary-50 font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 flex items-center;
   }
   
   .input-field {
     @apply w-full px-3 py-2 border border-secondary-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors duration-200;
+  }
+  
+  .form-select {
+    @apply w-full px-3 py-2 border border-secondary-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors duration-200;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
   }
   
   .card {
@@ -122,6 +140,98 @@ a {
   margin-left: auto !important;
 }
 
+/* RTL support for all margin-left classes */
+[dir="rtl"] .ml-1 {
+  margin-left: unset !important;
+  margin-right: 0.25rem !important;
+}
+
+[dir="rtl"] .ml-2 {
+  margin-left: unset !important;
+  margin-right: 0.5rem !important;
+}
+
+[dir="rtl"] .ml-3 {
+  margin-left: unset !important;
+  margin-right: 0.75rem !important;
+}
+
+[dir="rtl"] .ml-4 {
+  margin-left: unset !important;
+  margin-right: 1rem !important;
+}
+
+[dir="rtl"] .ml-5 {
+  margin-left: unset !important;
+  margin-right: 1.25rem !important;
+}
+
+[dir="rtl"] .ml-6 {
+  margin-left: unset !important;
+  margin-right: 1.5rem !important;
+}
+
+[dir="rtl"] .ml-8 {
+  margin-left: unset !important;
+  margin-right: 2rem !important;
+}
+
+[dir="rtl"] .ml-10 {
+  margin-left: unset !important;
+  margin-right: 2.5rem !important;
+}
+
+[dir="rtl"] .ml-12 {
+  margin-left: unset !important;
+  margin-right: 3rem !important;
+}
+
+/* RTL support for all margin-right classes */
+[dir="rtl"] .mr-1 {
+  margin-right: unset !important;
+  margin-left: 0.25rem !important;
+}
+
+[dir="rtl"] .mr-2 {
+  margin-right: unset !important;
+  margin-left: 0.5rem !important;
+}
+
+[dir="rtl"] .mr-3 {
+  margin-right: unset !important;
+  margin-left: 0.75rem !important;
+}
+
+[dir="rtl"] .mr-4 {
+  margin-right: unset !important;
+  margin-left: 1rem !important;
+}
+
+[dir="rtl"] .mr-5 {
+  margin-right: unset !important;
+  margin-left: 1.25rem !important;
+}
+
+[dir="rtl"] .mr-6 {
+  margin-right: unset !important;
+  margin-left: 1.5rem !important;
+}
+
+[dir="rtl"] .mr-8 {
+  margin-right: unset !important;
+  margin-left: 2rem !important;
+}
+
+[dir="rtl"] .mr-10 {
+  margin-right: unset !important;
+  margin-left: 2.5rem !important;
+}
+
+[dir="rtl"] .mr-12 {
+  margin-right: unset !important;
+  margin-left: 3rem !important;
+}
+
 [dir="rtl"] .pl-4 {
   padding-left: unset !important;
   padding-right: 1rem !important;
@@ -132,6 +242,88 @@ a {
   padding-left: 1rem !important;
 }
 
+/* RTL support for all padding-left classes */
+[dir="rtl"] .pl-1 {
+  padding-left: unset !important;
+  padding-right: 0.25rem !important;
+}
+
+[dir="rtl"] .pl-2 {
+  padding-left: unset !important;
+  padding-right: 0.5rem !important;
+}
+
+[dir="rtl"] .pl-3 {
+  padding-left: unset !important;
+  padding-right: 0.75rem !important;
+}
+
+[dir="rtl"] .pl-5 {
+  padding-left: unset !important;
+  padding-right: 1.25rem !important;
+}
+
+[dir="rtl"] .pl-6 {
+  padding-left: unset !important;
+  padding-right: 1.5rem !important;
+}
+
+[dir="rtl"] .pl-8 {
+  padding-left: unset !important;
+  padding-right: 2rem !important;
+}
+
+[dir="rtl"] .pl-10 {
+  padding-left: unset !important;
+  padding-right: 2.5rem !important;
+}
+
+[dir="rtl"] .pl-12 {
+  padding-left: unset !important;
+  padding-right: 3rem !important;
+}
+
+/* RTL support for all padding-right classes */
+[dir="rtl"] .pr-1 {
+  padding-right: unset !important;
+  padding-left: 0.25rem !important;
+}
+
+[dir="rtl"] .pr-2 {
+  padding-right: unset !important;
+  padding-left: 0.5rem !important;
+}
+
+[dir="rtl"] .pr-3 {
+  padding-right: unset !important;
+  padding-left: 0.75rem !important;
+}
+
+[dir="rtl"] .pr-5 {
+  padding-right: unset !important;
+  padding-left: 1.25rem !important;
+}
+
+[dir="rtl"] .pr-6 {
+  padding-right: unset !important;
+  padding-left: 1.5rem !important;
+}
+
+[dir="rtl"] .pr-8 {
+  padding-right: unset !important;
+  padding-left: 2rem !important;
+}
+
+[dir="rtl"] .pr-10 {
+  padding-right: unset !important;
+  padding-left: 2.5rem !important;
+}
+
+[dir="rtl"] .pr-12 {
+  padding-right: unset !important;
+  padding-left: 3rem !important;
+}
+
 [dir="rtl"] .border-l {
   border-left: unset !important;
   border-right: 1px solid !important;
@@ -140,6 +332,38 @@ a {
 [dir="rtl"] .border-r {
   border-right: unset !important;
   border-left: 1px solid !important;
+}
+
+/* RTL support for border-left utilities */
+[dir="rtl"] .border-l-2 {
+  border-left: unset !important;
+  border-right: 2px solid !important;
+}
+
+[dir="rtl"] .border-l-4 {
+  border-left: unset !important;
+  border-right: 4px solid !important;
+}
+
+[dir="rtl"] .border-l-8 {
+  border-left: unset !important;
+  border-right: 8px solid !important;
+}
+
+/* RTL support for border-right utilities */
+[dir="rtl"] .border-r-2 {
+  border-right: unset !important;
+  border-left: 2px solid !important;
+}
+
+[dir="rtl"] .border-r-4 {
+  border-right: unset !important;
+  border-left: 4px solid !important;
+}
+
+[dir="rtl"] .border-r-8 {
+  border-right: unset !important;
+  border-left: 8px solid !important;
 }
 
 [dir="rtl"] .text-left {
@@ -199,4 +423,43 @@ a {
 /* Force Cairo font for all elements in RTL */
 [dir="rtl"], [dir="rtl"] body, [dir="rtl"] * {
   font-family: 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif !important;
+}
+
+/* RTL Support for Select Elements */
+select {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  padding-right: 2.5rem;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+/* LTR select styling */
+[dir="ltr"] select,
+.ltr select {
+  background-position: right 0.75rem center !important;
+  padding-right: 2.5rem !important;
+  padding-left: 0.75rem !important;
+}
+
+/* RTL select styling */
+[dir="rtl"] select,
+.rtl select {
+  background-position: left 0.75rem center !important;
+  padding-left: 2.5rem !important;
+  padding-right: 0.75rem !important;
+}
+
+/* Focus states for RTL selects */
+[dir="rtl"] select:focus,
+.rtl select:focus {
+  background-position: left 0.75rem center !important;
+}
+
+[dir="ltr"] select:focus,
+.ltr select:focus {
+  background-position: right 0.75rem center !important;
 }

@@ -128,21 +128,14 @@ class EducationalStageController extends Controller
                 $deletedCounts[] = "{$semestersCount} semesters";
             }
 
-            // 6. Delete subject grades
-            $subjectGradesCount = $educationalStage->subjectGrades()->count();
-            if ($subjectGradesCount > 0) {
-                $educationalStage->subjectGrades()->delete();
-                $deletedCounts[] = "{$subjectGradesCount} subject grades";
-            }
-
-            // 7. Update users that reference this stage (set to null)
+            // 6. Update users that reference this stage (set to null)
             $usersCount = $educationalStage->users()->count();
             if ($usersCount > 0) {
                 $educationalStage->users()->update(['educational_stage_id' => null]);
                 $deletedCounts[] = "updated {$usersCount} users";
             }
 
-            // 8. Finally, delete the educational stage itself
+            // 7. Finally, delete the educational stage itself
             $educationalStage->delete();
 
             // Commit the transaction

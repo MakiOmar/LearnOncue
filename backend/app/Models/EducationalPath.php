@@ -45,10 +45,6 @@ class EducationalPath extends Model
         return $this->hasMany(Content::class, 'path_id');
     }
 
-    public function subjectGrades(): HasMany
-    {
-        return $this->hasMany(SubjectGrade::class, 'path_id');
-    }
 
     // Scopes
     public function scopeActive($query)

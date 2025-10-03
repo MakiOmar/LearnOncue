@@ -59,10 +59,6 @@ class Subject extends Model
         return $this->hasMany(UserSubject::class);
     }
 
-    public function subjectGrades(): HasMany
-    {
-        return $this->hasMany(SubjectGrade::class);
-    }
 
     public function courses(): HasMany
     {

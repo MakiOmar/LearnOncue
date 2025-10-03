@@ -151,6 +151,31 @@ const router = createRouter({
           path: 'progress',
           name: 'student-progress',
           component: () => import('@/views/student/ProgressView.vue')
+        },
+        {
+          path: 'courses',
+          name: 'student-courses',
+          component: () => import('@/views/student/CoursesView.vue')
+        },
+        {
+          path: 'courses/:id',
+          name: 'student-course-details',
+          component: () => import('@/views/student/CourseDetailsView.vue')
+        },
+        {
+          path: 'lessons/:id',
+          name: 'student-lesson',
+          component: () => import('@/views/student/LessonView.vue')
+        },
+        {
+          path: 'quizzes/:id',
+          name: 'student-quiz',
+          component: () => import('@/views/student/QuizView.vue')
+        },
+        {
+          path: 'quiz-results/:id',
+          name: 'student-quiz-results',
+          component: () => import('@/views/student/QuizResultsView.vue')
         }
       ]
     },

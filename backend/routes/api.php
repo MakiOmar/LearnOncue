@@ -63,6 +63,7 @@ Route::get('/levels', [LevelController::class, 'index']);
 Route::get('/currencies', [CurrencyController::class, 'index']);
 Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
 
+
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
     // User profile

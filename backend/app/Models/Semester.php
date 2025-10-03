@@ -46,10 +46,6 @@ class Semester extends Model
         return $this->hasMany(Content::class);
     }
 
-    public function subjectGrades(): HasMany
-    {
-        return $this->hasMany(SubjectGrade::class);
-    }
 
     // Scopes
     public function scopeActive($query)

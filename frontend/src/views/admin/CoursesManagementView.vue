@@ -22,14 +22,14 @@
       <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
         <div>
           <label class="block text-sm font-medium text-secondary-700 mb-2">
-            {{ $t('courses.filter_by_instructor') }}
+            {{ $t('courses.filter_by_teacher') }}
           </label>
           <select
             v-model="filters.instructor_id"
             @change="loadCourses"
             class="form-select"
           >
-            <option value="">{{ $t('courses.all_instructors') }}</option>
+            <option value="">{{ $t('courses.all_teachers') }}</option>
             <option
               v-for="instructor in instructors"
               v-if="instructor"
@@ -307,7 +307,7 @@
                 {{ formatDate(course?.created_at) }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <div class="flex items-center justify-end space-x-2">
+                <div class="flex items-center justify-end gap-2">
                   <button
                     @click="viewCourse(course)"
                     class="text-blue-600 hover:text-blue-900"
@@ -373,7 +373,7 @@
               </p>
             </div>
             <div>
-              <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+              <nav class="relative z-0 inline-flex rounded-md shadow-sm gap-0">
                 <button
                   @click="loadCourses(pagination.current_page - 1)"
                   :disabled="pagination.current_page <= 1"
@@ -413,258 +413,310 @@
     </div>
 
     <!-- Create/Edit Course Modal -->
-    <div v-if="showModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
-        <div class="mt-3">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-medium text-gray-900">
-              {{ isEditing ? $t('courses.edit_course') : $t('courses.create_course') }}
-            </h3>
+    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
+      <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <!-- Modal Header -->
+        <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xl font-semibold text-gray-900">
+                {{ isEditing ? $t('courses.edit_course') : $t('courses.create_course') }}
+              </h3>
+              <p class="text-sm text-gray-500 mt-1">
+                {{ isEditing ? $t('courses.edit_course_description') : $t('courses.create_course_description') }}
+              </p>
+            </div>
             <button
               @click="closeModal"
-              class="text-gray-400 hover:text-gray-600"
+              class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
               </svg>
             </button>
           </div>
+        </div>
 
-          <form @submit.prevent="saveCourse" class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Modal Body -->
+        <div class="p-6">
+          <form @submit.prevent="saveCourse" class="space-y-8">
+            <!-- Basic Information Section -->
+            <div class="space-y-6">
+              <div class="border-b border-gray-200 pb-4">
+                <h4 class="text-lg font-medium text-gray-900 flex items-center">
+                  <svg class="h-5 w-5 text-primary-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  {{ $t('courses.basic_information') }}
+                </h4>
+              </div>
+
               <!-- Title -->
-              <div class="md:col-span-2">
+              <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.title') }} *
+                  {{ $t('courses.title') }} <span class="text-red-500">*</span>
                 </label>
                 <input
                   v-model="form.title"
                   type="text"
                   required
-                  class="form-input"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
                   :placeholder="$t('courses.title_placeholder')"
                 />
               </div>
 
-              <!-- Instructor -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.instructor') }} *
-                </label>
-                <select
-                  v-model="form.instructor_id"
-                  required
-                  class="form-select"
-                >
-                  <option value="">{{ $t('courses.select_instructor') }}</option>
-                  <option
-                    v-for="instructor in instructors"
-                    v-if="instructor"
-                    :key="instructor?.id"
-                    :value="instructor?.id"
-                  >
-                    {{ instructor?.name }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- Educational Stage -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.educational_stage') }} *
-                </label>
-                <select
-                  v-model="form.educational_stage_id"
-                  required
-                  class="form-select"
-                >
-                  <option value="">{{ $t('courses.select_stage') }}</option>
-                  <option
-                    v-for="stage in educationalStages"
-                    :key="stage.id"
-                    :value="stage.id"
-                  >
-                    {{ stage.name }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- School Type -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.school_type') }} *
-                </label>
-                <select
-                  v-model="form.school_type_id"
-                  required
-                  class="form-select"
-                >
-                  <option value="">{{ $t('courses.select_school_type') }}</option>
-                  <option
-                    v-for="schoolType in schoolTypes"
-                    :key="schoolType.id"
-                    :value="schoolType.id"
-                  >
-                    {{ schoolType.name }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- Level -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.level') }} *
-                </label>
-                <select
-                  v-model="form.level_id"
-                  required
-                  class="form-select"
-                >
-                  <option value="">{{ $t('courses.select_level') }}</option>
-                  <option
-                    v-for="level in levels"
-                    :key="level.id"
-                    :value="level.id"
-                  >
-                    {{ level.name }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- Subject -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.subject') }} *
-                </label>
-                <select
-                  v-model="form.subject_id"
-                  required
-                  class="form-select"
-                >
-                  <option value="">{{ $t('courses.select_subject') }}</option>
-                  <option
-                    v-for="subject in subjects"
-                    :key="subject.id"
-                    :value="subject.id"
-                  >
-                    {{ subject.name }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- Pricing Type -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.pricing_type') }} *
-                </label>
-                <select
-                  v-model="form.pricing_type"
-                  required
-                  class="form-select"
-                  @change="onPricingTypeChange"
-                >
-                  <option value="">{{ $t('courses.select_pricing_type') }}</option>
-                  <option value="free">{{ $t('courses.free') }}</option>
-                  <option value="paid">{{ $t('courses.paid') }}</option>
-                  <option value="subscription">{{ $t('courses.subscription') }}</option>
-                </select>
-              </div>
-
-              <!-- Price -->
-              <div v-if="form.pricing_type !== 'free'">
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.price') }} *
-                </label>
-                <input
-                  v-model="form.price"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  required
-                  class="form-input"
-                  :placeholder="$t('courses.price_placeholder')"
-                />
-              </div>
-
-              <!-- Status -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.status') }} *
-                </label>
-                <select
-                  v-model="form.status"
-                  required
-                  class="form-select"
-                >
-                  <option value="draft">{{ $t('courses.draft') }}</option>
-                  <option value="published">{{ $t('courses.published') }}</option>
-                  <option value="archived">{{ $t('courses.archived') }}</option>
-                </select>
-              </div>
-
-              <!-- Duration Hours -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.duration_hours') }}
-                </label>
-                <input
-                  v-model="form.duration_hours"
-                  type="number"
-                  min="0"
-                  class="form-input"
-                  :placeholder="$t('courses.duration_placeholder')"
-                />
-              </div>
-
-              <!-- Featured -->
-              <div class="md:col-span-2">
-                <label class="flex items-center">
-                  <input
-                    v-model="form.is_featured"
-                    type="checkbox"
-                    class="form-checkbox"
-                  />
-                  <span class="ml-2 text-sm text-gray-700">{{ $t('courses.featured_course') }}</span>
-                </label>
-              </div>
-
               <!-- Description -->
-              <div class="md:col-span-2">
+              <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   {{ $t('courses.description') }}
                 </label>
                 <textarea
                   v-model="form.description"
-                  rows="3"
-                  class="form-input"
+                  rows="4"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors resize-none"
                   :placeholder="$t('courses.description_placeholder')"
                 ></textarea>
               </div>
             </div>
 
-            <div class="flex justify-end space-x-3 pt-4">
+            <!-- Course Details Section -->
+            <div class="space-y-6">
+              <div class="border-b border-gray-200 pb-4">
+                <h4 class="text-lg font-medium text-gray-900 flex items-center">
+                  <svg class="h-5 w-5 text-primary-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                  </svg>
+                  {{ $t('courses.course_details') }}
+                </h4>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Instructor -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.teacher') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.instructor_id"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                  >
+                    <option value="">{{ $t('courses.select_teacher') }}</option>
+                    <option
+                      v-for="instructor in instructors"
+                      :key="instructor.id"
+                      :value="instructor.id"
+                    >
+                      {{ instructor.name }}
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Educational Stage -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.educational_stage') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.educational_stage_id"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                  >
+                    <option value="">{{ $t('courses.select_stage') }}</option>
+                    <option
+                      v-for="stage in educationalStages"
+                      :key="stage.id"
+                      :value="stage.id"
+                    >
+                      {{ stage.name }}
+                    </option>
+                  </select>
+                </div>
+
+                <!-- School Type -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.school_type') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.school_type_id"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                  >
+                    <option value="">{{ $t('courses.select_school_type') }}</option>
+                    <option
+                      v-for="schoolType in schoolTypes"
+                      :key="schoolType.id"
+                      :value="schoolType.id"
+                    >
+                      {{ schoolType.name }}
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Level -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.level') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.level_id"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                  >
+                    <option value="">{{ $t('courses.select_level') }}</option>
+                    <option
+                      v-for="level in levels"
+                      :key="level.id"
+                      :value="level.id"
+                    >
+                      {{ level.name }}
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Subject -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.subject') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.subject_id"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                  >
+                    <option value="">{{ $t('courses.select_subject') }}</option>
+                    <option
+                      v-for="subject in subjects"
+                      :key="subject.id"
+                      :value="subject.id"
+                    >
+                      {{ subject.name }}
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Duration Hours -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.duration_hours') }}
+                  </label>
+                  <input
+                    v-model="form.duration_hours"
+                    type="number"
+                    min="0"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                    :placeholder="$t('courses.duration_placeholder')"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Pricing & Status Section -->
+            <div class="space-y-6">
+              <div class="border-b border-gray-200 pb-4">
+                <h4 class="text-lg font-medium text-gray-900 flex items-center">
+                  <svg class="h-5 w-5 text-primary-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                  </svg>
+                  {{ $t('courses.pricing_status') }}
+                </h4>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Pricing Type -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.pricing_type') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.pricing_type"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                    @change="onPricingTypeChange"
+                  >
+                    <option value="">{{ $t('courses.select_pricing_type') }}</option>
+                    <option value="free">{{ $t('courses.free') }}</option>
+                    <option value="paid">{{ $t('courses.paid') }}</option>
+                    <option value="subscription">{{ $t('courses.subscription') }}</option>
+                  </select>
+                </div>
+
+                <!-- Price -->
+                <div v-if="form.pricing_type !== 'free'">
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.price') }} <span class="text-red-500">*</span>
+                  </label>
+                  <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <span class="text-gray-500 text-sm">$</span>
+                    </div>
+                    <input
+                      v-model="form.price"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      required
+                      class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                      :placeholder="$t('courses.price_placeholder')"
+                    />
+                  </div>
+                </div>
+
+                <!-- Status -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.status') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.status"
+                    required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                  >
+                    <option value="draft">{{ $t('courses.draft') }}</option>
+                    <option value="published">{{ $t('courses.published') }}</option>
+                    <option value="archived">{{ $t('courses.archived') }}</option>
+                  </select>
+                </div>
+
+                <!-- Featured Course -->
+                <div class="flex items-center justify-center">
+                  <label class="flex items-center p-4 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                    <input
+                      v-model="form.is_featured"
+                      type="checkbox"
+                      class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                    />
+                    <span class="ml-3 text-sm font-medium text-gray-700">
+                      {{ $t('courses.featured_course') }}
+                    </span>
+                    <svg v-if="form.is_featured" class="h-5 w-5 text-yellow-500 ml-2" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                    </svg>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="flex justify-end gap-3 pt-6 border-t border-gray-200">
               <button
                 type="button"
                 @click="closeModal"
-                class="btn-outline"
+                class="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors font-medium"
               >
                 {{ $t('common.cancel') }}
               </button>
               <button
                 type="submit"
                 :disabled="saving"
-                class="btn-primary"
+                class="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium flex items-center"
               >
-                <span v-if="saving" class="inline-flex items-center">
-                  <svg class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  {{ $t('common.saving') }}
-                </span>
-                <span v-else>
-                  {{ isEditing ? $t('common.update') : $t('common.create') }}
-                </span>
+                <svg v-if="saving" class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                {{ saving ? $t('common.saving') : (isEditing ? $t('common.update') : $t('common.create')) }}
               </button>
             </div>
           </form>
@@ -763,46 +815,136 @@ const loadCourses = async (page = 1) => {
 
 const loadInstructors = async () => {
   try {
-    const response = await usersAPI.getAll({ role: 'instructor' })
-    instructors.value = response.data.data
+    const response = await usersAPI.getAll({ role: 'school_teacher' })
+    
+    // Handle paginated response structure: response.data.data.data
+    let data = []
+    if (response.data && response.data.data && response.data.data.data) {
+      data = response.data.data.data
+    } else if (response.data && response.data.data) {
+      data = response.data.data
+    } else if (response.data && Array.isArray(response.data)) {
+      data = response.data
+    }
+    
+    // Remove duplicates and null values
+    instructors.value = Array.isArray(data) 
+      ? data.filter((instructor, index, self) => 
+          instructor && 
+          instructor.id && 
+          instructor.name &&
+          index === self.findIndex(i => i.id === instructor.id)
+        )
+      : []
   } catch (error) {
     console.error('Failed to load instructors:', error)
+    instructors.value = []
   }
 }
 
 const loadEducationalStages = async () => {
   try {
     const response = await educationalStagesAPI.getAll()
-    educationalStages.value = response.data.data
+    
+    let data = []
+    if (response.data && Array.isArray(response.data)) {
+      data = response.data
+    } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
+      data = response.data.data
+    }
+    
+    // Remove duplicates by id and name
+    educationalStages.value = Array.isArray(data) 
+      ? data.filter((stage, index, self) => 
+          stage && 
+          stage.id && 
+          stage.name &&
+          index === self.findIndex(s => s.id === stage.id && s.name === stage.name)
+        )
+      : []
   } catch (error) {
     console.error('Failed to load educational stages:', error)
+    educationalStages.value = []
   }
 }
 
 const loadSchoolTypes = async () => {
   try {
     const response = await schoolTypesAPI.getAll()
-    schoolTypes.value = response.data.data
+    
+    let data = []
+    if (response.data && response.data.data && response.data.data.data) {
+      data = response.data.data.data
+    } else if (response.data && response.data.data) {
+      data = response.data.data
+    } else if (response.data && Array.isArray(response.data)) {
+      data = response.data
+    }
+    
+    schoolTypes.value = Array.isArray(data) 
+      ? data.filter((type, index, self) => 
+          type && 
+          type.id && 
+          type.name &&
+          index === self.findIndex(t => t.id === type.id && t.name === type.name)
+        )
+      : []
   } catch (error) {
     console.error('Failed to load school types:', error)
+    schoolTypes.value = []
   }
 }
 
 const loadLevels = async () => {
   try {
     const response = await levelsAPI.getAll()
-    levels.value = response.data.data
+    
+    let data = []
+    if (response.data && response.data.data && response.data.data.data) {
+      data = response.data.data.data
+    } else if (response.data && response.data.data) {
+      data = response.data.data
+    } else if (response.data && Array.isArray(response.data)) {
+      data = response.data
+    }
+    
+    levels.value = Array.isArray(data) 
+      ? data.filter((level, index, self) => 
+          level && 
+          level.id && 
+          level.name &&
+          index === self.findIndex(l => l.id === level.id && l.name === level.name)
+        )
+      : []
   } catch (error) {
     console.error('Failed to load levels:', error)
+    levels.value = []
   }
 }
 
 const loadSubjects = async () => {
   try {
     const response = await subjectsAPI.getAll()
-    subjects.value = response.data.data
+    
+    let data = []
+    if (response.data && Array.isArray(response.data)) {
+      data = response.data
+    } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
+      data = response.data.data
+    }
+    
+    // Remove duplicates by id and name
+    subjects.value = Array.isArray(data) 
+      ? data.filter((subject, index, self) => 
+          subject && 
+          subject.id && 
+          subject.name &&
+          index === self.findIndex(s => s.id === subject.id && s.name === subject.name)
+        )
+      : []
   } catch (error) {
     console.error('Failed to load subjects:', error)
+    subjects.value = []
   }
 }
 
@@ -990,12 +1132,16 @@ const debounceSearch = (() => {
 })()
 
 // Lifecycle
-onMounted(() => {
+onMounted(async () => {
   loadCourses()
-  loadInstructors()
-  loadEducationalStages()
-  loadSchoolTypes()
-  loadLevels()
-  loadSubjects()
+  
+  // Load all data and wait for completion
+  await Promise.all([
+    loadInstructors(),
+    loadEducationalStages(),
+    loadSchoolTypes(),
+    loadLevels(),
+    loadSubjects()
+  ])
 })
 </script>

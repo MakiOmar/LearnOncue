@@ -2,8 +2,6 @@ import axios from 'axios'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
 
-console.log('API Base URL:', API_BASE_URL)
-
 // Create axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -21,7 +19,6 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    console.log('API Request:', config.method?.toUpperCase(), config.url, config.data)
     return config
   },
   (error) => {
@@ -33,7 +30,6 @@ api.interceptors.request.use(
 // Response interceptor to handle errors
 api.interceptors.response.use(
   (response) => {
-    console.log('API Response:', response.status, response.config.url, response.data)
     return response
   },
   (error) => {
@@ -130,6 +126,24 @@ export const usersAPI = {
   getTeachersBySubject: (subjectId: number) => api.get(`/users/teachers/by-subject/${subjectId}`),
   getStudentsByStage: (stageId: number) => api.get(`/users/students/by-stage/${stageId}`),
   getStudentsBySubject: (subjectId: number) => api.get(`/users/students/by-subject/${subjectId}`),
+  
+  // User verification
+  verify: (id: number) => api.post(`/users/${id}/verify`),
+  unverify: (id: number) => api.post(`/users/${id}/unverify`),
+  
+  // User notification
+  notify: (id: number, data: any) => api.post(`/users/${id}/notify`, data),
+  
+  // Bulk operations
+  bulkOperations: (data: any) => api.post('/users/bulk-operations', data),
+  
+  // Export/Import
+  export: (params?: any) => api.get('/users/export', { params, responseType: 'blob' }),
+  import: (formData: FormData) => api.post('/users/import', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  }),
 }
 
 // School Types API
