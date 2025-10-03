@@ -112,8 +112,8 @@
 
     <!-- Create/Edit Path Modal -->
     <div v-if="showCreateModal || showEditModal" class="modal-backdrop">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 form-modal" style="max-height: 90vh;">
-        <form @submit.prevent="showCreateModal ? createPath() : updatePath()">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 form-modal" style="max-height: 90vh; margin-top: 5vh;">
+        <form @submit.prevent="showCreateModal ? createPath() : updatePath()" class="flex flex-col h-full">
           <div class="form-modal-header">
             <h2 class="text-xl font-semibold text-gray-900">
               {{ showCreateModal ? $t('educational_paths.create_new_path') : $t('educational_paths.edit_educational_path') }}
