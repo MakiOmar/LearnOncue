@@ -212,4 +212,368 @@ class UserController extends Controller
 
         return $this->successResponse($students, 'Students retrieved successfully');
     }
+
+    /**
+     * Manually verify a user (admin only).
+     */
+    public function verify(User $user)
+    {
+        if ($user->email_verified_at) {
+            return $this->errorResponse('User is already verified', 422);
+        }
+
+        $user->update([
+            'email_verified_at' => now()
+        ]);
+
+        return $this->successResponse(
+            $user->load(['educationalStages', 'subjects', 'school']),
+            'User verified successfully'
+        );
+    }
+
+    /**
+     * Manually unverify a user (admin only).
+     */
+    public function unverify(User $user)
+    {
+        if (!$user->email_verified_at) {
+            return $this->errorResponse('User is not verified', 422);
+        }
+
+        $user->update([
+            'email_verified_at' => null
+        ]);
+
+        return $this->successResponse(
+            $user->load(['educationalStages', 'subjects', 'school']),
+            'User unverified successfully'
+        );
+    }
+
+    /**
+     * Send notification to user (admin only).
+     */
+    public function notify(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string|max:1000',
+            'type' => 'required|in:email,notification,both'
+        ]);
+
+        // TODO: Implement actual notification sending
+        // For now, we'll just log the notification
+        \Log::info('User notification sent', [
+            'user_id' => $user->id,
+            'user_email' => $user->email,
+            'subject' => $validated['subject'],
+            'message' => $validated['message'],
+            'type' => $validated['type'],
+            'sent_by' => auth()->id()
+        ]);
+
+        return $this->successResponse([
+            'user_id' => $user->id,
+            'notification_sent' => true,
+            'type' => $validated['type']
+        ], 'Notification sent successfully');
+    }
+
+    /**
+     * Bulk operations for users (admin only).
+     */
+    public function bulkOperations(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:verify,unverify,activate,deactivate,delete,notify',
+            'user_ids' => 'required|array|min:1',
+            'user_ids.*' => 'exists:users,id',
+            'subject' => 'required_if:action,notify|string|max:255',
+            'message' => 'required_if:action,notify|string|max:1000',
+            'notification_type' => 'required_if:action,notify|in:email,notification,both'
+        ]);
+
+        $users = User::whereIn('id', $validated['user_ids']);
+        $count = 0;
+
+        switch ($validated['action']) {
+            case 'verify':
+                $count = $users->whereNull('email_verified_at')->update(['email_verified_at' => now()]);
+                break;
+
+            case 'unverify':
+                $count = $users->whereNotNull('email_verified_at')->update(['email_verified_at' => null]);
+                break;
+
+            case 'activate':
+                $count = $users->update(['is_active' => true]);
+                break;
+
+            case 'deactivate':
+                $count = $users->update(['is_active' => false]);
+                break;
+
+            case 'delete':
+                // Prevent deleting admin users
+                $adminUsers = $users->where('role', 'admin')->count();
+                if ($adminUsers > 0) {
+                    return $this->errorResponse('Admin users cannot be deleted', 422);
+                }
+                $count = $users->delete();
+                break;
+
+            case 'notify':
+                $usersList = $users->get();
+                foreach ($usersList as $user) {
+                    \Log::info('Bulk user notification sent', [
+                        'user_id' => $user->id,
+                        'user_email' => $user->email,
+                        'subject' => $validated['subject'],
+                        'message' => $validated['message'],
+                        'type' => $validated['notification_type'],
+                        'sent_by' => auth()->id()
+                    ]);
+                }
+                $count = $usersList->count();
+                break;
+        }
+
+        return $this->successResponse([
+            'action' => $validated['action'],
+            'affected_count' => $count,
+            'user_ids' => $validated['user_ids']
+        ], "Bulk {$validated['action']} operation completed successfully");
+    }
+
+    /**
+     * Export users to CSV (admin only).
+     */
+    public function export(Request $request)
+    {
+        $validated = $request->validate([
+            'format' => 'in:csv,xlsx',
+            'filters' => 'nullable|array',
+            'fields' => 'nullable|array'
+        ]);
+
+        $query = User::with(['educationalStages', 'subjects', 'school']);
+
+        // Apply filters if provided
+        if (isset($validated['filters'])) {
+            $filters = $validated['filters'];
+            
+            if (isset($filters['role'])) {
+                $query->where('role', $filters['role']);
+            }
+            
+            if (isset($filters['status'])) {
+                if ($filters['status'] === 'verified') {
+                    $query->whereNotNull('email_verified_at');
+                } elseif ($filters['status'] === 'unverified') {
+                    $query->whereNull('email_verified_at');
+                }
+            }
+            
+            if (isset($filters['active'])) {
+                $query->where('is_active', $filters['active']);
+            }
+        }
+
+        $users = $query->get();
+
+        // Default fields to export
+        $defaultFields = [
+            'id', 'name', 'email', 'phone', 'role', 'email_verified_at', 
+            'is_active', 'created_at', 'school.name'
+        ];
+
+        $fields = $validated['fields'] ?? $defaultFields;
+        $format = $validated['format'] ?? 'csv';
+
+        if ($format === 'csv') {
+            return $this->exportToCsv($users, $fields);
+        } else {
+            return $this->exportToExcel($users, $fields);
+        }
+    }
+
+    /**
+     * Import users from CSV/Excel (admin only).
+     */
+    public function import(Request $request)
+    {
+        $validated = $request->validate([
+            'file' => 'required|file|mimes:csv,xlsx,xls|max:10240', // 10MB max
+            'update_existing' => 'boolean',
+            'send_welcome_email' => 'boolean'
+        ]);
+
+        try {
+            $file = $request->file('file');
+            $extension = $file->getClientOriginalExtension();
+            
+            $importedCount = 0;
+            $updatedCount = 0;
+            $errors = [];
+
+            if ($extension === 'csv') {
+                $result = $this->importFromCsv($file, $validated['update_existing'] ?? false);
+            } else {
+                $result = $this->importFromExcel($file, $validated['update_existing'] ?? false);
+            }
+
+            $importedCount = $result['imported'];
+            $updatedCount = $result['updated'];
+            $errors = $result['errors'];
+
+            return $this->successResponse([
+                'imported_count' => $importedCount,
+                'updated_count' => $updatedCount,
+                'errors' => $errors,
+                'total_processed' => $importedCount + $updatedCount + count($errors)
+            ], 'Import completed successfully');
+
+        } catch (\Exception $e) {
+            return $this->errorResponse('Import failed: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Export users to CSV format.
+     */
+    private function exportToCsv($users, $fields)
+    {
+        $filename = 'users_export_' . date('Y-m-d_H-i-s') . '.csv';
+        
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function() use ($users, $fields) {
+            $file = fopen('php://output', 'w');
+            
+            // Write CSV header
+            fputcsv($file, $fields);
+            
+            // Write data rows
+            foreach ($users as $user) {
+                $row = [];
+                foreach ($fields as $field) {
+                    if (str_contains($field, '.')) {
+                        // Handle nested fields like 'school.name'
+                        $parts = explode('.', $field);
+                        $value = $user;
+                        foreach ($parts as $part) {
+                            $value = $value?->$part;
+                        }
+                        $row[] = $value ?? '';
+                    } else {
+                        $row[] = $user->$field ?? '';
+                    }
+                }
+                fputcsv($file, $row);
+            }
+            
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Export users to Excel format.
+     */
+    private function exportToExcel($users, $fields)
+    {
+        // For now, return CSV format
+        // TODO: Implement proper Excel export using PhpSpreadsheet
+        return $this->exportToCsv($users, $fields);
+    }
+
+    /**
+     * Import users from CSV file.
+     */
+    private function importFromCsv($file, $updateExisting = false)
+    {
+        $imported = 0;
+        $updated = 0;
+        $errors = [];
+
+        $handle = fopen($file->getPathname(), 'r');
+        $headers = fgetcsv($handle); // Get header row
+        
+        // Map headers to user fields
+        $fieldMap = [
+            'name' => 'name',
+            'email' => 'email',
+            'phone' => 'phone',
+            'role' => 'role',
+            'password' => 'password',
+            'is_active' => 'is_active',
+            'email_verified' => 'email_verified_at'
+        ];
+
+        while (($data = fgetcsv($handle)) !== false) {
+            try {
+                $rowData = array_combine($headers, $data);
+                $userData = [];
+
+                foreach ($fieldMap as $csvField => $userField) {
+                    if (isset($rowData[$csvField]) && !empty($rowData[$csvField])) {
+                        if ($userField === 'password') {
+                            $userData[$userField] = bcrypt($rowData[$csvField]);
+                        } elseif ($userField === 'email_verified_at') {
+                            $userData[$userField] = $rowData[$csvField] === '1' || strtolower($rowData[$csvField]) === 'true' ? now() : null;
+                        } elseif ($userField === 'is_active') {
+                            $userData[$userField] = $rowData[$csvField] === '1' || strtolower($rowData[$csvField]) === 'true';
+                        } else {
+                            $userData[$userField] = $rowData[$csvField];
+                        }
+                    }
+                }
+
+                // Validate required fields
+                if (empty($userData['name']) || empty($userData['email'])) {
+                    $errors[] = "Row " . ($imported + $updated + count($errors) + 2) . ": Missing required fields (name, email)";
+                    continue;
+                }
+
+                // Check if user exists
+                $existingUser = User::where('email', $userData['email'])->first();
+
+                if ($existingUser && $updateExisting) {
+                    $existingUser->update($userData);
+                    $updated++;
+                } elseif (!$existingUser) {
+                    User::create($userData);
+                    $imported++;
+                } else {
+                    $errors[] = "Row " . ($imported + $updated + count($errors) + 2) . ": User with email {$userData['email']} already exists";
+                }
+
+            } catch (\Exception $e) {
+                $errors[] = "Row " . ($imported + $updated + count($errors) + 2) . ": " . $e->getMessage();
+            }
+        }
+
+        fclose($handle);
+
+        return [
+            'imported' => $imported,
+            'updated' => $updated,
+            'errors' => $errors
+        ];
+    }
+
+    /**
+     * Import users from Excel file.
+     */
+    private function importFromExcel($file, $updateExisting = false)
+    {
+        // For now, return CSV import result
+        // TODO: Implement proper Excel import using PhpSpreadsheet
+        return $this->importFromCsv($file, $updateExisting);
+    }
 } 

@@ -167,6 +167,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/teachers/by-subject/{subjectId}', [UserController::class, 'teachersBySubject']);
         Route::get('/students/by-stage/{stageId}', [UserController::class, 'studentsByStage']);
         Route::get('/students/by-subject/{subjectId}', [UserController::class, 'studentsBySubject']);
+        
+        // User verification
+        Route::post('/{user}/verify', [UserController::class, 'verify']);
+        Route::post('/{user}/unverify', [UserController::class, 'unverify']);
+        
+        // User notification
+        Route::post('/{user}/notify', [UserController::class, 'notify']);
+        
+        // Bulk operations
+        Route::post('/bulk-operations', [UserController::class, 'bulkOperations']);
+        
+        // Export/Import
+        Route::get('/export', [UserController::class, 'export']);
+        Route::post('/import', [UserController::class, 'import']);
     });
 
     // Dashboard Routes
