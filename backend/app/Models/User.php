@@ -181,7 +181,7 @@ class User extends Authenticatable
 
     public function scopeAdmins($query)
     {
-        return $query->whereIn('role', ['platform_admin', 'school_admin']);
+        return $query->whereIn('role', ['admin', 'platform_admin', 'school_admin']);
     }
 
     public function scopeBySchool($query, $schoolId)
@@ -207,7 +207,7 @@ class User extends Authenticatable
 
     public function getIsAdminAttribute()
     {
-        return in_array($this->role, ['platform_admin', 'school_admin']);
+        return in_array($this->role, ['admin', 'platform_admin', 'school_admin']);
     }
 
     public function getIsPlatformAdminAttribute()

@@ -388,4 +388,72 @@ class QuizController extends Controller
 
         return $this->successResponse($quizzes, 'Lesson quizzes retrieved successfully');
     }
+
+    /**
+     * Force publish quiz (Admin only).
+     */
+    public function forcePublish(Quiz $quiz)
+    {
+        DB::beginTransaction();
+        try {
+            $quiz->update([
+                'status' => 'published',
+                'published_at' => now(),
+            ]);
+
+            DB::commit();
+            return $this->successResponse($quiz, 'Quiz force published successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to force publish quiz: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Reset quiz attempts (Admin only).
+     */
+    public function resetAttempts(Request $request, Quiz $quiz)
+    {
+        $validated = $request->validate([
+            'user_id' => 'nullable|exists:users,id',
+            'reset_all' => 'boolean',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            if ($validated['reset_all'] ?? false) {
+                // Reset all attempts for the quiz
+                $deletedCount = $quiz->attempts()->delete();
+                $message = "All quiz attempts reset successfully. {$deletedCount} attempts deleted.";
+            } elseif (isset($validated['user_id'])) {
+                // Reset attempts for specific user
+                $deletedCount = $quiz->attempts()->where('user_id', $validated['user_id'])->delete();
+                $message = "Quiz attempts reset successfully for user. {$deletedCount} attempts deleted.";
+            } else {
+                return $this->errorResponse('Either user_id or reset_all must be provided', 422);
+            }
+
+            DB::commit();
+            return $this->successResponse([
+                'deleted_count' => $deletedCount,
+                'quiz_id' => $quiz->id,
+            ], $message);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to reset quiz attempts: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Get all quiz attempts (Admin only).
+     */
+    public function getAllAttempts(Quiz $quiz)
+    {
+        $attempts = $quiz->attempts()
+            ->with(['user:id,name,email'])
+            ->orderBy('started_at', 'desc')
+            ->paginate(15);
+
+        return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
+    }
 }

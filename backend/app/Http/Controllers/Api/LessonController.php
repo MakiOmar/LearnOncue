@@ -385,4 +385,47 @@ class LessonController extends Controller
         
         return $this->successResponse($previousLesson, 'Previous lesson retrieved successfully');
     }
+
+    /**
+     * Force publish lesson (Admin only).
+     */
+    public function forcePublish(Lesson $lesson)
+    {
+        DB::beginTransaction();
+        try {
+            $lesson->update([
+                'status' => 'published',
+                'published_at' => now(),
+            ]);
+
+            DB::commit();
+            return $this->successResponse($lesson, 'Lesson force published successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to force publish lesson: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Force complete lesson for user (Admin only).
+     */
+    public function forceComplete(Request $request, Lesson $lesson)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|exists:users,id',
+        ]);
+
+        $userId = $validated['user_id'];
+
+        DB::beginTransaction();
+        try {
+            $lesson->markAsCompleted($userId);
+
+            DB::commit();
+            return $this->successResponse(null, 'Lesson force completed for user successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to force complete lesson: ' . $e->getMessage(), 500);
+        }
+    }
 }

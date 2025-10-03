@@ -376,4 +376,82 @@ class CourseController extends Controller
 
         return $this->successResponse($enrollments, 'Enrolled users retrieved successfully');
     }
+
+    /**
+     * Force enroll user in course (Admin only).
+     */
+    public function forceEnroll(Request $request, Course $course)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|exists:users,id',
+            'status' => 'nullable|in:active,completed,suspended,cancelled',
+        ]);
+
+        $userId = $validated['user_id'];
+
+        // Check if already enrolled
+        if ($course->isEnrolledBy($userId)) {
+            return $this->errorResponse('User is already enrolled in this course', 400);
+        }
+
+        DB::beginTransaction();
+        try {
+            $enrollment = $course->enrollments()->create([
+                'user_id' => $userId,
+                'status' => $validated['status'] ?? 'active',
+                'enrolled_at' => now(),
+            ]);
+
+            $course->update(['students_count' => $course->students_count + 1]);
+
+            DB::commit();
+            return $this->successResponse($enrollment, 'User force enrolled successfully', 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to force enroll user: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Force publish course (Admin only).
+     */
+    public function forcePublish(Course $course)
+    {
+        DB::beginTransaction();
+        try {
+            $course->update([
+                'status' => 'published',
+                'published_at' => now(),
+            ]);
+
+            DB::commit();
+            return $this->successResponse($course, 'Course force published successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to force publish course: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Force feature course (Admin only).
+     */
+    public function forceFeature(Request $request, Course $course)
+    {
+        $validated = $request->validate([
+            'is_featured' => 'required|boolean',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $course->update([
+                'is_featured' => $validated['is_featured'],
+            ]);
+
+            DB::commit();
+            return $this->successResponse($course, 'Course featured status updated successfully');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return $this->errorResponse('Failed to update featured status: ' . $e->getMessage(), 500);
+        }
+    }
 }

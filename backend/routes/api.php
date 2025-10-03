@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\SchoolTypeController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\QuizController;
+use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\PaymentController;
 
 /*
 |--------------------------------------------------------------------------
@@ -163,6 +165,26 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/user-stats', [DashboardController::class, 'userStats'])->middleware('role:admin');
     });
 
+    // Admin-only routes with full capabilities
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        // Admin Dashboard
+        Route::get('/dashboard-stats', [AdminController::class, 'dashboardStats']);
+        
+        // Comprehensive data access
+        Route::get('/courses', [AdminController::class, 'getAllCourses']);
+        Route::get('/users', [AdminController::class, 'getAllUsers']);
+        Route::get('/enrollments', [AdminController::class, 'getAllEnrollments']);
+        Route::get('/purchases', [AdminController::class, 'getAllPurchases']);
+        Route::get('/quiz-attempts', [AdminController::class, 'getAllQuizAttempts']);
+        
+        // Bulk operations
+        Route::post('/courses/bulk-operations', [AdminController::class, 'bulkCourseOperations']);
+        Route::post('/users/bulk-operations', [AdminController::class, 'bulkUserOperations']);
+        
+        // System maintenance
+        Route::post('/system-maintenance', [AdminController::class, 'systemMaintenance']);
+    });
+
     // Courses
     Route::prefix('courses')->group(function () {
         Route::get('/', [CourseController::class, 'index']);
@@ -180,6 +202,13 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/', [CourseController::class, 'store']);
             Route::put('/{course}', [CourseController::class, 'update']);
             Route::delete('/{course}', [CourseController::class, 'destroy']);
+        });
+        
+        // Admin-only routes (bypass ownership checks)
+        Route::middleware('role:admin')->group(function () {
+            Route::post('/{course}/force-enroll', [CourseController::class, 'forceEnroll']);
+            Route::post('/{course}/force-publish', [CourseController::class, 'forcePublish']);
+            Route::post('/{course}/force-feature', [CourseController::class, 'forceFeature']);
         });
     });
 
@@ -204,6 +233,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/{lesson}', [LessonController::class, 'destroy']);
             Route::post('/reorder/{course}', [LessonController::class, 'reorder']);
         });
+        
+        // Admin-only routes (bypass ownership checks)
+        Route::middleware('role:admin')->group(function () {
+            Route::post('/{lesson}/force-publish', [LessonController::class, 'forcePublish']);
+            Route::post('/{lesson}/force-complete', [LessonController::class, 'forceComplete']);
+        });
     });
 
     // Quizzes
@@ -227,6 +262,21 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('/{quiz}', [QuizController::class, 'update']);
             Route::delete('/{quiz}', [QuizController::class, 'destroy']);
         });
+        
+        // Admin-only routes (bypass ownership checks)
+        Route::middleware('role:admin')->group(function () {
+            Route::post('/{quiz}/force-publish', [QuizController::class, 'forcePublish']);
+            Route::post('/{quiz}/reset-attempts', [QuizController::class, 'resetAttempts']);
+            Route::get('/{quiz}/all-attempts', [QuizController::class, 'getAllAttempts']);
+        });
+    });
+
+    // Payment routes
+    Route::prefix('payments')->group(function () {
+        Route::post('/courses/{course}/purchase', [PaymentController::class, 'purchaseCourse']);
+        Route::post('/lessons/{lesson}/purchase', [PaymentController::class, 'purchaseLesson']);
+        Route::get('/purchase-history', [PaymentController::class, 'purchaseHistory']);
+        Route::post('/purchases/{purchase}/refund', [PaymentController::class, 'refund']);
     });
 });
 
