@@ -699,6 +699,10 @@ const searchQuery = ref('')
 const selectedCourses = ref([])
 const bulkAction = ref('')
 
+// Template loop variables (explicitly defined for Vue 3)
+const instructor = ref(null)
+const course = ref(null)
+
 // Filters
 const filters = ref({
   instructor_id: '',
