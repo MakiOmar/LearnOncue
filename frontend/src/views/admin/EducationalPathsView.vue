@@ -342,6 +342,7 @@ import { useToast } from '@/composables/useToast'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
+import { getLocalizedLevelName } from '@/utils/levelUtils'
 
 const { showToast } = useToast()
 const { t } = useI18n()
