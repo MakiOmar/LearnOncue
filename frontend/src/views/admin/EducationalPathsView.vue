@@ -111,7 +111,7 @@
     </div>
 
     <!-- Create/Edit Path Modal -->
-    <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 modal-backdrop">
+    <div v-if="showCreateModal || showEditModal" class="modal-backdrop">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 form-modal">
         <form @submit.prevent="showCreateModal ? createPath() : updatePath()">
           <div class="form-modal-header">
@@ -255,7 +255,7 @@
     </div>
 
     <!-- Delete Confirmation Modal -->
-    <div v-if="showDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div v-if="showDeleteModal" class="modal-backdrop">
       <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
         <div class="flex items-center mb-4">
           <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
