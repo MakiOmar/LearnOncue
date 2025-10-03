@@ -1,21 +1,21 @@
 <template>
   <div>
     <!-- Hero Section -->
-    <section class="hero">
-      <div class="hero-content">
+    <section class="bg-blue-600 text-white py-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center">
-          <h1 class="hero-title">
-            {{ $t('hero.title') }}
+          <h1 class="text-4xl md:text-6xl font-bold mb-6">
+            LearnOnCue - Educational Platform
           </h1>
-          <p class="hero-subtitle">
-            {{ $t('hero.subtitle') }}
+          <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">
+            Comprehensive educational platform for Egyptian schools with recorded lessons and private tutoring sessions
           </p>
           <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <NuxtLink to="/courses" class="btn-primary text-lg px-8 py-3">
-              {{ $t('hero.browse_courses') }}
+            <NuxtLink to="/courses" class="bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-3 rounded-md font-medium">
+              Browse Courses
             </NuxtLink>
-            <NuxtLink to="/register" class="btn-outline text-lg px-8 py-3 bg-white text-primary-600 hover:bg-primary-50">
-              {{ $t('hero.get_started') }}
+            <NuxtLink to="/register" class="border-2 border-white text-white hover:bg-white hover:text-blue-600 text-lg px-8 py-3 rounded-md font-medium">
+              Get Started
             </NuxtLink>
           </div>
         </div>
@@ -27,17 +27,17 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-12">
           <h2 class="text-3xl font-bold text-gray-900 mb-4">
-            {{ $t('features.title') }}
+            Why Choose LearnOnCue?
           </h2>
           <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-            {{ $t('features.subtitle') }}
+            We provide comprehensive educational solutions designed specifically for the Egyptian curriculum
           </p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div v-for="feature in features" :key="feature.id" class="text-center">
-            <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg class="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="feature.icon"></path>
               </svg>
             </div>
@@ -57,51 +57,51 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-12">
           <h2 class="text-3xl font-bold text-gray-900 mb-4">
-            {{ $t('courses.featured_courses') }}
+            Featured Courses
           </h2>
           <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-            {{ $t('courses.featured_subtitle') }}
+            Discover our most popular and highly-rated courses
           </p>
         </div>
 
         <div v-if="loading" class="flex justify-center">
-          <div class="loading-spinner"></div>
+          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
         </div>
 
         <div v-else-if="featuredCourses.length === 0" class="text-center py-12">
-          <p class="text-gray-500">{{ $t('courses.no_featured_courses') }}</p>
+          <p class="text-gray-500">No featured courses available at the moment</p>
         </div>
 
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <div v-for="course in featuredCourses" :key="course.id" class="course-card">
-            <div class="course-card-image-container">
+          <div v-for="course in featuredCourses" :key="course.id" class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="relative">
               <img 
                 v-if="course.thumbnail" 
                 :src="course.thumbnail" 
                 :alt="course.title"
-                class="course-card-image"
+                class="w-full h-48 object-cover"
               />
-              <div v-else class="course-card-image bg-gray-200 flex items-center justify-center">
+              <div v-else class="w-full h-48 bg-gray-200 flex items-center justify-center">
                 <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                 </svg>
               </div>
               <div class="absolute top-4 right-4">
-                <span class="badge badge-primary">
-                  {{ $t('courses.featured') }}
+                <span class="bg-blue-600 text-white px-2 py-1 rounded text-xs font-medium">
+                  Featured
                 </span>
               </div>
             </div>
             
-            <div class="course-card-content">
-              <h3 class="course-card-title">
+            <div class="p-6">
+              <h3 class="text-xl font-semibold text-gray-900 mb-2">
                 {{ course.title }}
               </h3>
-              <p class="course-card-description">
+              <p class="text-gray-600 mb-4">
                 {{ course.description }}
               </p>
               
-              <div class="course-card-meta">
+              <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center space-x-4">
                   <span class="text-sm text-gray-500">
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -113,12 +113,12 @@
                     <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                     </svg>
-                    {{ course.students_count }} {{ $t('courses.students') }}
+                    {{ course.students_count }} students
                   </span>
                 </div>
-                <div class="course-card-price">
-                  <span v-if="course.pricing_type === 'free'" class="text-success-600 font-bold">
-                    {{ $t('courses.free') }}
+                <div>
+                  <span v-if="course.pricing_type === 'free'" class="text-green-600 font-bold">
+                    Free
                   </span>
                   <span v-else>
                     {{ formatPrice(course.price, course.currency) }}
@@ -126,12 +126,12 @@
                 </div>
               </div>
               
-              <div class="mt-4">
+              <div>
                 <NuxtLink 
                   :to="`/courses/${course.slug}`" 
-                  class="btn-primary w-full text-center block"
+                  class="bg-blue-600 hover:bg-blue-700 text-white w-full text-center block px-4 py-2 rounded-md font-medium"
                 >
-                  {{ $t('courses.view_course') }}
+                  View Course
                 </NuxtLink>
               </div>
             </div>
@@ -139,20 +139,20 @@
         </div>
 
         <div class="text-center mt-12">
-          <NuxtLink to="/courses" class="btn-outline text-lg px-8 py-3">
-            {{ $t('courses.view_all_courses') }}
+          <NuxtLink to="/courses" class="border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white text-lg px-8 py-3 rounded-md font-medium">
+            View All Courses
           </NuxtLink>
         </div>
       </div>
     </section>
 
     <!-- Statistics Section -->
-    <section class="py-16 bg-primary-600 text-white">
+    <section class="py-16 bg-blue-600 text-white">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
           <div v-for="stat in statistics" :key="stat.id">
             <div class="text-4xl font-bold mb-2">{{ stat.value }}</div>
-            <div class="text-primary-100">{{ stat.label }}</div>
+            <div class="text-blue-100">{{ stat.label }}</div>
           </div>
         </div>
       </div>
@@ -162,17 +162,17 @@
     <section class="py-16 bg-white">
       <div class="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
         <h2 class="text-3xl font-bold text-gray-900 mb-4">
-          {{ $t('cta.title') }}
+          Ready to Start Learning?
         </h2>
         <p class="text-xl text-gray-600 mb-8">
-          {{ $t('cta.subtitle') }}
+          Join thousands of students who are already learning with LearnOnCue
         </p>
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <NuxtLink to="/register" class="btn-primary text-lg px-8 py-3">
-            {{ $t('cta.get_started') }}
+          <NuxtLink to="/register" class="bg-blue-600 hover:bg-blue-700 text-white text-lg px-8 py-3 rounded-md font-medium">
+            Get Started
           </NuxtLink>
-          <NuxtLink to="/contact" class="btn-outline text-lg px-8 py-3">
-            {{ $t('cta.contact_us') }}
+          <NuxtLink to="/contact" class="border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white text-lg px-8 py-3 rounded-md font-medium">
+            Contact Us
           </NuxtLink>
         </div>
       </div>

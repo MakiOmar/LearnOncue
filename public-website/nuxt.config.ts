@@ -34,5 +34,17 @@ export default defineNuxtConfig({
   // Development Configuration
   devServer: {
     port: 3000
+  },
+
+  // Disable problematic features
+  experimental: {
+    payloadExtraction: false
+  },
+
+  // Vite configuration to fix module issues
+  vite: {
+    optimizeDeps: {
+      exclude: ['@unhead/vue']
+    }
   }
 })
