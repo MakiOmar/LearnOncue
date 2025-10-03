@@ -136,13 +136,15 @@
     </div>
 
     <!-- Create/Edit Subject Modal -->
-    <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div v-if="showCreateModal || showEditModal" class="modal-backdrop">
       <div class="form-modal">
-        <h3 class="form-modal-title">
-          {{ showEditModal ? $t('subjects.edit_subject_title') : $t('subjects.create_new_subject') }}
-        </h3>
+        <div class="form-modal-header">
+          <h3 class="form-modal-title">
+            {{ showEditModal ? $t('subjects.edit_subject_title') : $t('subjects.create_new_subject') }}
+          </h3>
+        </div>
         
-        <form @submit.prevent="showEditModal ? updateSubject() : createSubject()">
+        <form @submit.prevent="showEditModal ? updateSubject() : createSubject()" class="form-modal-body">
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label-required">{{ $t('subjects.subject_name') }}</label>
@@ -246,7 +248,9 @@
               </div>
             </div>
           </div>
-          
+        </form>
+        
+        <div class="form-modal-footer">
           <div class="form-footer">
             <button
               @click="closeModal"
@@ -256,7 +260,8 @@
               {{ $t('common.cancel') }}
             </button>
             <button
-              type="submit"
+              @click="showEditModal ? updateSubject() : createSubject()"
+              type="button"
               :disabled="submitting"
               class="btn-primary"
               :class="{ 'btn-loading': submitting }"
@@ -264,7 +269,7 @@
               {{ submitting ? $t('common.loading') : (showEditModal ? $t('common.update') : $t('common.create')) }}
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   </div>

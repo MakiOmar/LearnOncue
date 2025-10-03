@@ -203,13 +203,54 @@
   
   /* Form Modal Enhancements */
   .form-modal {
-    @apply bg-white rounded-2xl shadow-2xl border border-gray-100 p-10 w-full max-w-3xl mx-4;
+    @apply bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-3xl mx-4;
     background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  
+  /* Modal Header */
+  .form-modal-header {
+    @apply p-8 pb-6 flex-shrink-0;
+    border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+  }
+  
+  /* Modal Body */
+  .form-modal-body {
+    @apply p-8 pt-6 flex-1 overflow-y-auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+  }
+  
+  .form-modal-body::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  .form-modal-body::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+  
+  .form-modal-body::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+  
+  .form-modal-body::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+  
+  /* Modal Footer */
+  .form-modal-footer {
+    @apply p-8 pt-6 flex-shrink-0;
+    border-top: 1px solid rgba(229, 231, 235, 0.5);
   }
   
   .form-modal-title {
-    @apply text-3xl font-bold text-gray-900 mb-8 pb-6 border-b-2 border-gray-200;
+    @apply text-3xl font-bold text-gray-900 mb-0;
     background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -298,11 +339,35 @@
   
   /* Form Footer */
   .form-footer {
-    @apply flex justify-end space-x-4 mt-10 pt-8 border-t-2 border-gray-200;
+    @apply flex justify-end space-x-4 mt-0 pt-0;
   }
   
   .card {
     @apply bg-white rounded-lg shadow-sm border border-secondary-200 p-6;
+  }
+  
+  /* Modal Backdrop */
+  .modal-backdrop {
+    @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4;
+    overflow-y: auto;
+  }
+  
+  /* Ensure modal is centered and scrollable */
+  .modal-backdrop::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  .modal-backdrop::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  .modal-backdrop::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+  }
+  
+  .modal-backdrop::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
   }
 
   .sidebar-link {
