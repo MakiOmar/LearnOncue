@@ -32,10 +32,11 @@
             <option value="">{{ $t('courses.all_instructors') }}</option>
             <option
               v-for="instructor in instructors"
-              :key="instructor.id"
-              :value="instructor.id"
+              v-if="instructor"
+              :key="instructor?.id"
+              :value="instructor?.id"
             >
-              {{ instructor.name }}
+              {{ instructor?.name }}
             </option>
           </select>
         </div>
@@ -233,11 +234,11 @@
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="course in courses" :key="course.id" class="hover:bg-gray-50">
+            <tr v-for="course in courses" v-if="course" :key="course?.id" class="hover:bg-gray-50">
               <td class="px-6 py-4 whitespace-nowrap">
                 <input
                   type="checkbox"
-                  :value="course.id"
+                  :value="course?.id"
                   v-model="selectedCourses"
                   class="form-checkbox"
                 />
@@ -246,9 +247,9 @@
                 <div class="flex items-center">
                   <div class="flex-shrink-0 h-10 w-10">
                     <img
-                      v-if="course.thumbnail"
-                      :src="course.thumbnail"
-                      :alt="course.title"
+                      v-if="course?.thumbnail"
+                      :src="course?.thumbnail"
+                      :alt="course?.title"
                       class="h-10 w-10 rounded-lg object-cover"
                     />
                     <div v-else class="h-10 w-10 rounded-lg bg-gray-200 flex items-center justify-center">
@@ -259,51 +260,51 @@
                   </div>
                   <div class="ml-4">
                     <div class="text-sm font-medium text-gray-900">
-                      {{ course.title }}
-                      <span v-if="course.is_featured" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
+                      {{ course?.title }}
+                      <span v-if="course?.is_featured" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
                         {{ $t('courses.featured') }}
                       </span>
                     </div>
                     <div class="text-sm text-gray-500 truncate max-w-xs">
-                      {{ course.description }}
+                      {{ course?.description }}
                     </div>
                   </div>
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ course.instructor?.name }}</div>
-                <div class="text-sm text-gray-500">{{ course.instructor?.email }}</div>
+                <div class="text-sm text-gray-900">{{ course?.instructor?.name }}</div>
+                <div class="text-sm text-gray-500">{{ course?.instructor?.email }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ course.subject?.name }}</div>
-                <div class="text-sm text-gray-500">{{ course.educational_stage?.name }}</div>
+                <div class="text-sm text-gray-900">{{ course?.subject?.name }}</div>
+                <div class="text-sm text-gray-500">{{ course?.educational_stage?.name }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm text-gray-900">
-                  <span v-if="course.pricing_type === 'free'" class="text-green-600 font-medium">
+                  <span v-if="course?.pricing_type === 'free'" class="text-green-600 font-medium">
                     {{ $t('courses.free') }}
                   </span>
                   <span v-else>
-                    ${{ course.price }}
-                    <span v-if="course.sale_price && course.sale_price < course.price" class="text-red-500 line-through ml-1">
-                      ${{ course.sale_price }}
+                    ${{ course?.price }}
+                    <span v-if="course?.sale_price && course?.sale_price < course?.price" class="text-red-500 line-through ml-1">
+                      ${{ course?.sale_price }}
                     </span>
                   </span>
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <span
-                  :class="getStatusClass(course.status)"
+                  :class="getStatusClass(course?.status)"
                   class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                 >
-                  {{ $t(`courses.status_${course.status}`) }}
+                  {{ $t(`courses.status_${course?.status}`) }}
                 </span>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ course.students_count || 0 }}
+                {{ course?.students_count || 0 }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ formatDate(course.created_at) }}
+                {{ formatDate(course?.created_at) }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                 <div class="flex items-center justify-end space-x-2">
@@ -458,10 +459,11 @@
                   <option value="">{{ $t('courses.select_instructor') }}</option>
                   <option
                     v-for="instructor in instructors"
-                    :key="instructor.id"
-                    :value="instructor.id"
+                    v-if="instructor"
+                    :key="instructor?.id"
+                    :value="instructor?.id"
                   >
-                    {{ instructor.name }}
+                    {{ instructor?.name }}
                   </option>
                 </select>
               </div>
@@ -823,19 +825,19 @@ const openCreateModal = () => {
 const editCourse = (course: any) => {
   isEditing.value = true
   form.value = {
-    id: course.id,
-    title: course.title,
-    description: course.description || '',
-    instructor_id: course.instructor_id,
-    educational_stage_id: course.educational_stage_id,
-    school_type_id: course.school_type_id,
-    level_id: course.level_id,
-    subject_id: course.subject_id,
-    pricing_type: course.pricing_type,
-    price: course.price || 0,
-    status: course.status,
-    duration_hours: course.duration_hours,
-    is_featured: course.is_featured || false
+    id: course?.id,
+    title: course?.title,
+    description: course?.description || '',
+    instructor_id: course?.instructor_id,
+    educational_stage_id: course?.educational_stage_id,
+    school_type_id: course?.school_type_id,
+    level_id: course?.level_id,
+    subject_id: course?.subject_id,
+    pricing_type: course?.pricing_type,
+    price: course?.price || 0,
+    status: course?.status,
+    duration_hours: course?.duration_hours,
+    is_featured: course?.is_featured || false
   }
   showModal.value = true
 }
@@ -861,12 +863,12 @@ const saveCourse = async () => {
 }
 
 const deleteCourse = async (course: any) => {
-  if (!confirm(t('courses.delete_confirm', { title: course.title }))) {
+  if (!confirm(t('courses.delete_confirm', { title: course?.title }))) {
     return
   }
 
   try {
-    await coursesAPI.delete(course.id)
+    await coursesAPI.delete(course?.id)
     showToast(t('courses.delete_success'), 'success')
     loadCourses()
   } catch (error) {
@@ -899,7 +901,7 @@ const toggleAllCourses = () => {
   if (allCoursesSelected.value) {
     selectedCourses.value = []
   } else {
-    selectedCourses.value = courses.value.map(course => course.id)
+    selectedCourses.value = courses.value.map(course => course?.id)
   }
 }
 
