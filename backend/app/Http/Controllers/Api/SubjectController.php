@@ -16,7 +16,7 @@ class SubjectController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Subject::with(['educationalStage', 'educationalPath']);
+        $query = Subject::with(['educationalStage', 'educationalPath', 'levels']);
 
         // Filter by educational stage
         if ($request->has('educational_stage_id')) {
@@ -50,12 +50,34 @@ class SubjectController extends Controller
             'educational_stage_id' => 'required|exists:educational_stages,id',
             'educational_path_id' => 'nullable|exists:educational_paths,id',
             'teaching_language' => 'required|in:arabic,english,french',
-            'is_active' => 'boolean'
+            'is_active' => 'boolean',
+            'level_ids' => 'nullable|array',
+            'level_ids.*' => 'exists:levels,id',
+            'required_levels' => 'nullable|array',
+            'required_levels.*' => 'exists:levels,id'
         ]);
 
         $subject = Subject::create($validated);
+
+        // Attach levels if provided
+        if (isset($validated['level_ids']) && is_array($validated['level_ids'])) {
+            $requiredLevels = $validated['required_levels'] ?? [];
+            
+            $levelData = [];
+            foreach ($validated['level_ids'] as $index => $levelId) {
+                $levelData[$levelId] = [
+                    'is_required' => in_array($levelId, $requiredLevels),
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->levels()->attach($levelData);
+        }
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels']),
             'Subject created successfully',
             201
         );
@@ -67,7 +89,7 @@ class SubjectController extends Controller
     public function show(Subject $subject)
     {
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels']),
             'Subject retrieved successfully'
         );
     }
@@ -85,12 +107,33 @@ class SubjectController extends Controller
             'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
             'educational_path_id' => 'nullable|exists:educational_paths,id',
             'teaching_language' => 'sometimes|required|in:arabic,english,french',
-            'is_active' => 'boolean'
+            'is_active' => 'boolean',
+            'level_ids' => 'nullable|array',
+            'level_ids.*' => 'exists:levels,id',
+            'required_levels' => 'nullable|array',
+            'required_levels.*' => 'exists:levels,id'
         ]);
 
         $subject->update($validated);
+
+        // Update levels if provided
+        if (isset($validated['level_ids'])) {
+            $requiredLevels = $validated['required_levels'] ?? [];
+            
+            $levelData = [];
+            foreach ($validated['level_ids'] as $index => $levelId) {
+                $levelData[$levelId] = [
+                    'is_required' => in_array($levelId, $requiredLevels),
+                    'sort_order' => $index,
+                    'updated_at' => now()
+                ];
+            }
+            
+            $subject->levels()->sync($levelData);
+        }
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath']),
+            $subject->load(['educationalStage', 'educationalPath', 'levels']),
             'Subject updated successfully'
         );
     }
@@ -115,7 +158,7 @@ class SubjectController extends Controller
     public function byStage($stageId)
     {
         $subjects = Subject::where('educational_stage_id', $stageId)
-            ->with(['educationalStage', 'educationalPath'])
+            ->with(['educationalStage', 'educationalPath', 'levels'])
             ->get();
 
         return $this->successResponse($subjects, 'Subjects retrieved successfully');

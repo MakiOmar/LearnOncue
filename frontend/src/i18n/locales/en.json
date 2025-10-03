@@ -396,7 +396,12 @@
     "error_deleting_subject": "Error deleting subject",
     "delete_subject_confirm": "Are you sure you want to delete {name}?",
     "viewing_content_for": "Viewing content for {name}",
-    "subject_code_placeholder": "e.g., MATH101"
+    "subject_code_placeholder": "e.g., MATH101",
+    "available_levels": "Available Levels",
+    "levels_help_text": "Select the levels where this subject will be available. Mark as required for mandatory levels.",
+    "mark_required": "Mark as required",
+    "required": "Required",
+    "error_loading_levels": "Error loading levels"
   },
   "content": {
     "title": "Content",

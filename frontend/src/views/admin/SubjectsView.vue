@@ -179,6 +179,7 @@
               <select
                 v-model="subjectForm.educational_stage_id"
                 required
+                @change="loadLevelsForStage"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               >
                 <option value="">{{ $t('subjects.select_stage') }}</option>
@@ -186,6 +187,41 @@
                   {{ stage.name }}
                 </option>
               </select>
+            </div>
+
+            <!-- Levels Checklist -->
+            <div v-if="availableLevels.length > 0">
+              <label class="block text-sm font-medium text-gray-700 mb-2">{{ $t('subjects.available_levels') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-300 rounded-md p-3 bg-gray-50">
+                <div class="space-y-2">
+                  <div v-for="level in availableLevels" :key="level.id" class="flex items-center">
+                    <input
+                      :id="`level_${level.id}`"
+                      v-model="subjectForm.level_ids"
+                      :value="level.id"
+                      type="checkbox"
+                      class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                    />
+                    <label :for="`level_${level.id}`" class="ml-2 block text-sm text-gray-900 flex-1">
+                      {{ level.name }}
+                      <span class="text-xs text-gray-500">({{ level.level_number }})</span>
+                    </label>
+                    <input
+                      v-if="subjectForm.level_ids.includes(level.id)"
+                      :id="`required_${level.id}`"
+                      v-model="subjectForm.required_levels"
+                      :value="level.id"
+                      type="checkbox"
+                      class="h-3 w-3 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                      :title="$t('subjects.mark_required')"
+                    />
+                    <label v-if="subjectForm.level_ids.includes(level.id)" :for="`required_${level.id}`" class="ml-1 text-xs text-green-600">
+                      {{ $t('subjects.required') }}
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-gray-500 mt-1">{{ $t('subjects.levels_help_text') }}</p>
             </div>
             
             <div class="flex items-center">
@@ -226,7 +262,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
-import { subjectsAPI, educationalStagesAPI } from '@/services/api'
+import { subjectsAPI, educationalStagesAPI, levelsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 
 const { showToast } = useToast()
@@ -236,6 +272,7 @@ const { isRTL } = useLanguage()
 // Reactive data
 const subjects = ref<any[]>([])
 const stages = ref<any[]>([])
+const availableLevels = ref<any[]>([])
 const loading = ref(false)
 const submitting = ref(false)
 const searchQuery = ref('')
@@ -250,6 +287,8 @@ const subjectForm = ref({
   code: '',
   description: '',
   educational_stage_id: '',
+  level_ids: [] as number[],
+  required_levels: [] as number[],
   is_active: true
 })
 
@@ -299,6 +338,22 @@ const loadStages = async () => {
   }
 }
 
+const loadLevelsForStage = async () => {
+  if (!subjectForm.value.educational_stage_id) {
+    availableLevels.value = []
+    return
+  }
+  
+  try {
+    const response = await levelsAPI.getByStage(Number(subjectForm.value.educational_stage_id))
+    const levelsData = response.data?.data || []
+    availableLevels.value = Array.isArray(levelsData) ? levelsData : []
+  } catch (error: any) {
+    showToast(t('subjects.error_loading_levels'), 'error')
+    availableLevels.value = []
+  }
+}
+
 const debounceSearch = () => {
   setTimeout(() => {
     // Search is handled by computed property
@@ -319,15 +374,20 @@ const createSubject = async () => {
   }
 }
 
-const editSubject = (subject: any) => {
+const editSubject = async (subject: any) => {
   editingSubject.value = subject
   subjectForm.value = {
     name: subject.name,
     code: subject.code,
     description: subject.description || '',
     educational_stage_id: subject.educational_stage_id,
+    level_ids: subject.levels ? subject.levels.map((level: any) => level.id) : [],
+    required_levels: subject.levels ? subject.levels.filter((level: any) => level.pivot.is_required).map((level: any) => level.id) : [],
     is_active: subject.is_active
   }
+  
+  // Load levels for the selected stage
+  await loadLevelsForStage()
   showEditModal.value = true
 }
 
@@ -367,11 +427,14 @@ const closeModal = () => {
   showCreateModal.value = false
   showEditModal.value = false
   editingSubject.value = null
+  availableLevels.value = []
   subjectForm.value = {
     name: '',
     code: '',
     description: '',
     educational_stage_id: '',
+    level_ids: [],
+    required_levels: [],
     is_active: true
   }
 }
