@@ -16,7 +16,7 @@ class EducationalPathController extends Controller
      */
     public function index(Request $request)
     {
-        $query = EducationalPath::with(['educationalStage']);
+        $query = EducationalPath::with(['educationalStage', 'levels', 'schoolTypes']);
 
         // Filter by educational stage
         if ($request->has('educational_stage_id')) {
@@ -47,7 +47,11 @@ class EducationalPathController extends Controller
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id'
+            'required_school_types.*' => 'exists:school_types,id',
+            'level_ids' => 'nullable|array',
+            'level_ids.*' => 'exists:levels,id',
+            'required_levels' => 'nullable|array',
+            'required_levels.*' => 'exists:levels,id'
         ]);
 
         $path = EducationalPath::create($validated);
@@ -69,8 +73,25 @@ class EducationalPathController extends Controller
             $path->schoolTypes()->attach($schoolTypeData);
         }
 
+        // Attach levels if provided
+        if (isset($validated['level_ids']) && is_array($validated['level_ids'])) {
+            $requiredLevels = $validated['required_levels'] ?? [];
+            
+            $levelData = [];
+            foreach ($validated['level_ids'] as $index => $levelId) {
+                $levelData[$levelId] = [
+                    'is_required' => in_array($levelId, $requiredLevels),
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ];
+            }
+            
+            $path->levels()->attach($levelData);
+        }
+
         return $this->successResponse(
-            $path->load(['educationalStage', 'schoolTypes']),
+            $path->load(['educationalStage', 'schoolTypes', 'levels']),
             'Educational path created successfully',
             201
         );
@@ -102,7 +123,11 @@ class EducationalPathController extends Controller
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id'
+            'required_school_types.*' => 'exists:school_types,id',
+            'level_ids' => 'nullable|array',
+            'level_ids.*' => 'exists:levels,id',
+            'required_levels' => 'nullable|array',
+            'required_levels.*' => 'exists:levels,id'
         ]);
 
         $educationalPath->update($validated);
@@ -123,8 +148,24 @@ class EducationalPathController extends Controller
             $educationalPath->schoolTypes()->sync($schoolTypeData);
         }
 
+        // Update levels if provided
+        if (isset($validated['level_ids'])) {
+            $requiredLevels = $validated['required_levels'] ?? [];
+            
+            $levelData = [];
+            foreach ($validated['level_ids'] as $index => $levelId) {
+                $levelData[$levelId] = [
+                    'is_required' => in_array($levelId, $requiredLevels),
+                    'sort_order' => $index,
+                    'updated_at' => now()
+                ];
+            }
+            
+            $educationalPath->levels()->sync($levelData);
+        }
+
         return $this->successResponse(
-            $educationalPath->load(['educationalStage', 'schoolTypes']),
+            $educationalPath->load(['educationalStage', 'schoolTypes', 'levels']),
             'Educational path updated successfully'
         );
     }
@@ -149,7 +190,7 @@ class EducationalPathController extends Controller
     public function byStage($stageId)
     {
         $paths = EducationalPath::where('educational_stage_id', $stageId)
-            ->with(['educationalStage', 'schoolTypes'])
+            ->with(['educationalStage', 'schoolTypes', 'levels'])
             ->get();
 
         return $this->successResponse($paths, 'Educational paths retrieved successfully');

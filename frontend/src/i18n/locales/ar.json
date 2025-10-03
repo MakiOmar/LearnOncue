@@ -438,6 +438,8 @@
     "path_type_placeholder": "أدخل نوع المسار (مثل: علمي، أدبي)",
     "available_school_types": "أنواع المدارس المتاحة",
     "school_types_help_text": "اختر أنواع المدارس التي سيكون هذا المسار متاح فيها. حدد كإجباري لأنواع المدارس الإجبارية.",
+    "available_levels": "المستويات المتاحة",
+    "levels_help_text": "اختر المستويات التي سيكون هذا المسار متاح فيها. حدد كإجباري للمستويات الإجبارية.",
     "mark_required": "ضع علامة كمطلوب",
     "required": "مطلوب",
     "is_active": "نشط",
@@ -451,6 +453,7 @@
     "error_loading_paths": "خطأ في تحميل المسارات التعليمية",
     "error_loading_stages": "خطأ في تحميل المراحل التعليمية",
     "error_loading_school_types": "خطأ في تحميل أنواع المدارس",
+    "error_loading_levels": "خطأ في تحميل المستويات",
     "error_creating_path": "خطأ في إنشاء المسار التعليمي",
     "error_updating_path": "خطأ في تحديث المسار التعليمي",
     "error_deleting_path": "خطأ في حذف المسار التعليمي"

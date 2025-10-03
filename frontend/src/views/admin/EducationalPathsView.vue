@@ -217,6 +217,46 @@
               </div>
               <p class="form-help">{{ $t('educational_paths.school_types_help_text') }}</p>
             </div>
+
+            <!-- Levels Checklist -->
+            <div v-if="availableLevels.length > 0" class="form-grid-full form-group">
+              <label class="form-label">{{ $t('educational_paths.available_levels') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div class="space-y-3">
+                  <div 
+                    v-for="level in availableLevels" 
+                    :key="level.id" 
+                    class="checkbox-container"
+                    :class="{ checked: pathForm.level_ids.includes(level.id) }"
+                  >
+                    <input
+                      :id="`level_${level.id}`"
+                      v-model="pathForm.level_ids"
+                      :value="level.id"
+                      type="checkbox"
+                      class="form-checkbox"
+                    />
+                    <label :for="`level_${level.id}`" class="flex-1 text-sm font-medium text-gray-900 cursor-pointer">
+                      {{ getLocalizedLevelName(level) }}
+                    </label>
+                    <div v-if="pathForm.level_ids.includes(level.id)" class="flex items-center space-x-2">
+                      <input
+                        :id="`required_level_${level.id}`"
+                        v-model="pathForm.required_levels"
+                        :value="level.id"
+                        type="checkbox"
+                        class="form-checkbox text-green-600"
+                        :title="$t('educational_paths.mark_required')"
+                      />
+                      <label :for="`required_level_${level.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
+                        {{ $t('educational_paths.required') }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="form-help">{{ $t('educational_paths.levels_help_text') }}</p>
+            </div>
             
             <div class="form-grid-full form-group">
               <div class="checkbox-container">
@@ -311,6 +351,7 @@ const { isRTL } = useLanguage()
 const paths = ref<any[]>([])
 const stages = ref<any[]>([])
 const schoolTypes = ref<any[]>([])
+const availableLevels = ref<any[]>([])
 const loading = ref(false)
 const submitting = ref(false)
 const deleting = ref(false)
@@ -330,6 +371,8 @@ const pathForm = ref({
   path_type: '',
   school_type_ids: [] as number[],
   required_school_types: [] as number[],
+  level_ids: [] as number[],
+  required_levels: [] as number[],
   is_active: true
 })
 
@@ -387,10 +430,40 @@ const loadSchoolTypes = async () => {
   }
 }
 
+const loadLevelsForStage = async () => {
+  if (!pathForm.value.educational_stage_id) {
+    availableLevels.value = []
+    return
+  }
+  
+  try {
+    const response = await levelsAPI.getByStage(Number(pathForm.value.educational_stage_id))
+    const levelsData = response.data?.data?.data || response.data?.data || []
+    availableLevels.value = Array.isArray(levelsData) ? levelsData : []
+  } catch (error: any) {
+    showToast(t('educational_paths.error_loading_levels'), 'error')
+    availableLevels.value = []
+  }
+}
+
 const openCreateModal = () => {
   showCreateModal.value = true
   // Set all school types as selected by default
   pathForm.value.school_type_ids = schoolTypes.value.map(schoolType => schoolType.id)
+  // Load all levels and select them by default
+  loadAllLevels()
+}
+
+const loadAllLevels = async () => {
+  try {
+    const response = await levelsAPI.getAll()
+    const levelsData = response.data?.data?.data || response.data?.data || []
+    availableLevels.value = Array.isArray(levelsData) ? levelsData : []
+    // Select all levels by default
+    pathForm.value.level_ids = availableLevels.value.map(level => level.id)
+  } catch (error: any) {
+    showToast(t('educational_paths.error_loading_levels'), 'error')
+  }
 }
 
 const createPath = async () => {
@@ -416,8 +489,12 @@ const editPath = (path: any) => {
     path_type: path.path_type || '',
     school_type_ids: path.school_types ? path.school_types.map((schoolType: any) => schoolType.id) : [],
     required_school_types: path.school_types ? path.school_types.filter((schoolType: any) => schoolType.pivot.is_required).map((schoolType: any) => schoolType.id) : [],
+    level_ids: path.levels ? path.levels.map((level: any) => level.id) : [],
+    required_levels: path.levels ? path.levels.filter((level: any) => level.pivot.is_required).map((level: any) => level.id) : [],
     is_active: path.is_active
   }
+  // Load levels for the selected stage
+  loadLevelsForStage()
   showEditModal.value = true
 }
 
@@ -465,6 +542,8 @@ const closeModal = () => {
     path_type: '',
     school_type_ids: [],
     required_school_types: [],
+    level_ids: [],
+    required_levels: [],
     is_active: true
   }
 }

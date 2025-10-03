@@ -62,6 +62,13 @@ class EducationalPath extends Model
                     ->withTimestamps();
     }
 
+    public function levels(): BelongsToMany
+    {
+        return $this->belongsToMany(Level::class, 'educational_path_levels')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
     public function content(): HasMany
     {
         return $this->hasMany(Content::class, 'path_id');

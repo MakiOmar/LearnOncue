@@ -446,6 +446,8 @@
     "path_type_placeholder": "Enter path type (e.g., scientific, literature)",
     "available_school_types": "Available School Types",
     "school_types_help_text": "Select the school types where this path will be available. Mark as required for mandatory school types.",
+    "available_levels": "Available Levels",
+    "levels_help_text": "Select the levels where this path will be available. Mark as required for mandatory levels.",
     "mark_required": "Mark as required",
     "required": "Required",
     "is_active": "Active",
@@ -459,6 +461,7 @@
     "error_loading_paths": "Error loading educational paths",
     "error_loading_stages": "Error loading educational stages",
     "error_loading_school_types": "Error loading school types",
+    "error_loading_levels": "Error loading levels",
     "error_creating_path": "Error creating educational path",
     "error_updating_path": "Error updating educational path",
     "error_deleting_path": "Error deleting educational path"
