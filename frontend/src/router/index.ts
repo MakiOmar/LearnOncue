@@ -59,6 +59,11 @@ const router = createRouter({
           component: () => import('@/views/admin/EducationalStagesView.vue')
         },
         {
+          path: 'educational-paths',
+          name: 'admin-educational-paths',
+          component: () => import('@/views/admin/EducationalPathsView.vue')
+        },
+        {
           path: 'school-types',
           name: 'admin-school-types',
           component: () => import('@/views/admin/SchoolTypesView.vue')
