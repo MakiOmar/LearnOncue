@@ -392,7 +392,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { subjectsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI, educationalPathsAPI } from '@/services/api'
@@ -514,14 +514,23 @@ const debounceSearch = () => {
   }, 300)
 }
 
-const openCreateModal = () => {
+const openCreateModal = async () => {
   showCreateModal.value = true
-  // Set all relations as selected by default
-  subjectForm.value.educational_stage_ids = stages.value.map(stage => stage.id)
+  
+  // Step 1: Select all school types by default
   subjectForm.value.school_type_ids = schoolTypes.value.map(schoolType => schoolType.id)
-  subjectForm.value.educational_path_ids = educationalPaths.value.map(path => path.id)
-  // Load all levels and select them by default
-  loadAllLevels()
+  
+  // Step 2: Select all educational stages by default
+  subjectForm.value.educational_stage_ids = stages.value.map(stage => stage.id)
+  
+  // Step 3: Load levels for selected stages (this will trigger the watcher)
+  await getLevelsForSelectedStages()
+  
+  // Step 4: Select all available levels by default
+  subjectForm.value.level_ids = availableLevels.value.map(level => level.id)
+  
+  // Step 5: Load paths for selected levels (this will trigger the watcher)
+  await getPathsForSelectedLevels()
 }
 
 const loadAllLevels = async () => {
@@ -552,25 +561,43 @@ const createSubject = async () => {
 
 const editSubject = async (subject: any) => {
   editingSubject.value = subject
-  subjectForm.value = {
-    name: subject.name || '',
-    name_ar: subject.name_ar || '',
-    name_en: subject.name_en || '',
-    code: subject.code || '',
-    description: subject.description || '',
-    level_ids: subject.levels ? subject.levels.map((level: any) => level.id) : [],
-    required_levels: subject.levels ? subject.levels.filter((level: any) => level.pivot.is_required).map((level: any) => level.id) : [],
-    educational_stage_ids: subject.educational_stages ? subject.educational_stages.map((stage: any) => stage.id) : [],
-    required_stages: subject.educational_stages ? subject.educational_stages.filter((stage: any) => stage.pivot.is_required).map((stage: any) => stage.id) : [],
-    school_type_ids: subject.school_types ? subject.school_types.map((schoolType: any) => schoolType.id) : [],
-    required_school_types: subject.school_types ? subject.school_types.filter((schoolType: any) => schoolType.pivot.is_required).map((schoolType: any) => schoolType.id) : [],
-    educational_path_ids: subject.educational_paths ? subject.educational_paths.map((path: any) => path.id) : [],
-    required_paths: subject.educational_paths ? subject.educational_paths.filter((path: any) => path.pivot.is_required).map((path: any) => path.id) : [],
-    is_active: subject.is_active
-  }
   
-  // Load all levels for the subject
-  await loadAllLevels()
+  // Step 1: Set school types first
+  subjectForm.value.school_type_ids = subject.school_types ? subject.school_types.map((schoolType: any) => schoolType.id) : []
+  
+  // Step 2: Set educational stages
+  subjectForm.value.educational_stage_ids = subject.educational_stages ? subject.educational_stages.map((stage: any) => stage.id) : []
+  
+  // Step 3: Load levels for selected stages
+  await getLevelsForSelectedStages()
+  
+  // Step 4: Set levels (only those that are available for the selected stages)
+  const subjectLevelIds = subject.levels ? subject.levels.map((level: any) => level.id) : []
+  subjectForm.value.level_ids = subjectLevelIds.filter((levelId: number) => 
+    availableLevels.value.some((level: any) => level.id === levelId)
+  )
+  
+  // Step 5: Load paths for selected levels
+  await getPathsForSelectedLevels()
+  
+  // Step 6: Set paths (only those that are valid for the selected levels)
+  const subjectPathIds = subject.educational_paths ? subject.educational_paths.map((path: any) => path.id) : []
+  subjectForm.value.educational_path_ids = subjectPathIds.filter((pathId: number) => 
+    educationalPaths.value.some((path: any) => path.id === pathId)
+  )
+  
+  // Set other form fields
+  subjectForm.value.name = subject.name || ''
+  subjectForm.value.name_ar = subject.name_ar || ''
+  subjectForm.value.name_en = subject.name_en || ''
+  subjectForm.value.code = subject.code || ''
+  subjectForm.value.description = subject.description || ''
+  subjectForm.value.required_levels = subject.levels ? subject.levels.filter((level: any) => level.pivot.is_required).map((level: any) => level.id) : []
+  subjectForm.value.required_stages = subject.educational_stages ? subject.educational_stages.filter((stage: any) => stage.pivot.is_required).map((stage: any) => stage.id) : []
+  subjectForm.value.required_school_types = subject.school_types ? subject.school_types.filter((schoolType: any) => schoolType.pivot.is_required).map((schoolType: any) => schoolType.id) : []
+  subjectForm.value.required_paths = subject.educational_paths ? subject.educational_paths.filter((path: any) => path.pivot.is_required).map((path: any) => path.id) : []
+  subjectForm.value.is_active = subject.is_active
+  
   showEditModal.value = true
 }
 
@@ -628,6 +655,107 @@ const closeModal = () => {
     is_active: true
   }
 }
+
+// Helper function to get levels for selected educational stages
+const getLevelsForSelectedStages = async () => {
+  if (subjectForm.value.educational_stage_ids.length === 0) {
+    availableLevels.value = []
+    return
+  }
+
+  try {
+    const allLevels = []
+    for (const stageId of subjectForm.value.educational_stage_ids) {
+      const response = await levelsAPI.getByStage(Number(stageId))
+      const levelsData = response.data?.data || []
+      allLevels.push(...levelsData)
+    }
+    
+    // Remove duplicates based on id
+    const uniqueLevels = allLevels.filter((level, index, self) => 
+      index === self.findIndex(l => l.id === level.id)
+    )
+    
+    availableLevels.value = uniqueLevels
+  } catch (error: any) {
+    console.error('Error loading levels for stages:', error)
+    availableLevels.value = []
+  }
+}
+
+// Helper function to get educational paths for selected levels
+const getPathsForSelectedLevels = async () => {
+  if (subjectForm.value.level_ids.length === 0) {
+    // Remove all paths if no levels selected
+    subjectForm.value.educational_path_ids = []
+    subjectForm.value.required_paths = []
+    return
+  }
+
+  try {
+    const allPaths = []
+    for (const levelId of subjectForm.value.level_ids) {
+      // Get paths that have this level
+      const pathsForLevel = educationalPaths.value.filter((path: any) => 
+        path.levels && path.levels.some((level: any) => level.id === levelId)
+      )
+      allPaths.push(...pathsForLevel)
+    }
+    
+    // Remove duplicates based on id
+    const uniquePaths = allPaths.filter((path, index, self) => 
+      index === self.findIndex(p => p.id === path.id)
+    )
+    
+    // Auto-select paths that have the selected levels
+    const newPathIds = uniquePaths.map(path => path.id)
+    
+    // Add new paths to selection (don't remove existing ones)
+    const currentPathIds = subjectForm.value.educational_path_ids
+    const combinedPathIds = [...new Set([...currentPathIds, ...newPathIds])]
+    
+    subjectForm.value.educational_path_ids = combinedPathIds
+    
+    // Remove paths that are no longer valid (don't have any selected levels)
+    const validPathIds = educationalPaths.value.filter((path: any) => {
+      if (!path.levels) return false
+      return path.levels.some((level: any) => subjectForm.value.level_ids.includes(level.id))
+    }).map((path: any) => path.id)
+    
+    subjectForm.value.educational_path_ids = subjectForm.value.educational_path_ids.filter(
+      pathId => validPathIds.includes(pathId)
+    )
+    
+    // Clean up required paths as well
+    subjectForm.value.required_paths = subjectForm.value.required_paths.filter(
+      pathId => subjectForm.value.educational_path_ids.includes(pathId)
+    )
+    
+  } catch (error: any) {
+    console.error('Error loading paths for levels:', error)
+  }
+}
+
+// Watchers for cascading selection
+watch(() => subjectForm.value.school_type_ids, (newSchoolTypeIds) => {
+  console.log('School types changed:', newSchoolTypeIds)
+  // When school types change, we could filter educational stages
+  // For now, we'll keep all stages available
+})
+
+watch(() => subjectForm.value.educational_stage_ids, async (newStageIds, oldStageIds) => {
+  console.log('Educational stages changed:', newStageIds)
+  if (newStageIds.length !== oldStageIds?.length) {
+    await getLevelsForSelectedStages()
+  }
+})
+
+watch(() => subjectForm.value.level_ids, async (newLevelIds, oldLevelIds) => {
+  console.log('Levels changed:', newLevelIds)
+  if (newLevelIds.length !== oldLevelIds?.length) {
+    await getPathsForSelectedLevels()
+  }
+})
 
 // Lifecycle
 onMounted(() => {
