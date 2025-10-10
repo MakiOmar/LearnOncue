@@ -512,28 +512,7 @@
                   </select>
                 </div>
 
-                <!-- Educational Stage -->
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
-                    {{ $t('courses.educational_stage') }} <span class="text-red-500">*</span>
-                  </label>
-                  <select
-                    v-model="form.educational_stage_id"
-                    required
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                  >
-                    <option value="">{{ $t('courses.select_stage') }}</option>
-                    <option
-                      v-for="stage in educationalStages"
-                      :key="stage.id"
-                      :value="stage.id"
-                    >
-                      {{ stage.name }}
-                    </option>
-                  </select>
-                </div>
-
-                <!-- School Type -->
+                <!-- School Type (First Selection) -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">
                     {{ $t('courses.school_type') }} <span class="text-red-500">*</span>
@@ -554,7 +533,35 @@
                   </select>
                 </div>
 
-                <!-- Level -->
+                <!-- Educational Stage (Filtered by School Type) -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.educational_stage') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.educational_stage_id"
+                    required
+                    :disabled="!form.school_type_id"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    :class="{ 'opacity-50': !form.school_type_id }"
+                  >
+                    <option value="">
+                      {{ form.school_type_id ? $t('courses.select_stage') : $t('courses.select_school_type_first') }}
+                    </option>
+                    <option
+                      v-for="stage in educationalStages"
+                      :key="stage.id"
+                      :value="stage.id"
+                    >
+                      {{ stage.name }}
+                    </option>
+                  </select>
+                  <p v-if="!form.school_type_id" class="mt-1 text-xs text-gray-500">
+                    {{ $t('courses.select_school_type_hint') }}
+                  </p>
+                </div>
+
+                <!-- Level (Filtered by Educational Stage) -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">
                     {{ $t('courses.level') }} <span class="text-red-500">*</span>
@@ -562,9 +569,13 @@
                   <select
                     v-model="form.level_id"
                     required
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                    :disabled="!form.educational_stage_id"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    :class="{ 'opacity-50': !form.educational_stage_id }"
                   >
-                    <option value="">{{ $t('courses.select_level') }}</option>
+                    <option value="">
+                      {{ form.educational_stage_id ? $t('courses.select_level') : $t('courses.select_stage_first') }}
+                    </option>
                     <option
                       v-for="level in levels"
                       :key="level.id"
@@ -573,9 +584,12 @@
                       {{ level.name }}
                     </option>
                   </select>
+                  <p v-if="!form.educational_stage_id" class="mt-1 text-xs text-gray-500">
+                    {{ $t('courses.select_stage_hint') }}
+                  </p>
                 </div>
 
-                <!-- Subject -->
+                <!-- Subject (Filtered by Level) -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">
                     {{ $t('courses.subject') }} <span class="text-red-500">*</span>
@@ -583,9 +597,13 @@
                   <select
                     v-model="form.subject_id"
                     required
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                    :disabled="!form.level_id"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    :class="{ 'opacity-50': !form.level_id }"
                   >
-                    <option value="">{{ $t('courses.select_subject') }}</option>
+                    <option value="">
+                      {{ form.level_id ? $t('courses.select_subject') : $t('courses.select_level_first') }}
+                    </option>
                     <option
                       v-for="subject in subjects"
                       :key="subject.id"
@@ -594,6 +612,9 @@
                       {{ subject.name }}
                     </option>
                   </select>
+                  <p v-if="!form.level_id" class="mt-1 text-xs text-gray-500">
+                    {{ $t('courses.select_level_hint') }}
+                  </p>
                 </div>
 
                 <!-- Duration Hours -->
@@ -727,7 +748,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { coursesAPI, usersAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI, subjectsAPI } from '@/services/api'
@@ -742,10 +763,10 @@ const showModal = ref(false)
 const isEditing = ref(false)
 const courses = ref([])
 const instructors = ref([])
-const educationalStages = ref([])
+const allEducationalStages = ref([])  // All stages loaded from API
 const schoolTypes = ref([])
-const levels = ref([])
-const subjects = ref([])
+const allLevels = ref([])  // All levels loaded from API
+const allSubjects = ref([])  // All subjects loaded from API
 const pagination = ref(null)
 const searchQuery = ref('')
 const selectedCourses = ref([])
@@ -781,7 +802,38 @@ const form = ref({
   is_featured: false
 })
 
-// Computed properties
+// Computed properties for cascading selections
+const educationalStages = computed(() => {
+  if (!form.value.school_type_id) {
+    return allEducationalStages.value
+  }
+  return allEducationalStages.value.filter(stage => 
+    stage.school_type_id === Number(form.value.school_type_id)
+  )
+})
+
+const levels = computed(() => {
+  if (!form.value.educational_stage_id) {
+    return []
+  }
+  return allLevels.value.filter(level => 
+    level.educational_stage_id === Number(form.value.educational_stage_id)
+  )
+})
+
+const subjects = computed(() => {
+  if (!form.value.level_id) {
+    return []
+  }
+  // Filter subjects that have the selected level
+  return allSubjects.value.filter(subject => {
+    if (!subject.levels || !Array.isArray(subject.levels)) {
+      return false
+    }
+    return subject.levels.some(level => level.id === Number(form.value.level_id))
+  })
+})
+
 const allCoursesSelected = computed(() => {
   return courses.value.length > 0 && selectedCourses.value.length === courses.value.length
 })
@@ -854,7 +906,7 @@ const loadEducationalStages = async () => {
     }
     
     // Remove duplicates by id and name
-    educationalStages.value = Array.isArray(data) 
+    allEducationalStages.value = Array.isArray(data) 
       ? data.filter((stage, index, self) => 
           stage && 
           stage.id && 
@@ -864,7 +916,7 @@ const loadEducationalStages = async () => {
       : []
   } catch (error) {
     console.error('Failed to load educational stages:', error)
-    educationalStages.value = []
+    allEducationalStages.value = []
   }
 }
 
@@ -908,7 +960,7 @@ const loadLevels = async () => {
       data = response.data
     }
     
-    levels.value = Array.isArray(data) 
+    allLevels.value = Array.isArray(data) 
       ? data.filter((level, index, self) => 
           level && 
           level.id && 
@@ -918,7 +970,7 @@ const loadLevels = async () => {
       : []
   } catch (error) {
     console.error('Failed to load levels:', error)
-    levels.value = []
+    allLevels.value = []
   }
 }
 
@@ -934,7 +986,7 @@ const loadSubjects = async () => {
     }
     
     // Remove duplicates by id and name
-    subjects.value = Array.isArray(data) 
+    allSubjects.value = Array.isArray(data) 
       ? data.filter((subject, index, self) => 
           subject && 
           subject.id && 
@@ -944,7 +996,7 @@ const loadSubjects = async () => {
       : []
   } catch (error) {
     console.error('Failed to load subjects:', error)
-    subjects.value = []
+    allSubjects.value = []
   }
 }
 
@@ -1130,6 +1182,31 @@ const debounceSearch = (() => {
     }, 500)
   }
 })()
+
+// Watchers for cascading selections
+watch(() => form.value.school_type_id, (newVal, oldVal) => {
+  if (newVal !== oldVal && !isEditing.value) {
+    // Clear dependent selections when school type changes
+    form.value.educational_stage_id = ''
+    form.value.level_id = ''
+    form.value.subject_id = ''
+  }
+})
+
+watch(() => form.value.educational_stage_id, (newVal, oldVal) => {
+  if (newVal !== oldVal && !isEditing.value) {
+    // Clear dependent selections when educational stage changes
+    form.value.level_id = ''
+    form.value.subject_id = ''
+  }
+})
+
+watch(() => form.value.level_id, (newVal, oldVal) => {
+  if (newVal !== oldVal && !isEditing.value) {
+    // Clear subject when level changes
+    form.value.subject_id = ''
+  }
+})
 
 // Lifecycle
 onMounted(async () => {
