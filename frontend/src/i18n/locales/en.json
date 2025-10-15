@@ -997,7 +997,8 @@
     "draft": "Draft",
     "prerequisites": "Prerequisites",
     "learning_objectives": "Learning Objectives",
-    "file_upload": "File Upload"
+    "file_upload": "File Upload",
+    "file_upload_multiple_help": "You can upload multiple files. Drag and drop or click to select files."
   },
   "upload": {
     "click_to_upload": "Click to upload",
@@ -1006,11 +1007,13 @@
     "uploading": "Uploading...",
     "upload_success": "File uploaded successfully",
     "upload_error": "Error uploading file",
-    "file_too_large": "File is too large. Maximum size is {max}MB",
+    "file_too_large": "File {name} is too large. Maximum size is {max}MB",
     "change_file": "Change File",
     "remove_file": "Remove File",
     "or_enter_url": "Or enter file URL",
-    "file_url_placeholder": "https://example.com/file.pdf"
+    "file_url_placeholder": "https://example.com/file.pdf",
+    "file": "File",
+    "files_uploaded": "{count} file(s) uploaded successfully"
   },
   "currency": {
     "management": "Currency Management",

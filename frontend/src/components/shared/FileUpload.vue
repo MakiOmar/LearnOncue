@@ -77,11 +77,40 @@
       </div>
     </div>
 
+    <!-- Multiple Files Display -->
+    <div v-if="props.multiple && uploadedFiles.length > 0" class="mt-4 space-y-2">
+      <div
+        v-for="(file, index) in uploadedFiles"
+        :key="index"
+        class="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg"
+      >
+        <div class="flex items-center space-x-3 flex-1">
+          <svg class="h-8 w-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          <div class="flex-1">
+            <p class="text-sm font-medium text-gray-900">{{ getFileNameFromUrl(file) }}</p>
+            <p class="text-xs text-gray-500">{{ $t('upload.file') }} {{ index + 1 }}</p>
+          </div>
+        </div>
+        <button
+          @click="removeFileFromList(index)"
+          type="button"
+          class="text-red-600 hover:text-red-800 p-2"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
     <!-- Hidden File Input -->
     <input
       ref="fileInput"
       type="file"
       :accept="accept"
+      :multiple="props.multiple"
       @change="handleFileSelect"
       class="hidden"
     />
@@ -108,12 +137,13 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 
 const props = defineProps<{
-  modelValue: string
+  modelValue: string | string[]
   accept?: string
   acceptedFormats?: string
   maxSize?: number // in MB
   showUrlInput?: boolean
   uploadEndpoint?: string
+  multiple?: boolean
 }>()
 
 const emit = defineEmits(['update:modelValue'])
@@ -126,7 +156,18 @@ const uploading = ref(false)
 const uploadProgress = ref(0)
 const fileInput = ref<HTMLInputElement | null>(null)
 
-const fileUrl = computed(() => props.modelValue)
+const uploadedFiles = computed(() => {
+  if (props.multiple) {
+    return Array.isArray(props.modelValue) ? props.modelValue : []
+  }
+  return []
+})
+
+const fileUrl = computed(() => {
+  if (props.multiple) return ''
+  return typeof props.modelValue === 'string' ? props.modelValue : ''
+})
+
 const fileName = computed(() => {
   if (!fileUrl.value) return ''
   return fileUrl.value.split('/').pop() || 'file'
@@ -143,18 +184,30 @@ const isImage = computed(() => {
   return imageExtensions.some(ext => fileUrl.value.toLowerCase().endsWith(ext))
 })
 
+const getFileNameFromUrl = (url: string) => {
+  return url.split('/').pop() || 'file'
+}
+
 const handleDrop = (e: DragEvent) => {
   isDragging.value = false
   const files = e.dataTransfer?.files
   if (files && files.length > 0) {
-    uploadFile(files[0])
+    if (props.multiple) {
+      uploadMultipleFiles(Array.from(files))
+    } else {
+      uploadFile(files[0])
+    }
   }
 }
 
 const handleFileSelect = (e: Event) => {
   const target = e.target as HTMLInputElement
   if (target.files && target.files.length > 0) {
-    uploadFile(target.files[0])
+    if (props.multiple) {
+      uploadMultipleFiles(Array.from(target.files))
+    } else {
+      uploadFile(target.files[0])
+    }
   }
 }
 
@@ -210,11 +263,68 @@ const uploadFile = async (file: File) => {
   }
 }
 
+const uploadMultipleFiles = async (files: File[]) => {
+  // Validate each file size
+  const maxSizeBytes = (props.maxSize || 10) * 1024 * 1024
+  const validFiles = files.filter(file => {
+    if (file.size > maxSizeBytes) {
+      showToast(t('upload.file_too_large', { max: props.maxSize || 10, name: file.name }), 'error')
+      return false
+    }
+    return true
+  })
+
+  if (validFiles.length === 0) return
+
+  uploading.value = true
+  uploadProgress.value = 0
+
+  try {
+    const urls: string[] = []
+    
+    for (let i = 0; i < validFiles.length; i++) {
+      const file = validFiles[i]
+      
+      if (props.uploadEndpoint) {
+        const formData = new FormData()
+        formData.append('file', file)
+
+        // TODO: Replace with actual upload API call
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        
+        const url = URL.createObjectURL(file)
+        urls.push(url)
+      } else {
+        const url = URL.createObjectURL(file)
+        urls.push(url)
+      }
+      
+      uploadProgress.value = Math.round(((i + 1) / validFiles.length) * 100)
+    }
+
+    // Emit the array of URLs
+    const currentFiles = Array.isArray(props.modelValue) ? props.modelValue : []
+    emit('update:modelValue', [...currentFiles, ...urls])
+    
+    showToast(t('upload.files_uploaded', { count: urls.length }), 'success')
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('upload.upload_error'), 'error')
+  } finally {
+    uploading.value = false
+  }
+}
+
 const removeFile = () => {
   emit('update:modelValue', '')
   if (fileInput.value) {
     fileInput.value.value = ''
   }
+}
+
+const removeFileFromList = (index: number) => {
+  const currentFiles = Array.isArray(props.modelValue) ? props.modelValue : []
+  const newFiles = currentFiles.filter((_, i) => i !== index)
+  emit('update:modelValue', newFiles)
 }
 </script>
 

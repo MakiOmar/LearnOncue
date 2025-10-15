@@ -964,7 +964,8 @@
     "draft": "مسودة",
     "prerequisites": "المتطلبات الأساسية",
     "learning_objectives": "الأهداف التعليمية",
-    "file_upload": "رفع ملف"
+    "file_upload": "رفع ملف",
+    "file_upload_multiple_help": "يمكنك رفع ملفات متعددة. اسحب وأفلت أو انقر لاختيار الملفات."
   },
   "upload": {
     "click_to_upload": "انقر للرفع",
@@ -973,11 +974,13 @@
     "uploading": "جاري الرفع...",
     "upload_success": "تم رفع الملف بنجاح",
     "upload_error": "خطأ في رفع الملف",
-    "file_too_large": "الملف كبير جدًا. الحد الأقصى {max} ميجابايت",
+    "file_too_large": "الملف {name} كبير جدًا. الحد الأقصى {max} ميجابايت",
     "change_file": "تغيير الملف",
     "remove_file": "إزالة الملف",
     "or_enter_url": "أو أدخل رابط الملف",
-    "file_url_placeholder": "https://example.com/file.pdf"
+    "file_url_placeholder": "https://example.com/file.pdf",
+    "file": "ملف",
+    "files_uploaded": "تم رفع {count} ملف بنجاح"
   },
   "currency": {
     "management": "إدارة العملات",

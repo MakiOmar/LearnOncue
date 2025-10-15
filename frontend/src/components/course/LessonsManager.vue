@@ -232,12 +232,14 @@
               </label>
               <FileUpload
                 v-model="lessonForm.file_url"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"
-                acceptedFormats="PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP"
-                :maxSize="50"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.mp4,.avi,.mkv,.mp3,.wav"
+                acceptedFormats="PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP, MP4, AVI, MKV, MP3, WAV"
+                :maxSize="100"
                 :showUrlInput="true"
+                :multiple="true"
                 uploadEndpoint="/api/upload/lesson-file"
               />
+              <p class="mt-2 text-xs text-gray-500">{{ $t('lessons.file_upload_multiple_help') }}</p>
             </div>
 
             <!-- Content (for text type) -->
@@ -348,13 +350,25 @@ const editorToolbar = [
   ['clean']
 ]
 
-const lessonForm = ref({
+const lessonForm = ref<{
+  title: string
+  description: string
+  content: string
+  type: string
+  video_url: string
+  file_url: string | string[]
+  duration_minutes: number
+  order_index: number
+  is_free: boolean
+  is_published: boolean
+  is_preview: boolean
+}>({
   title: '',
   description: '',
   content: '',
   type: 'video',
   video_url: '',
-  file_url: '',
+  file_url: [],
   duration_minutes: 0,
   order_index: 0,
   is_free: false,
@@ -385,7 +399,7 @@ const openCreateModal = () => {
     content: '',
     type: 'video',
     video_url: '',
-    file_url: '',
+    file_url: [],
     duration_minutes: 0,
     order_index: lessons.value.length + 1,
     is_free: false,
@@ -398,13 +412,26 @@ const openCreateModal = () => {
 const openEditModal = (lesson: any) => {
   isEditing.value = true
   editingLesson.value = lesson
+  
+  // Parse file_url to array if it's a string (for backward compatibility)
+  let fileUrl: string | string[] = []
+  if (lesson.file_url) {
+    try {
+      fileUrl = typeof lesson.file_url === 'string' && lesson.file_url.startsWith('[') 
+        ? JSON.parse(lesson.file_url) 
+        : lesson.file_url
+    } catch {
+      fileUrl = lesson.file_url
+    }
+  }
+  
   lessonForm.value = {
     title: lesson.title || '',
     description: lesson.description || '',
     content: lesson.content || '',
     type: lesson.type || 'video',
     video_url: lesson.video_url || '',
-    file_url: lesson.file_url || '',
+    file_url: fileUrl,
     duration_minutes: lesson.duration_minutes || 0,
     order_index: lesson.order_index || 0,
     is_free: lesson.is_free || false,
@@ -423,11 +450,19 @@ const closeModal = () => {
 const saveLesson = async () => {
   saving.value = true
   try {
+    // Prepare payload - convert file_url array to JSON string if it's an array
+    const payload = {
+      ...lessonForm.value,
+      file_url: Array.isArray(lessonForm.value.file_url) && lessonForm.value.file_url.length > 0
+        ? JSON.stringify(lessonForm.value.file_url)
+        : lessonForm.value.file_url
+    }
+    
     if (isEditing.value && editingLesson.value) {
-      await api.put(`/courses/${props.courseId}/lessons/${editingLesson.value.id}`, lessonForm.value)
+      await api.put(`/courses/${props.courseId}/lessons/${editingLesson.value.id}`, payload)
       showToast(t('lessons.lesson_updated'), 'success')
     } else {
-      await api.post(`/courses/${props.courseId}/lessons`, lessonForm.value)
+      await api.post(`/courses/${props.courseId}/lessons`, payload)
       showToast(t('lessons.lesson_created'), 'success')
     }
     closeModal()
