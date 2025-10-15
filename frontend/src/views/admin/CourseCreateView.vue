@@ -597,9 +597,11 @@ const loadEducationalPaths = async () => {
 const saveCourse = async () => {
   saving.value = true
   try {
-    await coursesAPI.create(form.value)
+    const response = await coursesAPI.create(form.value)
+    const createdCourse = response.data?.data || response.data
     showToast(t('courses.course_created_successfully'), 'success')
-    router.push('/admin/courses')
+    // Redirect to edit page to add lessons, quizzes, etc.
+    router.push(`/admin/courses/${createdCourse.id}/edit`)
   } catch (error: any) {
     showToast(error.response?.data?.message || t('courses.error_creating_course'), 'error')
   } finally {

@@ -94,6 +94,11 @@ const router = createRouter({
           component: () => import('@/views/admin/CourseCreateView.vue')
         },
         {
+          path: 'courses/:id/edit',
+          name: 'admin-course-edit',
+          component: () => import('@/views/admin/CourseEditView.vue')
+        },
+        {
           path: 'currencies',
           name: 'admin-currencies',
           component: () => import('@/views/admin/CurrencyManagementView.vue')
