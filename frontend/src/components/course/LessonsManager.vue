@@ -225,16 +225,18 @@
               <p class="mt-1 text-xs text-gray-500">{{ $t('lessons.video_url_help') }}</p>
             </div>
 
-            <!-- File URL (if type is file) -->
+            <!-- File Upload (if type is file) -->
             <div v-if="lessonForm.type === 'file'">
               <label class="block text-sm font-medium text-gray-700 mb-2">
-                {{ $t('lessons.file_url') }}
-                </label>
-              <input
+                {{ $t('lessons.file_upload') }}
+              </label>
+              <FileUpload
                 v-model="lessonForm.file_url"
-                type="url"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-                :placeholder="$t('lessons.file_url_placeholder')"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"
+                acceptedFormats="PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP"
+                :maxSize="50"
+                :showUrlInput="true"
+                uploadEndpoint="/api/upload/lesson-file"
               />
             </div>
 
@@ -317,6 +319,7 @@ import { useToast } from '@/composables/useToast'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import api from '@/services/api'
+import FileUpload from '@/components/shared/FileUpload.vue'
 
 const props = defineProps<{
   courseId: string | number

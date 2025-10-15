@@ -996,7 +996,21 @@
     "allow_preview": "Allow preview without enrollment",
     "draft": "Draft",
     "prerequisites": "Prerequisites",
-    "learning_objectives": "Learning Objectives"
+    "learning_objectives": "Learning Objectives",
+    "file_upload": "File Upload"
+  },
+  "upload": {
+    "click_to_upload": "Click to upload",
+    "or_drag_and_drop": "or drag and drop",
+    "all_files": "All file types accepted",
+    "uploading": "Uploading...",
+    "upload_success": "File uploaded successfully",
+    "upload_error": "Error uploading file",
+    "file_too_large": "File is too large. Maximum size is {max}MB",
+    "change_file": "Change File",
+    "remove_file": "Remove File",
+    "or_enter_url": "Or enter file URL",
+    "file_url_placeholder": "https://example.com/file.pdf"
   },
   "currency": {
     "management": "Currency Management",
