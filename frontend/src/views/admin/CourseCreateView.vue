@@ -524,27 +524,40 @@ const toggleSlugEdit = () => {
 const loadInstructors = async () => {
   try {
     const response = await usersAPI.getAll({ role: 'teacher' })
-    instructors.value = response.data?.data || response.data || []
+    const data = response.data?.data || response.data || []
+    // Filter out null values and ensure each instructor has required properties
+    instructors.value = Array.isArray(data) 
+      ? data.filter(instructor => instructor && instructor.id && instructor.name)
+      : []
   } catch (error) {
     console.error('Failed to load instructors:', error)
+    instructors.value = []
   }
 }
 
 const loadEducationalStages = async () => {
   try {
     const response = await educationalStagesAPI.getAll()
-    allEducationalStages.value = response.data?.data || response.data || []
+    const data = response.data?.data || response.data || []
+    allEducationalStages.value = Array.isArray(data)
+      ? data.filter(stage => stage && stage.id && stage.name)
+      : []
   } catch (error) {
     console.error('Failed to load educational stages:', error)
+    allEducationalStages.value = []
   }
 }
 
 const loadSchoolTypes = async () => {
   try {
     const response = await schoolTypesAPI.getAll()
-    schoolTypes.value = response.data?.data || response.data || []
+    const data = response.data?.data || response.data || []
+    schoolTypes.value = Array.isArray(data)
+      ? data.filter(type => type && type.id && type.name)
+      : []
   } catch (error) {
     console.error('Failed to load school types:', error)
+    schoolTypes.value = []
   }
 }
 
