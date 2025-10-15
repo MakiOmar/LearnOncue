@@ -1,32 +1,39 @@
 <template>
   <div class="space-y-6">
     <div class="flex justify-between items-center">
-      <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.lessons') }}</h3>
+      <h3 class="text-lg font-medium text-gray-900">{{ $t('lessons.title') }}</h3>
       <button
-        @click="showCreateModal = true"
+        @click="openCreateModal"
         class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
       >
         <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
         </svg>
-        {{ $t('courses.add_lesson') }}
+        {{ $t('lessons.add_lesson') }}
+      </button>
+    </div>
+
+    <!-- Loading State -->
+    <div v-if="loading" class="text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      <p class="mt-2 text-gray-500">{{ $t('common.loading') }}</p>
+    </div>
+
+    <!-- Empty State -->
+    <div v-else-if="lessons.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+      </svg>
+      <p class="mt-2 text-sm text-gray-500">{{ $t('lessons.no_lessons_yet') }}</p>
+      <button
+        @click="openCreateModal"
+        class="mt-4 text-primary-600 hover:text-primary-700 text-sm font-medium"
+      >
+        {{ $t('lessons.add_first_lesson') }}
       </button>
     </div>
 
     <!-- Lessons List -->
-    <div v-if="lessons.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-      </svg>
-      <p class="mt-2 text-sm text-gray-500">{{ $t('courses.no_lessons_yet') }}</p>
-      <button
-        @click="showCreateModal = true"
-        class="mt-4 text-primary-600 hover:text-primary-700 text-sm font-medium"
-      >
-        {{ $t('courses.add_first_lesson') }}
-      </button>
-    </div>
-
     <div v-else class="space-y-3">
       <div
         v-for="(lesson, index) in lessons"
@@ -35,24 +42,53 @@
       >
         <div class="flex items-center justify-between">
           <div class="flex items-center space-x-4 flex-1">
-            <div class="text-gray-400 font-medium">{{ index + 1 }}</div>
+            <div class="flex items-center space-x-2">
+              <button class="text-gray-400 hover:text-gray-600 cursor-move">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+              </button>
+              <div class="text-gray-600 font-medium w-8">{{ lesson.order_index || index + 1 }}</div>
+            </div>
             <div class="flex-1">
               <h4 class="font-medium text-gray-900">{{ lesson.title }}</h4>
-              <p class="text-sm text-gray-500 mt-1">{{ lesson.duration }} {{ $t('courses.minutes') }}</p>
+              <div class="flex items-center space-x-4 mt-1 text-sm text-gray-500">
+                <span v-if="lesson.duration_minutes">
+                  <svg class="inline h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  {{ lesson.duration_minutes }} {{ $t('lessons.minutes') }}
+                </span>
+                <span v-if="lesson.type">
+                  <span class="px-2 py-1 text-xs rounded-full" :class="{
+                    'bg-blue-100 text-blue-800': lesson.type === 'video',
+                    'bg-green-100 text-green-800': lesson.type === 'text',
+                    'bg-purple-100 text-purple-800': lesson.type === 'quiz',
+                    'bg-yellow-100 text-yellow-800': lesson.type === 'file'
+                  }">
+                    {{ $t(`lessons.type_${lesson.type}`) }}
+                  </span>
+                </span>
+                <span v-if="!lesson.is_published" class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">
+                  {{ $t('lessons.draft') }}
+                </span>
+              </div>
             </div>
           </div>
           <div class="flex space-x-2">
             <button
-              @click="editLesson(lesson)"
+              @click="openEditModal(lesson)"
               class="text-blue-600 hover:text-blue-800 p-2"
+              :title="$t('common.edit')"
             >
               <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
               </svg>
             </button>
             <button
-              @click="deleteLesson(lesson.id)"
+              @click="confirmDeleteLesson(lesson)"
               class="text-red-600 hover:text-red-800 p-2"
+              :title="$t('common.delete')"
             >
               <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -63,17 +99,212 @@
       </div>
     </div>
 
-    <!-- Create/Edit Modal - Placeholder for now -->
-    <div v-if="showCreateModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4">
-        <h3 class="text-lg font-semibold mb-4">{{ $t('courses.add_lesson') }}</h3>
-        <p class="text-gray-600">{{ $t('courses.lesson_form_coming_soon') }}</p>
-        <button
-          @click="showCreateModal = false"
-          class="mt-4 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-        >
-          {{ $t('common.close') }}
-        </button>
+    <!-- Create/Edit Modal -->
+    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+          <h3 class="text-lg font-semibold">
+            {{ isEditing ? $t('lessons.edit_lesson') : $t('lessons.create_lesson') }}
+          </h3>
+          <button @click="closeModal" class="text-gray-400 hover:text-gray-600">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <form @submit.prevent="saveLesson" class="p-6">
+          <div class="space-y-6">
+            <!-- Title -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('lessons.title') }} <span class="text-red-500">*</span>
+              </label>
+              <input
+                v-model="lessonForm.title"
+                type="text"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                :placeholder="$t('lessons.title_placeholder')"
+              />
+            </div>
+
+            <!-- Description with Rich Editor -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('lessons.description') }}
+              </label>
+              <QuillEditor
+                v-model:content="lessonForm.description"
+                contentType="html"
+                theme="snow"
+                :toolbar="editorToolbar"
+                class="bg-white"
+                style="min-height: 200px;"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Lesson Type -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('lessons.type') }} <span class="text-red-500">*</span>
+                </label>
+                <select
+                  v-model="lessonForm.type"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                >
+                  <option value="">{{ $t('lessons.select_type') }}</option>
+                  <option value="video">{{ $t('lessons.type_video') }}</option>
+                  <option value="text">{{ $t('lessons.type_text') }}</option>
+                  <option value="quiz">{{ $t('lessons.type_quiz') }}</option>
+                  <option value="file">{{ $t('lessons.type_file') }}</option>
+                  <option value="live">{{ $t('lessons.type_live') }}</option>
+                </select>
+              </div>
+
+              <!-- Duration -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('lessons.duration') }} <span class="text-red-500">*</span>
+                </label>
+                <div class="flex items-center space-x-2">
+                  <input
+                    v-model="lessonForm.duration_minutes"
+                    type="number"
+                    min="0"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                    :placeholder="$t('lessons.duration_placeholder')"
+                  />
+                  <span class="text-gray-600 whitespace-nowrap">{{ $t('lessons.minutes') }}</span>
+                </div>
+              </div>
+
+              <!-- Order Index -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('lessons.order') }}
+                </label>
+                <input
+                  v-model="lessonForm.order_index"
+                  type="number"
+                  min="0"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                  :placeholder="$t('lessons.order_placeholder')"
+                />
+              </div>
+
+              <!-- Is Free -->
+              <div class="flex items-center pt-8">
+                <input
+                  v-model="lessonForm.is_free"
+                  type="checkbox"
+                  id="is_free"
+                  class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                />
+                <label for="is_free" class="ml-2 text-sm text-gray-900">
+                  {{ $t('lessons.is_free') }}
+                </label>
+              </div>
+            </div>
+
+            <!-- Video URL (if type is video) -->
+            <div v-if="lessonForm.type === 'video'">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('lessons.video_url') }} <span class="text-red-500">*</span>
+              </label>
+              <input
+                v-model="lessonForm.video_url"
+                type="url"
+                :required="lessonForm.type === 'video'"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                :placeholder="$t('lessons.video_url_placeholder')"
+              />
+              <p class="mt-1 text-xs text-gray-500">{{ $t('lessons.video_url_help') }}</p>
+            </div>
+
+            <!-- File URL (if type is file) -->
+            <div v-if="lessonForm.type === 'file'">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('lessons.file_url') }}
+                </label>
+              <input
+                v-model="lessonForm.file_url"
+                type="url"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+                :placeholder="$t('lessons.file_url_placeholder')"
+              />
+            </div>
+
+            <!-- Content (for text type) -->
+            <div v-if="lessonForm.type === 'text'">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('lessons.content') }}
+              </label>
+              <QuillEditor
+                v-model:content="lessonForm.content"
+                contentType="html"
+                theme="snow"
+                :toolbar="editorToolbar"
+                class="bg-white"
+                style="min-height: 300px;"
+              />
+            </div>
+
+            <!-- Additional Settings -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Is Published -->
+              <div class="flex items-center">
+                <input
+                  v-model="lessonForm.is_published"
+                  type="checkbox"
+                  id="is_published"
+                  class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                />
+                <label for="is_published" class="ml-2 text-sm text-gray-900">
+                  {{ $t('lessons.publish_immediately') }}
+                </label>
+              </div>
+
+              <!-- Is Preview Available -->
+              <div class="flex items-center">
+                <input
+                  v-model="lessonForm.is_preview"
+                  type="checkbox"
+                  id="is_preview"
+                  class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                />
+                <label for="is_preview" class="ml-2 text-sm text-gray-900">
+                  {{ $t('lessons.allow_preview') }}
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Actions -->
+          <div class="flex justify-end space-x-3 mt-8 pt-6 border-t border-gray-200">
+            <button
+              type="button"
+              @click="closeModal"
+              class="px-6 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              {{ $t('common.cancel') }}
+            </button>
+            <button
+              type="submit"
+              :disabled="saving"
+              class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center"
+            >
+              <svg v-if="saving" class="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              {{ saving ? $t('common.saving') : (isEditing ? $t('common.update') : $t('common.create')) }}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -82,25 +313,147 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '@/composables/useToast'
+import { QuillEditor } from '@vueup/vue-quill'
+import '@vueup/vue-quill/dist/vue-quill.snow.css'
+import api from '@/services/api'
 
 const props = defineProps<{
   courseId: string | number
 }>()
 
 const { t } = useI18n()
-const lessons = ref([])
-const showCreateModal = ref(false)
+const { showToast } = useToast()
 
-const editLesson = (lesson: any) => {
-  console.log('Edit lesson:', lesson)
+const lessons = ref<any[]>([])
+const loading = ref(false)
+const saving = ref(false)
+const showModal = ref(false)
+const isEditing = ref(false)
+const editingLesson = ref<any>(null)
+
+// Quill editor toolbar
+const editorToolbar = [
+  ['bold', 'italic', 'underline', 'strike'],
+  ['blockquote', 'code-block'],
+  [{ 'header': [1, 2, 3, false] }],
+  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+  [{ 'direction': 'rtl' }],
+  [{ 'color': [] }, { 'background': [] }],
+  [{ 'align': [] }],
+  ['link', 'image'],
+  ['clean']
+]
+
+const lessonForm = ref({
+  title: '',
+  description: '',
+  content: '',
+  type: 'video',
+  video_url: '',
+  file_url: '',
+  duration_minutes: 0,
+  order_index: 0,
+  is_free: false,
+  is_published: true,
+  is_preview: false
+})
+
+// Methods
+const loadLessons = async () => {
+  loading.value = true
+  try {
+    const response = await api.get(`/courses/${props.courseId}/lessons`)
+    lessons.value = response.data?.data || response.data || []
+  } catch (error: any) {
+    console.error('Failed to load lessons:', error)
+    showToast(t('lessons.error_loading'), 'error')
+  } finally {
+    loading.value = false
+  }
 }
 
-const deleteLesson = (id: number) => {
-  console.log('Delete lesson:', id)
+const openCreateModal = () => {
+  isEditing.value = false
+  editingLesson.value = null
+  lessonForm.value = {
+    title: '',
+    description: '',
+    content: '',
+    type: 'video',
+    video_url: '',
+    file_url: '',
+    duration_minutes: 0,
+    order_index: lessons.value.length + 1,
+    is_free: false,
+    is_published: true,
+    is_preview: false
+  }
+  showModal.value = true
+}
+
+const openEditModal = (lesson: any) => {
+  isEditing.value = true
+  editingLesson.value = lesson
+  lessonForm.value = {
+    title: lesson.title || '',
+    description: lesson.description || '',
+    content: lesson.content || '',
+    type: lesson.type || 'video',
+    video_url: lesson.video_url || '',
+    file_url: lesson.file_url || '',
+    duration_minutes: lesson.duration_minutes || 0,
+    order_index: lesson.order_index || 0,
+    is_free: lesson.is_free || false,
+    is_published: lesson.is_published !== undefined ? lesson.is_published : true,
+    is_preview: lesson.is_preview || false
+  }
+  showModal.value = true
+}
+
+const closeModal = () => {
+  showModal.value = false
+  isEditing.value = false
+  editingLesson.value = null
+}
+
+const saveLesson = async () => {
+  saving.value = true
+  try {
+    if (isEditing.value && editingLesson.value) {
+      await api.put(`/courses/${props.courseId}/lessons/${editingLesson.value.id}`, lessonForm.value)
+      showToast(t('lessons.lesson_updated'), 'success')
+    } else {
+      await api.post(`/courses/${props.courseId}/lessons`, lessonForm.value)
+      showToast(t('lessons.lesson_created'), 'success')
+    }
+    closeModal()
+    await loadLessons()
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('lessons.error_saving'), 'error')
+  } finally {
+    saving.value = false
+  }
+}
+
+const confirmDeleteLesson = (lesson: any) => {
+  if (confirm(t('lessons.confirm_delete', { title: lesson.title }))) {
+    deleteLesson(lesson.id)
+  }
+}
+
+const deleteLesson = async (id: number) => {
+  try {
+    await api.delete(`/courses/${props.courseId}/lessons/${id}`)
+    showToast(t('lessons.lesson_deleted'), 'success')
+    await loadLessons()
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('lessons.error_deleting'), 'error')
+  }
 }
 
 onMounted(() => {
-  // TODO: Load lessons from API
+  loadLessons()
 })
 </script>
 
