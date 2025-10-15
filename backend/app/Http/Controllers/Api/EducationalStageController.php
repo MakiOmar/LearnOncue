@@ -17,7 +17,7 @@ class EducationalStageController extends Controller
      */
     public function index()
     {
-        $stages = EducationalStage::with(['schoolType', 'semesters', 'subjects'])
+        $stages = EducationalStage::with(['schoolTypes', 'semesters', 'subjects'])
             ->withCount(['subjects'])
             ->withCount(['userEducationalStages as students_count' => function($query) {
                 $query->whereHas('user', function($q) {
@@ -38,13 +38,47 @@ class EducationalStageController extends Controller
             'name_ar' => 'required|string|max:255',
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
-            'school_type_id' => 'required|exists:school_types,id',
+            'school_type_ids' => 'nullable|array',
+            'school_type_ids.*' => 'exists:school_types,id',
+            'required_school_types' => 'nullable|array',
+            'required_school_types.*' => 'exists:school_types,id',
             'order' => 'required|integer|min:1',
             'is_active' => 'boolean'
         ]);
 
         $stage = EducationalStage::create($validated);
-        return $this->successResponse($stage->load('schoolType'), 'Educational stage created successfully', 201);
+
+        // Attach school types if provided, otherwise attach all school types by default
+        if (isset($validated['school_type_ids']) && is_array($validated['school_type_ids'])) {
+            $requiredSchoolTypes = $validated['required_school_types'] ?? [];
+            
+            $schoolTypeData = [];
+            foreach ($validated['school_type_ids'] as $index => $schoolTypeId) {
+                $schoolTypeData[$schoolTypeId] = [
+                    'is_required' => in_array($schoolTypeId, $requiredSchoolTypes),
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ];
+            }
+            
+            $stage->schoolTypes()->attach($schoolTypeData);
+        } else {
+            // By default, attach all school types
+            $allSchoolTypes = \App\Models\SchoolType::all();
+            $schoolTypeData = [];
+            foreach ($allSchoolTypes as $index => $schoolType) {
+                $schoolTypeData[$schoolType->id] = [
+                    'is_required' => false,
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ];
+            }
+            $stage->schoolTypes()->attach($schoolTypeData);
+        }
+
+        return $this->successResponse($stage->load('schoolTypes'), 'Educational stage created successfully', 201);
     }
 
     /**
@@ -53,7 +87,7 @@ class EducationalStageController extends Controller
     public function show(EducationalStage $educationalStage)
     {
         return $this->successResponse(
-            $educationalStage->load(['schoolType', 'semesters', 'subjects']),
+            $educationalStage->load(['schoolTypes', 'semesters', 'subjects']),
             'Educational stage retrieved successfully'
         );
     }
@@ -68,14 +102,34 @@ class EducationalStageController extends Controller
             'name_ar' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
-            'school_type_id' => 'sometimes|required|exists:school_types,id',
+            'school_type_ids' => 'nullable|array',
+            'school_type_ids.*' => 'exists:school_types,id',
+            'required_school_types' => 'nullable|array',
+            'required_school_types.*' => 'exists:school_types,id',
             'order' => 'sometimes|required|integer|min:1',
             'is_active' => 'boolean'
         ]);
 
         $educationalStage->update($validated);
+
+        // Update school types if provided
+        if (isset($validated['school_type_ids'])) {
+            $requiredSchoolTypes = $validated['required_school_types'] ?? [];
+            
+            $schoolTypeData = [];
+            foreach ($validated['school_type_ids'] as $index => $schoolTypeId) {
+                $schoolTypeData[$schoolTypeId] = [
+                    'is_required' => in_array($schoolTypeId, $requiredSchoolTypes),
+                    'sort_order' => $index,
+                    'updated_at' => now()
+                ];
+            }
+            
+            $educationalStage->schoolTypes()->sync($schoolTypeData);
+        }
+
         return $this->successResponse(
-            $educationalStage->load('schoolType'),
+            $educationalStage->load('schoolTypes'),
             'Educational stage updated successfully'
         );
     }
@@ -171,15 +225,17 @@ class EducationalStageController extends Controller
      */
     public function bySchoolType($schoolTypeId)
     {
-        $stages = EducationalStage::where('school_type_id', $schoolTypeId)
-            ->with(['schoolType', 'semesters', 'subjects'])
+        $stages = EducationalStage::whereHas('schoolTypes', function($query) use ($schoolTypeId) {
+                $query->where('school_types.id', $schoolTypeId);
+            })
+            ->with(['schoolTypes', 'semesters', 'subjects'])
             ->withCount(['subjects'])
             ->withCount(['userEducationalStages as students_count' => function($query) {
                 $query->whereHas('user', function($q) {
                     $q->whereIn('role', ['student', 'school_student']);
                 });
             }])
-            ->orderBy('order')
+            ->orderBy('sort_order')
             ->get();
 
         return $this->successResponse($stages, 'Educational stages retrieved successfully');

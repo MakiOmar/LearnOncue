@@ -33,8 +33,13 @@ class EducationalStageBelongsToSchoolType implements ValidationRule
             return;
         }
 
-        if ($educationalStage->school_type_id != $this->schoolTypeId) {
-            $fail('The selected educational stage does not belong to the selected school type.');
+        // Check if the educational stage is associated with the selected school type
+        $hasSchoolType = $educationalStage->schoolTypes()
+            ->where('school_types.id', $this->schoolTypeId)
+            ->exists();
+
+        if (!$hasSchoolType) {
+            $fail('The selected educational stage is not available for the selected school type.');
         }
     }
 }

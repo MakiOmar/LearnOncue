@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class SchoolType extends Model
 {
@@ -32,9 +33,11 @@ class SchoolType extends Model
         return $this->hasMany(School::class);
     }
 
-    public function educationalStages(): HasMany
+    public function educationalStages(): BelongsToMany
     {
-        return $this->hasMany(EducationalStage::class);
+        return $this->belongsToMany(EducationalStage::class, 'educational_stage_school_types')
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
     }
 
     public function subjectRelations(): BelongsToMany
