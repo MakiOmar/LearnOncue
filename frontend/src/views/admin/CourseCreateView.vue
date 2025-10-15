@@ -577,12 +577,29 @@ const toggleSlugEdit = () => {
 // Load data methods
 const loadInstructors = async () => {
   try {
-    const response = await usersAPI.getAll({ role: 'teacher' })
-    const data = response.data?.data || response.data || []
+    // Load both teacher and school_teacher roles
+    const [teachers, schoolTeachers] = await Promise.all([
+      usersAPI.getAll({ role: 'teacher' }),
+      usersAPI.getAll({ role: 'school_teacher' })
+    ])
+    
+    const teachersData = teachers.data?.data || teachers.data || []
+    const schoolTeachersData = schoolTeachers.data?.data || schoolTeachers.data || []
+    
+    // Combine both arrays and remove duplicates
+    const allTeachers = [...teachersData, ...schoolTeachersData]
+    
     // Filter out null values and ensure each instructor has required properties
-    instructors.value = Array.isArray(data) 
-      ? data.filter(instructor => instructor && instructor.id && instructor.name)
+    instructors.value = Array.isArray(allTeachers) 
+      ? allTeachers.filter((instructor, index, self) => 
+          instructor && 
+          instructor.id && 
+          instructor.name &&
+          index === self.findIndex(t => t.id === instructor.id)
+        )
       : []
+    
+    console.log('Loaded instructors:', instructors.value.length)
   } catch (error) {
     console.error('Failed to load instructors:', error)
     instructors.value = []
