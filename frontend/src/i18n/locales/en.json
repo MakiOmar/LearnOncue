@@ -302,7 +302,12 @@
     "list_subjects": "List subjects",
     "edit_stage_title": "Edit stage",
     "delete_stage_title": "Delete stage",
-    "error_loading_stages": "Error loading educational stages"
+    "error_loading_stages": "Error loading educational stages",
+    "available_school_types": "Available School Types",
+    "school_types_help_text": "Select which school types this educational stage applies to. All types are selected by default.",
+    "mark_required": "Mark as required",
+    "required": "Required",
+    "no_school_types": "No school types assigned"
   },
   "school_types": {
     "title": "School Types",

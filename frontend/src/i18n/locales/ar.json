@@ -292,7 +292,12 @@
     "list_subjects": "عرض المواد",
     "edit_stage_title": "تعديل المرحلة",
     "delete_stage_title": "حذف المرحلة",
-    "error_loading_stages": "خطأ في تحميل المراحل التعليمية"
+    "error_loading_stages": "خطأ في تحميل المراحل التعليمية",
+    "available_school_types": "أنواع المدارس المتاحة",
+    "school_types_help_text": "حدد أنواع المدارس التي تنطبق عليها هذه المرحلة التعليمية. جميع الأنواع محددة بشكل افتراضي.",
+    "mark_required": "وضع علامة كمطلوب",
+    "required": "مطلوب",
+    "no_school_types": "لا توجد أنواع مدارس محددة"
   },
   "school_types": {
     "title": "أنواع المدارس",

@@ -56,7 +56,7 @@
               :key="stage.id"
               :value="stage.id"
             >
-              {{ stage.name }}
+              {{ getLocalizedEducationalStageName(stage) }}
             </option>
           </select>
         </div>
@@ -76,7 +76,7 @@
               :key="subject.id"
               :value="subject.id"
             >
-              {{ subject.name }}
+              {{ getLocalizedSubjectName(subject) }}
             </option>
           </select>
         </div>
@@ -528,7 +528,7 @@
                       :key="schoolType.id"
                       :value="schoolType.id"
                     >
-                      {{ schoolType.name }}
+                      {{ getLocalizedSchoolTypeName(schoolType) }}
                     </option>
                   </select>
                 </div>
@@ -553,7 +553,7 @@
                       :key="stage.id"
                       :value="stage.id"
                     >
-                      {{ stage.name }}
+                      {{ getLocalizedEducationalStageName(stage) }}
                     </option>
                   </select>
                   <p v-if="!form.school_type_id" class="mt-1 text-xs text-gray-500">
@@ -581,7 +581,7 @@
                       :key="level.id"
                       :value="level.id"
                     >
-                      {{ level.name }}
+                      {{ getLocalizedLevelName(level) }}
                     </option>
                   </select>
                   <p v-if="!form.educational_stage_id" class="mt-1 text-xs text-gray-500">
@@ -609,7 +609,7 @@
                       :key="subject.id"
                       :value="subject.id"
                     >
-                      {{ subject.name }}
+                      {{ getLocalizedSubjectName(subject) }}
                     </option>
                   </select>
                   <p v-if="!form.level_id" class="mt-1 text-xs text-gray-500">
@@ -752,6 +752,10 @@ import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { coursesAPI, usersAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI, subjectsAPI } from '@/services/api'
+import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
+import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
+import { getLocalizedLevelName } from '@/utils/levelUtils'
+import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 
 const { t } = useI18n()
 const { showToast } = useToast()
@@ -807,8 +811,9 @@ const educationalStages = computed(() => {
   if (!form.value.school_type_id) {
     return allEducationalStages.value
   }
+  // Filter stages that have the selected school type in their schoolTypes relationship
   return allEducationalStages.value.filter(stage => 
-    stage.school_type_id === Number(form.value.school_type_id)
+    stage.school_types?.some((st: any) => st.id === Number(form.value.school_type_id))
   )
 })
 

@@ -66,9 +66,20 @@
         class="card hover:shadow-lg transition-shadow"
       >
         <div class="flex justify-between items-start mb-4">
-          <div>
+          <div class="flex-1">
             <h3 class="text-lg font-semibold text-gray-900">{{ getLocalizedEducationalStageName(stage) }}</h3>
-            <p class="text-sm text-gray-600">{{ getLocalizedSchoolTypeName(stage.school_type) }}</p>
+            <div class="flex flex-wrap gap-1 mt-1">
+              <span
+                v-for="schoolType in stage.school_types"
+                :key="schoolType.id"
+                class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full"
+              >
+                {{ getLocalizedSchoolTypeName(schoolType) }}
+              </span>
+              <span v-if="!stage.school_types || stage.school_types.length === 0" class="text-xs text-gray-400">
+                {{ $t('educational_stages.no_school_types') }}
+              </span>
+            </div>
           </div>
           <div class="flex space-x-2">
             <button
@@ -158,18 +169,45 @@
               ></textarea>
             </div>
             
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('educational_stages.education_type') }}</label>
-              <select
-                v-model="stageForm.school_type_id"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              >
-                <option value="">{{ $t('educational_stages.select_school_type') }}</option>
-                <option v-for="type in schoolTypes" :key="type.id" :value="type.id">
-                  {{ type.name }}
-                </option>
-              </select>
+            <!-- School Types Checklist -->
+            <div v-if="schoolTypes.length > 0" class="col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">{{ $t('educational_stages.available_school_types') }}</label>
+              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                <div class="space-y-3">
+                  <div 
+                    v-for="schoolType in schoolTypes" 
+                    :key="schoolType.id" 
+                    class="flex items-center justify-between p-2 hover:bg-gray-100 rounded transition-colors"
+                  >
+                    <div class="flex items-center flex-1">
+                      <input
+                        :id="`school_type_${schoolType.id}`"
+                        v-model="stageForm.school_type_ids"
+                        :value="schoolType.id"
+                        type="checkbox"
+                        class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <label :for="`school_type_${schoolType.id}`" class="ml-3 flex-1 text-sm font-medium text-gray-900 cursor-pointer">
+                        {{ getLocalizedSchoolTypeName(schoolType) }}
+                      </label>
+                    </div>
+                    <div v-if="stageForm.school_type_ids.includes(schoolType.id)" class="flex items-center space-x-2">
+                      <input
+                        :id="`required_school_type_${schoolType.id}`"
+                        v-model="stageForm.required_school_types"
+                        :value="schoolType.id"
+                        type="checkbox"
+                        class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                        :title="$t('educational_stages.mark_required')"
+                      />
+                      <label :for="`required_school_type_${schoolType.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
+                        {{ $t('educational_stages.required') }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="mt-1 text-xs text-gray-500">{{ $t('educational_stages.school_types_help_text') }}</p>
             </div>
             
             <div>
@@ -362,7 +400,8 @@ const selectedSubjects = ref<number[]>([])
 const stageForm = ref({
   name: '',
   description: '',
-  school_type_id: '',
+  school_type_ids: [],
+  required_school_types: [],
   order: 1,
   is_active: true
 })
@@ -380,7 +419,9 @@ const filteredStages = computed(() => {
   }
 
   if (schoolTypeFilter.value) {
-    filtered = filtered.filter(stage => stage.school_type_id == schoolTypeFilter.value)
+    filtered = filtered.filter(stage => 
+      stage.school_types?.some((st: any) => st.id == schoolTypeFilter.value)
+    )
   }
 
   return filtered.sort((a, b) => a.order - b.order)
@@ -455,10 +496,15 @@ const createStage = async () => {
 
 const editStage = (stage: any) => {
   editingStage.value = stage
+  // Extract school type IDs from the stage's schoolTypes relationship
+  const schoolTypeIds = stage.school_types?.map((st: any) => st.id) || []
+  const requiredSchoolTypes = stage.school_types?.filter((st: any) => st.pivot?.is_required).map((st: any) => st.id) || []
+  
   stageForm.value = {
     name: stage.name,
     description: stage.description || '',
-    school_type_id: stage.school_type_id,
+    school_type_ids: schoolTypeIds,
+    required_school_types: requiredSchoolTypes,
     order: stage.order,
     is_active: stage.is_active
   }
@@ -505,10 +551,12 @@ const closeModal = () => {
   showCreateModal.value = false
   showEditModal.value = false
   editingStage.value = null
+  // Reset form and check all school types by default
   stageForm.value = {
     name: '',
     description: '',
-    school_type_id: '',
+    school_type_ids: schoolTypes.value.map(st => st.id),
+    required_school_types: [],
     order: 1,
     is_active: true
   }
