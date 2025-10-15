@@ -239,6 +239,12 @@ Route::middleware('auth:sanctum')->group(function () {
         // Course enrollment
         Route::post('/{course}/enroll', [CourseController::class, 'enroll']);
         
+        // Nested lesson routes for better REST API
+        Route::get('/{course}/lessons', [LessonController::class, 'byCourse']);
+        Route::post('/{course}/lessons', [LessonController::class, 'store'])->middleware('role:admin,teacher');
+        Route::put('/{course}/lessons/{lesson}', [LessonController::class, 'update'])->middleware('role:admin,teacher');
+        Route::delete('/{course}/lessons/{lesson}', [LessonController::class, 'destroy'])->middleware('role:admin,teacher');
+        
         // Admin and instructor routes
         Route::middleware('role:admin,instructor')->group(function () {
             Route::post('/', [CourseController::class, 'store']);
