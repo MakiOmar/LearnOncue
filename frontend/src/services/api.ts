@@ -96,6 +96,7 @@ export const educationalPathsAPI = {
   getAll: () => api.get('/educational-paths'),
   getById: (id: number) => api.get(`/educational-paths/${id}`),
   getByStage: (stageId: number) => api.get(`/educational-paths/by-stage/${stageId}`),
+  getByLevel: (levelId: number) => api.get(`/educational-paths/by-level/${levelId}`),
   create: (data: any) => api.post('/educational-paths', data),
   update: (id: number, data: any) => api.put(`/educational-paths/${id}`, data),
   delete: (id: number) => api.delete(`/educational-paths/${id}`)

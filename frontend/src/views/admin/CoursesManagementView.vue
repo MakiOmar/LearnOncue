@@ -637,7 +637,8 @@
                         ({{ $t('courses.valid_for_all_paths') }})
                       </span>
                     </label>
-                    <div v-if="form.educational_path_ids.length > 0" class="pl-7 space-y-2">
+                    <div class="pl-7 space-y-2 border-l-2 border-gray-200">
+                      <p class="text-xs text-gray-500 mb-2 ml-3">{{ $t('courses.or_select_specific') }}:</p>
                       <label
                         v-for="path in educationalPaths"
                         :key="path.id"

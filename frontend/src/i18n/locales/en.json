@@ -855,7 +855,12 @@
     "select_stage_first": "Select educational stage first",
     "select_stage_hint": "Please select an educational stage first to view levels",
     "select_level_first": "Select level first",
-    "select_level_hint": "Please select a level first to view subjects"
+    "select_level_hint": "Please select a level first to view subjects",
+    "educational_paths": "Educational Paths",
+    "all_paths": "All Paths",
+    "valid_for_all_paths": "Valid for all educational paths",
+    "or_select_specific": "Or select specific paths",
+    "educational_paths_help": "Select specific educational paths for this course, or leave empty to make it available for all paths within the selected level."
   },
   "currency": {
     "management": "Currency Management",
