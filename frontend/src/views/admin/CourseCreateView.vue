@@ -578,28 +578,34 @@ const toggleSlugEdit = () => {
 const loadInstructors = async () => {
   try {
     // Load both teacher and school_teacher roles
-    const [teachers, schoolTeachers] = await Promise.all([
-      usersAPI.getAll({ role: 'teacher' }),
-      usersAPI.getAll({ role: 'school_teacher' })
+    const [teachersResponse, schoolTeachersResponse] = await Promise.all([
+      usersAPI.getAll({ role: 'teacher' }).catch(() => ({ data: [] })),
+      usersAPI.getAll({ role: 'school_teacher' }).catch(() => ({ data: [] }))
     ])
     
-    const teachersData = teachers.data?.data || teachers.data || []
-    const schoolTeachersData = schoolTeachers.data?.data || schoolTeachers.data || []
+    // Extract data from responses - handle different response structures
+    const extractData = (response: any) => {
+      if (!response) return []
+      if (Array.isArray(response.data?.data)) return response.data.data
+      if (Array.isArray(response.data)) return response.data
+      return []
+    }
+    
+    const teachersData = extractData(teachersResponse)
+    const schoolTeachersData = extractData(schoolTeachersResponse)
     
     // Combine both arrays and remove duplicates
     const allTeachers = [...teachersData, ...schoolTeachersData]
     
     // Filter out null values and ensure each instructor has required properties
-    instructors.value = Array.isArray(allTeachers) 
-      ? allTeachers.filter((instructor, index, self) => 
-          instructor && 
-          instructor.id && 
-          instructor.name &&
-          index === self.findIndex(t => t.id === instructor.id)
-        )
-      : []
+    instructors.value = allTeachers.filter((instructor, index, self) => 
+      instructor && 
+      instructor.id && 
+      instructor.name &&
+      index === self.findIndex(t => t && t.id === instructor.id)
+    )
     
-    console.log('Loaded instructors:', instructors.value.length)
+    console.log('Loaded instructors:', instructors.value.length, instructors.value)
   } catch (error) {
     console.error('Failed to load instructors:', error)
     instructors.value = []
