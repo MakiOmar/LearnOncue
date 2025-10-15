@@ -577,37 +577,32 @@ const toggleSlugEdit = () => {
 // Load data methods
 const loadInstructors = async () => {
   try {
-    // Load both teacher and school_teacher roles
-    const [teachersResponse, schoolTeachersResponse] = await Promise.all([
-      usersAPI.getAll({ role: 'teacher' }).catch(() => ({ data: [] })),
-      usersAPI.getAll({ role: 'school_teacher' }).catch(() => ({ data: [] }))
-    ])
+    // Load all users and filter for teachers on frontend
+    const response = await usersAPI.getAll()
     
-    // Extract data from responses - handle different response structures
-    const extractData = (response: any) => {
-      if (!response) return []
-      if (Array.isArray(response.data?.data)) return response.data.data
-      if (Array.isArray(response.data)) return response.data
-      return []
+    // Extract data from response
+    let allUsers = []
+    if (response.data?.data?.data && Array.isArray(response.data.data.data)) {
+      allUsers = response.data.data.data
+    } else if (response.data?.data && Array.isArray(response.data.data)) {
+      allUsers = response.data.data
+    } else if (Array.isArray(response.data)) {
+      allUsers = response.data
     }
     
-    const teachersData = extractData(teachersResponse)
-    const schoolTeachersData = extractData(schoolTeachersResponse)
+    console.log('All users loaded:', allUsers.length, allUsers)
     
-    // Combine both arrays and remove duplicates
-    const allTeachers = [...teachersData, ...schoolTeachersData]
-    
-    // Filter out null values and ensure each instructor has required properties
-    instructors.value = allTeachers.filter((instructor, index, self) => 
-      instructor && 
-      instructor.id && 
-      instructor.name &&
-      index === self.findIndex(t => t && t.id === instructor.id)
+    // Filter for teachers and school_teachers
+    instructors.value = allUsers.filter((user: any) => 
+      user && 
+      user.id && 
+      user.name &&
+      (user.role === 'teacher' || user.role === 'school_teacher')
     )
     
-    console.log('Loaded instructors:', instructors.value.length, instructors.value)
-  } catch (error) {
-    console.error('Failed to load instructors:', error)
+    console.log('Filtered instructors:', instructors.value.length, instructors.value)
+  } catch (error: any) {
+    console.error('Failed to load instructors:', error.response?.data || error)
     instructors.value = []
   }
 }
