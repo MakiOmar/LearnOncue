@@ -844,7 +844,13 @@
     "quizzes": "Quizzes",
     "best_score": "Best Score",
     "retake_quiz": "Retake Quiz",
-    "start_quiz": "Start Quiz"
+    "start_quiz": "Start Quiz",
+    "select_school_type_first": "Select school type first",
+    "select_school_type_hint": "Please select a school type first to view educational stages",
+    "select_stage_first": "Select educational stage first",
+    "select_stage_hint": "Please select an educational stage first to view levels",
+    "select_level_first": "Select level first",
+    "select_level_hint": "Please select a level first to view subjects"
   },
   "currency": {
     "management": "Currency Management",

@@ -51,8 +51,7 @@
     "refresh": "تحديث",
     "user": "مستخدم",
     "contact": "اتصال",
-    "yes_delete": "نعم، احذف",
-    "next": "التالي"
+    "yes_delete": "نعم، احذف"
   },
   "auth": {
     "login": "تسجيل الدخول",
@@ -812,7 +811,13 @@
     "create_course_description": "إضافة دورة جديدة إلى المنصة",
     "basic_information": "المعلومات الأساسية",
     "course_details": "تفاصيل الدورة",
-    "pricing_status": "التسعير والحالة"
+    "pricing_status": "التسعير والحالة",
+    "select_school_type_first": "اختر نوع المدرسة أولاً",
+    "select_school_type_hint": "يجب اختيار نوع المدرسة أولاً لعرض المراحل التعليمية",
+    "select_stage_first": "اختر المرحلة التعليمية أولاً",
+    "select_stage_hint": "يجب اختيار المرحلة التعليمية أولاً لعرض المستويات",
+    "select_level_first": "اختر المستوى أولاً",
+    "select_level_hint": "يجب اختيار المستوى أولاً لعرض المواد الدراسية"
   },
   "currency": {
     "management": "إدارة العملات",
