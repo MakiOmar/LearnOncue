@@ -99,6 +99,7 @@ class CourseController extends Controller
             'title' => 'required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
+            'slug' => 'nullable|string|max:255|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/|unique:courses,slug',
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'description_en' => 'nullable|string',
@@ -126,17 +127,22 @@ class CourseController extends Controller
 
         DB::beginTransaction();
         try {
-            // Generate slug
-            $baseSlug = Str::slug($validated['title']);
-            $slug = $baseSlug;
-            $counter = 1;
-            
-            while (Course::where('slug', $slug)->exists()) {
-                $slug = $baseSlug . '-' . $counter;
-                $counter++;
+            // Generate slug if not provided
+            if (empty($validated['slug'])) {
+                $baseSlug = Str::slug($validated['title']);
+                $slug = $baseSlug;
+                $counter = 1;
+                
+                while (Course::where('slug', $slug)->exists()) {
+                    $slug = $baseSlug . '-' . $counter;
+                    $counter++;
+                }
+                
+                $validated['slug'] = $slug;
+            } else {
+                // Use provided slug (already validated for uniqueness)
+                $validated['slug'] = Str::slug($validated['slug']);
             }
-            
-            $validated['slug'] = $slug;
             $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
 
             $course = Course::create($validated);
@@ -233,6 +239,7 @@ class CourseController extends Controller
             'title' => 'sometimes|required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
+            'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('courses')->ignore($course->id)],
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'description_en' => 'nullable|string',
@@ -261,8 +268,12 @@ class CourseController extends Controller
 
         DB::beginTransaction();
         try {
-            // Update slug if title changed
-            if (isset($validated['title']) && $validated['title'] !== $course->title) {
+            // Handle slug update
+            if (isset($validated['slug'])) {
+                // Use provided slug (already validated for uniqueness)
+                $validated['slug'] = Str::slug($validated['slug']);
+            } elseif (isset($validated['title']) && $validated['title'] !== $course->title && !$request->has('slug')) {
+                // Auto-generate slug only if title changed and no custom slug provided
                 $baseSlug = Str::slug($validated['title']);
                 $slug = $baseSlug;
                 $counter = 1;

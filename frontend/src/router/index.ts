@@ -89,6 +89,11 @@ const router = createRouter({
           component: () => import('@/views/admin/CoursesManagementView.vue')
         },
         {
+          path: 'courses/create',
+          name: 'admin-course-create',
+          component: () => import('@/views/admin/CourseCreateView.vue')
+        },
+        {
           path: 'currencies',
           name: 'admin-currencies',
           component: () => import('@/views/admin/CurrencyManagementView.vue')

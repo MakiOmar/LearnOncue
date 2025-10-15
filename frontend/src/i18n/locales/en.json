@@ -860,7 +860,14 @@
     "all_paths": "All Paths",
     "valid_for_all_paths": "Valid for all educational paths",
     "or_select_specific": "Or select specific paths",
-    "educational_paths_help": "Select specific educational paths for this course, or leave empty to make it available for all paths within the selected level."
+    "educational_paths_help": "Select specific educational paths for this course, or leave empty to make it available for all paths within the selected level.",
+    "slug": "URL Slug",
+    "slug_placeholder": "auto-generated-from-title",
+    "slug_preview": "URL Preview",
+    "slug_help": "The URL-friendly version of the course title. Auto-generated but can be edited.",
+    "slug_not_set": "Not set yet",
+    "edit_slug": "Edit",
+    "auto_generate": "Auto-generate"
   },
   "currency": {
     "management": "Currency Management",
