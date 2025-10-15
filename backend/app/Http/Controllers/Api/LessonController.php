@@ -158,7 +158,7 @@ class LessonController extends Controller
     /**
      * Update the specified lesson.
      */
-    public function update(Request $request, Lesson $lesson)
+    public function update(Request $request, Course $course, Lesson $lesson)
     {
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:255',
@@ -167,17 +167,19 @@ class LessonController extends Controller
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'description_en' => 'nullable|string',
-            'type' => 'sometimes|required|in:text,video,live,audio,document,interactive,assignment',
+            'type' => 'sometimes|required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
             'content' => 'nullable|string',
             'video_url' => 'nullable|string',
             'audio_url' => 'nullable|string',
             'document_url' => 'nullable|string',
+            'file_url' => 'nullable|string',
             'interactive_content' => 'nullable|string',
             'attachments' => 'nullable|array',
             'duration_minutes' => 'nullable|integer|min:0',
             'order_index' => 'nullable|integer|min:0',
             'status' => 'sometimes|required|in:draft,published,archived',
             'is_preview' => 'boolean',
+            'is_published' => 'boolean',
             'is_free' => 'boolean',
             'price' => 'nullable|numeric|min:0',
             'thumbnail' => 'nullable|string',
@@ -221,7 +223,7 @@ class LessonController extends Controller
     /**
      * Remove the specified lesson.
      */
-    public function destroy(Lesson $lesson)
+    public function destroy(Course $course, Lesson $lesson)
     {
         DB::beginTransaction();
         try {
@@ -230,7 +232,9 @@ class LessonController extends Controller
 
             // Update course stats
             $course = Course::find($courseId);
-            $course->updateStats();
+            if ($course) {
+                $course->updateStats();
+            }
 
             DB::commit();
             return $this->successResponse(null, 'Lesson deleted successfully');
