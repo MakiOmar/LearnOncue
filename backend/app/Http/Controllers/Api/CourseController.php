@@ -120,6 +120,8 @@ class CourseController extends Controller
             'prerequisites' => 'nullable|array',
             'learning_objectives' => 'nullable|array',
             'target_audience' => 'nullable|array',
+            'educational_path_ids' => 'nullable|array',
+            'educational_path_ids.*' => 'exists:educational_paths,id',
         ]);
 
         DB::beginTransaction();
@@ -138,12 +140,28 @@ class CourseController extends Controller
             $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
 
             $course = Course::create($validated);
+
+            // Attach educational paths if provided
+            if (isset($validated['educational_path_ids']) && is_array($validated['educational_path_ids']) && count($validated['educational_path_ids']) > 0) {
+                $pathData = [];
+                foreach ($validated['educational_path_ids'] as $index => $pathId) {
+                    $pathData[$pathId] = [
+                        'is_required' => false,
+                        'sort_order' => $index,
+                        'created_at' => now(),
+                        'updated_at' => now()
+                    ];
+                }
+                $course->educationalPaths()->attach($pathData);
+            }
+
             $course->load([
                 'instructor:id,name,email',
                 'educationalStage:id,name,name_ar,name_en',
                 'schoolType:id,name,name_ar,name_en',
                 'level:id,name,name_ar,name_en,level_number',
-                'subject:id,name,name_ar,name_en'
+                'subject:id,name,name_ar,name_en',
+                'educationalPaths:id,name,name_ar,name_en,educational_stage_id'
             ]);
 
             DB::commit();
@@ -237,6 +255,8 @@ class CourseController extends Controller
             'prerequisites' => 'nullable|array',
             'learning_objectives' => 'nullable|array',
             'target_audience' => 'nullable|array',
+            'educational_path_ids' => 'nullable|array',
+            'educational_path_ids.*' => 'exists:educational_paths,id',
         ]);
 
         DB::beginTransaction();
@@ -262,13 +282,32 @@ class CourseController extends Controller
 
             $course->update($validated);
             $course->updateStats();
+
+            // Update educational paths if provided
+            if (isset($validated['educational_path_ids'])) {
+                if (is_array($validated['educational_path_ids']) && count($validated['educational_path_ids']) > 0) {
+                    $pathData = [];
+                    foreach ($validated['educational_path_ids'] as $index => $pathId) {
+                        $pathData[$pathId] = [
+                            'is_required' => false,
+                            'sort_order' => $index,
+                            'updated_at' => now()
+                        ];
+                    }
+                    $course->educationalPaths()->sync($pathData);
+                } else {
+                    // If empty array provided, detach all paths
+                    $course->educationalPaths()->detach();
+                }
+            }
             
             $course->load([
                 'instructor:id,name,email',
                 'educationalStage:id,name,name_ar,name_en',
                 'schoolType:id,name,name_ar,name_en',
                 'level:id,name,name_ar,name_en,level_number',
-                'subject:id,name,name_ar,name_en'
+                'subject:id,name,name_ar,name_en',
+                'educationalPaths:id,name,name_ar,name_en,educational_stage_id'
             ]);
 
             DB::commit();

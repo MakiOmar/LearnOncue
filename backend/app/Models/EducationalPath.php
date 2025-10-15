@@ -74,6 +74,12 @@ class EducationalPath extends Model
         return $this->hasMany(Content::class, 'path_id');
     }
 
+    public function courses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'course_educational_paths')
+            ->withPivot('is_required', 'sort_order')
+            ->withTimestamps();
+    }
 
     // Scopes
     public function scopeActive($query)

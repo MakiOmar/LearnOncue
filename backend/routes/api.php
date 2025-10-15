@@ -118,6 +118,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('educational-paths')->group(function () {
         Route::get('/{educationalPath}', [EducationalPathController::class, 'show']);
         Route::get('/by-stage/{stageId}', [EducationalPathController::class, 'byStage']);
+        Route::get('/by-level/{levelId}', [EducationalPathController::class, 'byLevel']);
         
         // Admin only routes
         Route::middleware('role:admin')->group(function () {

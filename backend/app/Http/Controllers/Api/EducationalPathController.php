@@ -195,4 +195,18 @@ class EducationalPathController extends Controller
 
         return $this->successResponse($paths, 'Educational paths retrieved successfully');
     }
+
+    /**
+     * Get educational paths by level.
+     */
+    public function byLevel($levelId)
+    {
+        $paths = EducationalPath::whereHas('levels', function($query) use ($levelId) {
+                $query->where('levels.id', $levelId);
+            })
+            ->with(['educationalStage', 'schoolTypes', 'levels'])
+            ->get();
+
+        return $this->successResponse($paths, 'Educational paths retrieved successfully');
+    }
 }

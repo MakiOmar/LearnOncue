@@ -123,6 +123,13 @@ class Course extends Model
             ->withTimestamps();
     }
 
+    public function educationalPaths(): BelongsToMany
+    {
+        return $this->belongsToMany(EducationalPath::class, 'course_educational_paths')
+            ->withPivot('is_required', 'sort_order')
+            ->withTimestamps();
+    }
+
     // Scopes
     public function scopePublished($query)
     {
