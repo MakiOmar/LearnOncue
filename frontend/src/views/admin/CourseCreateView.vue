@@ -633,6 +633,13 @@ const saveCourse = async () => {
   }
 }
 
+// Watcher for auto-generating slug from title
+watch(() => form.value.title, (newTitle) => {
+  if (!isSlugEditable.value && newTitle) {
+    form.value.slug = generateSlug(newTitle)
+  }
+})
+
 // Watchers for cascading selections
 watch(() => form.value.school_type_id, (newVal, oldVal) => {
   if (newVal !== oldVal) {
