@@ -493,19 +493,28 @@ const slugPreview = computed(() => {
 
 // Slug generation methods
 const generateSlug = (text: string): string => {
+  if (!text) return ''
   return text
+    .toString()
     .toLowerCase()
     .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[^a-z0-9\s-]/g, '') // Remove special characters, keep letters, numbers, spaces, hyphens
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .replace(/-+/g, '-') // Replace multiple hyphens with single
+    .replace(/^-+|-+$/g, '') // Remove leading/trailing hyphens
 }
 
 const onTitleChange = () => {
   // Only auto-generate slug if it hasn't been manually edited
+  console.log('onTitleChange called', {
+    title: form.value.title,
+    isSlugEditable: isSlugEditable.value,
+    currentSlug: form.value.slug
+  })
   if (!isSlugEditable.value) {
-    form.value.slug = generateSlug(form.value.title)
+    const newSlug = generateSlug(form.value.title)
+    console.log('Generated new slug:', newSlug)
+    form.value.slug = newSlug
   }
 }
 
