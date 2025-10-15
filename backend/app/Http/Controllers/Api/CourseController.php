@@ -113,6 +113,7 @@ class CourseController extends Controller
             'price' => 'required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
             'pricing_type' => 'required|in:free,paid,subscription',
+            'status' => 'nullable|in:draft,published,archived',
             'duration_hours' => 'nullable|integer|min:0',
             'is_featured' => 'boolean',
             'is_certificate_available' => 'boolean',
@@ -143,6 +144,12 @@ class CourseController extends Controller
                 // Use provided slug (already validated for uniqueness)
                 $validated['slug'] = Str::slug($validated['slug']);
             }
+            
+            // Set default status if not provided
+            if (!isset($validated['status'])) {
+                $validated['status'] = 'draft';
+            }
+            
             $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
 
             $course = Course::create($validated);
