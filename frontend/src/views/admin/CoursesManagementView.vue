@@ -617,6 +617,49 @@
                   </p>
                 </div>
 
+                <!-- Educational Paths (Optional - Filtered by Level) -->
+                <div v-if="form.level_id && educationalPaths.length > 0" class="col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.educational_paths') }} <span class="text-gray-400 text-xs">({{ $t('common.optional') }})</span>
+                  </label>
+                  <div class="space-y-2">
+                    <label class="flex items-center p-3 border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                      <input
+                        type="checkbox"
+                        :checked="form.educational_path_ids.length === 0"
+                        @change="form.educational_path_ids = []"
+                        class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span class="ml-3 text-sm font-medium text-gray-900">
+                        {{ $t('courses.all_paths') }}
+                      </span>
+                      <span class="ml-2 text-xs text-gray-500">
+                        ({{ $t('courses.valid_for_all_paths') }})
+                      </span>
+                    </label>
+                    <div v-if="form.educational_path_ids.length > 0" class="pl-7 space-y-2">
+                      <label
+                        v-for="path in educationalPaths"
+                        :key="path.id"
+                        class="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          :value="path.id"
+                          v-model="form.educational_path_ids"
+                          class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                        />
+                        <span class="ml-3 text-sm text-gray-700">
+                          {{ getLocalizedEducationalPathName(path) }}
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                  <p class="mt-2 text-xs text-gray-500">
+                    {{ $t('courses.educational_paths_help') }}
+                  </p>
+                </div>
+
                 <!-- Duration Hours -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -751,11 +794,12 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
-import { coursesAPI, usersAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI, subjectsAPI } from '@/services/api'
+import { coursesAPI, usersAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI, subjectsAPI, educationalPathsAPI } from '@/services/api'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
+import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
 
 const { t } = useI18n()
 const { showToast } = useToast()
@@ -771,6 +815,7 @@ const allEducationalStages = ref([])  // All stages loaded from API
 const schoolTypes = ref([])
 const allLevels = ref([])  // All levels loaded from API
 const allSubjects = ref([])  // All subjects loaded from API
+const allEducationalPaths = ref([])  // All paths loaded from API
 const pagination = ref(null)
 const searchQuery = ref('')
 const selectedCourses = ref([])
@@ -799,6 +844,7 @@ const form = ref({
   school_type_id: '',
   level_id: '',
   subject_id: '',
+  educational_path_ids: [],
   pricing_type: '',
   price: 0,
   status: 'draft',
@@ -836,6 +882,19 @@ const subjects = computed(() => {
       return false
     }
     return subject.levels.some(level => level.id === Number(form.value.level_id))
+  })
+})
+
+const educationalPaths = computed(() => {
+  if (!form.value.level_id) {
+    return []
+  }
+  // Filter paths that have the selected level
+  return allEducationalPaths.value.filter(path => {
+    if (!path.levels || !Array.isArray(path.levels)) {
+      return false
+    }
+    return path.levels.some(level => level.id === Number(form.value.level_id))
   })
 })
 
@@ -1005,6 +1064,31 @@ const loadSubjects = async () => {
   }
 }
 
+const loadEducationalPaths = async () => {
+  try {
+    const response = await educationalPathsAPI.getAll()
+    
+    let data = []
+    if (response.data && Array.isArray(response.data)) {
+      data = response.data
+    } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
+      data = response.data.data
+    }
+
+    allEducationalPaths.value = Array.isArray(data) 
+      ? data.filter((path, index, self) => 
+          path && 
+          path.id && 
+          path.name &&
+          index === self.findIndex(p => p.id === path.id && p.name === path.name)
+        )
+      : []
+  } catch (error) {
+    console.error('Failed to load educational paths:', error)
+    allEducationalPaths.value = []
+  }
+}
+
 const openCreateModal = () => {
   isEditing.value = false
   form.value = {
@@ -1016,6 +1100,7 @@ const openCreateModal = () => {
     school_type_id: '',
     level_id: '',
     subject_id: '',
+    educational_path_ids: [],
     pricing_type: '',
     price: 0,
     status: 'draft',
@@ -1036,6 +1121,7 @@ const editCourse = (course: any) => {
     school_type_id: course?.school_type_id,
     level_id: course?.level_id,
     subject_id: course?.subject_id,
+    educational_path_ids: course?.educational_paths?.map((p: any) => p.id) || [],
     pricing_type: course?.pricing_type,
     price: course?.price || 0,
     status: course?.status,
@@ -1208,8 +1294,9 @@ watch(() => form.value.educational_stage_id, (newVal, oldVal) => {
 
 watch(() => form.value.level_id, (newVal, oldVal) => {
   if (newVal !== oldVal && !isEditing.value) {
-    // Clear subject when level changes
+    // Clear subject and educational paths when level changes
     form.value.subject_id = ''
+    form.value.educational_path_ids = []
   }
 })
 
@@ -1223,7 +1310,8 @@ onMounted(async () => {
     loadEducationalStages(),
     loadSchoolTypes(),
     loadLevels(),
-    loadSubjects()
+    loadSubjects(),
+    loadEducationalPaths()
   ])
 })
 </script>
