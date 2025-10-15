@@ -994,7 +994,9 @@
     "file_url_placeholder": "https://example.com/file.pdf",
     "publish_immediately": "Publish immediately",
     "allow_preview": "Allow preview without enrollment",
-    "draft": "Draft"
+    "draft": "Draft",
+    "prerequisites": "Prerequisites",
+    "learning_objectives": "Learning Objectives"
   },
   "currency": {
     "management": "Currency Management",

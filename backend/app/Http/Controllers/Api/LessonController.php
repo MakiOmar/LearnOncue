@@ -70,7 +70,7 @@ class LessonController extends Controller
     /**
      * Store a newly created lesson.
      */
-    public function store(Request $request)
+    public function store(Request $request, $course = null)
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -79,8 +79,8 @@ class LessonController extends Controller
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'description_en' => 'nullable|string',
-            'course_id' => 'required|exists:courses,id',
-            'type' => 'required|in:text,video,live,audio,document,interactive,assignment',
+            'course_id' => 'nullable|exists:courses,id',
+            'type' => 'required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
             'content' => 'nullable|string',
             'video_url' => 'nullable|string',
             'audio_url' => 'nullable|string',
@@ -90,8 +90,10 @@ class LessonController extends Controller
             'duration_minutes' => 'nullable|integer|min:0',
             'order_index' => 'nullable|integer|min:0',
             'is_preview' => 'boolean',
+            'is_published' => 'boolean',
             'is_free' => 'boolean',
             'price' => 'nullable|numeric|min:0',
+            'file_url' => 'nullable|string',
             'thumbnail' => 'nullable|string',
             'learning_objectives' => 'nullable|array',
             'resources' => 'nullable|array',
@@ -100,6 +102,11 @@ class LessonController extends Controller
 
         DB::beginTransaction();
         try {
+            // Get course_id from route parameter if not in request
+            if ($course && !isset($validated['course_id'])) {
+                $validated['course_id'] = is_object($course) ? $course->id : $course;
+            }
+            
             // Generate slug
             $baseSlug = Str::slug($validated['title']);
             $slug = $baseSlug;
@@ -122,8 +129,10 @@ class LessonController extends Controller
             $lesson->load('course:id,title,title_ar,title_en');
 
             // Update course stats
-            $course = Course::find($validated['course_id']);
-            $course->updateStats();
+            $courseModel = Course::find($validated['course_id']);
+            if ($courseModel) {
+                $courseModel->updateStats();
+            }
 
             DB::commit();
             return $this->successResponse($lesson, 'Lesson created successfully', 201);

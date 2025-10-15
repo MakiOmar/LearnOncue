@@ -961,7 +961,9 @@
     "file_url_placeholder": "https://example.com/file.pdf",
     "publish_immediately": "نشر فورًا",
     "allow_preview": "السماح بالمعاينة بدون تسجيل",
-    "draft": "مسودة"
+    "draft": "مسودة",
+    "prerequisites": "المتطلبات الأساسية",
+    "learning_objectives": "الأهداف التعليمية"
   },
   "currency": {
     "management": "إدارة العملات",
