@@ -925,6 +925,8 @@
     "course_updated_successfully": "Course updated successfully",
     "error_updating_course": "Error updating course",
     "error_loading_course": "Error loading course",
+    "course_created_successfully": "Course created successfully!",
+    "loading": "Loading...",
     "settings": "Settings",
     "course_settings": "Course Settings",
     "course_settings_description": "Configure advanced course options and behavior",

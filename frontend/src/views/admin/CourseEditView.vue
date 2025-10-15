@@ -522,10 +522,29 @@ const loadCourse = async () => {
 
 const loadInstructors = async () => {
   try {
-    const response = await usersAPI.getAll({ role: 'teacher' })
-    instructors.value = response.data?.data || response.data || []
-  } catch (error) {
-    console.error('Failed to load instructors:', error)
+    // Load all users and filter for teachers on frontend
+    const response = await usersAPI.getAll()
+    
+    // Extract data from response
+    let allUsers = []
+    if (response.data?.data?.data && Array.isArray(response.data.data.data)) {
+      allUsers = response.data.data.data
+    } else if (response.data?.data && Array.isArray(response.data.data)) {
+      allUsers = response.data.data
+    } else if (Array.isArray(response.data)) {
+      allUsers = response.data
+    }
+    
+    // Filter for teachers and school_teachers
+    instructors.value = allUsers.filter((user: any) => 
+      user && 
+      user.id && 
+      user.name &&
+      (user.role === 'teacher' || user.role === 'school_teacher')
+    )
+  } catch (error: any) {
+    console.error('Failed to load instructors:', error.response?.data || error)
+    instructors.value = []
   }
 }
 
