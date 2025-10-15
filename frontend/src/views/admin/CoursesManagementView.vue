@@ -589,34 +589,6 @@
                   </p>
                 </div>
 
-                <!-- Subject (Filtered by Level) -->
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
-                    {{ $t('courses.subject') }} <span class="text-red-500">*</span>
-                  </label>
-                  <select
-                    v-model="form.subject_id"
-                    required
-                    :disabled="!form.level_id"
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
-                    :class="{ 'opacity-50': !form.level_id }"
-                  >
-                    <option value="">
-                      {{ form.level_id ? $t('courses.select_subject') : $t('courses.select_level_first') }}
-                    </option>
-                    <option
-                      v-for="subject in subjects"
-                      :key="subject.id"
-                      :value="subject.id"
-                    >
-                      {{ getLocalizedSubjectName(subject) }}
-                    </option>
-                  </select>
-                  <p v-if="!form.level_id" class="mt-1 text-xs text-gray-500">
-                    {{ $t('courses.select_level_hint') }}
-                  </p>
-                </div>
-
                 <!-- Educational Paths (Optional - Filtered by Level) -->
                 <div v-if="form.level_id && educationalPaths.length > 0" class="col-span-2">
                   <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -658,6 +630,34 @@
                   </div>
                   <p class="mt-2 text-xs text-gray-500">
                     {{ $t('courses.educational_paths_help') }}
+                  </p>
+                </div>
+
+                <!-- Subject (Filtered by Level) -->
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                    {{ $t('courses.subject') }} <span class="text-red-500">*</span>
+                  </label>
+                  <select
+                    v-model="form.subject_id"
+                    required
+                    :disabled="!form.level_id"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    :class="{ 'opacity-50': !form.level_id }"
+                  >
+                    <option value="">
+                      {{ form.level_id ? $t('courses.select_subject') : $t('courses.select_level_first') }}
+                    </option>
+                    <option
+                      v-for="subject in subjects"
+                      :key="subject.id"
+                      :value="subject.id"
+                    >
+                      {{ getLocalizedSubjectName(subject) }}
+                    </option>
+                  </select>
+                  <p v-if="!form.level_id" class="mt-1 text-xs text-gray-500">
+                    {{ $t('courses.select_level_hint') }}
                   </p>
                 </div>
 
