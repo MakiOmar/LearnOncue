@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Traits\ApiResponse;
+use App\Rules\EducationalStageBelongsToSchoolType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -78,7 +79,7 @@ class SecureCourseController extends Controller
             'thumbnail' => 'nullable|url|max:500',
             'cover_image' => 'nullable|url|max:500',
             'instructor_id' => 'required|exists:users,id',
-            'educational_stage_id' => 'required|exists:educational_stages,id',
+            'educational_stage_id' => ['required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id)],
             'school_type_id' => 'required|exists:school_types,id',
             'level_id' => 'required|exists:levels,id',
             'subject_id' => 'required|exists:subjects,id',
@@ -207,7 +208,7 @@ class SecureCourseController extends Controller
             'thumbnail' => 'nullable|url|max:500',
             'cover_image' => 'nullable|url|max:500',
             'instructor_id' => 'sometimes|required|exists:users,id',
-            'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
+            'educational_stage_id' => ['sometimes', 'required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id ?: $course->school_type_id)],
             'school_type_id' => 'sometimes|required|exists:school_types,id',
             'level_id' => 'sometimes|required|exists:levels,id',
             'subject_id' => 'sometimes|required|exists:subjects,id',
