@@ -32,7 +32,6 @@
             <option value="">{{ $t('courses.all_teachers') }}</option>
             <option
               v-for="instructor in instructors"
-              v-if="instructor"
               :key="instructor?.id"
               :value="instructor?.id"
             >
@@ -234,7 +233,7 @@
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="course in courses" v-if="course" :key="course?.id" class="hover:bg-gray-50">
+            <tr v-for="course in courses" :key="course?.id" class="hover:bg-gray-50">
               <td class="px-6 py-4 whitespace-nowrap">
                 <input
                   type="checkbox"
@@ -988,19 +987,11 @@ const loadCourses = async (page = 1) => {
       search: searchQuery.value
     }
     
-    console.log('Loading courses with params:', params)
     const response = await coursesAPI.getAll(params)
-    console.log('Full API response:', response)
-    console.log('response.data:', response.data)
     
     // The API response has nested data structure: response.data.data contains pagination info
     const paginatedData = response.data.data
-    console.log('Paginated data:', paginatedData)
-    console.log('Courses array:', paginatedData?.data)
-    
     courses.value = paginatedData.data  // The actual courses array
-    console.log('courses.value set to:', courses.value)
-    console.log('courses.value.length:', courses.value?.length)
     
     pagination.value = {
       current_page: paginatedData.current_page,
@@ -1010,10 +1001,8 @@ const loadCourses = async (page = 1) => {
       from: paginatedData.from,
       to: paginatedData.to
     }
-    console.log('Pagination set to:', pagination.value)
   } catch (error) {
     console.error('Error loading courses:', error)
-    console.error('Error details:', error.response?.data)
     showToast(t('courses.load_error'), 'error')
   } finally {
     loading.value = false

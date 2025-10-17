@@ -20,11 +20,6 @@ class CourseController extends Controller
      */
     public function index(Request $request)
     {
-        \Log::info('CourseController@index called', [
-            'request_params' => $request->all(),
-            'auth_user' => auth()->user()?->toArray(),
-        ]);
-        
         $query = Course::with([
             'instructor:id,name,email',
             'educationalStage:id,name,name_ar,name_en',
@@ -33,11 +28,8 @@ class CourseController extends Controller
             'subject:id,name,name_ar,name_en'
         ]);
 
-        \Log::info('Initial query count', ['count' => $query->count()]);
-
         // Filters - only apply if value is not null/empty
         if ($request->filled('instructor_id')) {
-            \Log::info('Filtering by instructor_id', ['instructor_id' => $request->instructor_id]);
             $query->where('instructor_id', $request->instructor_id);
         }
 
@@ -93,13 +85,7 @@ class CourseController extends Controller
 
         // Pagination
         $perPage = $request->get('per_page', 15);
-        
-        \Log::info('Final query SQL', ['sql' => $query->toSql(), 'bindings' => $query->getBindings()]);
-        \Log::info('Final query count', ['count' => $query->count()]);
-        
         $courses = $query->paginate($perPage);
-        
-        \Log::info('Paginated result', ['total' => $courses->total(), 'data_count' => $courses->count()]);
 
         return $this->successResponse($courses, 'Courses retrieved successfully');
     }
