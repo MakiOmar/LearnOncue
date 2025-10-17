@@ -51,15 +51,23 @@ export default defineNuxtConfig({
   // Nitro configuration to fix Node v21 compatibility
   nitro: {
     experimental: {
-      wasm: false
+      wasm: false,
+      database: false
     },
     externals: {
-      inline: ['node:sqlite']
+      inline: ['node:sqlite', 'better-sqlite3', 'db0']
+    },
+    alias: {
+      'node:sqlite': 'unenv/runtime/mock/empty',
+      'better-sqlite3': 'unenv/runtime/mock/empty'
     },
     esbuild: {
       options: {
         target: 'esnext'
       }
+    },
+    unenv: {
+      external: ['node:sqlite', 'better-sqlite3']
     }
   },
 
