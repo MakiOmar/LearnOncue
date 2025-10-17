@@ -4,9 +4,14 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import { i18n } from './i18n'
+import Swal from 'sweetalert2'
 
 // Import CSS
 import './assets/main.css'
+
+// Configure SweetAlert2 with custom button styling
+// We'll use inline customClass in each Swal.fire() call, but set this as global window object
+window.Swal = Swal
 
 // Function to initialize the app
 function initializeApp() {
@@ -15,6 +20,9 @@ function initializeApp() {
   app.use(createPinia())
   app.use(router)
   app.use(i18n)
+
+  // Provide Swal globally to components
+  app.config.globalProperties.$swal = Swal
 
   app.mount('#app')
   

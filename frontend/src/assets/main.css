@@ -786,3 +786,55 @@ select {
 .ltr select:focus {
   background-position: right 0.75rem center !important;
 }
+
+/* SweetAlert2 Custom Button Styling */
+.swal2-confirm-custom {
+  @apply px-5 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-colors;
+  margin-right: 0.5rem !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.swal2-cancel-custom {
+  @apply px-5 py-2.5 bg-gray-600 text-white font-medium rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-colors;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.swal2-deny-custom {
+  @apply px-5 py-2.5 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-300 transition-colors;
+  margin-right: 0.5rem !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* SweetAlert2 confirm button when used for delete */
+.swal2-styled.swal2-confirm[style*="background-color: rgb(220, 38, 38)"] {
+  @apply bg-red-600 hover:bg-red-700;
+}
+
+/* SweetAlert2 confirm button when used for purple actions */
+.swal2-styled.swal2-confirm[style*="background-color: rgb(147, 51, 234)"] {
+  @apply bg-purple-600 hover:bg-purple-700;
+}
+
+/* Ensure buttons are visible */
+.swal2-actions {
+  margin-top: 1.5rem !important;
+}
+
+.swal2-confirm-custom,
+.swal2-cancel-custom,
+.swal2-deny-custom {
+  min-width: 100px;
+  padding: 0.625rem 1.25rem !important;
+  font-weight: 500;
+}
+
+/* RTL support for SweetAlert2 */
+[dir="rtl"] .swal2-confirm-custom {
+  margin-right: 0 !important;
+  margin-left: 0.5rem !important;
+}
+
+[dir="rtl"] .swal2-deny-custom {
+  margin-right: 0 !important;
+  margin-left: 0.5rem !important;
+}
