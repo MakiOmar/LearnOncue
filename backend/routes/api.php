@@ -246,6 +246,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/{course}/lessons/{lesson}', [LessonController::class, 'update'])->middleware('role:admin,teacher');
         Route::delete('/{course}/lessons/{lesson}', [LessonController::class, 'destroy'])->middleware('role:admin,teacher');
         
+        // Nested quiz routes for better REST API
+        Route::get('/{course}/quizzes', [QuizController::class, 'byCourse']);
+        Route::post('/{course}/quizzes', [QuizController::class, 'store'])->middleware('role:admin,teacher');
+        
         // Admin and instructor routes
         Route::middleware('role:admin,instructor')->group(function () {
             Route::post('/', [CourseController::class, 'store']);

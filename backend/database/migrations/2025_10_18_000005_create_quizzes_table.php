@@ -21,7 +21,7 @@ return new class extends Migration
             $table->text('description_en')->nullable();
             $table->foreignId('course_id')->nullable()->constrained('courses')->onDelete('cascade');
             $table->foreignId('lesson_id')->nullable()->constrained('lessons')->onDelete('cascade');
-            $table->enum('type', ['lesson', 'course', 'final_exam'])->default('lesson');
+            $table->enum('type', ['lesson', 'course', 'final_exam', 'practice', 'graded', 'survey', 'assessment'])->default('practice');
             $table->integer('time_limit_minutes')->nullable();
             $table->integer('max_attempts')->default(1);
             $table->decimal('passing_score', 5, 2)->default(60.00);
