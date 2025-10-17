@@ -122,6 +122,9 @@ class CourseController extends Controller
             'prerequisites' => 'nullable|array',
             'learning_objectives' => 'nullable|array',
             'target_audience' => 'nullable|array',
+            'faqs' => 'nullable|array',
+            'faqs.*.question' => 'nullable|string',
+            'faqs.*.answer' => 'nullable|string',
             'educational_path_ids' => 'nullable|array',
             'educational_path_ids.*' => 'exists:educational_paths,id',
         ]);
@@ -269,6 +272,9 @@ class CourseController extends Controller
             'prerequisites' => 'nullable|array',
             'learning_objectives' => 'nullable|array',
             'target_audience' => 'nullable|array',
+            'faqs' => 'nullable|array',
+            'faqs.*.question' => 'nullable|string',
+            'faqs.*.answer' => 'nullable|string',
             'educational_path_ids' => 'nullable|array',
             'educational_path_ids.*' => 'exists:educational_paths,id',
         ]);
