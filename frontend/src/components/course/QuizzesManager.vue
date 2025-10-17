@@ -108,9 +108,9 @@
 
     <!-- Quiz Create/Edit Modal -->
     <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] flex flex-col">
         <!-- Modal Header -->
-        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
           <h3 class="text-xl font-semibold text-gray-900">
             {{ isEditing ? $t('quizzes.edit_quiz') : $t('quizzes.create_quiz') }}
           </h3>
@@ -124,8 +124,38 @@
           </button>
         </div>
 
+        <!-- Tabs -->
+        <div class="border-b border-gray-200 flex-shrink-0">
+          <nav class="flex px-6">
+            <button
+              @click="activeModalTab = 'info'"
+              :class="[
+                'py-3 px-4 border-b-2 font-medium text-sm transition-colors',
+                activeModalTab === 'info' 
+                  ? 'border-blue-500 text-blue-600' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              ]"
+            >
+              {{ $t('quizzes.quiz_info') }}
+            </button>
+            <button
+              @click="activeModalTab = 'questions'"
+              :class="[
+                'py-3 px-4 border-b-2 font-medium text-sm transition-colors',
+                activeModalTab === 'questions' 
+                  ? 'border-blue-500 text-blue-600' 
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              ]"
+            >
+              {{ $t('quizzes.questions') }} ({{ quizForm.questions.length }})
+            </button>
+          </nav>
+        </div>
+
         <!-- Modal Body -->
-        <div class="px-6 py-4 space-y-6">
+        <div class="flex-1 overflow-y-auto px-6 py-4">
+          <!-- Quiz Info Tab -->
+          <div v-if="activeModalTab === 'info'" class="space-y-6">
           <!-- Basic Info -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="md:col-span-2">
@@ -271,10 +301,171 @@
               <option value="published">{{ $t('quizzes.published') }}</option>
             </select>
           </div>
+          </div>
+
+          <!-- Questions Tab -->
+          <div v-if="activeModalTab === 'questions'" class="space-y-4">
+            <!-- Add Question Button -->
+            <div class="flex justify-between items-center">
+              <h4 class="text-md font-medium text-gray-900">{{ $t('quizzes.quiz_questions') }}</h4>
+              <button
+                @click="addQuestion"
+                type="button"
+                class="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 flex items-center"
+              >
+                <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                </svg>
+                {{ $t('quizzes.add_question') }}
+              </button>
+            </div>
+
+            <!-- Questions List -->
+            <div v-if="quizForm.questions.length === 0" class="text-center py-8 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+              <p class="text-gray-500 text-sm">{{ $t('quizzes.no_questions_yet') }}</p>
+              <button
+                @click="addQuestion"
+                type="button"
+                class="mt-2 text-blue-600 hover:text-blue-700 text-sm"
+              >
+                {{ $t('quizzes.add_first_question') }}
+              </button>
+            </div>
+
+            <div v-else class="space-y-4">
+              <div
+                v-for="(question, qIndex) in quizForm.questions"
+                :key="qIndex"
+                class="border border-gray-200 rounded-lg p-4 bg-gray-50"
+              >
+                <!-- Question Header -->
+                <div class="flex items-start justify-between mb-3">
+                  <span class="text-sm font-medium text-gray-700">{{ $t('quizzes.question') }} #{{ qIndex + 1 }}</span>
+                  <button
+                    @click="removeQuestion(qIndex)"
+                    type="button"
+                    class="text-red-600 hover:text-red-800"
+                  >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="space-y-3">
+                  <!-- Question Type -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                      {{ $t('quizzes.question_type') }}
+                    </label>
+                    <select
+                      v-model="question.type"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="multiple_choice">{{ $t('quizzes.multiple_choice') }}</option>
+                      <option value="true_false">{{ $t('quizzes.true_false') }}</option>
+                      <option value="short_answer">{{ $t('quizzes.short_answer') }}</option>
+                      <option value="essay">{{ $t('quizzes.essay') }}</option>
+                    </select>
+                  </div>
+
+                  <!-- Question Text -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                      {{ $t('quizzes.question_text') }}
+                    </label>
+                    <textarea
+                      v-model="question.question"
+                      rows="2"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      :placeholder="$t('quizzes.question_text_placeholder')"
+                    ></textarea>
+                  </div>
+
+                  <!-- Points -->
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-medium text-gray-700 mb-1">
+                        {{ $t('quizzes.points') }}
+                      </label>
+                      <input
+                        v-model.number="question.points"
+                        type="number"
+                        min="0"
+                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <!-- Options (for multiple choice and true/false) -->
+                  <div v-if="question.type === 'multiple_choice' || question.type === 'true_false'">
+                    <div class="flex items-center justify-between mb-2">
+                      <label class="block text-xs font-medium text-gray-700">
+                        {{ $t('quizzes.answer_options') }}
+                      </label>
+                      <button
+                        v-if="question.type === 'multiple_choice'"
+                        @click="addOption(qIndex)"
+                        type="button"
+                        class="text-xs text-blue-600 hover:text-blue-700"
+                      >
+                        + {{ $t('quizzes.add_option') }}
+                      </button>
+                    </div>
+
+                    <div class="space-y-2">
+                      <div
+                        v-for="(option, oIndex) in question.options"
+                        :key="oIndex"
+                        class="flex items-center space-x-2"
+                      >
+                        <input
+                          type="radio"
+                          :name="`question-${qIndex}`"
+                          :checked="option.is_correct"
+                          @change="setCorrectOption(qIndex, oIndex)"
+                          class="h-4 w-4 text-blue-600"
+                        />
+                        <input
+                          v-model="option.option_text"
+                          type="text"
+                          class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          :placeholder="$t('quizzes.option_text_placeholder', { number: oIndex + 1 })"
+                        />
+                        <button
+                          v-if="question.type === 'multiple_choice' && question.options.length > 2"
+                          @click="removeOption(qIndex, oIndex)"
+                          type="button"
+                          class="text-red-600 hover:text-red-800"
+                        >
+                          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Explanation -->
+                  <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                      {{ $t('quizzes.explanation') }} ({{ $t('common.optional') }})
+                    </label>
+                    <textarea
+                      v-model="question.explanation"
+                      rows="2"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      :placeholder="$t('quizzes.explanation_placeholder')"
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Modal Footer -->
-        <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end space-x-3">
+        <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end space-x-3 flex-shrink-0">
           <button
             @click="closeModal"
             type="button"
@@ -330,9 +521,11 @@ const quizForm = ref({
   show_correct_answers: true,
   show_explanations: true,
   allow_review: true,
-  status: 'draft'
+  status: 'draft',
+  questions: [] as any[]
 })
 
+const activeModalTab = ref('info')
 const editingQuizId = ref<number | null>(null)
 
 const loadQuizzes = async () => {
@@ -350,6 +543,7 @@ const loadQuizzes = async () => {
 const openCreateModal = () => {
   isEditing.value = false
   editingQuizId.value = null
+  activeModalTab.value = 'info'
   quizForm.value = {
     title: '',
     description: '',
@@ -362,19 +556,78 @@ const openCreateModal = () => {
     show_correct_answers: true,
     show_explanations: true,
     allow_review: true,
-    status: 'draft'
+    status: 'draft',
+    questions: []
   }
   showModal.value = true
+}
+
+// Question Management
+const addQuestion = () => {
+  quizForm.value.questions.push({
+    question: '',
+    type: 'multiple_choice',
+    points: 10,
+    explanation: '',
+    options: [
+      { option_text: '', is_correct: true, order_index: 1 },
+      { option_text: '', is_correct: false, order_index: 2 },
+      { option_text: '', is_correct: false, order_index: 3 },
+      { option_text: '', is_correct: false, order_index: 4 }
+    ],
+    order_index: quizForm.value.questions.length + 1
+  })
+}
+
+const removeQuestion = (index: number) => {
+  quizForm.value.questions.splice(index, 1)
+  // Update order indices
+  quizForm.value.questions.forEach((q, i) => {
+    q.order_index = i + 1
+  })
+}
+
+const addOption = (questionIndex: number) => {
+  const question = quizForm.value.questions[questionIndex]
+  question.options.push({
+    option_text: '',
+    is_correct: false,
+    order_index: question.options.length + 1
+  })
+}
+
+const removeOption = (questionIndex: number, optionIndex: number) => {
+  const question = quizForm.value.questions[questionIndex]
+  question.options.splice(optionIndex, 1)
+  // Update order indices
+  question.options.forEach((o: any, i: number) => {
+    o.order_index = i + 1
+  })
+}
+
+const setCorrectOption = (questionIndex: number, optionIndex: number) => {
+  const question = quizForm.value.questions[questionIndex]
+  // Set all to false first
+  question.options.forEach((o: any) => {
+    o.is_correct = false
+  })
+  // Set selected as correct
+  question.options[optionIndex].is_correct = true
 }
 
 const editQuiz = async (quiz: any) => {
   isEditing.value = true
   editingQuizId.value = quiz.id
+  activeModalTab.value = 'info'
   
   // Load full quiz details
   try {
     const response = await api.get(`/quizzes/${quiz.id}`)
     const quizData = response.data?.data || response.data
+    
+    // Load questions
+    const questionsResponse = await api.get(`/quizzes/${quiz.id}/questions`)
+    const questions = questionsResponse.data?.data || questionsResponse.data || []
     
     quizForm.value = {
       title: quizData.title || '',
@@ -388,7 +641,15 @@ const editQuiz = async (quiz: any) => {
       show_correct_answers: quizData.show_correct_answers ?? true,
       show_explanations: quizData.show_explanations ?? true,
       allow_review: quizData.allow_review ?? true,
-      status: quizData.status || 'draft'
+      status: quizData.status || 'draft',
+      questions: questions.map((q: any) => ({
+        question: q.question || '',
+        type: q.type || 'multiple_choice',
+        points: q.points || 10,
+        explanation: q.explanation || '',
+        options: q.options || [],
+        order_index: q.order_index || 0
+      }))
     }
     
     showModal.value = true
@@ -415,15 +676,50 @@ const closeModal = () => {
 const saveQuiz = async () => {
   saving.value = true
   try {
+    const { questions, ...quizData } = quizForm.value
     const data = {
-      ...quizForm.value,
+      ...quizData,
       course_id: props.courseId
     }
 
+    let quizId: number
+
+    // Create or update quiz
     if (isEditing.value && editingQuizId.value) {
       await api.put(`/quizzes/${editingQuizId.value}`, data)
+      quizId = editingQuizId.value
     } else {
-      await api.post(`/courses/${props.courseId}/quizzes`, data)
+      const response = await api.post(`/courses/${props.courseId}/quizzes`, data)
+      quizId = response.data?.data?.id || response.data?.id
+    }
+
+    // Save questions if any
+    if (questions.length > 0 && quizId) {
+      for (let i = 0; i < questions.length; i++) {
+        const questionData = questions[i]
+        const { options, ...qData } = questionData
+        
+        try {
+          const questionResponse = await api.post(`/quizzes/${quizId}/questions`, {
+            ...qData,
+            order_index: i + 1
+          })
+
+          const questionId = questionResponse.data?.data?.id || questionResponse.data?.id
+
+          // Save options for this question
+          if (questionId && options && options.length > 0) {
+            for (let j = 0; j < options.length; j++) {
+              await api.post(`/quiz-questions/${questionId}/options`, {
+                ...options[j],
+                order_index: j + 1
+              })
+            }
+          }
+        } catch (error) {
+          console.error('Failed to create question:', questionData.question, error)
+        }
+      }
     }
 
     await loadQuizzes()
