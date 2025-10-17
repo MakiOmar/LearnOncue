@@ -7,11 +7,37 @@ export default defineNuxtConfig({
   
   // Modules
   modules: [
-    '@nuxtjs/tailwindcss'
+    '@nuxtjs/tailwindcss',
+    '@nuxtjs/google-fonts'
   ],
+
+  // Google Fonts Configuration
+  googleFonts: {
+    families: {
+      Cairo: [300, 400, 500, 600, 700, 800, 900]
+    },
+    display: 'swap',
+    preload: true,
+    download: true
+  },
 
   // CSS Configuration
   css: ['~/assets/css/main.css'],
+
+  // App Configuration
+  app: {
+    head: {
+      htmlAttrs: {
+        dir: 'rtl',
+        lang: 'ar'
+      },
+      meta: [
+        { charset: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'format-detection', content: 'telephone=no' }
+      ]
+    }
+  },
 
   // Runtime Configuration
   runtimeConfig: {

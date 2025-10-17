@@ -253,9 +253,6 @@
                 <h3 class="course-card-title">
                   {{ course.title }}
                 </h3>
-                <p class="course-card-description">
-                  {{ course.description }}
-                </p>
                 
                 <div class="course-card-meta">
                   <div class="flex items-center space-x-4">
@@ -318,9 +315,6 @@
                       <h3 class="text-xl font-semibold text-gray-900 mb-2">
                         {{ course.title }}
                       </h3>
-                      <p class="text-gray-600 mb-4 line-clamp-2">
-                        {{ course.description }}
-                      </p>
                       
                       <div class="flex items-center space-x-6 text-sm text-gray-500 mb-4">
                         <span class="flex items-center">

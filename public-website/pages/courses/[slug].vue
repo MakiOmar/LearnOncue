@@ -18,7 +18,7 @@
           <div class="flex-1">
             <!-- Breadcrumb -->
             <nav class="flex mb-4" aria-label="Breadcrumb">
-              <ol class="flex items-center space-x-4">
+              <ol class="flex items-center space-x-4 rtl:space-x-reverse">
                 <li>
                   <NuxtLink to="/" class="text-gray-400 hover:text-gray-500">
                     {{ $t('common.home') }}
@@ -26,20 +26,20 @@
                 </li>
                 <li>
                   <div class="flex items-center">
-                    <svg class="flex-shrink-0 h-5 w-5 text-gray-300" fill="currentColor" viewBox="0 0 20 20">
+                    <svg class="flex-shrink-0 h-5 w-5 text-gray-300 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                       <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                     </svg>
-                    <NuxtLink to="/courses" class="ml-4 text-gray-400 hover:text-gray-500">
+                    <NuxtLink to="/courses" class="ml-4 rtl:ml-0 rtl:mr-4 text-gray-400 hover:text-gray-500">
                       {{ $t('navigation.courses') }}
                     </NuxtLink>
                   </div>
                 </li>
                 <li>
                   <div class="flex items-center">
-                    <svg class="flex-shrink-0 h-5 w-5 text-gray-300" fill="currentColor" viewBox="0 0 20 20">
+                    <svg class="flex-shrink-0 h-5 w-5 text-gray-300 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                       <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                     </svg>
-                    <span class="ml-4 text-gray-500">{{ course.title }}</span>
+                    <span class="ml-4 rtl:ml-0 rtl:mr-4 text-gray-500">{{ course.title }}</span>
                   </div>
                 </li>
               </ol>
@@ -48,27 +48,27 @@
             <!-- Course Title and Meta -->
             <div class="mb-6">
               <h1 class="text-4xl font-bold text-gray-900 mb-4">{{ course.title }}</h1>
-              <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+              <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 rtl:gap-4">
                 <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                   </svg>
                   {{ course.instructor?.name }}
                 </span>
                 <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                   </svg>
                   {{ course.duration_hours }}h {{ $t('courses.duration') }}
                 </span>
                 <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                   </svg>
                   {{ course.students_count }} {{ $t('courses.students') }}
                 </span>
                 <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
                   </svg>
                   {{ course.rating || 0 }} ({{ course.reviews_count || 0 }} {{ $t('courses.reviews') }})
@@ -97,7 +97,7 @@
           </div>
 
           <!-- Course Price and Enroll -->
-          <div class="lg:w-80 lg:ml-8 mt-6 lg:mt-0">
+          <div class="lg:w-80 lg:ml-8 rtl:lg:ml-0 rtl:lg:mr-8 mt-6 lg:mt-0">
             <div class="bg-white border border-gray-200 rounded-lg p-6 sticky top-8">
               <div class="text-center mb-6">
                 <div class="text-3xl font-bold text-gray-900 mb-2">
@@ -151,31 +151,31 @@
                 </h3>
                 <ul class="space-y-2 text-sm text-gray-600">
                   <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
                     {{ course.lessons_count }} {{ $t('courses.lessons') }}
                   </li>
                   <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
                     {{ course.quizzes_count }} {{ $t('courses.quizzes') }}
                   </li>
                   <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
                     {{ $t('courses.certificate') }}
                   </li>
                   <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
                     {{ $t('courses.lifetime_access') }}
                   </li>
                   <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
                     {{ $t('courses.mobile_access') }}
@@ -189,7 +189,7 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="flex flex-col lg:flex-row gap-8">
+      <div class="flex flex-col lg:flex-row gap-8 rtl:lg:flex-row-reverse">
         <!-- Main Content -->
         <div class="flex-1">
           <!-- Course Thumbnail -->
@@ -206,7 +206,7 @@
             <h2 class="text-2xl font-bold text-gray-900 mb-4">
               {{ $t('courses.description') }}
             </h2>
-            <div class="prose max-w-none text-gray-700" v-html="course.description"></div>
+            <div class="prose max-w-none text-gray-700 prose-rtl" v-html="course.description"></div>
           </div>
 
           <!-- What You'll Learn -->
@@ -220,7 +220,7 @@
                 :key="objective"
                 class="flex items-start"
               >
-                <svg class="w-5 h-5 text-success-500 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-5 h-5 text-success-500 mr-3 rtl:mr-0 rtl:ml-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                 </svg>
                 <span class="text-gray-700">{{ objective }}</span>
@@ -242,7 +242,7 @@
               >
                 <div class="flex items-center justify-between">
                   <div class="flex items-center">
-                    <div class="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center mr-3">
+                    <div class="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center mr-3 rtl:mr-0 rtl:ml-3">
                       <svg class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h1m4 0h1m-6-8h8a2 2 0 012 2v8a2 2 0 01-2 2H8a2 2 0 01-2-2V8a2 2 0 012-2z"></path>
                       </svg>
@@ -270,8 +270,8 @@
               {{ $t('courses.instructor') }}
             </h2>
             
-            <div class="flex flex-col md:flex-row md:items-center">
-              <div class="md:w-24 md:h-24 w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mb-4 md:mb-0 md:mr-6">
+            <div class="flex flex-col md:flex-row md:items-center rtl:md:flex-row-reverse">
+              <div class="md:w-24 md:h-24 w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mb-4 md:mb-0 md:mr-6 rtl:md:mr-0 rtl:md:ml-6">
                 <span class="text-primary-600 font-bold text-xl">
                   {{ course.instructor?.name?.charAt(0) }}
                 </span>
@@ -285,15 +285,15 @@
                   {{ course.instructor.bio }}
                 </p>
                 
-                <div class="flex items-center space-x-4 text-sm text-gray-600">
+                <div class="flex items-center space-x-4 rtl:space-x-reverse text-sm text-gray-600">
                   <span class="flex items-center">
-                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                     </svg>
                     {{ course.instructor?.courses_count || 0 }} {{ $t('courses.courses') }}
                   </span>
                   <span class="flex items-center">
-                    <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                    <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
                     </svg>
                     {{ course.instructor?.rating || 0 }} {{ $t('courses.rating') }}
