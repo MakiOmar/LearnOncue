@@ -104,8 +104,9 @@ const selectLanguage = async (language: Language) => {
 
 const loadLanguages = async () => {
   try {
-    const response = await $fetch('/api/languages')
-    languages.value = response.data
+    const api = useApi()
+    const response = await api.get('/languages')
+    languages.value = response.data.data
     
     // Load saved language or use default
     const savedLanguage = localStorage.getItem('selectedLanguage')
