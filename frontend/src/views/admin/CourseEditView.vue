@@ -676,7 +676,18 @@ const loadLanguages = async () => {
 const saveCourse = async () => {
   saving.value = true
   try {
-    await optimizedApiService.courses.update(courseId.value, form.value)
+    // Clean up any QuillEditor artifacts from description
+    const cleanedForm = {
+      ...form.value,
+      description: form.value.description
+        ? form.value.description
+            .replace(/class="ql-[^"]*"/g, '') // Remove QuillEditor classes
+            .replace(/\s+class=""/g, '') // Remove empty class attributes
+            .replace(/<(\w+)\s+>/g, '<$1>') // Remove trailing spaces in tags
+        : ''
+    }
+    
+    await optimizedApiService.courses.update(courseId.value, cleanedForm)
     
     // Update original form data after successful save
     originalForm.value = JSON.parse(JSON.stringify(form.value))
