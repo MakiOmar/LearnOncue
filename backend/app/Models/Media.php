@@ -16,6 +16,36 @@ class Media extends Model
 
     protected $table = 'media';
 
+    /**
+     * Boot method to handle file deletion
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Delete files when model is soft deleted
+        static::deleting(function ($media) {
+            // Delete all file sizes
+            if ($media->sizes) {
+                foreach ($media->sizes as $size => $path) {
+                    if (Storage::disk($media->disk)->exists($path)) {
+                        Storage::disk($media->disk)->delete($path);
+                    }
+                }
+            }
+
+            // Delete main file
+            if (Storage::disk($media->disk)->exists($media->file_path)) {
+                Storage::disk($media->disk)->delete($media->file_path);
+            }
+
+            // Delete thumbnail if separate
+            if ($media->thumbnail_path && Storage::disk($media->disk)->exists($media->thumbnail_path)) {
+                Storage::disk($media->disk)->delete($media->thumbnail_path);
+            }
+        });
+    }
+
     protected $fillable = [
         'title',
         'filename',
