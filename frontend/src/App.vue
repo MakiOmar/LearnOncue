@@ -2,14 +2,33 @@
 import { onMounted, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useLanguage } from '@/composables/useLanguage'
+import { useEventBasedCacheInvalidation } from '@/composables/useCacheInvalidation'
+import { usePerformanceMonitor } from '@/composables/usePerformanceMonitor'
 import Toast from '@/components/Toast.vue'
 
 const authStore = useAuthStore()
 const { isRTL } = useLanguage()
 
+// Initialize performance monitoring
+const { trackApiStart, trackApiEnd, trackCacheHit, trackCacheMiss } = usePerformanceMonitor()
+
+// Initialize cache invalidation system
+const { setupCacheEventListeners } = useEventBasedCacheInvalidation()
+
 onMounted(() => {
   // Initialize authentication on app start
   authStore.initializeAuth()
+  
+  // Setup cache invalidation event listeners
+  setupCacheEventListeners()
+  
+  // Make performance monitoring available globally
+  ;(window as any).performanceMonitor = {
+    trackApiStart,
+    trackApiEnd,
+    trackCacheHit,
+    trackCacheMiss
+  }
 })
 </script>
 

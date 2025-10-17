@@ -828,7 +828,7 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
-import { coursesAPI, usersAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI, subjectsAPI, educationalPathsAPI } from '@/services/api'
+import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
@@ -987,10 +987,10 @@ const loadCourses = async (page = 1) => {
       search: searchQuery.value
     }
     
-    const response = await coursesAPI.getAll(params)
+    const response = await optimizedApiService.courses.getAll(params)
     
-    // The API response has nested data structure: response.data.data contains pagination info
-    const paginatedData = response.data.data
+    // The API response has nested data structure: response.data contains pagination info
+    const paginatedData = response.data
     courses.value = paginatedData.data  // The actual courses array
     
     pagination.value = {
@@ -1011,16 +1011,16 @@ const loadCourses = async (page = 1) => {
 
 const loadInstructors = async () => {
   try {
-    const response = await usersAPI.getAll({ role: 'school_teacher' })
+    const response = await optimizedApiService.users.getInstructors()
     
-    // Handle paginated response structure: response.data.data.data
+    // Handle paginated response structure
     let data = []
-    if (response.data && response.data.data && response.data.data.data) {
-      data = response.data.data.data
-    } else if (response.data && response.data.data) {
+    if (response?.data?.data) {
       data = response.data.data
-    } else if (response.data && Array.isArray(response.data)) {
+    } else if (response?.data) {
       data = response.data
+    } else if (Array.isArray(response)) {
+      data = response
     }
     
     // Remove duplicates and null values
@@ -1221,10 +1221,10 @@ const saveCourse = async () => {
   saving.value = true
   try {
     if (isEditing.value) {
-      await coursesAPI.update(form.value.id, form.value)
+      await optimizedApiService.courses.update(form.value.id, form.value)
       showToast(t('courses.update_success'), 'success')
     } else {
-      await coursesAPI.create(form.value)
+      await optimizedApiService.courses.create(form.value)
       showToast(t('courses.create_success'), 'success')
     }
     
@@ -1243,7 +1243,7 @@ const deleteCourse = async (course: any) => {
   }
 
   try {
-    await coursesAPI.delete(course?.id)
+    await optimizedApiService.courses.delete(course?.id)
     showToast(t('courses.delete_success'), 'success')
     loadCourses()
   } catch (error) {
@@ -1386,18 +1386,52 @@ watch(() => form.value.level_id, (newVal, oldVal) => {
   }
 })
 
+// Optimized parallel data loading
+const loadAllFilterData = async () => {
+  try {
+    const data = await parallelDataLoaders.loadAdminFilters()
+    
+    // Process instructors
+    if (data.instructors?.data?.data) {
+      instructors.value = data.instructors.data.data.filter((instructor: any, index: number, self: any[]) => 
+        instructor && 
+        instructor.id && 
+        instructor.name &&
+        index === self.findIndex(i => i.id === instructor.id)
+      )
+    } else if (data.instructors?.data) {
+      instructors.value = data.instructors.data
+    } else {
+      instructors.value = data.instructors || []
+    }
+    
+    // Process other data
+    allEducationalStages.value = data.stages?.data || data.stages || []
+    schoolTypes.value = data.schoolTypes?.data || data.schoolTypes || []
+    allLevels.value = data.levels?.data || data.levels || []
+    allSubjects.value = data.subjects?.data || data.subjects || []
+    allEducationalPaths.value = data.paths?.data || data.paths || []
+    
+  } catch (error) {
+    console.error('Error loading filter data:', error)
+    // Fallback to individual loading
+    await Promise.all([
+      loadInstructors(),
+      loadEducationalStages(),
+      loadSchoolTypes(),
+      loadLevels(),
+      loadSubjects(),
+      loadEducationalPaths()
+    ])
+  }
+}
+
 // Lifecycle
 onMounted(async () => {
+  // Load main content immediately
   loadCourses()
   
-  // Load all data and wait for completion
-  await Promise.all([
-    loadInstructors(),
-    loadEducationalStages(),
-    loadSchoolTypes(),
-    loadLevels(),
-    loadSubjects(),
-    loadEducationalPaths()
-  ])
+  // Load filter data in parallel (cached)
+  await loadAllFilterData()
 })
 </script>

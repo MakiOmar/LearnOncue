@@ -286,7 +286,7 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import { coursesAPI, usersAPI, educationalStagesAPI, schoolTypesAPI, levelsAPI, subjectsAPI, educationalPathsAPI } from '@/services/api'
+import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
@@ -489,8 +489,8 @@ const toggleSlugEdit = () => {
 const loadCourse = async () => {
   loading.value = true
   try {
-    const response = await coursesAPI.getById(courseId.value)
-    course.value = response.data?.data || response.data
+    const response = await optimizedApiService.courses.getById(courseId.value)
+    course.value = response.data || response
     
     // Populate form
     form.value = {
@@ -524,15 +524,15 @@ const loadCourse = async () => {
 
 const loadInstructors = async () => {
   try {
-    // Load all users and filter for teachers on frontend
-    const response = await usersAPI.getAll()
+    // Load instructors with caching
+    const response = await optimizedApiService.users.getInstructors()
     
     // Extract data from response
     let allUsers = []
-    if (response.data?.data?.data && Array.isArray(response.data.data.data)) {
-      allUsers = response.data.data.data
-    } else if (response.data?.data && Array.isArray(response.data.data)) {
+    if (response?.data?.data && Array.isArray(response.data.data)) {
       allUsers = response.data.data
+    } else if (response?.data && Array.isArray(response.data)) {
+      allUsers = response.data
     } else if (Array.isArray(response.data)) {
       allUsers = response.data
     }
@@ -613,8 +613,11 @@ const saveCourse = async () => {
 
 // Lifecycle
 onMounted(async () => {
+  // Load course data immediately (critical)
+  await loadCourse()
+  
+  // Load filter data in parallel (cached)
   await Promise.all([
-    loadCourse(),
     loadInstructors(),
     loadEducationalStages(),
     loadSchoolTypes(),

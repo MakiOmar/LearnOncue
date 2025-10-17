@@ -158,6 +158,11 @@
         </div>
       </div>
     </div>
+
+    <!-- Performance Dashboard -->
+    <div class="mt-8">
+      <PerformanceDashboard />
+    </div>
   </div>
 </template>
 
@@ -166,8 +171,9 @@ import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLanguage } from '@/composables/useLanguage'
-import { dashboardAPI } from '@/services/api'
+import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
 import { useToast } from '@/composables/useToast'
+import PerformanceDashboard from '@/components/PerformanceDashboard.vue'
 
 const { t } = useI18n()
 const { isRTL } = useLanguage()
@@ -209,10 +215,24 @@ const recentActivity = ref([
 const loadStats = async () => {
   loading.value = true
   try {
-    const response = await dashboardAPI.getAdminStats()
-    // Handle paginated response structure
-    const statsData = response.data?.data?.data || response.data?.data || response.data
-    stats.value = statsData || {}
+    // Load dashboard data with caching
+    const data = await parallelDataLoaders.loadDashboardData('admin')
+    
+    // Process stats data
+    const statsData = data.stats?.data || data.stats || {}
+    stats.value = statsData
+    
+    // Additional data for admin dashboard
+    if (data.users) {
+      // Process users data if needed
+      console.log('Users data loaded:', data.users)
+    }
+    
+    if (data.courses) {
+      // Process courses data if needed
+      console.log('Courses data loaded:', data.courses)
+    }
+    
   } catch (error: any) {
     console.error('Error loading stats:', error)
     showToast('Error loading dashboard stats', 'error')
