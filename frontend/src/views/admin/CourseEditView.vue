@@ -96,12 +96,11 @@
                 </p>
               </div>
 
-              <!-- Description with Dual Mode Editor -->
+              <!-- Description with HTML Editor -->
               <div class="col-span-2 mb-6">
-                <DualModeEditor
+                <HtmlEditor
                   v-model="form.description"
                   :label="$t('courses.description')"
-                  :toolbar="editorToolbar"
                 />
               </div>
 
@@ -327,7 +326,7 @@ import { useToast } from '@/composables/useToast'
 import { QuillEditor } from '@vueup/vue-quill'
 import Swal from 'sweetalert2'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import DualModeEditor from '@/components/DualModeEditor.vue'
+import HtmlEditor from '@/components/HtmlEditor.vue'
 import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
