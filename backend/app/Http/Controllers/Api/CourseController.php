@@ -242,6 +242,14 @@ class CourseController extends Controller
      */
     public function update(Request $request, Course $course)
     {
+        // Log request data for debugging
+        \Log::info('Course update request:', [
+            'course_id' => $course->id,
+            'thumbnail' => $request->input('thumbnail'),
+            'cover_image' => $request->input('cover_image'),
+            'all_data' => $request->all()
+        ]);
+        
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
@@ -300,6 +308,13 @@ class CourseController extends Controller
 
             $course->update($validated);
             $course->updateStats();
+            
+            // Log what was actually saved
+            \Log::info('Course updated successfully:', [
+                'course_id' => $course->id,
+                'saved_thumbnail' => $course->thumbnail,
+                'saved_cover_image' => $course->cover_image
+            ]);
 
             // Update educational paths if provided
             if (isset($validated['educational_path_ids'])) {
