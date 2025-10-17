@@ -139,6 +139,7 @@
                 <!-- Visual Editor -->
                 <div v-if="descriptionEditorMode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
                   <QuillEditor
+                    :key="`quill-${descriptionEditorKey}`"
                     v-model:content="form.description"
                     contentType="html"
                     theme="snow"
@@ -372,7 +373,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
@@ -407,6 +408,7 @@ const loading = ref(false)
 const activeTab = ref('basic')
 const descriptionEditorMode = ref<'visual' | 'code'>('visual')
 const descriptionContent = ref('')
+const descriptionEditorKey = ref(0)
 
 // Data refs
 const instructors = ref([])
@@ -727,17 +729,21 @@ const loadLanguages = async () => {
   }
 }
 
-const switchDescriptionEditorMode = (mode: 'visual' | 'code') => {
+const switchDescriptionEditorMode = async (mode: 'visual' | 'code') => {
   // Store current content before switching
   descriptionContent.value = form.value.description
   descriptionEditorMode.value = mode
   
-  // Small delay to ensure content is preserved when switching
-  setTimeout(() => {
-    if (form.value.description !== descriptionContent.value) {
+  // If switching to visual, increment key to force fresh QuillEditor instance
+  if (mode === 'visual') {
+    descriptionEditorKey.value++
+    
+    // Wait for next tick and restore content
+    await nextTick()
+    if (descriptionContent.value && form.value.description !== descriptionContent.value) {
       form.value.description = descriptionContent.value
     }
-  }, 100)
+  }
 }
 
 const saveCourse = async () => {
