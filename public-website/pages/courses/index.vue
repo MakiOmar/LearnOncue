@@ -448,7 +448,6 @@ const filteredCourses = computed(() => {
     const query = searchQuery.value.toLowerCase()
     filtered = filtered.filter(course => 
       course.title.toLowerCase().includes(query) ||
-      course.description.toLowerCase().includes(query) ||
       course.instructor?.name.toLowerCase().includes(query)
     )
   }
@@ -526,7 +525,8 @@ const loadCourses = async () => {
       params: {
         status: 'published',
         language_code: currentLanguage,
-        include: 'instructor,subject,educationalStage,level,currency,language'
+        include: 'instructor,subject,educationalStage,level,currency,language',
+        exclude_description: true
       }
     })
     // Ensure courses is always an array

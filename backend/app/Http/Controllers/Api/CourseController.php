@@ -92,6 +92,15 @@ class CourseController extends Controller
         $perPage = $request->get('per_page', 15);
         $courses = $query->paginate($perPage);
 
+        // For public listings, exclude description fields to reduce payload
+        if ($request->get('exclude_description', false)) {
+            $courses->getCollection()->transform(function ($course) {
+                unset($course->description);
+                unset($course->html_description);
+                return $course;
+            });
+        }
+
         return $this->successResponse($courses, 'Courses retrieved successfully');
     }
 
