@@ -277,7 +277,7 @@
       </div>
 
       <!-- Sticky Save Button (visible on all tabs) -->
-      <div class="sticky bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg rounded-b-lg p-4 mt-6">
+      <div class="sticky bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg rounded-b-lg p-4 mt-6 z-40">
         <div class="flex items-center justify-between">
           <div class="text-sm text-gray-500">
             <span v-if="hasUnsavedChanges" class="flex items-center">
