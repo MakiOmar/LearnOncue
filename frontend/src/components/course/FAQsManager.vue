@@ -25,7 +25,7 @@
       </div>
     </div>
 
-    <div v-if="faqs.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+    <div v-if="localFaqs.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
       <p class="text-gray-500">{{ $t('courses.no_faqs_yet') }}</p>
       <button
         @click="addFAQ"
@@ -37,7 +37,7 @@
 
     <div v-else class="space-y-4">
       <div
-        v-for="(faq, index) in faqs"
+        v-for="(faq, index) in localFaqs"
         :key="index"
         class="bg-white border border-gray-200 rounded-lg p-4"
       >
@@ -70,24 +70,31 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Swal from 'sweetalert2'
 
 const props = defineProps<{
+  faqs: Array<{question: string, answer: string}>
   courseId: string | number
 }>()
 
+const emit = defineEmits(['update:faqs'])
+
 const { t } = useI18n()
-const faqs = ref<Array<{question: string, answer: string}>>([])
+const localFaqs = ref<Array<{question: string, answer: string}>>([...props.faqs])
 
 const addFAQ = () => {
-  faqs.value.push({ question: '', answer: '' })
+  localFaqs.value.push({ question: '', answer: '' })
 }
 
 const removeFAQ = (index: number) => {
-  faqs.value.splice(index, 1)
+  localFaqs.value.splice(index, 1)
 }
+
+watch(localFaqs, (newVal) => {
+  emit('update:faqs', newVal.filter(faq => faq.question.trim() !== '' || faq.answer.trim() !== ''))
+}, { deep: true })
 
 const generateDemoFAQs = () => {
   const demoFAQs = [
@@ -121,7 +128,7 @@ const generateDemoFAQs = () => {
     }
   ]
 
-  faqs.value = [...demoFAQs]
+  localFaqs.value = [...demoFAQs]
 
   Swal.fire({
     icon: 'success',

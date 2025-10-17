@@ -43,6 +43,7 @@ class Course extends Model
         'prerequisites',
         'learning_objectives',
         'target_audience',
+        'faqs',
         'published_at',
         'sort_order',
         'currency_id',
@@ -62,6 +63,7 @@ class Course extends Model
         'prerequisites' => 'array',
         'learning_objectives' => 'array',
         'target_audience' => 'array',
+        'faqs' => 'array',
         'published_at' => 'datetime',
     ];
 

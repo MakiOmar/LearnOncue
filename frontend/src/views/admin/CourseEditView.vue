@@ -257,7 +257,7 @@
 
         <!-- FAQs Tab -->
         <div v-if="activeTab === 'faqs'">
-          <FAQsManager :courseId="courseId" />
+          <FAQsManager v-model:faqs="form.faqs" :courseId="courseId" />
         </div>
 
         <!-- Media Tab -->
@@ -398,7 +398,8 @@ const form = ref({
   cover_image: '',
   prerequisites: [],
   learning_objectives: [],
-  target_audience: []
+  target_audience: [],
+  faqs: []
 })
 
 const seoData = ref({
