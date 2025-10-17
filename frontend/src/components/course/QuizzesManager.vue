@@ -2,26 +2,453 @@
   <div class="space-y-6">
     <div class="flex justify-between items-center">
       <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.quizzes') }}</h3>
-      <button class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center">
-        <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-        </svg>
-        {{ $t('courses.add_quiz') }}
+      <div class="flex space-x-3">
+        <button
+          @click="generateDemoQuizzes"
+          :disabled="generatingDemo"
+          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+          :title="$t('quizzes.generate_demo_tooltip')"
+        >
+          <svg class="h-4 w-4 mr-2" :class="{ 'animate-spin': generatingDemo }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+          </svg>
+          {{ generatingDemo ? $t('quizzes.generating') : $t('quizzes.generate_demo') }}
+        </button>
+        <button
+          @click="openCreateModal"
+          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
+        >
+          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+          </svg>
+          {{ $t('courses.add_quiz') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div v-if="loading" class="text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      <p class="mt-2 text-gray-500">{{ $t('common.loading') }}</p>
+    </div>
+
+    <!-- Empty State -->
+    <div v-else-if="quizzes.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+      </svg>
+      <p class="mt-2 text-sm text-gray-500">{{ $t('quizzes.no_quizzes_yet') }}</p>
+      <button
+        @click="openCreateModal"
+        class="mt-4 text-primary-600 hover:text-primary-700 text-sm font-medium"
+      >
+        {{ $t('quizzes.add_first_quiz') }}
       </button>
     </div>
-    <div class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-      <p class="text-gray-500">{{ $t('courses.quizzes_coming_soon') }}</p>
+
+    <!-- Quizzes List -->
+    <div v-else class="space-y-3">
+      <div
+        v-for="quiz in quizzes"
+        :key="quiz.id"
+        class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex-1">
+            <h4 class="font-medium text-gray-900">{{ quiz.title }}</h4>
+            <div class="flex items-center space-x-4 mt-1 text-sm text-gray-500">
+              <span v-if="quiz.questions_count">
+                {{ quiz.questions_count }} {{ $t('quizzes.questions') }}
+              </span>
+              <span v-if="quiz.time_limit_minutes">
+                <svg class="inline h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                {{ quiz.time_limit_minutes }} {{ $t('quizzes.minutes') }}
+              </span>
+              <span v-if="quiz.passing_score">
+                {{ $t('quizzes.passing_score') }}: {{ quiz.passing_score }}%
+              </span>
+              <span v-if="quiz.type">
+                <span class="px-2 py-1 text-xs rounded-full" :class="{
+                  'bg-blue-100 text-blue-800': quiz.type === 'practice',
+                  'bg-green-100 text-green-800': quiz.type === 'graded',
+                  'bg-purple-100 text-purple-800': quiz.type === 'survey',
+                  'bg-yellow-100 text-yellow-800': quiz.type === 'assessment'
+                }">
+                  {{ $t(`quizzes.type_${quiz.type}`) }}
+                </span>
+              </span>
+            </div>
+          </div>
+          <div class="flex space-x-2">
+            <button
+              @click="editQuiz(quiz)"
+              class="text-blue-600 hover:text-blue-800 p-2"
+              :title="$t('common.edit')"
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+              </svg>
+            </button>
+            <button
+              @click="confirmDeleteQuiz(quiz)"
+              class="text-red-600 hover:text-red-800 p-2"
+              :title="$t('common.delete')"
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import api from '@/services/api'
+import Swal from 'sweetalert2'
 
 const props = defineProps<{
   courseId: string | number
 }>()
 
 const { t } = useI18n()
-</script>
 
+const loading = ref(false)
+const quizzes = ref<any[]>([])
+const generatingDemo = ref(false)
+
+const loadQuizzes = async () => {
+  loading.value = true
+  try {
+    const response = await api.get(`/courses/${props.courseId}/quizzes`)
+    quizzes.value = response.data?.data || response.data || []
+  } catch (error: any) {
+    console.error('Failed to load quizzes:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const generateDemoQuizzes = async () => {
+  const result = await Swal.fire({
+    title: t('quizzes.generate_demo_confirm_title'),
+    text: t('quizzes.generate_demo_confirm_text'),
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#9333ea',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: t('quizzes.generate_demo_confirm'),
+    cancelButtonText: t('common.cancel')
+  })
+
+  if (!result.isConfirmed) return
+
+  generatingDemo.value = true
+  
+  const demoQuizzes = [
+    {
+      title: 'اختبار تدريبي: الجمع والطرح',
+      description: 'اختبار تدريبي لممارسة عمليات الجمع والطرح الأساسية. لا يؤثر على الدرجة النهائية.',
+      type: 'practice',
+      time_limit_minutes: 20,
+      max_attempts: -1, // Unlimited
+      passing_score: 70,
+      shuffle_questions: true,
+      shuffle_options: true,
+      show_correct_answers: true,
+      show_explanations: true,
+      allow_review: true,
+      status: 'published',
+      questions: [
+        {
+          question: 'كم ناتج جمع 5 + 3؟',
+          type: 'multiple_choice',
+          points: 10,
+          explanation: 'عند جمع 5 و 3 نحصل على 8',
+          options: [
+            { option_text: '6', is_correct: false },
+            { option_text: '7', is_correct: false },
+            { option_text: '8', is_correct: true },
+            { option_text: '9', is_correct: false }
+          ]
+        },
+        {
+          question: 'ما ناتج طرح 12 - 5؟',
+          type: 'multiple_choice',
+          points: 10,
+          explanation: '12 ناقص 5 يساوي 7',
+          options: [
+            { option_text: '5', is_correct: false },
+            { option_text: '6', is_correct: false },
+            { option_text: '7', is_correct: true },
+            { option_text: '8', is_correct: false }
+          ]
+        }
+      ]
+    },
+    {
+      title: 'اختبار محدد الدرجات: جدول الضرب',
+      description: 'اختبار نهائي يحتسب ضمن الدرجة النهائية. اختبر معرفتك بجدول الضرب.',
+      type: 'graded',
+      time_limit_minutes: 30,
+      max_attempts: 2,
+      passing_score: 80,
+      shuffle_questions: true,
+      shuffle_options: true,
+      show_correct_answers: false,
+      show_explanations: false,
+      allow_review: true,
+      status: 'published',
+      questions: [
+        {
+          question: 'كم ناتج ضرب 7 × 8؟',
+          type: 'multiple_choice',
+          points: 20,
+          explanation: '7 مضروب في 8 يساوي 56',
+          options: [
+            { option_text: '54', is_correct: false },
+            { option_text: '56', is_correct: true },
+            { option_text: '58', is_correct: false },
+            { option_text: '60', is_correct: false }
+          ]
+        },
+        {
+          question: 'ما ناتج 9 × 6؟',
+          type: 'multiple_choice',
+          points: 20,
+          explanation: '9 مضروب في 6 يساوي 54',
+          options: [
+            { option_text: '52', is_correct: false },
+            { option_text: '54', is_correct: true },
+            { option_text: '56', is_correct: false },
+            { option_text: '58', is_correct: false }
+          ]
+        }
+      ]
+    },
+    {
+      title: 'اختبار صواب/خطأ: الأعداد الطبيعية',
+      description: 'اختبار سريع على الأعداد الطبيعية باستخدام أسئلة صواب وخطأ.',
+      type: 'practice',
+      time_limit_minutes: 10,
+      max_attempts: -1,
+      passing_score: 60,
+      shuffle_questions: false,
+      shuffle_options: false,
+      show_correct_answers: true,
+      show_explanations: true,
+      allow_review: true,
+      status: 'published',
+      questions: [
+        {
+          question: 'الصفر هو عدد طبيعي',
+          type: 'true_false',
+          points: 10,
+          explanation: 'خطأ - الأعداد الطبيعية تبدأ من 1 وليس من الصفر',
+          options: [
+            { option_text: 'صواب', is_correct: false },
+            { option_text: 'خطأ', is_correct: true }
+          ]
+        },
+        {
+          question: 'جميع الأعداد الطبيعية أعداد موجبة',
+          type: 'true_false',
+          points: 10,
+          explanation: 'صواب - الأعداد الطبيعية هي 1، 2، 3، ... وكلها موجبة',
+          options: [
+            { option_text: 'صواب', is_correct: true },
+            { option_text: 'خطأ', is_correct: false }
+          ]
+        }
+      ]
+    },
+    {
+      title: 'استطلاع رأي: طريقة التعلم المفضلة',
+      description: 'استطلاع رأي لمعرفة طريقة التعلم المفضلة لديك. لا توجد إجابات صحيحة أو خاطئة.',
+      type: 'survey',
+      time_limit_minutes: 5,
+      max_attempts: 1,
+      passing_score: 0,
+      shuffle_questions: false,
+      shuffle_options: false,
+      show_correct_answers: false,
+      show_explanations: false,
+      allow_review: false,
+      status: 'published',
+      questions: [
+        {
+          question: 'ما هي طريقة التعلم المفضلة لديك؟',
+          type: 'multiple_choice',
+          points: 0,
+          explanation: '',
+          options: [
+            { option_text: 'مقاطع الفيديو', is_correct: true },
+            { option_text: 'القراءة والنصوص', is_correct: true },
+            { option_text: 'التمارين العملية', is_correct: true },
+            { option_text: 'الدروس المباشرة', is_correct: true }
+          ]
+        },
+        {
+          question: 'كم ساعة تخصص للدراسة يوميًا؟',
+          type: 'multiple_choice',
+          points: 0,
+          explanation: '',
+          options: [
+            { option_text: 'أقل من ساعة', is_correct: true },
+            { option_text: '1-2 ساعة', is_correct: true },
+            { option_text: '2-4 ساعات', is_correct: true },
+            { option_text: 'أكثر من 4 ساعات', is_correct: true }
+          ]
+        }
+      ]
+    }
+  ]
+
+  try {
+    let successCount = 0
+    for (const quizData of demoQuizzes) {
+      try {
+        // Create quiz
+        const quizResponse = await api.post(`/courses/${props.courseId}/quizzes`, {
+          title: quizData.title,
+          description: quizData.description,
+          type: quizData.type,
+          time_limit_minutes: quizData.time_limit_minutes,
+          max_attempts: quizData.max_attempts,
+          passing_score: quizData.passing_score,
+          shuffle_questions: quizData.shuffle_questions,
+          shuffle_options: quizData.shuffle_options,
+          show_correct_answers: quizData.show_correct_answers,
+          show_explanations: quizData.show_explanations,
+          allow_review: quizData.allow_review,
+          status: quizData.status
+        })
+
+        const quizId = quizResponse.data?.data?.id || quizResponse.data?.id
+
+        // Create questions for this quiz
+        if (quizId && quizData.questions) {
+          for (let i = 0; i < quizData.questions.length; i++) {
+            const questionData = quizData.questions[i]
+            try {
+              const questionResponse = await api.post(`/quizzes/${quizId}/questions`, {
+                question: questionData.question,
+                type: questionData.type,
+                points: questionData.points,
+                explanation: questionData.explanation,
+                order_index: i + 1
+              })
+
+              const questionId = questionResponse.data?.data?.id || questionResponse.data?.id
+
+              // Create options for this question
+              if (questionId && questionData.options) {
+                for (let j = 0; j < questionData.options.length; j++) {
+                  const optionData = questionData.options[j]
+                  await api.post(`/quiz-questions/${questionId}/options`, {
+                    option_text: optionData.option_text,
+                    is_correct: optionData.is_correct,
+                    order_index: j + 1
+                  })
+                }
+              }
+            } catch (error) {
+              console.error('Failed to create question:', questionData.question, error)
+            }
+          }
+        }
+
+        successCount++
+      } catch (error) {
+        console.error('Failed to create quiz:', quizData.title, error)
+      }
+    }
+
+    await loadQuizzes()
+    
+    Swal.fire({
+      icon: 'success',
+      title: t('quizzes.demo_generated_title'),
+      text: t('quizzes.demo_generated_text', { count: successCount }),
+      confirmButtonColor: '#9333ea'
+    })
+  } catch (error: any) {
+    console.error('Failed to generate demo quizzes:', error)
+    Swal.fire({
+      icon: 'error',
+      title: t('common.error'),
+      text: error.response?.data?.message || t('quizzes.demo_generation_failed'),
+      confirmButtonColor: '#dc2626'
+    })
+  } finally {
+    generatingDemo.value = false
+  }
+}
+
+const openCreateModal = () => {
+  Swal.fire({
+    icon: 'info',
+    title: t('quizzes.coming_soon'),
+    text: t('quizzes.quiz_editor_coming_soon'),
+    confirmButtonColor: '#3b82f6'
+  })
+}
+
+const editQuiz = (quiz: any) => {
+  Swal.fire({
+    icon: 'info',
+    title: t('quizzes.coming_soon'),
+    text: t('quizzes.quiz_editor_coming_soon'),
+    confirmButtonColor: '#3b82f6'
+  })
+}
+
+const confirmDeleteQuiz = async (quiz: any) => {
+  const result = await Swal.fire({
+    title: t('common.confirm'),
+    text: t('quizzes.delete_confirm', { title: quiz.title }),
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: t('common.delete'),
+    cancelButtonText: t('common.cancel')
+  })
+
+  if (!result.isConfirmed) return
+
+  try {
+    await api.delete(`/quizzes/${quiz.id}`)
+    await loadQuizzes()
+    
+    Swal.fire({
+      icon: 'success',
+      title: t('common.success'),
+      text: t('quizzes.quiz_deleted'),
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    })
+  } catch (error: any) {
+    console.error('Failed to delete quiz:', error)
+    Swal.fire({
+      icon: 'error',
+      title: t('common.error'),
+      text: error.response?.data?.message || t('quizzes.error_deleting'),
+      confirmButtonColor: '#dc2626'
+    })
+  }
+}
+
+onMounted(() => {
+  loadQuizzes()
+})
+</script>
