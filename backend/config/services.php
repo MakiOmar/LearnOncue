@@ -35,4 +35,37 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Jitsi Meet Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configuration for Jitsi Meet video conferencing integration.
+    | You can use the public Jitsi server (meet.jit.si) or self-host.
+    |
+    */
+    'jitsi' => [
+        // Jitsi server domain (use meet.jit.si or your own domain)
+        'domain' => env('JITSI_DOMAIN', 'meet.jit.si'),
+        
+        // JWT authentication (optional, for secure meetings)
+        'use_jwt' => env('JITSI_USE_JWT', false),
+        'app_id' => env('JITSI_APP_ID', ''),
+        'api_key' => env('JITSI_API_KEY', ''),
+        
+        // Default meeting settings
+        'default_duration' => env('JITSI_DEFAULT_DURATION', 60), // minutes
+        'max_participants' => env('JITSI_MAX_PARTICIPANTS', 100),
+        
+        // Recording settings (requires Jibri setup)
+        'recording_enabled' => env('JITSI_RECORDING_ENABLED', false),
+        'recording_storage' => env('JITSI_RECORDING_STORAGE', 'local'),
+        
+        // Features
+        'enable_lobby' => env('JITSI_ENABLE_LOBBY', true),
+        'enable_chat' => env('JITSI_ENABLE_CHAT', true),
+        'enable_screen_share' => env('JITSI_ENABLE_SCREEN_SHARE', true),
+        'enable_whiteboard' => env('JITSI_ENABLE_WHITEBOARD', true),
+    ],
+
 ];
