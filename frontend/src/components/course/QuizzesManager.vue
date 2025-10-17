@@ -937,6 +937,7 @@ const generateDemoQuizzes = async () => {
           title: quizData.title,
           description: quizData.description,
           type: quizData.type,
+          course_id: props.courseId,
           time_limit_minutes: quizData.time_limit_minutes,
           max_attempts: quizData.max_attempts,
           passing_score: quizData.passing_score,
