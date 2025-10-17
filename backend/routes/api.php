@@ -53,6 +53,7 @@ Route::post('/verify-reset-token', [PasswordResetController::class, 'verifyToken
 // Public course catalog routes
 Route::get('/courses', [CourseController::class, 'index']);
 Route::get('/courses/featured', [CourseController::class, 'featured']);
+Route::get('/courses/related', [CourseController::class, 'related']);
 Route::get('/courses/{course}', [CourseController::class, 'show']);
 Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
 

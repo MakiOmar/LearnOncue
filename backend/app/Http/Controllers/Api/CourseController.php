@@ -248,6 +248,53 @@ class CourseController extends Controller
     }
 
     /**
+     * Get related courses.
+     */
+    public function related(Request $request)
+    {
+        $courseId = $request->get('course_id');
+        $limit = $request->get('limit', 5);
+        $include = $request->get('include', '');
+
+        if (!$courseId) {
+            return $this->errorResponse('Course ID is required', 400);
+        }
+
+        // Get the current course to find related courses
+        $currentCourse = Course::find($courseId);
+        if (!$currentCourse) {
+            return $this->errorResponse('Course not found', 404);
+        }
+
+        $query = Course::where('id', '!=', $courseId)
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+
+        // Find related courses by subject, level, or educational stage
+        $query->where(function ($q) use ($currentCourse) {
+            $q->where('subject_id', $currentCourse->subject_id)
+              ->orWhere('level_id', $currentCourse->level_id)
+              ->orWhere('educational_stage_id', $currentCourse->educational_stage_id);
+        });
+
+        // Include relationships if requested
+        if ($include) {
+            $includes = explode(',', $include);
+            $allowedIncludes = ['instructor', 'subject', 'level', 'educationalStage', 'schoolType', 'currency', 'language'];
+            $validIncludes = array_intersect($includes, $allowedIncludes);
+            
+            if (!empty($validIncludes)) {
+                $query->with($validIncludes);
+            }
+        }
+
+        $relatedCourses = $query->limit($limit)->get();
+
+        return $this->successResponse($relatedCourses, 'Related courses retrieved successfully');
+    }
+
+    /**
      * Update the specified course.
      */
     public function update(Request $request, Course $course)

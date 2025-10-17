@@ -147,7 +147,7 @@
               @click="clearFilters"
               class="btn-outline w-full"
             >
-              {{ $t('common.clear_filters') }}
+              {{ $t('courses.clear_filters') }}
             </button>
           </div>
         </div>
@@ -223,7 +223,7 @@
               @click="clearFilters"
               class="btn-primary"
             >
-              {{ $t('common.clear_filters') }}
+              {{ $t('courses.clear_filters') }}
             </button>
           </div>
 
@@ -518,10 +518,15 @@ const paginatedCourses = computed(() => {
 const loadCourses = async () => {
   try {
     const api = useApi()
+    
+    // Get current language from localStorage or default to Arabic
+    const currentLanguage = localStorage.getItem('selectedLanguage') || 'ar'
+    
     const response = await api.get('/courses', {
       params: {
         status: 'published',
-        include: 'instructor,subject,educationalStage,level,currency'
+        language_code: currentLanguage,
+        include: 'instructor,subject,educationalStage,level,currency,language'
       }
     })
     // Ensure courses is always an array

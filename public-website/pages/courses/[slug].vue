@@ -445,11 +445,16 @@ const loadRelatedCourses = async () => {
   
   try {
     const api = useApi()
+    
+    // Get current language from localStorage or default to Arabic
+    const currentLanguage = localStorage.getItem('selectedLanguage') || 'ar'
+    
     const response = await api.get('/courses/related', {
       params: {
         course_id: course.value.id,
         limit: 5,
-        include: 'instructor,currency'
+        language_code: currentLanguage,
+        include: 'instructor,currency,language'
       }
     })
     relatedCourses.value = response.data.data
