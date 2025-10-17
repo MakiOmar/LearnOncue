@@ -136,7 +136,15 @@
     "showing_results": "Showing {count} of {total} courses",
     "no_courses_found": "No courses found",
     "try_adjusting_filters": "Try adjusting your filters or search terms",
-    "course_includes": "Course Includes"
+    "course_includes": "Course Includes",
+    "lesson_content": "Lesson Content",
+    "attachments": "Attachments",
+    "previous_lesson": "Previous Lesson",
+    "next_lesson": "Next Lesson",
+    "course_progress": "Course Progress",
+    "completed": "Completed",
+    "complete": "Complete",
+    "course_lessons": "Course Lessons"
   },
   "cta": {
     "title": "Ready to Start Learning?",

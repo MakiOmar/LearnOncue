@@ -236,9 +236,10 @@
             
             <div v-if="course.lessons && course.lessons.length > 0" class="space-y-4">
               <div 
-                v-for="lesson in course.lessons" 
+                v-for="(lesson, index) in course.lessons" 
                 :key="lesson.id"
-                class="border border-gray-200 rounded-lg p-4"
+                class="border border-gray-200 rounded-lg p-4 hover:border-primary-300 hover:shadow-md transition-all duration-200 cursor-pointer"
+                @click="navigateToLesson(lesson.id)"
               >
                 <div class="flex items-center justify-between">
                   <div class="flex items-center">
@@ -248,12 +249,17 @@
                       </svg>
                     </div>
                     <div>
-                      <h3 class="font-medium text-gray-900">{{ lesson.title }}</h3>
+                      <h3 class="font-medium text-gray-900 hover:text-primary-600 transition-colors">{{ lesson.title }}</h3>
                       <p class="text-sm text-gray-600" v-if="lesson.description" v-html="lesson.description"></p>
                     </div>
                   </div>
-                  <div class="text-sm text-gray-500">
-                    {{ lesson.duration_minutes }} {{ $t('courses.minutes') }}
+                  <div class="flex items-center space-x-3 rtl:space-x-reverse">
+                    <div class="text-sm text-gray-500">
+                      {{ lesson.duration_minutes }} {{ $t('courses.minutes') }}
+                    </div>
+                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
                   </div>
                 </div>
               </div>
@@ -540,6 +546,11 @@ const formatPrice = (price: number, currency: any) => {
 
 const formatDate = (date: string) => {
   return new Date(date).toLocaleDateString()
+}
+
+const navigateToLesson = (lessonId: number) => {
+  // Navigate to lesson page with course context
+  navigateTo(`/courses/${course.value?.slug}/lessons/${lessonId}`)
 }
 
 // Load data on mount

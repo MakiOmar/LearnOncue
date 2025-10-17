@@ -136,7 +136,15 @@
     "showing_results": "عرض {count} من {total} دورة",
     "no_courses_found": "لم يتم العثور على دورات",
     "try_adjusting_filters": "حاول تعديل المرشحات أو مصطلحات البحث",
-    "course_includes": "تشمل الدورة"
+    "course_includes": "تشمل الدورة",
+    "lesson_content": "محتوى الدرس",
+    "attachments": "المرفقات",
+    "previous_lesson": "الدرس السابق",
+    "next_lesson": "الدرس التالي",
+    "course_progress": "تقدم الدورة",
+    "completed": "مكتمل",
+    "complete": "مكتمل",
+    "course_lessons": "دروس الدورة"
   },
   "cta": {
     "title": "مستعد للبدء في التعلم؟",
