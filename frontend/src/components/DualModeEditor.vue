@@ -40,14 +40,16 @@
     
     <!-- Both editors always mounted, just toggle visibility -->
     <div class="relative">
-      <!-- Visual Editor - keep mounted -->
+      <!-- Visual Editor - keep mounted but don't update content prop when hidden -->
       <div 
         v-show="mode === 'visual'" 
         class="border border-gray-300 rounded-lg overflow-hidden"
       >
         <QuillEditor
+          v-if="quillMounted"
           :content="visualContent"
           @update:content="onQuillUpdate"
+          @ready="onQuillReady"
           contentType="html"
           theme="snow"
           :toolbar="toolbar"
@@ -61,6 +63,7 @@
         class="border border-gray-300 rounded-lg overflow-hidden"
       >
         <textarea
+          ref="codeTextarea"
           :value="codeContent"
           @input="onTextareaInput"
           class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
@@ -110,6 +113,9 @@ const mode = ref<'visual' | 'code'>('visual')
 const visualContent = ref(props.modelValue)
 const codeContent = ref(props.modelValue)
 const isUpdating = ref(false)
+const quillMounted = ref(true)
+const quillInstance = ref<any>(null)
+const codeTextarea = ref<HTMLTextAreaElement | null>(null)
 
 // Watch for external changes
 watch(() => props.modelValue, (newValue) => {
@@ -118,6 +124,10 @@ watch(() => props.modelValue, (newValue) => {
     codeContent.value = newValue
   }
 })
+
+const onQuillReady = (quill: any) => {
+  quillInstance.value = quill
+}
 
 const onQuillUpdate = (content: string) => {
   isUpdating.value = true
@@ -131,16 +141,19 @@ const onTextareaInput = (event: Event) => {
   const target = event.target as HTMLTextAreaElement
   isUpdating.value = true
   codeContent.value = target.value
-  visualContent.value = target.value
   emit('update:modelValue', target.value)
   setTimeout(() => { isUpdating.value = false }, 100)
 }
 
-const setMode = (newMode: 'visual' | 'code') => {
-  // Sync content before switching
+const setMode = async (newMode: 'visual' | 'code') => {
   if (mode.value === 'code' && newMode === 'visual') {
+    // When switching from code to visual, update visual content and remount QuillEditor
     visualContent.value = codeContent.value
+    quillMounted.value = false
+    await new Promise(resolve => setTimeout(resolve, 50))
+    quillMounted.value = true
   } else if (mode.value === 'visual' && newMode === 'code') {
+    // When switching from visual to code, just update code content
     codeContent.value = visualContent.value
   }
   mode.value = newMode
