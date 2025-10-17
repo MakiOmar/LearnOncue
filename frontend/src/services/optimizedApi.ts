@@ -78,14 +78,14 @@ class OptimizedApiService {
 
   // Parallel requests helper
   async getParallel<T extends Record<string, any>>(
-    requests: Array<{
-      key: keyof T
+    requests: Record<string, {
+      key: string
       endpoint: string
       cacheKey: string
       options?: { ttl?: number; forceRefresh?: boolean; params?: any }
     }>
   ): Promise<T> {
-    const promises = requests.map(async (req) => {
+    const promises = Object.values(requests).map(async (req) => {
       const data = await this.getCached(req.endpoint, req.cacheKey, req.options)
       return { key: req.key, data }
     })

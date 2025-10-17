@@ -1040,10 +1040,12 @@ const loadInstructors = async () => {
 
 const loadEducationalStages = async () => {
   try {
-    const response = await educationalStagesAPI.getAll()
+    const response = await optimizedApiService.educational.getEducationalStages()
     
     let data = []
-    if (response.data && Array.isArray(response.data)) {
+    if (Array.isArray(response)) {
+      data = response
+    } else if (response.data && Array.isArray(response.data)) {
       data = response.data
     } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
       data = response.data.data
@@ -1066,10 +1068,12 @@ const loadEducationalStages = async () => {
 
 const loadSchoolTypes = async () => {
   try {
-    const response = await schoolTypesAPI.getAll()
+    const response = await optimizedApiService.educational.getSchoolTypes()
     
     let data = []
-    if (response.data && response.data.data && response.data.data.data) {
+    if (Array.isArray(response)) {
+      data = response
+    } else if (response.data && response.data.data && response.data.data.data) {
       data = response.data.data.data
     } else if (response.data && response.data.data) {
       data = response.data.data
@@ -1093,10 +1097,12 @@ const loadSchoolTypes = async () => {
 
 const loadLevels = async () => {
   try {
-    const response = await levelsAPI.getAll()
+    const response = await optimizedApiService.educational.getLevels()
     
     let data = []
-    if (response.data && response.data.data && response.data.data.data) {
+    if (Array.isArray(response)) {
+      data = response
+    } else if (response.data && response.data.data && response.data.data.data) {
       data = response.data.data.data
     } else if (response.data && response.data.data) {
       data = response.data.data
@@ -1120,10 +1126,12 @@ const loadLevels = async () => {
 
 const loadSubjects = async () => {
   try {
-    const response = await subjectsAPI.getAll()
+    const response = await optimizedApiService.educational.getSubjects()
     
     let data = []
-    if (response.data && Array.isArray(response.data)) {
+    if (Array.isArray(response)) {
+      data = response
+    } else if (response.data && Array.isArray(response.data)) {
       data = response.data
     } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
       data = response.data.data
@@ -1146,10 +1154,12 @@ const loadSubjects = async () => {
 
 const loadEducationalPaths = async () => {
   try {
-    const response = await educationalPathsAPI.getAll()
+    const response = await optimizedApiService.educational.getEducationalPaths()
     
     let data = []
-    if (response.data && Array.isArray(response.data)) {
+    if (Array.isArray(response)) {
+      data = response
+    } else if (response.data && Array.isArray(response.data)) {
       data = response.data
     } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
       data = response.data.data

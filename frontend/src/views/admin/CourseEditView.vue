@@ -552,8 +552,8 @@ const loadInstructors = async () => {
 
 const loadEducationalStages = async () => {
   try {
-    const response = await educationalStagesAPI.getAll()
-    allEducationalStages.value = response.data?.data || response.data || []
+    const response = await optimizedApiService.educational.getEducationalStages()
+    allEducationalStages.value = response.data || response || []
   } catch (error) {
     console.error('Failed to load educational stages:', error)
   }
@@ -561,8 +561,8 @@ const loadEducationalStages = async () => {
 
 const loadSchoolTypes = async () => {
   try {
-    const response = await schoolTypesAPI.getAll()
-    schoolTypes.value = response.data?.data || response.data || []
+    const response = await optimizedApiService.educational.getSchoolTypes()
+    schoolTypes.value = response.data || response || []
   } catch (error) {
     console.error('Failed to load school types:', error)
   }
@@ -570,8 +570,8 @@ const loadSchoolTypes = async () => {
 
 const loadLevels = async () => {
   try {
-    const response = await levelsAPI.getAll()
-    const data = response.data?.data || response.data || []
+    const response = await optimizedApiService.educational.getLevels()
+    const data = response.data || response || []
     allLevels.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to load levels:', error)
@@ -580,8 +580,8 @@ const loadLevels = async () => {
 
 const loadSubjects = async () => {
   try {
-    const response = await subjectsAPI.getAll()
-    const data = response.data?.data || response.data || []
+    const response = await optimizedApiService.educational.getSubjects()
+    const data = response.data || response || []
     allSubjects.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to load subjects:', error)
@@ -590,8 +590,8 @@ const loadSubjects = async () => {
 
 const loadEducationalPaths = async () => {
   try {
-    const response = await educationalPathsAPI.getAll()
-    const data = response.data?.data || response.data || []
+    const response = await optimizedApiService.educational.getEducationalPaths()
+    const data = response.data || response || []
     allEducationalPaths.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to load educational paths:', error)
@@ -601,7 +601,7 @@ const loadEducationalPaths = async () => {
 const saveCourse = async () => {
   saving.value = true
   try {
-    await coursesAPI.update(courseId.value, form.value)
+    await optimizedApiService.courses.update(courseId.value, form.value)
     showToast(t('courses.course_updated_successfully'), 'success')
     await loadCourse()
   } catch (error: any) {
