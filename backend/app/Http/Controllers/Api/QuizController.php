@@ -456,4 +456,78 @@ class QuizController extends Controller
 
         return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
     }
+
+    /**
+     * Store a new question for a quiz.
+     */
+    public function storeQuestion(Request $request, Quiz $quiz)
+    {
+        $request->validate([
+            'question' => 'required|string|max:1000',
+            'type' => 'required|in:multiple_choice,true_false,short_answer,essay',
+            'points' => 'required|integer|min:0|max:100',
+            'explanation' => 'nullable|string|max:1000',
+            'order_index' => 'required|integer|min:1'
+        ]);
+
+        $question = $quiz->questions()->create([
+            'question' => $request->question,
+            'type' => $request->type,
+            'points' => $request->points,
+            'explanation' => $request->explanation,
+            'order_index' => $request->order_index
+        ]);
+
+        return $this->successResponse($question, 'Question created successfully');
+    }
+
+    /**
+     * Store a new option for a quiz question.
+     */
+    public function storeOption(Request $request, $questionId)
+    {
+        $request->validate([
+            'option_text' => 'required|string|max:500',
+            'is_correct' => 'required|boolean',
+            'order_index' => 'required|integer|min:1'
+        ]);
+
+        $question = \App\Models\QuizQuestion::findOrFail($questionId);
+
+        $option = $question->options()->create([
+            'option_text' => $request->option_text,
+            'is_correct' => $request->is_correct,
+            'order_index' => $request->order_index
+        ]);
+
+        return $this->successResponse($option, 'Option created successfully');
+    }
+
+    /**
+     * Update a quiz question option.
+     */
+    public function updateOption(Request $request, $optionId)
+    {
+        $request->validate([
+            'option_text' => 'required|string|max:500',
+            'is_correct' => 'required|boolean',
+            'order_index' => 'required|integer|min:1'
+        ]);
+
+        $option = \App\Models\QuizOption::findOrFail($optionId);
+        $option->update($request->only(['option_text', 'is_correct', 'order_index']));
+
+        return $this->successResponse($option, 'Option updated successfully');
+    }
+
+    /**
+     * Delete a quiz question option.
+     */
+    public function destroyOption($optionId)
+    {
+        $option = \App\Models\QuizOption::findOrFail($optionId);
+        $option->delete();
+
+        return $this->successResponse(null, 'Option deleted successfully');
+    }
 }

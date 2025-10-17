@@ -302,6 +302,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/by-lesson/{lessonId}', [QuizController::class, 'byLesson']);
         Route::get('/{quiz}/stats', [QuizController::class, 'stats']);
         Route::get('/{quiz}/questions', [QuizController::class, 'questions']);
+        Route::post('/{quiz}/questions', [QuizController::class, 'storeQuestion']);
         
         // Quiz attempts
         Route::post('/{quiz}/start', [QuizController::class, 'start']);
@@ -322,6 +323,13 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/{quiz}/reset-attempts', [QuizController::class, 'resetAttempts']);
             Route::get('/{quiz}/all-attempts', [QuizController::class, 'getAllAttempts']);
         });
+    });
+
+    // Quiz Question Options routes
+    Route::prefix('quiz-questions')->group(function () {
+        Route::post('/{questionId}/options', [QuizController::class, 'storeOption']);
+        Route::put('/options/{optionId}', [QuizController::class, 'updateOption']);
+        Route::delete('/options/{optionId}', [QuizController::class, 'destroyOption']);
     });
 
     // Payment routes
