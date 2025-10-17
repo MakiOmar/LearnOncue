@@ -56,7 +56,8 @@
         <div class="flex items-center justify-between">
           <div class="flex-1">
             <h4 class="font-medium text-gray-900">{{ quiz.title }}</h4>
-            <div class="flex items-center space-x-4 mt-1 text-sm text-gray-500">
+            <p v-if="quiz.description" class="text-sm text-gray-600 mt-1">{{ quiz.description }}</p>
+            <div class="flex items-center space-x-4 mt-2 text-sm text-gray-500">
               <span v-if="quiz.questions_count">
                 {{ quiz.questions_count }} {{ $t('quizzes.questions') }}
               </span>
@@ -104,6 +105,197 @@
         </div>
       </div>
     </div>
+
+    <!-- Quiz Create/Edit Modal -->
+    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between sticky top-0 bg-white z-10">
+          <h3 class="text-xl font-semibold text-gray-900">
+            {{ isEditing ? $t('quizzes.edit_quiz') : $t('quizzes.create_quiz') }}
+          </h3>
+          <button
+            @click="closeModal"
+            class="text-gray-400 hover:text-gray-500"
+          >
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="px-6 py-4 space-y-6">
+          <!-- Basic Info -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('quizzes.title') }} <span class="text-red-500">*</span>
+              </label>
+              <input
+                v-model="quizForm.title"
+                type="text"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                :placeholder="$t('quizzes.title_placeholder')"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('quizzes.description') }}
+              </label>
+              <textarea
+                v-model="quizForm.description"
+                rows="3"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                :placeholder="$t('quizzes.description_placeholder')"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('quizzes.type') }} <span class="text-red-500">*</span>
+              </label>
+              <select
+                v-model="quizForm.type"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="practice">{{ $t('quizzes.type_practice') }}</option>
+                <option value="graded">{{ $t('quizzes.type_graded') }}</option>
+                <option value="survey">{{ $t('quizzes.type_survey') }}</option>
+                <option value="assessment">{{ $t('quizzes.type_assessment') }}</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('quizzes.time_limit') }}
+              </label>
+              <input
+                v-model.number="quizForm.time_limit_minutes"
+                type="number"
+                min="0"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                :placeholder="$t('quizzes.time_limit_placeholder')"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('quizzes.max_attempts') }}
+              </label>
+              <input
+                v-model.number="quizForm.max_attempts"
+                type="number"
+                min="-1"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                :placeholder="$t('quizzes.max_attempts_placeholder')"
+              />
+              <p class="mt-1 text-xs text-gray-500">{{ $t('quizzes.max_attempts_help') }}</p>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('quizzes.passing_score') }}
+              </label>
+              <input
+                v-model.number="quizForm.passing_score"
+                type="number"
+                min="0"
+                max="100"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                :placeholder="$t('quizzes.passing_score_placeholder')"
+              />
+            </div>
+          </div>
+
+          <!-- Quiz Settings -->
+          <div class="border-t pt-4">
+            <h4 class="text-md font-medium text-gray-900 mb-3">{{ $t('quizzes.settings') }}</h4>
+            <div class="space-y-2">
+              <label class="flex items-center">
+                <input
+                  v-model="quizForm.shuffle_questions"
+                  type="checkbox"
+                  class="h-4 w-4 text-blue-600 rounded"
+                />
+                <span class="ml-2 text-sm text-gray-700">{{ $t('quizzes.shuffle_questions') }}</span>
+              </label>
+              <label class="flex items-center">
+                <input
+                  v-model="quizForm.shuffle_options"
+                  type="checkbox"
+                  class="h-4 w-4 text-blue-600 rounded"
+                />
+                <span class="ml-2 text-sm text-gray-700">{{ $t('quizzes.shuffle_options') }}</span>
+              </label>
+              <label class="flex items-center">
+                <input
+                  v-model="quizForm.show_correct_answers"
+                  type="checkbox"
+                  class="h-4 w-4 text-blue-600 rounded"
+                />
+                <span class="ml-2 text-sm text-gray-700">{{ $t('quizzes.show_correct_answers') }}</span>
+              </label>
+              <label class="flex items-center">
+                <input
+                  v-model="quizForm.show_explanations"
+                  type="checkbox"
+                  class="h-4 w-4 text-blue-600 rounded"
+                />
+                <span class="ml-2 text-sm text-gray-700">{{ $t('quizzes.show_explanations') }}</span>
+              </label>
+              <label class="flex items-center">
+                <input
+                  v-model="quizForm.allow_review"
+                  type="checkbox"
+                  class="h-4 w-4 text-blue-600 rounded"
+                />
+                <span class="ml-2 text-sm text-gray-700">{{ $t('quizzes.allow_review') }}</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Status -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              {{ $t('quizzes.status') }}
+            </label>
+            <select
+              v-model="quizForm.status"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="draft">{{ $t('quizzes.draft') }}</option>
+              <option value="published">{{ $t('quizzes.published') }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end space-x-3">
+          <button
+            @click="closeModal"
+            type="button"
+            class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+          >
+            {{ $t('common.cancel') }}
+          </button>
+          <button
+            @click="saveQuiz"
+            :disabled="saving"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center"
+          >
+            <svg v-if="saving" class="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            {{ saving ? $t('common.saving') : $t('common.save') }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -120,8 +312,28 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const loading = ref(false)
+const saving = ref(false)
+const showModal = ref(false)
+const isEditing = ref(false)
 const quizzes = ref<any[]>([])
 const generatingDemo = ref(false)
+
+const quizForm = ref({
+  title: '',
+  description: '',
+  type: 'practice',
+  time_limit_minutes: null,
+  max_attempts: -1,
+  passing_score: 70,
+  shuffle_questions: false,
+  shuffle_options: false,
+  show_correct_answers: true,
+  show_explanations: true,
+  allow_review: true,
+  status: 'draft'
+})
+
+const editingQuizId = ref<number | null>(null)
 
 const loadQuizzes = async () => {
   loading.value = true
@@ -135,16 +347,127 @@ const loadQuizzes = async () => {
   }
 }
 
+const openCreateModal = () => {
+  isEditing.value = false
+  editingQuizId.value = null
+  quizForm.value = {
+    title: '',
+    description: '',
+    type: 'practice',
+    time_limit_minutes: null,
+    max_attempts: -1,
+    passing_score: 70,
+    shuffle_questions: false,
+    shuffle_options: false,
+    show_correct_answers: true,
+    show_explanations: true,
+    allow_review: true,
+    status: 'draft'
+  }
+  showModal.value = true
+}
+
+const editQuiz = async (quiz: any) => {
+  isEditing.value = true
+  editingQuizId.value = quiz.id
+  
+  // Load full quiz details
+  try {
+    const response = await api.get(`/quizzes/${quiz.id}`)
+    const quizData = response.data?.data || response.data
+    
+    quizForm.value = {
+      title: quizData.title || '',
+      description: quizData.description || '',
+      type: quizData.type || 'practice',
+      time_limit_minutes: quizData.time_limit_minutes,
+      max_attempts: quizData.max_attempts ?? -1,
+      passing_score: quizData.passing_score || 70,
+      shuffle_questions: quizData.shuffle_questions ?? false,
+      shuffle_options: quizData.shuffle_options ?? false,
+      show_correct_answers: quizData.show_correct_answers ?? true,
+      show_explanations: quizData.show_explanations ?? true,
+      allow_review: quizData.allow_review ?? true,
+      status: quizData.status || 'draft'
+    }
+    
+    showModal.value = true
+  } catch (error: any) {
+    console.error('Failed to load quiz details:', error)
+    Swal.fire({
+      icon: 'error',
+      title: t('common.error'),
+      text: t('quizzes.error_loading'),
+      customClass: {
+        confirmButton: 'swal2-confirm-custom'
+      },
+      buttonsStyling: false
+    })
+  }
+}
+
+const closeModal = () => {
+  showModal.value = false
+  isEditing.value = false
+  editingQuizId.value = null
+}
+
+const saveQuiz = async () => {
+  saving.value = true
+  try {
+    const data = {
+      ...quizForm.value,
+      course_id: props.courseId
+    }
+
+    if (isEditing.value && editingQuizId.value) {
+      await api.put(`/quizzes/${editingQuizId.value}`, data)
+    } else {
+      await api.post(`/courses/${props.courseId}/quizzes`, data)
+    }
+
+    await loadQuizzes()
+    closeModal()
+    
+    Swal.fire({
+      icon: 'success',
+      title: t('common.success'),
+      text: isEditing.value ? t('quizzes.quiz_updated') : t('quizzes.quiz_created'),
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    })
+  } catch (error: any) {
+    console.error('Failed to save quiz:', error)
+    Swal.fire({
+      icon: 'error',
+      title: t('common.error'),
+      text: error.response?.data?.message || t('quizzes.error_saving'),
+      customClass: {
+        confirmButton: 'swal2-confirm-custom'
+      },
+      buttonsStyling: false
+    })
+  } finally {
+    saving.value = false
+  }
+}
+
 const generateDemoQuizzes = async () => {
   const result = await Swal.fire({
     title: t('quizzes.generate_demo_confirm_title'),
     text: t('quizzes.generate_demo_confirm_text'),
     icon: 'question',
     showCancelButton: true,
-    confirmButtonColor: '#9333ea',
-    cancelButtonColor: '#6b7280',
     confirmButtonText: t('quizzes.generate_demo_confirm'),
-    cancelButtonText: t('common.cancel')
+    cancelButtonText: t('common.cancel'),
+    customClass: {
+      confirmButton: 'swal2-confirm-custom',
+      cancelButton: 'swal2-cancel-custom'
+    },
+    buttonsStyling: false
   })
 
   if (!result.isConfirmed) return
@@ -157,7 +480,7 @@ const generateDemoQuizzes = async () => {
       description: 'اختبار تدريبي لممارسة عمليات الجمع والطرح الأساسية. لا يؤثر على الدرجة النهائية.',
       type: 'practice',
       time_limit_minutes: 20,
-      max_attempts: -1, // Unlimited
+      max_attempts: -1,
       passing_score: 70,
       shuffle_questions: true,
       shuffle_options: true,
@@ -314,7 +637,6 @@ const generateDemoQuizzes = async () => {
     let successCount = 0
     for (const quizData of demoQuizzes) {
       try {
-        // Create quiz
         const quizResponse = await api.post(`/courses/${props.courseId}/quizzes`, {
           title: quizData.title,
           description: quizData.description,
@@ -332,7 +654,6 @@ const generateDemoQuizzes = async () => {
 
         const quizId = quizResponse.data?.data?.id || quizResponse.data?.id
 
-        // Create questions for this quiz
         if (quizId && quizData.questions) {
           for (let i = 0; i < quizData.questions.length; i++) {
             const questionData = quizData.questions[i]
@@ -347,7 +668,6 @@ const generateDemoQuizzes = async () => {
 
               const questionId = questionResponse.data?.data?.id || questionResponse.data?.id
 
-              // Create options for this question
               if (questionId && questionData.options) {
                 for (let j = 0; j < questionData.options.length; j++) {
                   const optionData = questionData.options[j]
@@ -376,7 +696,10 @@ const generateDemoQuizzes = async () => {
       icon: 'success',
       title: t('quizzes.demo_generated_title'),
       text: t('quizzes.demo_generated_text', { count: successCount }),
-      confirmButtonColor: '#9333ea'
+      customClass: {
+        confirmButton: 'swal2-confirm-custom'
+      },
+      buttonsStyling: false
     })
   } catch (error: any) {
     console.error('Failed to generate demo quizzes:', error)
@@ -384,29 +707,14 @@ const generateDemoQuizzes = async () => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.demo_generation_failed'),
-      confirmButtonColor: '#dc2626'
+      customClass: {
+        confirmButton: 'swal2-confirm-custom'
+      },
+      buttonsStyling: false
     })
   } finally {
     generatingDemo.value = false
   }
-}
-
-const openCreateModal = () => {
-  Swal.fire({
-    icon: 'info',
-    title: t('quizzes.coming_soon'),
-    text: t('quizzes.quiz_editor_coming_soon'),
-    confirmButtonColor: '#3b82f6'
-  })
-}
-
-const editQuiz = (quiz: any) => {
-  Swal.fire({
-    icon: 'info',
-    title: t('quizzes.coming_soon'),
-    text: t('quizzes.quiz_editor_coming_soon'),
-    confirmButtonColor: '#3b82f6'
-  })
 }
 
 const confirmDeleteQuiz = async (quiz: any) => {
@@ -415,10 +723,13 @@ const confirmDeleteQuiz = async (quiz: any) => {
     text: t('quizzes.delete_confirm', { title: quiz.title }),
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#6b7280',
     confirmButtonText: t('common.delete'),
-    cancelButtonText: t('common.cancel')
+    cancelButtonText: t('common.cancel'),
+    customClass: {
+      confirmButton: 'swal2-confirm-custom',
+      cancelButton: 'swal2-cancel-custom'
+    },
+    buttonsStyling: false
   })
 
   if (!result.isConfirmed) return
@@ -443,7 +754,10 @@ const confirmDeleteQuiz = async (quiz: any) => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.error_deleting'),
-      confirmButtonColor: '#dc2626'
+      customClass: {
+        confirmButton: 'swal2-confirm-custom'
+      },
+      buttonsStyling: false
     })
   }
 }
