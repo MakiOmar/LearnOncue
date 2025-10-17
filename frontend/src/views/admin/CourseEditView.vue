@@ -98,10 +98,46 @@
 
               <!-- Description with Rich Editor -->
               <div class="col-span-2 mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('courses.description') }}
-                </label>
-                <div class="border border-gray-300 rounded-lg overflow-hidden">
+                <div class="flex justify-between items-center mb-2">
+                  <label class="block text-sm font-medium text-gray-700">
+                    {{ $t('courses.description') }}
+                  </label>
+                  <div class="flex gap-2">
+                    <button
+                      type="button"
+                      @click="descriptionEditorMode = 'visual'"
+                      :class="[
+                        'px-3 py-1 text-xs font-medium rounded transition-colors',
+                        descriptionEditorMode === 'visual'
+                          ? 'bg-primary-600 text-white'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ]"
+                    >
+                      <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                      </svg>
+                      {{ $t('courses.visual_editor') }}
+                    </button>
+                    <button
+                      type="button"
+                      @click="descriptionEditorMode = 'code'"
+                      :class="[
+                        'px-3 py-1 text-xs font-medium rounded transition-colors',
+                        descriptionEditorMode === 'code'
+                          ? 'bg-primary-600 text-white'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ]"
+                    >
+                      <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                      </svg>
+                      {{ $t('courses.code_editor') }}
+                    </button>
+                  </div>
+                </div>
+                
+                <!-- Visual Editor -->
+                <div v-if="descriptionEditorMode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
                   <QuillEditor
                     v-model:content="form.description"
                     contentType="html"
@@ -109,6 +145,15 @@
                     :toolbar="editorToolbar"
                     class="min-h-[200px]"
                   />
+                </div>
+                
+                <!-- Code Editor -->
+                <div v-else class="border border-gray-300 rounded-lg overflow-hidden">
+                  <textarea
+                    v-model="form.description"
+                    class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    :placeholder="$t('courses.html_code_placeholder')"
+                  ></textarea>
                 </div>
               </div>
 
@@ -360,6 +405,7 @@ const course = ref<any>(null)
 const saving = ref(false)
 const loading = ref(false)
 const activeTab = ref('basic')
+const descriptionEditorMode = ref<'visual' | 'code'>('visual')
 
 // Data refs
 const instructors = ref([])
