@@ -7,7 +7,8 @@ use App\Models\MediaFolder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Facades\Image;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Drivers\Gd\Driver;
 
 class MediaService
 {
@@ -82,7 +83,10 @@ class MediaService
     {
         try {
             $fullPath = Storage::disk('public')->path($filePath);
-            $image = Image::make($fullPath);
+            
+            // Create ImageManager with GD driver
+            $manager = new ImageManager(new Driver());
+            $image = $manager->read($fullPath);
             
             // Get original dimensions
             $media->width = $image->width();
@@ -133,17 +137,22 @@ class MediaService
             }
             
             // Clone image for resizing
-            $resized = clone $image;
+            $manager = new ImageManager(new Driver());
+            $fullPath = Storage::disk('public')->path($originalPath);
+            $resized = $manager->read($fullPath);
             
             if ($crop && $width > 0 && $height > 0) {
-                // Crop to exact dimensions
-                $resized->fit($width, $height);
+                // Crop to exact dimensions (cover mode in v3)
+                $resized->cover($width, $height);
             } else {
-                // Resize maintaining aspect ratio
-                $resized->resize($width, $height, function ($constraint) {
-                    $constraint->aspectRatio();
-                    $constraint->upsize();
-                });
+                // Resize maintaining aspect ratio (scale in v3)
+                if ($width > 0 && $height > 0) {
+                    $resized->scale($width, $height);
+                } elseif ($width > 0) {
+                    $resized->scaleDown(width: $width);
+                } elseif ($height > 0) {
+                    $resized->scaleDown(height: $height);
+                }
             }
             
             // Generate filename for this size
