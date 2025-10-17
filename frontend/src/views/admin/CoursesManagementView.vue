@@ -989,16 +989,19 @@ const loadCourses = async (page = 1) => {
     }
     
     const response = await coursesAPI.getAll(params)
-    courses.value = response.data.data
+    // The API response has nested data structure: response.data.data contains pagination info
+    const paginatedData = response.data.data
+    courses.value = paginatedData.data  // The actual courses array
     pagination.value = {
-      current_page: response.data.current_page,
-      last_page: response.data.last_page,
-      per_page: response.data.per_page,
-      total: response.data.total,
-      from: response.data.from,
-      to: response.data.to
+      current_page: paginatedData.current_page,
+      last_page: paginatedData.last_page,
+      per_page: paginatedData.per_page,
+      total: paginatedData.total,
+      from: paginatedData.from,
+      to: paginatedData.to
     }
   } catch (error) {
+    console.error('Error loading courses:', error)
     showToast(t('courses.load_error'), 'error')
   } finally {
     loading.value = false
