@@ -32,6 +32,12 @@
             class="hidden"
             accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
           />
+          
+          <!-- Upload Info -->
+          <div class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            <div>{{ $t('media.validation.max_file_size') }}</div>
+            <div>{{ $t('media.validation.max_files_per_upload') }}</div>
+          </div>
         </div>
 
         <!-- View Toggle & Bulk Actions -->
@@ -139,18 +145,47 @@
             </div>
             <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
               <div
-                class="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                :class="[
+                  'h-2 rounded-full transition-all duration-300',
+                  upload.status === 'error' ? 'bg-red-500' :
+                  upload.status === 'success' ? 'bg-green-500' :
+                  'bg-blue-600'
+                ]"
                 :style="{ width: upload.progress + '%' }"
               ></div>
             </div>
+            <!-- Error message -->
+            <div v-if="upload.status === 'error' && upload.error" class="text-xs text-red-600 dark:text-red-400 mt-1">
+              {{ upload.error }}
+            </div>
           </div>
-          <button
-            v-if="upload.status === 'error'"
-            @click="retryUpload(upload)"
-            class="text-blue-600 hover:text-blue-700"
-          >
-            {{ $t('media.retry') }}
-          </button>
+          <div class="flex items-center gap-2">
+            <!-- Status icon -->
+            <div v-if="upload.status === 'success'" class="text-green-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div v-else-if="upload.status === 'error'" class="text-red-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+            <div v-else class="text-blue-600">
+              <svg class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </div>
+            
+            <!-- Retry button -->
+            <button
+              v-if="upload.status === 'error'"
+              @click="retryUpload(upload)"
+              class="text-blue-600 hover:text-blue-700 text-sm"
+            >
+              {{ $t('media.retry') }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -492,8 +527,18 @@ const handleFileSelect = async (event: Event) => {
   const files = target.files
   if (!files || files.length === 0) return
 
-  for (let i = 0; i < files.length; i++) {
-    await uploadFile(files[i])
+  // Validate files before uploading
+  const validationResults = validateFiles(Array.from(files))
+  
+  if (validationResults.invalid.length > 0) {
+    showValidationErrors(validationResults.invalid)
+    target.value = ''
+    return
+  }
+
+  // Upload valid files
+  for (let i = 0; i < validationResults.valid.length; i++) {
+    await uploadFile(validationResults.valid[i])
   }
 
   // Reset input
@@ -506,7 +551,8 @@ const uploadFile = async (file: File) => {
     id: uploadId,
     file,
     progress: 0,
-    status: 'uploading'
+    status: 'uploading',
+    error: null as string | null
   }
 
   uploadQueue.value.push(upload)
@@ -531,7 +577,34 @@ const uploadFile = async (file: File) => {
   } catch (error: any) {
     console.error('Upload failed:', error)
     upload.status = 'error'
-    showToast(t('media.upload_failed'), 'error')
+    
+    // Set specific error message based on error type
+    if (error.response?.status === 413) {
+      // Check if it's a PHP limit issue (file is under 100MB but still rejected)
+      if (file.size < 100 * 1024 * 1024) {
+        upload.error = t('media.validation.php_limit_error', {
+          name: file.name,
+          size: formatFileSize(file.size)
+        })
+      } else {
+        upload.error = t('media.validation.file_too_large', {
+          name: file.name,
+          size: formatFileSize(file.size),
+          maxSize: formatFileSize(100 * 1024 * 1024)
+        })
+      }
+    } else if (error.response?.status === 422) {
+      upload.error = error.response.data?.message || t('media.validation.invalid_file_type', {
+        name: file.name,
+        type: file.type
+      })
+    } else if (error.code === 'ERR_NETWORK') {
+      upload.error = t('media.validation.network_error')
+    } else {
+      upload.error = error.response?.data?.message || t('media.upload_failed')
+    }
+    
+    showToast(upload.error, 'error')
   }
 }
 
@@ -616,6 +689,79 @@ const changePage = (page: number) => {
   loadMedia()
 }
 
+// File validation
+const validateFiles = (files: File[]) => {
+  const valid: File[] = []
+  const invalid: { file: File; error: string }[] = []
+  
+  const maxSize = 100 * 1024 * 1024 // 100MB
+  const allowedTypes = [
+    // Images
+    'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
+    // Videos
+    'video/mp4', 'video/webm', 'video/ogg', 'video/avi', 'video/mov', 'video/wmv',
+    // Audio
+    'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/m4a', 'audio/aac',
+    // Documents
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'text/plain'
+  ]
+
+  files.forEach(file => {
+    // Check file size
+    if (file.size > maxSize) {
+      invalid.push({
+        file,
+        error: t('media.validation.file_too_large', { 
+          name: file.name, 
+          size: formatFileSize(file.size),
+          maxSize: formatFileSize(maxSize)
+        })
+      })
+      return
+    }
+
+    // Check file type
+    if (!allowedTypes.includes(file.type)) {
+      invalid.push({
+        file,
+        error: t('media.validation.invalid_file_type', { 
+          name: file.name, 
+          type: file.type 
+        })
+      })
+      return
+    }
+
+    // Check file name
+    if (file.name.length > 255) {
+      invalid.push({
+        file,
+        error: t('media.validation.filename_too_long', { 
+          name: file.name 
+        })
+      })
+      return
+    }
+
+    // File is valid
+    valid.push(file)
+  })
+
+  return { valid, invalid }
+}
+
+const showValidationErrors = (errors: { file: File; error: string }[]) => {
+  const errorMessages = errors.map(e => e.error).join('\n')
+  showToast(errorMessages, 'error')
+}
+
 // Utilities
 const formatFileSize = (bytes: number) => {
   if (bytes === 0) return '0 Bytes'
@@ -632,6 +778,36 @@ const formatDate = (date: string) => {
 const showToast = (message: string, type: 'success' | 'error' | 'warning' = 'success') => {
   // Using browser notification for now - integrate with your toast system
   console.log(`[${type.toUpperCase()}] ${message}`)
+  
+  // Create a more visible notification
+  const notification = document.createElement('div')
+  notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-md ${
+    type === 'error' ? 'bg-red-500 text-white' :
+    type === 'warning' ? 'bg-yellow-500 text-black' :
+    'bg-green-500 text-white'
+  }`
+  
+  notification.innerHTML = `
+    <div class="flex items-center justify-between">
+      <div class="flex-1">
+        <p class="text-sm font-medium">${message}</p>
+      </div>
+      <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-current opacity-70 hover:opacity-100">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+  `
+  
+  document.body.appendChild(notification)
+  
+  // Auto remove after 5 seconds
+  setTimeout(() => {
+    if (notification.parentElement) {
+      notification.remove()
+    }
+  }, 5000)
 }
 
 // Lifecycle

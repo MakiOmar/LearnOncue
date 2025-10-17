@@ -844,7 +844,18 @@
     "allowed_types": "Allowed types: {types}",
     "processing": "Processing...",
     "retry": "Retry",
-    "failed_uploads": "{count} uploads failed"
+    "failed_uploads": "{count} uploads failed",
+    "validation": {
+      "file_too_large": "File '{name}' is too large ({size}). Maximum size allowed is {maxSize}",
+      "invalid_file_type": "File '{name}' has an unsupported file type ({type})",
+      "filename_too_long": "File '{name}' has a filename that is too long (maximum 255 characters)",
+      "upload_limits": "Upload Limits",
+      "max_file_size": "Maximum file size: 100MB",
+      "allowed_file_types": "Allowed file types: Images, Videos, Audio, Documents (PDF, Word, Excel, PowerPoint, Text)",
+      "max_files_per_upload": "Maximum files per upload: 10",
+      "network_error": "Network error. Please check your connection and try again.",
+      "php_limit_error": "File '{name}' ({size}) was rejected due to server configuration limits. Please contact your administrator to increase PHP upload limits."
+    }
   },
   "courses": {
     "management": "Course Management",

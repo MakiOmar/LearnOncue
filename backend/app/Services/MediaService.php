@@ -433,7 +433,7 @@ class MediaService
      */
     public function getMaxFileSize(): int
     {
-        return config('media.max_file_size', 10 * 1024 * 1024); // 10MB default
+        return config('media.max_file_size', 100 * 1024 * 1024); // 100MB default
     }
 }
 

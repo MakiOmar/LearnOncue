@@ -839,7 +839,18 @@
     "allowed_types": "الأنواع المسموحة: {types}",
     "processing": "جاري المعالجة...",
     "retry": "إعادة المحاولة",
-    "failed_uploads": "فشل رفع {count} ملف"
+    "failed_uploads": "فشل رفع {count} ملف",
+    "validation": {
+      "file_too_large": "الملف '{name}' كبير جداً ({size}). الحد الأقصى المسموح هو {maxSize}",
+      "invalid_file_type": "الملف '{name}' له نوع ملف غير مدعوم ({type})",
+      "filename_too_long": "الملف '{name}' له اسم ملف طويل جداً (الحد الأقصى 255 حرف)",
+      "upload_limits": "حدود الرفع",
+      "max_file_size": "الحد الأقصى لحجم الملف: 100 ميجابايت",
+      "allowed_file_types": "أنواع الملفات المسموحة: الصور، مقاطع الفيديو، الصوتيات، المستندات (PDF، Word، Excel، PowerPoint، النصوص)",
+      "max_files_per_upload": "الحد الأقصى للملفات في كل رفع: 10",
+      "network_error": "خطأ في الشبكة. يرجى التحقق من اتصالك والمحاولة مرة أخرى.",
+      "php_limit_error": "تم رفض الملف '{name}' ({size}) بسبب حدود إعدادات الخادم. يرجى الاتصال بالمسؤول لزيادة حدود رفع PHP."
+    }
   },
   "courses": {
     "management": "إدارة الدورات",

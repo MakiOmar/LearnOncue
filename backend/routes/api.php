@@ -356,7 +356,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/statistics', [MediaController::class, 'statistics']);
         
         // Upload media
-        Route::post('/upload', [MediaController::class, 'upload']);
+        Route::post('/upload', [MediaController::class, 'upload'])->middleware('large.uploads');
         
         // Update media
         Route::put('/{id}', [MediaController::class, 'update']);
