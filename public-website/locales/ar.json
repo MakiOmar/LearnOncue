@@ -203,7 +203,8 @@
     "accessibility": "إمكانية الوصول",
     "language": "اللغة",
     "currency": "العملة",
-    "home": "الرئيسية"
+    "home": "الرئيسية",
+    "clear_filters": "مسح الفلاتر"
   },
   "about": {
     "title": "عن LearnOnCue",

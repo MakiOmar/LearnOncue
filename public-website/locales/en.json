@@ -203,7 +203,8 @@
     "accessibility": "Accessibility",
     "language": "Language",
     "currency": "Currency",
-    "home": "Home"
+    "home": "Home",
+    "clear_filters": "Clear Filters"
   },
   "about": {
     "title": "About LearnOnCue",

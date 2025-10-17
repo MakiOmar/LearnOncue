@@ -447,7 +447,7 @@ const filters = ref({
 
 // Computed properties
 const filteredCourses = computed(() => {
-  let filtered = [...courses.value]
+  let filtered = Array.isArray(courses.value) ? [...courses.value] : []
 
   // Search filter
   if (searchQuery.value) {
@@ -530,9 +530,12 @@ const loadCourses = async () => {
         include: 'instructor,subject,educationalStage,level,currency'
       }
     })
-    courses.value = response.data.data
+    // Ensure courses is always an array
+    const data = response.data.data
+    courses.value = Array.isArray(data) ? data : (data?.data ? data.data : [])
   } catch (error) {
     console.error('Failed to load courses:', error)
+    courses.value = []
   } finally {
     loading.value = false
   }
