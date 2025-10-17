@@ -69,6 +69,12 @@ Route::get('/levels/by-stage/{stageId}', [LevelController::class, 'byStage']);
 Route::get('/currencies', [CurrencyController::class, 'index']);
 Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
 
+// Public language routes
+Route::get('/languages', [SiteLanguageController::class, 'index']);
+Route::get('/languages/default', [SiteLanguageController::class, 'default']);
+Route::get('/languages/rtl', [SiteLanguageController::class, 'rtl']);
+Route::get('/languages/ltr', [SiteLanguageController::class, 'ltr']);
+Route::get('/languages/{code}', [SiteLanguageController::class, 'show']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -212,13 +218,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/content-stats', [DashboardController::class, 'contentStats'])->middleware('role:admin,teacher');
         Route::get('/user-stats', [DashboardController::class, 'userStats'])->middleware('role:admin');
     });
-
-    // Language routes
-    Route::get('/languages', [SiteLanguageController::class, 'index']);
-    Route::get('/languages/default', [SiteLanguageController::class, 'default']);
-    Route::get('/languages/rtl', [SiteLanguageController::class, 'rtl']);
-    Route::get('/languages/ltr', [SiteLanguageController::class, 'ltr']);
-    Route::get('/languages/{code}', [SiteLanguageController::class, 'show']);
 
     // Admin language management
     Route::middleware(['role:admin'])->group(function () {
