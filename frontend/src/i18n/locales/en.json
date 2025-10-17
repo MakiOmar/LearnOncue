@@ -2,7 +2,10 @@
   "common": {
     "loading": "Loading...",
     "save": "Save",
+    "saving": "Saving...",
     "cancel": "Cancel",
+    "reset": "Reset",
+    "unsaved_changes": "You have unsaved changes",
     "edit": "Edit",
     "delete": "Delete",
     "create": "Create",

@@ -275,6 +275,40 @@
           <CourseSettingsManager :courseId="courseId" />
         </div>
       </div>
+
+      <!-- Sticky Save Button (visible on all tabs) -->
+      <div class="sticky bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg rounded-b-lg p-4 mt-6">
+        <div class="flex items-center justify-between">
+          <div class="text-sm text-gray-500">
+            <span v-if="hasUnsavedChanges" class="flex items-center">
+              <svg class="h-4 w-4 mr-1 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+              </svg>
+              {{ $t('common.unsaved_changes') }}
+            </span>
+          </div>
+          <div class="flex space-x-3">
+            <button
+              @click="resetForm"
+              :disabled="saving || !hasUnsavedChanges"
+              class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ $t('common.reset') }}
+            </button>
+            <button
+              @click="saveCourse"
+              :disabled="saving"
+              class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center"
+            >
+              <svg v-if="saving" class="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              {{ saving ? $t('common.saving') : $t('common.save') }}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -285,6 +319,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { QuillEditor } from '@vueup/vue-quill'
+import Swal from 'sweetalert2'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
@@ -419,6 +454,22 @@ const tabs = computed(() => [
   }
 ])
 
+// Track original form data for unsaved changes detection
+const originalForm = ref<any>(null)
+
+// Computed property to check for unsaved changes
+const hasUnsavedChanges = computed(() => {
+  if (!originalForm.value) return false
+  return JSON.stringify(form.value) !== JSON.stringify(originalForm.value)
+})
+
+// Reset form to original values
+const resetForm = () => {
+  if (originalForm.value) {
+    form.value = JSON.parse(JSON.stringify(originalForm.value))
+  }
+}
+
 // Computed
 const educationalStages = computed(() => {
   if (!form.value.school_type_id) return allEducationalStages.value
@@ -514,6 +565,9 @@ const loadCourse = async () => {
       learning_objectives: course.value.learning_objectives || [],
       target_audience: course.value.target_audience || []
     }
+    
+    // Save original form data for change detection
+    originalForm.value = JSON.parse(JSON.stringify(form.value))
   } catch (error: any) {
     showToast(t('courses.error_loading_course'), 'error')
     router.push('/admin/courses')
@@ -602,10 +656,30 @@ const saveCourse = async () => {
   saving.value = true
   try {
     await optimizedApiService.courses.update(courseId.value, form.value)
-    showToast(t('courses.course_updated_successfully'), 'success')
+    
+    // Update original form data after successful save
+    originalForm.value = JSON.parse(JSON.stringify(form.value))
+    
+    // Use SweetAlert2 for success message
+    await Swal.fire({
+      icon: 'success',
+      title: t('common.success'),
+      text: t('courses.course_updated_successfully'),
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    })
+    
     await loadCourse()
   } catch (error: any) {
-    showToast(error.response?.data?.message || t('courses.error_updating_course'), 'error')
+    Swal.fire({
+      icon: 'error',
+      title: t('common.error'),
+      text: error.response?.data?.message || t('courses.error_updating_course'),
+      confirmButtonColor: '#dc2626'
+    })
   } finally {
     saving.value = false
   }
