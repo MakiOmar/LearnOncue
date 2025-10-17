@@ -97,17 +97,19 @@
               </div>
 
               <!-- Description with Rich Editor -->
-              <div class="col-span-2">
+              <div class="col-span-2 mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   {{ $t('courses.description') }}
                 </label>
-                <QuillEditor
-                  v-model:content="form.description"
-                  contentType="html"
-                  theme="snow"
-                  :toolbar="editorToolbar"
-                  class="min-h-[300px]"
-                />
+                <div class="border border-gray-300 rounded-lg overflow-hidden">
+                  <QuillEditor
+                    v-model:content="form.description"
+                    contentType="html"
+                    theme="snow"
+                    :toolbar="editorToolbar"
+                    class="min-h-[200px]"
+                  />
+                </div>
               </div>
 
               <!-- School Type -->
@@ -622,4 +624,28 @@ onMounted(async () => {
   ])
 })
 </script>
+
+<style scoped>
+/* Fix QuillEditor layout issues */
+.ql-editor {
+  min-height: 150px !important;
+}
+
+.ql-container {
+  border: none !important;
+}
+
+.ql-toolbar {
+  border-bottom: 1px solid #e5e7eb !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+}
+
+/* Ensure proper spacing for form fields */
+.grid > div {
+  position: relative;
+  z-index: 1;
+}
+</style>
 
