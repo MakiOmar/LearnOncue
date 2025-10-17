@@ -655,10 +655,6 @@ const loadEducationalPaths = async () => {
 const saveCourse = async () => {
   saving.value = true
   try {
-    console.log('Saving course with data:', form.value)
-    console.log('Thumbnail:', form.value.thumbnail)
-    console.log('Cover Image:', form.value.cover_image)
-    
     await optimizedApiService.courses.update(courseId.value, form.value)
     
     // Update original form data after successful save
