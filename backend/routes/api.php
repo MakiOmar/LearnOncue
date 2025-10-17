@@ -42,13 +42,13 @@ Route::get('/test', function () {
 });
 
 // Public routes
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
 
 // Password reset routes
-Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
-Route::post('/reset-password', [PasswordResetController::class, 'reset']);
-Route::post('/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
+Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendResetLink']);
+Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
+Route::post('/auth/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
 
 // Public course catalog routes
 Route::get('/courses', [CourseController::class, 'index']);
@@ -79,13 +79,14 @@ Route::get('/languages/{code}', [SiteLanguageController::class, 'show']);
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
     // User profile
-    Route::get('/profile', [AuthController::class, 'profile']);
-    Route::put('/profile', [AuthController::class, 'updateProfile']);
-    Route::post('/change-password', [AuthController::class, 'changePassword']);
+    Route::get('/auth/me', [AuthController::class, 'profile']);
+    Route::get('/auth/profile', [AuthController::class, 'profile']);
+    Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     
     // Authentication
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::post('/refresh', [AuthController::class, 'refresh']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/refresh', [AuthController::class, 'refresh']);
     
     // Test route
     Route::get('/user', function (Request $request) {
