@@ -6,15 +6,31 @@
         <h1 class="text-3xl font-bold text-secondary-900">{{ $t('courses.management') }}</h1>
         <p class="mt-2 text-secondary-600">{{ $t('courses.manage_courses_description') }}</p>
       </div>
-      <router-link
-        to="/admin/courses/create"
-        class="btn-primary inline-flex items-center"
-      >
-        <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-        </svg>
-        {{ $t('courses.add_course') }}
-      </router-link>
+      <div class="flex gap-3">
+        <button
+          @click="generateDemoCourses"
+          :disabled="generatingDemo"
+          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center"
+        >
+          <svg v-if="generatingDemo" class="animate-spin h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <svg v-else class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+          </svg>
+          {{ generatingDemo ? $t('courses.generating_demo') : $t('courses.generate_demo_courses') }}
+        </button>
+        <router-link
+          to="/admin/courses/create"
+          class="btn-primary inline-flex items-center"
+        >
+          <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+          </svg>
+          {{ $t('courses.add_course') }}
+        </router-link>
+      </div>
     </div>
 
     <!-- Filters -->
@@ -848,6 +864,7 @@ const showCacheTester = ref(true)
 // Reactive data
 const loading = ref(false)
 const saving = ref(false)
+const generatingDemo = ref(false)
 const showModal = ref(false)
 const isEditing = ref(false)
 const courses = ref([])
@@ -1265,6 +1282,143 @@ const deleteCourse = async (course: any) => {
     loadCourses()
   } catch (error) {
     showToast(t('courses.delete_error'), 'error')
+  }
+}
+
+const generateDemoCourses = async () => {
+  const result = await Swal.fire({
+    title: t('courses.generate_demo_courses'),
+    text: t('courses.generate_demo_courses_confirm'),
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: t('common.yes'),
+    cancelButtonText: t('common.no'),
+    customClass: {
+      confirmButton: 'swal2-confirm-custom',
+      cancelButton: 'swal2-cancel-custom'
+    },
+    buttonsStyling: false
+  })
+
+  if (!result.isConfirmed) return
+
+  generatingDemo.value = true
+
+  // Get first teacher for demo courses
+  const firstTeacher = instructors.value[0]
+  const firstStage = allEducationalStages.value[0]
+  const firstSubject = allSubjects.value[0]
+
+  if (!firstTeacher || !firstStage || !firstSubject) {
+    showToast(t('courses.demo_courses_error') + ': Missing required data', 'error')
+    generatingDemo.value = false
+    return
+  }
+
+  const demoCourses = [
+    {
+      title: 'أساسيات البرمجة بلغة Python',
+      title_ar: 'أساسيات البرمجة بلغة Python',
+      title_en: 'Python Programming Fundamentals',
+      description: 'دورة شاملة لتعلم أساسيات البرمجة باستخدام لغة Python من الصفر حتى الاحتراف',
+      description_ar: 'دورة شاملة لتعلم أساسيات البرمجة باستخدام لغة Python من الصفر حتى الاحتراف',
+      description_en: 'Comprehensive course to learn Python programming from scratch to proficiency',
+      prerequisites: 'معرفة أساسية باستخدام الحاسوب، لا يشترط خبرة برمجية سابقة',
+      learning_objectives: 'فهم أساسيات البرمجة، إتقان بناء الجمل في Python، القدرة على كتابة برامج بسيطة',
+      instructor_id: firstTeacher.id,
+      educational_stage_id: firstStage.id,
+      subject_id: firstSubject.id,
+      price: 99.99,
+      pricing_type: 'paid',
+      duration_hours: 20,
+      status: 'published',
+      is_featured: true
+    },
+    {
+      title: 'تطوير تطبيقات الويب الحديثة',
+      title_ar: 'تطوير تطبيقات الويب الحديثة',
+      title_en: 'Modern Web Development',
+      description: 'تعلم بناء تطبيقات ويب تفاعلية باستخدام HTML, CSS, JavaScript, و Vue.js',
+      description_ar: 'تعلم بناء تطبيقات ويب تفاعلية باستخدام HTML, CSS, JavaScript, و Vue.js',
+      description_en: 'Learn to build interactive web applications using HTML, CSS, JavaScript, and Vue.js',
+      prerequisites: 'معرفة أساسية بـ HTML و CSS',
+      learning_objectives: 'إنشاء صفحات ويب متجاوبة، استخدام JavaScript بكفاءة، بناء تطبيقات Vue.js',
+      instructor_id: firstTeacher.id,
+      educational_stage_id: firstStage.id,
+      subject_id: firstSubject.id,
+      price: 149.99,
+      pricing_type: 'paid',
+      duration_hours: 30,
+      status: 'published',
+      is_featured: true
+    },
+    {
+      title: 'تصميم قواعد البيانات المتقدم',
+      title_ar: 'تصميم قواعد البيانات المتقدم',
+      title_en: 'Advanced Database Design',
+      description: 'دورة متقدمة في تصميم وإدارة قواعد البيانات باستخدام MySQL و PostgreSQL',
+      description_ar: 'دورة متقدمة في تصميم وإدارة قواعد البيانات باستخدام MySQL و PostgreSQL',
+      description_en: 'Advanced course in database design and management using MySQL and PostgreSQL',
+      prerequisites: 'معرفة أساسية بـ SQL',
+      learning_objectives: 'تصميم قواعد بيانات فعالة، تحسين الأداء، إدارة البيانات الضخمة',
+      instructor_id: firstTeacher.id,
+      educational_stage_id: firstStage.id,
+      subject_id: firstSubject.id,
+      price: 0,
+      pricing_type: 'free',
+      duration_hours: 15,
+      status: 'published',
+      is_featured: false
+    },
+    {
+      title: 'أمن المعلومات والحماية السيبرانية',
+      title_ar: 'أمن المعلومات والحماية السيبرانية',
+      title_en: 'Information Security & Cybersecurity',
+      description: 'تعلم أساسيات أمن المعلومات وحماية الأنظمة من الهجمات السيبرانية',
+      description_ar: 'تعلم أساسيات أمن المعلومات وحماية الأنظمة من الهجمات السيبرانية',
+      description_en: 'Learn information security fundamentals and protect systems from cyber attacks',
+      prerequisites: 'معرفة أساسية بالشبكات وأنظمة التشغيل',
+      learning_objectives: 'فهم التهديدات الأمنية، تطبيق معايير الحماية، اكتشاف الثغرات',
+      instructor_id: firstTeacher.id,
+      educational_stage_id: firstStage.id,
+      subject_id: firstSubject.id,
+      price: 199.99,
+      pricing_type: 'paid',
+      duration_hours: 25,
+      status: 'draft',
+      is_featured: false
+    }
+  ]
+
+  try {
+    let successCount = 0
+    for (const courseData of demoCourses) {
+      try {
+        await api.post('/courses', courseData)
+        successCount++
+      } catch (error) {
+        console.error('Failed to create demo course:', courseData.title, error)
+      }
+    }
+
+    if (successCount > 0) {
+      await Swal.fire({
+        icon: 'success',
+        title: t('common.success'),
+        text: t('courses.demo_courses_success', { count: successCount }),
+        customClass: {
+          confirmButton: 'swal2-confirm-custom'
+        },
+        buttonsStyling: false
+      })
+      loadCourses()
+    } else {
+      showToast(t('courses.demo_courses_error'), 'error')
+    }
+  } catch (error) {
+    showToast(t('courses.demo_courses_error'), 'error')
+  } finally {
+    generatingDemo.value = false
   }
 }
 
