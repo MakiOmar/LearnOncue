@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CurrencyController;
+use App\Http\Controllers\Api\MediaController;
 
 /*
 |--------------------------------------------------------------------------
@@ -345,6 +346,31 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/test-api', [CurrencyController::class, 'testApiConnection']);
             Route::get('/api-providers', [CurrencyController::class, 'getApiProviders']);
         });
+    });
+
+    // Media Library routes
+    Route::prefix('media')->group(function () {
+        // List and search media
+        Route::get('/', [MediaController::class, 'index']);
+        Route::get('/{id}', [MediaController::class, 'show']);
+        Route::get('/statistics', [MediaController::class, 'statistics']);
+        
+        // Upload media
+        Route::post('/upload', [MediaController::class, 'upload']);
+        
+        // Update media
+        Route::put('/{id}', [MediaController::class, 'update']);
+        Route::delete('/{id}', [MediaController::class, 'destroy']);
+        
+        // Bulk operations
+        Route::post('/bulk-delete', [MediaController::class, 'bulkDelete']);
+        Route::post('/move-to-folder', [MediaController::class, 'moveToFolder']);
+        
+        // Folders
+        Route::get('/folders/list', [MediaController::class, 'getFolders']);
+        Route::post('/folders', [MediaController::class, 'createFolder']);
+        Route::put('/folders/{id}', [MediaController::class, 'updateFolder']);
+        Route::delete('/folders/{id}', [MediaController::class, 'deleteFolder']);
     });
 });
 

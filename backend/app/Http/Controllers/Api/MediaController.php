@@ -1,0 +1,312 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Media;
+use App\Models\MediaFolder;
+use App\Models\MediaTag;
+use App\Services\MediaService;
+use App\Traits\ApiResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class MediaController extends Controller
+{
+    use ApiResponse;
+
+    protected MediaService $mediaService;
+
+    public function __construct(MediaService $mediaService)
+    {
+        $this->mediaService = $mediaService;
+    }
+
+    /**
+     * Get all media with filters
+     */
+    public function index(Request $request)
+    {
+        $query = Media::with(['folder', 'uploader:id,name,email', 'tags'])
+                     ->select('media.*');
+
+        // Search
+        if ($request->filled('search')) {
+            $query->search($request->search);
+        }
+
+        // Filter by type
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        // Filter by folder
+        if ($request->filled('folder_id')) {
+            if ($request->folder_id === 'null' || $request->folder_id === 'uncategorized') {
+                $query->whereNull('folder_id');
+            } else {
+                $query->where('folder_id', $request->folder_id);
+            }
+        }
+
+        // Filter by uploader
+        if ($request->filled('uploaded_by')) {
+            $query->where('uploaded_by', $request->uploaded_by);
+        }
+
+        // Filter by mime type
+        if ($request->filled('mime_type')) {
+            $query->where('mime_type', 'like', $request->mime_type . '%');
+        }
+
+        // Filter by date range
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+
+        // Sorting
+        $sortBy = $request->get('sort_by', 'created_at');
+        $sortOrder = $request->get('sort_order', 'desc');
+        $query->orderBy($sortBy, $sortOrder);
+
+        // Pagination
+        $perPage = $request->get('per_page', 20);
+        $media = $query->paginate($perPage);
+
+        return $this->successResponse($media, 'Media retrieved successfully');
+    }
+
+    /**
+     * Get media by ID
+     */
+    public function show($id)
+    {
+        $media = Media::with(['folder', 'uploader', 'tags', 'usage.usable'])->findOrFail($id);
+        return $this->successResponse($media, 'Media retrieved successfully');
+    }
+
+    /**
+     * Upload media
+     */
+    public function upload(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|file|max:' . ($this->mediaService->getMaxFileSize() / 1024),
+            'title' => 'nullable|string|max:255',
+            'alt_text' => 'nullable|string',
+            'caption' => 'nullable|string',
+            'description' => 'nullable|string',
+            'folder_id' => 'nullable|exists:media_folders,id'
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validation failed', 422, $validator->errors());
+        }
+
+        try {
+            $media = $this->mediaService->upload($request->file('file'), [
+                'title' => $request->title,
+                'alt_text' => $request->alt_text,
+                'caption' => $request->caption,
+                'description' => $request->description,
+                'folder_id' => $request->folder_id,
+                'uploaded_by' => auth()->id()
+            ]);
+
+            return $this->successResponse($media, 'Media uploaded successfully', 201);
+        } catch (\Exception $e) {
+            return $this->errorResponse('Upload failed: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Update media details
+     */
+    public function update(Request $request, $id)
+    {
+        $media = Media::findOrFail($id);
+
+        $validator = Validator::make($request->all(), [
+            'title' => 'nullable|string|max:255',
+            'alt_text' => 'nullable|string',
+            'caption' => 'nullable|string',
+            'description' => 'nullable|string',
+            'folder_id' => 'nullable|exists:media_folders,id'
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validation failed', 422, $validator->errors());
+        }
+
+        $media->update($request->only([
+            'title',
+            'alt_text',
+            'caption',
+            'description',
+            'folder_id'
+        ]));
+
+        return $this->successResponse($media, 'Media updated successfully');
+    }
+
+    /**
+     * Delete media
+     */
+    public function destroy($id)
+    {
+        $media = Media::findOrFail($id);
+        
+        try {
+            $this->mediaService->deleteMedia($media);
+            return $this->successResponse(null, 'Media deleted successfully');
+        } catch (\Exception $e) {
+            return $this->errorResponse('Delete failed: ' . $e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Bulk delete
+     */
+    public function bulkDelete(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'ids' => 'required|array',
+            'ids.*' => 'exists:media,id'
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validation failed', 422, $validator->errors());
+        }
+
+        $deleted = $this->mediaService->bulkDelete($request->ids);
+        
+        return $this->successResponse(['deleted' => $deleted], "{$deleted} media files deleted successfully");
+    }
+
+    /**
+     * Move media to folder
+     */
+    public function moveToFolder(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'media_ids' => 'required|array',
+            'media_ids.*' => 'exists:media,id',
+            'folder_id' => 'nullable|exists:media_folders,id'
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validation failed', 422, $validator->errors());
+        }
+
+        $moved = 0;
+        foreach ($request->media_ids as $mediaId) {
+            $media = Media::find($mediaId);
+            if ($media) {
+                $this->mediaService->moveToFolder($media, $request->folder_id);
+                $moved++;
+            }
+        }
+
+        return $this->successResponse(['moved' => $moved], "{$moved} media files moved successfully");
+    }
+
+    /**
+     * Get media folders
+     */
+    public function getFolders(Request $request)
+    {
+        $query = MediaFolder::withCount('media');
+
+        if ($request->filled('parent_id')) {
+            if ($request->parent_id === 'null') {
+                $query->rootFolders();
+            } else {
+                $query->where('parent_id', $request->parent_id);
+            }
+        }
+
+        $folders = $query->orderBy('order')->get();
+
+        return $this->successResponse($folders, 'Folders retrieved successfully');
+    }
+
+    /**
+     * Create folder
+     */
+    public function createFolder(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'parent_id' => 'nullable|exists:media_folders,id',
+            'description' => 'nullable|string'
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validation failed', 422, $validator->errors());
+        }
+
+        $folder = $this->mediaService->createFolder($request->all());
+
+        return $this->successResponse($folder, 'Folder created successfully', 201);
+    }
+
+    /**
+     * Update folder
+     */
+    public function updateFolder(Request $request, $id)
+    {
+        $folder = MediaFolder::findOrFail($id);
+
+        $validator = Validator::make($request->all(), [
+            'name' => 'string|max:255',
+            'description' => 'nullable|string'
+        ]);
+
+        if ($validator->fails()) {
+            return $this->errorResponse('Validation failed', 422, $validator->errors());
+        }
+
+        $folder->update($request->only(['name', 'description']));
+
+        return $this->successResponse($folder, 'Folder updated successfully');
+    }
+
+    /**
+     * Delete folder
+     */
+    public function deleteFolder($id)
+    {
+        $folder = MediaFolder::findOrFail($id);
+
+        // Check if folder has media
+        if ($folder->media_count > 0) {
+            return $this->errorResponse('Cannot delete folder with media files. Please move or delete them first.', 400);
+        }
+
+        $folder->delete();
+
+        return $this->successResponse(null, 'Folder deleted successfully');
+    }
+
+    /**
+     * Get media statistics
+     */
+    public function statistics()
+    {
+        $stats = [
+            'total_media' => Media::count(),
+            'total_size' => Media::sum('file_size'),
+            'by_type' => Media::selectRaw('type, COUNT(*) as count, SUM(file_size) as total_size')
+                              ->groupBy('type')
+                              ->get(),
+            'recent_uploads' => Media::recentlyUploaded()->limit(5)->get(),
+            'most_used' => Media::orderBy('usage_count', 'desc')->limit(5)->get()
+        ];
+
+        return $this->successResponse($stats, 'Statistics retrieved successfully');
+    }
+}
+
