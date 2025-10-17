@@ -337,7 +337,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSwal } from '@/composables/useSwal'
 import { useLanguage } from '@/composables/useLanguage'
-import optimizedApiService from '@/services/optimizedApi'
+import { optimizedApiService } from '@/services/optimizedApi'
 
 const { t } = useI18n()
 const swal = useSwal()

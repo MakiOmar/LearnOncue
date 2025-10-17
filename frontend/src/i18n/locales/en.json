@@ -1636,6 +1636,9 @@
     "failed_to_load_languages": "Failed to load languages",
     "set_as_current": "Set as Current",
     "current": "Current",
-    "language_set_successfully": "Language set successfully"
+    "language_set_successfully": "Language set successfully",
+    "sort_order": "Sort Order",
+    "language": "Language",
+    "status": "Status"
   }
 } 

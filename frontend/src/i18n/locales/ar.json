@@ -1383,6 +1383,9 @@
     "failed_to_load_languages": "فشل في تحميل اللغات",
     "set_as_current": "تعيين كلغة حالية",
     "current": "الحالية",
-    "language_set_successfully": "تم تعيين اللغة بنجاح"
+    "language_set_successfully": "تم تعيين اللغة بنجاح",
+    "sort_order": "ترتيب الفرز",
+    "language": "اللغة",
+    "status": "الحالة"
   }
 } 
