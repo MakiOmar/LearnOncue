@@ -137,19 +137,18 @@
                 </div>
                 
                 <!-- Visual Editor -->
-                <div v-show="descriptionEditorMode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
+                <div v-if="descriptionEditorMode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
                   <QuillEditor
                     v-model:content="form.description"
                     contentType="html"
                     theme="snow"
                     :toolbar="editorToolbar"
                     class="min-h-[200px]"
-                    :key="editorKey"
                   />
                 </div>
                 
                 <!-- Code Editor -->
-                <div v-show="descriptionEditorMode === 'code'" class="border border-gray-300 rounded-lg overflow-hidden">
+                <div v-else class="border border-gray-300 rounded-lg overflow-hidden">
                   <textarea
                     v-model="form.description"
                     class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -407,7 +406,7 @@ const saving = ref(false)
 const loading = ref(false)
 const activeTab = ref('basic')
 const descriptionEditorMode = ref<'visual' | 'code'>('visual')
-const editorKey = ref(0)
+const descriptionContent = ref('')
 
 // Data refs
 const instructors = ref([])
@@ -729,11 +728,16 @@ const loadLanguages = async () => {
 }
 
 const switchDescriptionEditorMode = (mode: 'visual' | 'code') => {
+  // Store current content before switching
+  descriptionContent.value = form.value.description
   descriptionEditorMode.value = mode
-  // Force re-render of QuillEditor when switching back to visual mode
-  if (mode === 'visual') {
-    editorKey.value++
-  }
+  
+  // Small delay to ensure content is preserved when switching
+  setTimeout(() => {
+    if (form.value.description !== descriptionContent.value) {
+      form.value.description = descriptionContent.value
+    }
+  }, 100)
 }
 
 const saveCourse = async () => {
