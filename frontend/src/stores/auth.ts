@@ -25,7 +25,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   // Computed properties
   const isAuthenticated = computed(() => !!token.value && !!user.value)
-  const isAdmin = computed(() => user.value?.role === 'admin')
+  const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'platform_admin')
   const isTeacher = computed(() => user.value?.role === 'school_teacher' || user.value?.role === 'teacher')
   const isStudent = computed(() => user.value?.role === 'student')
   const isParent = computed(() => user.value?.role === 'parent')
