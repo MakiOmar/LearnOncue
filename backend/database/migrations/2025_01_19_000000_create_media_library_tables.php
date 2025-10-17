@@ -71,7 +71,7 @@ return new class extends Migration
             $table->index('uploaded_by');
             $table->index('folder_id');
             $table->index('created_at');
-            $table->fullText(['title', 'alt_text', 'caption', 'description', 'original_filename']);
+            $table->fullText(['title', 'alt_text', 'caption', 'description', 'original_filename'], 'media_search_fulltext');
         });
 
         // Media Usage (Track where media is used)
