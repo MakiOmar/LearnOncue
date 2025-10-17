@@ -38,7 +38,9 @@ const loadLesson = async () => {
   loading.value = true
   console.log('Loading lesson:', lessonId, 'for course:', slug)
   
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user, token } = useAuth()
+  console.log('Auth token:', token.value)
+  console.log('Auth user:', user.value)
   console.log('Is authenticated:', isAuthenticated.value)
   
   if (!isAuthenticated.value) {
@@ -46,6 +48,8 @@ const loadLesson = async () => {
     await navigateTo(`/login?redirect=/courses/${slug}/lessons/${lessonId}`)
     return
   }
+  
+  console.log('User IS authenticated, loading lesson...')
   
   try {
     const api = useApi()
