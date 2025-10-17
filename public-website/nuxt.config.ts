@@ -45,6 +45,11 @@ export default defineNuxtConfig({
   vite: {
     optimizeDeps: {
       exclude: ['@unhead/vue']
+    },
+    resolve: {
+      alias: {
+        'node:sqlite': './node_modules/node-sqlite-polyfill.js'
+      }
     }
   },
 
@@ -72,5 +77,5 @@ export default defineNuxtConfig({
   },
 
   // Compatibility settings
-  compatibilityDate: '2024-01-01'
+  compatibilityDate: '2025-10-17'
 })
