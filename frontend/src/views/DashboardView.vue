@@ -21,28 +21,16 @@ const authStore = useAuthStore()
 const router = useRouter()
 
 onMounted(() => {
-  console.log('Dashboard redirect - User:', authStore.user)
-  console.log('Dashboard redirect - Role:', authStore.user?.role)
-  console.log('Dashboard redirect - isAdmin:', authStore.isAdmin)
-  console.log('Dashboard redirect - isTeacher:', authStore.isTeacher)
-  console.log('Dashboard redirect - isStudent:', authStore.isStudent)
-  
   // Small delay to ensure auth store is fully loaded
   setTimeout(() => {
-    console.log('After timeout - isAdmin:', authStore.isAdmin)
-    
     // Redirect based on user role
     if (authStore.isAdmin) {
-      console.log('Redirecting to admin dashboard')
       router.replace('/admin/dashboard')
     } else if (authStore.isTeacher) {
-      console.log('Redirecting to teacher dashboard')
       router.replace('/teacher/dashboard')
     } else if (authStore.isStudent) {
-      console.log('Redirecting to student dashboard')
       router.replace('/student/dashboard')
     } else {
-      console.log('No valid role found, logging out')
       // If no role, logout and redirect to login
       authStore.logout()
       router.replace('/login')

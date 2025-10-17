@@ -267,29 +267,16 @@ const recentActivity = ref([
 const loadStats = async () => {
   loading.value = true
   try {
-    console.log('Loading dashboard stats...')
-    
     // Load dashboard data with caching
     const data = await parallelDataLoaders.loadDashboardData('admin')
-    console.log('Dashboard data received:', data)
     
     // Process stats data
     const statsData = data.stats?.data || data.stats || {}
-    console.log('Stats data:', statsData)
     
     // Update stats with received data
     stats.value = {
       ...stats.value,
       ...statsData
-    }
-    
-    // Additional data for admin dashboard
-    if (data.users) {
-      console.log('Users data loaded:', data.users)
-    }
-    
-    if (data.courses) {
-      console.log('Courses data loaded:', data.courses)
     }
     
   } catch (error: any) {

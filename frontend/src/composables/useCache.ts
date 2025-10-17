@@ -12,6 +12,9 @@ interface CacheConfig {
   maxSize: number // Maximum number of items
 }
 
+// Only log cache activity in development mode
+const DEBUG_CACHE = import.meta.env.DEV
+
 class CacheManager {
   private memoryCache = reactive<Record<string, CacheItem>>({})
   private config: CacheConfig = {
@@ -100,13 +103,15 @@ class CacheManager {
             this.delete(key)
           }
         })
-        if (matchedKeys.length > 0) {
+        if (matchedKeys.length > 0 && DEBUG_CACHE) {
           console.log(`🗑️ Cache invalidated (pattern: ${p}): ${matchedKeys.join(', ')}`)
         }
       } else {
         // Exact match
         if (this.memoryCache[p]) {
-          console.log(`🗑️ Cache invalidated: ${p}`)
+          if (DEBUG_CACHE) {
+            console.log(`🗑️ Cache invalidated: ${p}`)
+          }
           this.delete(p)
         }
       }
@@ -178,9 +183,11 @@ export function useCache() {
     if (!forceRefresh) {
       const cached = cacheManager.get(key)
       if (cached) {
-        console.log(`💾 Cache HIT for key: ${key}`)
+        if (DEBUG_CACHE) {
+          console.log(`💾 Cache HIT for key: ${key}`)
+        }
         return cached
-      } else {
+      } else if (DEBUG_CACHE) {
         console.log(`❌ Cache MISS for key: ${key}`)
       }
     }
@@ -197,7 +204,9 @@ export function useCache() {
         cacheManager.updateConfig({ ttl })
       }
       cacheManager.set(key, data, version)
-      console.log(`💿 Data cached for key: ${key} (TTL: ${ttl || 'default'}ms)`)
+      if (DEBUG_CACHE) {
+        console.log(`💿 Data cached for key: ${key} (TTL: ${ttl || 'default'}ms)`)
+      }
       
       return data
     } catch (err) {

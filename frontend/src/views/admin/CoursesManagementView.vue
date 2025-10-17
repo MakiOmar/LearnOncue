@@ -1270,7 +1270,7 @@ const deleteCourse = async (course: any) => {
 
 const viewCourse = (course: any) => {
   // Navigate to course details view
-  console.log('View course:', course)
+  // TODO: Implement course details view
 }
 
 const closeModal = () => {
@@ -1303,8 +1303,7 @@ const executeBulkAction = async () => {
   }
 
   try {
-    // This would call the bulk operations API
-    console.log('Bulk action:', bulkAction.value, selectedCourses.value)
+    // TODO: Implement bulk operations API
     showToast(t('courses.bulk_action_success'), 'success')
     clearSelection()
     loadCourses()
