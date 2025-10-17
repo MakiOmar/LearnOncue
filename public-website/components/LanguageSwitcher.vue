@@ -112,20 +112,40 @@ const loadLanguages = async () => {
     const savedLanguage = localStorage.getItem('selectedLanguage')
     const defaultLanguage = languages.value.find(lang => lang.is_default)
     
+    let selectedLanguage = null
+    
     if (savedLanguage && languages.value.find(lang => lang.code === savedLanguage)) {
+      selectedLanguage = languages.value.find(lang => lang.code === savedLanguage)
       currentLanguageCode.value = savedLanguage
     } else if (defaultLanguage) {
+      selectedLanguage = defaultLanguage
       currentLanguageCode.value = defaultLanguage.code
+      // Save default language to localStorage
+      localStorage.setItem('selectedLanguage', defaultLanguage.code)
     }
     
     // Set initial document attributes
-    const initialLanguage = languages.value.find(lang => lang.code === currentLanguageCode.value)
-    if (initialLanguage) {
-      document.documentElement.setAttribute('dir', initialLanguage.is_rtl ? 'rtl' : 'ltr')
-      document.documentElement.setAttribute('lang', initialLanguage.code)
+    if (selectedLanguage) {
+      document.documentElement.setAttribute('dir', selectedLanguage.is_rtl ? 'rtl' : 'ltr')
+      document.documentElement.setAttribute('lang', selectedLanguage.code)
+      
+      // Update body class for RTL/LTR
+      if (selectedLanguage.is_rtl) {
+        document.body.classList.add('rtl')
+        document.body.classList.remove('ltr')
+      } else {
+        document.body.classList.add('ltr')
+        document.body.classList.remove('rtl')
+      }
     }
   } catch (error) {
     console.error('Failed to load languages:', error)
+    // Fallback to Arabic if API fails
+    const fallbackLang = 'ar'
+    currentLanguageCode.value = fallbackLang
+    document.documentElement.setAttribute('dir', 'rtl')
+    document.documentElement.setAttribute('lang', fallbackLang)
+    document.body.classList.add('rtl')
   }
 }
 
