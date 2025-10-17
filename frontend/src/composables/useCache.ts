@@ -13,7 +13,7 @@ interface CacheConfig {
 }
 
 // Only log cache activity in development mode
-const DEBUG_CACHE = import.meta.env.DEV
+const DEBUG_CACHE = false
 
 class CacheManager {
   private memoryCache = reactive<Record<string, CacheItem>>({})
