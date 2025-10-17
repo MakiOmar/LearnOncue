@@ -56,7 +56,9 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api } from '@/services/api'
+import axios from 'axios'
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
 
 interface Language {
   id: number
@@ -111,7 +113,7 @@ const selectLanguage = async (language: Language) => {
 
 const loadLanguages = async () => {
   try {
-    const response = await api.get('/languages')
+    const response = await axios.get(`${API_BASE_URL}/languages`)
     languages.value = response.data.data
     
     // Load saved language or use default
