@@ -2,15 +2,28 @@
   <div class="space-y-6">
     <div class="flex justify-between items-center">
       <h3 class="text-lg font-medium text-gray-900">{{ $t('lessons.title') }}</h3>
-      <button
-        @click="openCreateModal"
-        class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
-      >
-        <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-        </svg>
-        {{ $t('lessons.add_lesson') }}
-      </button>
+      <div class="flex space-x-3">
+        <button
+          @click="generateDemoLessons"
+          :disabled="generatingDemo"
+          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+          :title="$t('lessons.generate_demo_tooltip')"
+        >
+          <svg class="h-4 w-4 mr-2" :class="{ 'animate-spin': generatingDemo }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+          </svg>
+          {{ generatingDemo ? $t('lessons.generating') : $t('lessons.generate_demo') }}
+        </button>
+        <button
+          @click="openCreateModal"
+          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
+        >
+          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+          </svg>
+          {{ $t('lessons.add_lesson') }}
+        </button>
+      </div>
     </div>
 
     <!-- Loading State -->
@@ -322,6 +335,7 @@ import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import api from '@/services/api'
 import FileUpload from '@/components/shared/FileUpload.vue'
+import Swal from 'sweetalert2'
 
 const props = defineProps<{
   courseId: string | number
@@ -336,6 +350,7 @@ const saving = ref(false)
 const showModal = ref(false)
 const isEditing = ref(false)
 const editingLesson = ref<any>(null)
+const generatingDemo = ref(false)
 
 // Quill editor toolbar
 const editorToolbar = [
@@ -387,6 +402,114 @@ const loadLessons = async () => {
     showToast(t('lessons.error_loading'), 'error')
   } finally {
     loading.value = false
+  }
+}
+
+const generateDemoLessons = async () => {
+  const result = await Swal.fire({
+    title: t('lessons.generate_demo_confirm_title'),
+    text: t('lessons.generate_demo_confirm_text'),
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#9333ea',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: t('lessons.generate_demo_confirm'),
+    cancelButtonText: t('common.cancel')
+  })
+
+  if (!result.isConfirmed) return
+
+  generatingDemo.value = true
+  
+  const demoLessons = [
+    {
+      title: 'مقدمة: ما هي الرياضيات؟',
+      description: '<p>في هذا الدرس سنتعرف على علم الرياضيات وأهميته في حياتنا اليومية.</p><p>سنتعلم:</p><ul><li>تعريف الرياضيات</li><li>فروع الرياضيات المختلفة</li><li>استخدامات الرياضيات في الحياة</li></ul>',
+      type: 'video',
+      duration_minutes: 15,
+      video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      order_index: 1,
+      is_free: true,
+      is_published: true
+    },
+    {
+      title: 'درس نصي: الأعداد الطبيعية',
+      description: '<h3>الأعداد الطبيعية</h3><p>الأعداد الطبيعية هي الأعداد التي نستخدمها في العد:</p><p><strong>1, 2, 3, 4, 5, ...</strong></p><p>خصائص الأعداد الطبيعية:</p><ol><li>تبدأ من الرقم 1</li><li>ليس لها نهاية</li><li>كل عدد أكبر من السابق بمقدار 1</li></ol><h4>أمثلة:</h4><p>عدد التلاميذ في الفصل: 30 تلميذ</p><p>عدد أيام الأسبوع: 7 أيام</p>',
+      type: 'text',
+      duration_minutes: 20,
+      order_index: 2,
+      is_free: true,
+      is_published: true
+    },
+    {
+      title: 'ملف PDF: جدول الضرب',
+      description: '<p>ملف PDF يحتوي على جدول الضرب الكامل من 1 إلى 12</p><p>يمكنك تحميل الملف وطباعته للمراجعة</p>',
+      type: 'file',
+      duration_minutes: 10,
+      file_url: '/files/multiplication-table.pdf',
+      order_index: 3,
+      is_free: false,
+      is_published: true
+    },
+    {
+      title: 'اختبار: جمع وطرح الأعداد',
+      description: '<p>اختبار تفاعلي لقياس مدى فهمك لعمليات الجمع والطرح</p><p>يحتوي على 10 أسئلة متنوعة</p>',
+      type: 'quiz',
+      duration_minutes: 30,
+      order_index: 4,
+      is_free: false,
+      is_published: true
+    },
+    {
+      title: 'درس مباشر: حل المسائل الكلامية',
+      description: '<p>درس مباشر عبر الإنترنت لشرح كيفية حل المسائل الكلامية</p><p>سيتم التفاعل المباشر مع المعلم والإجابة على أسئلتكم</p>',
+      type: 'live',
+      duration_minutes: 45,
+      meeting_url: 'https://meet.jit.si/demo-lesson-' + Date.now(),
+      order_index: 5,
+      is_free: false,
+      is_published: true
+    },
+    {
+      title: 'تمارين عملية: حل التمارين',
+      description: '<p>مجموعة من التمارين العملية لتطبيق ما تعلمته</p><h4>التمارين تشمل:</h4><ul><li>تمارين على الجمع</li><li>تمارين على الطرح</li><li>تمارين على الضرب</li><li>تمارين على القسمة</li></ul>',
+      type: 'assignment',
+      duration_minutes: 60,
+      order_index: 6,
+      is_free: false,
+      is_published: true
+    }
+  ]
+
+  try {
+    let successCount = 0
+    for (const lesson of demoLessons) {
+      try {
+        await api.post(`/courses/${props.courseId}/lessons`, lesson)
+        successCount++
+      } catch (error) {
+        console.error('Failed to create lesson:', lesson.title, error)
+      }
+    }
+
+    await loadLessons()
+    
+    Swal.fire({
+      icon: 'success',
+      title: t('lessons.demo_generated_title'),
+      text: t('lessons.demo_generated_text', { count: successCount }),
+      confirmButtonColor: '#9333ea'
+    })
+  } catch (error: any) {
+    console.error('Failed to generate demo lessons:', error)
+    Swal.fire({
+      icon: 'error',
+      title: t('common.error'),
+      text: error.response?.data?.message || t('lessons.demo_generation_failed'),
+      confirmButtonColor: '#dc2626'
+    })
+  } finally {
+    generatingDemo.value = false
   }
 }
 
