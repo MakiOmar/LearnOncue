@@ -5,6 +5,13 @@ export default defineNuxtConfig({
   // Enable SSR for SEO
   ssr: true,
   
+  // Suppress known Nuxt middleware warnings
+  router: {
+    options: {
+      strict: false
+    }
+  },
+  
   // Modules
   modules: [
     '@nuxtjs/tailwindcss',
@@ -75,6 +82,21 @@ export default defineNuxtConfig({
     resolve: {
       alias: {
         'node:sqlite': './node_modules/node-sqlite-polyfill.js'
+      }
+    }
+  },
+  
+  // Hooks to suppress known warnings
+  hooks: {
+    'build:before': () => {
+      // Suppress middleware warning
+      const originalWarn = console.warn
+      console.warn = (...args: any[]) => {
+        const message = args[0]
+        if (typeof message === 'string' && message.includes('manifest-route-rule')) {
+          return
+        }
+        originalWarn(...args)
       }
     }
   },
