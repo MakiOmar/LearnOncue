@@ -280,9 +280,6 @@
                         {{ $t('courses.featured') }}
                       </span>
                     </div>
-                    <div class="text-sm text-gray-500 truncate max-w-xs">
-                      {{ course?.description }}
-                    </div>
                   </div>
                 </div>
               </td>
