@@ -42,7 +42,7 @@ class QuizQuestion extends Model
 
     public function options(): HasMany
     {
-        return $this->hasMany(QuizOption::class)->orderBy('order_index');
+        return $this->hasMany(QuizOption::class, 'question_id')->orderBy('order_index');
     }
 
     // Scopes
