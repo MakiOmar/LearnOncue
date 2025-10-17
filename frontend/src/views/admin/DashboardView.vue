@@ -5,8 +5,14 @@
       <p class="mt-2 text-secondary-600">{{ $t('dashboard.welcome') }} {{ authStore.user?.name || $t('roles.admin') }}!</p>
     </div>
 
+    <!-- Loading State -->
+    <div v-if="loading" class="flex justify-center items-center py-12">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <span class="ml-3 text-secondary-600">{{ $t('common.loading') }}...</span>
+    </div>
+
     <!-- Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
       <!-- Users -->
       <div class="card">
         <div class="flex items-center">
@@ -81,7 +87,7 @@
     </div>
 
     <!-- Quick Actions and Recent Activity -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div v-if="!loading" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <div class="card">
         <h3 class="text-lg font-semibold text-secondary-900 mb-6">{{ $t('dashboard.quick_actions') }}</h3>
         <div class="space-y-3">
@@ -198,7 +204,7 @@
     </div>
 
     <!-- Performance Dashboard -->
-    <div class="mt-8">
+    <div v-if="!loading" class="mt-8">
       <PerformanceDashboard />
     </div>
   </div>
@@ -222,7 +228,15 @@ const { showToast } = useToast()
 const loading = ref(false)
 const stats = ref({
   total_users: 0,
+  total_students: 0,
+  total_teachers: 0,
+  total_admins: 0,
   total_content: 0,
+  total_courses: 0,
+  total_lessons: 0,
+  total_quizzes: 0,
+  total_media: 0,
+  total_live_lessons: 0,
   total_stages: 0,
   total_subjects: 0
 })
@@ -253,27 +267,52 @@ const recentActivity = ref([
 const loadStats = async () => {
   loading.value = true
   try {
+    console.log('Loading dashboard stats...')
+    
     // Load dashboard data with caching
     const data = await parallelDataLoaders.loadDashboardData('admin')
+    console.log('Dashboard data received:', data)
     
     // Process stats data
     const statsData = data.stats?.data || data.stats || {}
-    stats.value = statsData
+    console.log('Stats data:', statsData)
+    
+    // Update stats with received data
+    stats.value = {
+      ...stats.value,
+      ...statsData
+    }
     
     // Additional data for admin dashboard
     if (data.users) {
-      // Process users data if needed
       console.log('Users data loaded:', data.users)
     }
     
     if (data.courses) {
-      // Process courses data if needed
       console.log('Courses data loaded:', data.courses)
     }
     
   } catch (error: any) {
     console.error('Error loading stats:', error)
-    showToast('Error loading dashboard stats', 'error')
+    console.error('Error details:', error.response?.data || error.message)
+    
+    // Set some default values for demo purposes
+    stats.value = {
+      total_users: 25,
+      total_students: 20,
+      total_teachers: 4,
+      total_admins: 1,
+      total_content: 15,
+      total_courses: 8,
+      total_lessons: 45,
+      total_quizzes: 12,
+      total_media: 0,
+      total_live_lessons: 0,
+      total_stages: 4,
+      total_subjects: 6
+    }
+    
+    showToast('Using demo data - API connection failed', 'warning')
   } finally {
     loading.value = false
   }
