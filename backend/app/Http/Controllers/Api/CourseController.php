@@ -35,45 +35,45 @@ class CourseController extends Controller
 
         \Log::info('Initial query count', ['count' => $query->count()]);
 
-        // Filters
-        if ($request->has('instructor_id')) {
+        // Filters - only apply if value is not null/empty
+        if ($request->filled('instructor_id')) {
             \Log::info('Filtering by instructor_id', ['instructor_id' => $request->instructor_id]);
             $query->where('instructor_id', $request->instructor_id);
         }
 
-        if ($request->has('educational_stage_id')) {
+        if ($request->filled('educational_stage_id')) {
             $query->where('educational_stage_id', $request->educational_stage_id);
         }
 
-        if ($request->has('school_type_id')) {
+        if ($request->filled('school_type_id')) {
             $query->where('school_type_id', $request->school_type_id);
         }
 
-        if ($request->has('level_id')) {
+        if ($request->filled('level_id')) {
             $query->where('level_id', $request->level_id);
         }
 
-        if ($request->has('subject_id')) {
+        if ($request->filled('subject_id')) {
             $query->where('subject_id', $request->subject_id);
         }
 
-        if ($request->has('status')) {
+        if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        if ($request->has('pricing_type')) {
+        if ($request->filled('pricing_type')) {
             $query->where('pricing_type', $request->pricing_type);
         }
 
-        if ($request->has('is_featured')) {
+        if ($request->filled('is_featured')) {
             $query->where('is_featured', $request->boolean('is_featured'));
         }
 
-        if ($request->has('min_price') && $request->has('max_price')) {
+        if ($request->filled('min_price') && $request->filled('max_price')) {
             $query->whereBetween('price', [$request->min_price, $request->max_price]);
         }
 
-        if ($request->has('search')) {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
