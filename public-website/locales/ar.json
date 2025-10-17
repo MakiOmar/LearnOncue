@@ -50,7 +50,12 @@
     "and": "و",
     "privacy_policy": "سياسة الخصوصية",
     "creating_account": "جاري إنشاء الحساب",
-    "create_account": "إنشاء الحساب"
+    "create_account": "إنشاء الحساب",
+    "forgot_password_description": "أدخل عنوان بريدك الإلكتروني وسنرسل لك رابط لإعادة تعيين كلمة المرور",
+    "reset_link_sent": "تم إرسال رابط إعادة تعيين كلمة المرور إلى عنوان بريدك الإلكتروني",
+    "sending": "جاري الإرسال",
+    "send_reset_link": "إرسال رابط إعادة التعيين",
+    "back_to_login": "العودة لتسجيل الدخول"
   },
   "hero": {
     "title": "LearnOnCue - بوابتك للتميز",

@@ -50,7 +50,12 @@
     "and": "and",
     "privacy_policy": "Privacy Policy",
     "creating_account": "Creating account",
-    "create_account": "Create Account"
+    "create_account": "Create Account",
+    "forgot_password_description": "Enter your email address and we'll send you a link to reset your password",
+    "reset_link_sent": "Password reset link has been sent to your email address",
+    "sending": "Sending",
+    "send_reset_link": "Send Reset Link",
+    "back_to_login": "Back to Login"
   },
   "hero": {
     "title": "LearnOnCue - Your Gateway to Excellence",
