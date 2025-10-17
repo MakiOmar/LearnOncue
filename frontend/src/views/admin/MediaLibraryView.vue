@@ -446,6 +446,7 @@ import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaAPI } from '@/services/api'
 import MediaDetailModal from '@/components/MediaDetailModal.vue'
+import Swal from 'sweetalert2'
 
 const { t } = useI18n()
 
@@ -644,7 +645,18 @@ const viewMediaDetails = (media: any) => {
 
 // Delete
 const deleteMedia = async (media: any) => {
-  if (!confirm(t('media.delete_confirm'))) return
+  const result = await Swal.fire({
+    title: t('common.confirm'),
+    text: t('media.delete_confirm'),
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: t('common.delete'),
+    cancelButtonText: t('common.cancel')
+  })
+
+  if (!result.isConfirmed) return
 
   try {
     await mediaAPI.deleteMedia(media.id)
@@ -657,7 +669,18 @@ const deleteMedia = async (media: any) => {
 }
 
 const handleBulkDelete = async () => {
-  if (!confirm(t('media.delete_multiple_confirm', { count: selectedMedia.value.length }))) return
+  const result = await Swal.fire({
+    title: t('common.confirm'),
+    text: t('media.delete_multiple_confirm', { count: selectedMedia.value.length }),
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: t('common.delete'),
+    cancelButtonText: t('common.cancel')
+  })
+
+  if (!result.isConfirmed) return
 
   try {
     const ids = selectedMedia.value.map(m => m.id)
@@ -776,38 +799,22 @@ const formatDate = (date: string) => {
 }
 
 const showToast = (message: string, type: 'success' | 'error' | 'warning' = 'success') => {
-  // Using browser notification for now - integrate with your toast system
-  console.log(`[${type.toUpperCase()}] ${message}`)
+  const icon = type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'success'
   
-  // Create a more visible notification
-  const notification = document.createElement('div')
-  notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-md ${
-    type === 'error' ? 'bg-red-500 text-white' :
-    type === 'warning' ? 'bg-yellow-500 text-black' :
-    'bg-green-500 text-white'
-  }`
-  
-  notification.innerHTML = `
-    <div class="flex items-center justify-between">
-      <div class="flex-1">
-        <p class="text-sm font-medium">${message}</p>
-      </div>
-      <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-current opacity-70 hover:opacity-100">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-        </svg>
-      </button>
-    </div>
-  `
-  
-  document.body.appendChild(notification)
-  
-  // Auto remove after 5 seconds
-  setTimeout(() => {
-    if (notification.parentElement) {
-      notification.remove()
+  Swal.fire({
+    icon: icon,
+    title: type === 'error' ? t('common.error') : type === 'warning' ? t('common.warning') : t('common.success'),
+    text: message,
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 3000,
+    timerProgressBar: true,
+    didOpen: (toast) => {
+      toast.addEventListener('mouseenter', Swal.stopTimer)
+      toast.addEventListener('mouseleave', Swal.resumeTimer)
     }
-  }, 5000)
+  })
 }
 
 // Lifecycle

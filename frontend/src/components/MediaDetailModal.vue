@@ -208,6 +208,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaAPI } from '@/services/api'
+import Swal from 'sweetalert2'
 
 const { t } = useI18n()
 
@@ -259,7 +260,18 @@ const saveChanges = async () => {
 }
 
 const deleteMedia = async () => {
-  if (!confirm(t('media.delete_confirm'))) return
+  const result = await Swal.fire({
+    title: t('common.confirm'),
+    text: t('media.delete_confirm'),
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: t('common.delete'),
+    cancelButtonText: t('common.cancel')
+  })
+
+  if (!result.isConfirmed) return
 
   deleting.value = true
   try {
@@ -297,7 +309,22 @@ const formatDate = (date: string) => {
 }
 
 const showToast = (message: string, type: 'success' | 'error' | 'warning' = 'success') => {
-  console.log(`[${type.toUpperCase()}] ${message}`)
+  const icon = type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'success'
+  
+  Swal.fire({
+    icon: icon,
+    title: type === 'error' ? t('common.error') : type === 'warning' ? t('common.warning') : t('common.success'),
+    text: message,
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 3000,
+    timerProgressBar: true,
+    didOpen: (toast) => {
+      toast.addEventListener('mouseenter', Swal.stopTimer)
+      toast.addEventListener('mouseleave', Swal.resumeTimer)
+    }
+  })
 }
 </script>
 
