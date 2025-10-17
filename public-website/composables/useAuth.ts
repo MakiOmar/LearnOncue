@@ -3,8 +3,9 @@ export const useAuth = () => {
   const token = useCookie<string | null>('auth_token', {
     default: () => null,
     maxAge: 60 * 60 * 24 * 7, // 7 days
-    secure: true,
-    sameSite: 'lax'
+    secure: false, // Set to false for development
+    sameSite: 'lax',
+    httpOnly: false // Allow client-side access
   })
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
@@ -16,11 +17,20 @@ export const useAuth = () => {
     const api = useApi()
     
     try {
+      console.log('Attempting login with:', credentials.email)
       const response = await api.post('/auth/login', credentials)
+      console.log('Login response:', response.data)
+      
       const { user: userData, token: authToken } = response.data.data
+      console.log('User data:', userData)
+      console.log('Token:', authToken)
 
       token.value = authToken
       user.value = userData
+      
+      console.log('Token set:', token.value)
+      console.log('User set:', user.value)
+      console.log('Is authenticated:', isAuthenticated.value)
 
       // Redirect based on role
       if (userData.role === 'admin') {
@@ -35,6 +45,7 @@ export const useAuth = () => {
 
       return { success: true, user: userData }
     } catch (error: any) {
+      console.error('Login error:', error)
       throw new Error(error.response?.data?.message || 'Login failed')
     }
   }

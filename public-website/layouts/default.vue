@@ -38,13 +38,50 @@
             <LanguageSwitcher @language-changed="onLanguageChanged" />
             
             <!-- Auth Section -->
-            <div class="flex items-center space-x-2">
+            <div v-if="!isAuthenticated" class="flex items-center space-x-2">
               <NuxtLink to="/login" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
                 Login
               </NuxtLink>
               <NuxtLink to="/register" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
                 Register
               </NuxtLink>
+            </div>
+
+            <!-- User Menu (when authenticated) -->
+            <div v-else class="flex items-center space-x-4">
+              <div class="relative">
+                <button @click="showUserMenu = !showUserMenu" class="flex items-center space-x-2 text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                  <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                    <span class="text-white text-sm font-medium">
+                      {{ user?.name?.charAt(0)?.toUpperCase() || 'U' }}
+                    </span>
+                  </div>
+                  <span>{{ user?.name }}</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </button>
+
+                <!-- User Dropdown Menu -->
+                <div v-show="showUserMenu" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
+                  <NuxtLink to="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    Profile
+                  </NuxtLink>
+                  <NuxtLink v-if="isAdmin" to="/admin" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    Admin Panel
+                  </NuxtLink>
+                  <NuxtLink v-if="isTeacher" to="/teacher" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    Teacher Panel
+                  </NuxtLink>
+                  <NuxtLink v-if="isStudent" to="/student" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    Student Panel
+                  </NuxtLink>
+                  <hr class="my-1">
+                  <button @click="handleLogout" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    Logout
+                  </button>
+                </div>
+              </div>
             </div>
 
             <!-- Mobile Menu Button -->
@@ -137,12 +174,32 @@
 </template>
 
 <script setup lang="ts">
+// Authentication
+const { user, isAuthenticated, isAdmin, isTeacher, isStudent, logout } = useAuth()
+
 // Reactive state
 const showMobileMenu = ref(false)
+const showUserMenu = ref(false)
 
 // Language change handler
 const onLanguageChanged = (language: any) => {
   // Refresh the page to apply language changes
   window.location.reload()
 }
+
+// Logout handler
+const handleLogout = async () => {
+  await logout()
+  showUserMenu.value = false
+}
+
+// Close user menu when clicking outside
+onMounted(() => {
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement
+    if (!target.closest('.relative')) {
+      showUserMenu.value = false
+    }
+  })
+})
 </script>
