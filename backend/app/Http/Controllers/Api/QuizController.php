@@ -82,7 +82,7 @@ class QuizController extends Controller
             'lesson_id' => 'nullable|exists:lessons,id',
             'type' => 'required|in:lesson,course,final_exam,practice,graded,survey,assessment',
             'time_limit_minutes' => 'nullable|integer|min:0',
-            'max_attempts' => 'nullable|integer|min:0',
+            'max_attempts' => 'nullable|integer|min:-1',
             'passing_score' => 'nullable|numeric|min:0|max:100',
             'shuffle_questions' => 'boolean',
             'shuffle_options' => 'boolean',
@@ -95,7 +95,7 @@ class QuizController extends Controller
         ]);
 
         // Validate that either course_id or lesson_id is provided
-        if (!$validated['course_id'] && !$validated['lesson_id']) {
+        if (empty($validated['course_id']) && empty($validated['lesson_id'])) {
             return $this->errorResponse('Either course_id or lesson_id must be provided', 400);
         }
 
@@ -147,7 +147,7 @@ class QuizController extends Controller
             'description_en' => 'nullable|string',
             'type' => 'sometimes|required|in:lesson,course,final_exam,practice,graded,survey,assessment',
             'time_limit_minutes' => 'nullable|integer|min:0',
-            'max_attempts' => 'nullable|integer|min:0',
+            'max_attempts' => 'nullable|integer|min:-1',
             'passing_score' => 'nullable|numeric|min:0|max:100',
             'shuffle_questions' => 'boolean',
             'shuffle_options' => 'boolean',
