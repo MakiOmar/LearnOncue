@@ -272,17 +272,34 @@ const loadLesson = async () => {
   loading.value = true
   error.value = ''
   
+  console.log('Loading lesson:', lessonId, 'for course:', slug)
+  
+  // Check if user is authenticated
+  const { isAuthenticated } = useAuth()
+  console.log('Is authenticated:', isAuthenticated.value)
+  
+  if (!isAuthenticated.value) {
+    console.log('User not authenticated, redirecting to login')
+    // Redirect to login with return URL
+    await navigateTo(`/login?redirect=/courses/${slug}/lessons/${lessonId}`)
+    return
+  }
+  
   try {
     const api = useApi()
     
     // Load lesson
+    console.log('Fetching lesson from API:', `/lessons/${lessonId}`)
     const lessonResponse = await api.get(`/lessons/${lessonId}`)
     lesson.value = lessonResponse.data.data
+    console.log('Lesson loaded:', lesson.value)
     
     // Load course if not already loaded
     if (!course.value) {
+      console.log('Fetching course from API:', `/courses/slug/${slug}`)
       const courseResponse = await api.get(`/courses/slug/${slug}`)
       course.value = courseResponse.data.data
+      console.log('Course loaded:', course.value)
     }
     
     // Find previous and next lessons
@@ -290,9 +307,25 @@ const loadLesson = async () => {
       const currentIndex = course.value.lessons.findIndex(l => l.id === parseInt(lessonId))
       previousLesson.value = currentIndex > 0 ? course.value.lessons[currentIndex - 1] : null
       nextLesson.value = currentIndex < course.value.lessons.length - 1 ? course.value.lessons[currentIndex + 1] : null
+      console.log('Previous lesson:', previousLesson.value?.title, 'Next lesson:', nextLesson.value?.title)
     }
     
   } catch (err: any) {
+    console.error('Error loading lesson:', err)
+    
+    // If 401, redirect to login
+    if (err.response?.status === 401) {
+      console.log('Unauthorized, redirecting to login')
+      await navigateTo(`/login?redirect=/courses/${slug}/lessons/${lessonId}`)
+      return
+    }
+    
+    // If 403, show access denied message
+    if (err.response?.status === 403) {
+      error.value = 'You do not have access to this lesson. Please enroll in the course first.'
+      return
+    }
+    
     error.value = err.response?.data?.message || 'Failed to load lesson'
   } finally {
     loading.value = false

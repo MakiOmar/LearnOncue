@@ -550,7 +550,10 @@ const formatDate = (date: string) => {
 
 const navigateToLesson = (lessonId: number) => {
   // Navigate to lesson page with course context
-  navigateTo(`/courses/${course.value?.slug}/lessons/${lessonId}`)
+  console.log('Navigating to lesson:', lessonId, 'Course slug:', course.value?.slug)
+  const url = `/courses/${course.value?.slug}/lessons/${lessonId}`
+  console.log('Navigation URL:', url)
+  navigateTo(url)
 }
 
 // Load data on mount
