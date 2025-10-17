@@ -105,7 +105,7 @@
                   <div class="flex gap-2">
                     <button
                       type="button"
-                      @click="descriptionEditorMode = 'visual'"
+                      @click="switchDescriptionEditorMode('visual')"
                       :class="[
                         'px-3 py-1 text-xs font-medium rounded transition-colors',
                         descriptionEditorMode === 'visual'
@@ -120,7 +120,7 @@
                     </button>
                     <button
                       type="button"
-                      @click="descriptionEditorMode = 'code'"
+                      @click="switchDescriptionEditorMode('code')"
                       :class="[
                         'px-3 py-1 text-xs font-medium rounded transition-colors',
                         descriptionEditorMode === 'code'
@@ -137,18 +137,19 @@
                 </div>
                 
                 <!-- Visual Editor -->
-                <div v-if="descriptionEditorMode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
+                <div v-show="descriptionEditorMode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
                   <QuillEditor
                     v-model:content="form.description"
                     contentType="html"
                     theme="snow"
                     :toolbar="editorToolbar"
                     class="min-h-[200px]"
+                    :key="editorKey"
                   />
                 </div>
                 
                 <!-- Code Editor -->
-                <div v-else class="border border-gray-300 rounded-lg overflow-hidden">
+                <div v-show="descriptionEditorMode === 'code'" class="border border-gray-300 rounded-lg overflow-hidden">
                   <textarea
                     v-model="form.description"
                     class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -406,6 +407,7 @@ const saving = ref(false)
 const loading = ref(false)
 const activeTab = ref('basic')
 const descriptionEditorMode = ref<'visual' | 'code'>('visual')
+const editorKey = ref(0)
 
 // Data refs
 const instructors = ref([])
@@ -723,6 +725,14 @@ const loadLanguages = async () => {
     languages.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to load languages:', error)
+  }
+}
+
+const switchDescriptionEditorMode = (mode: 'visual' | 'code') => {
+  descriptionEditorMode.value = mode
+  // Force re-render of QuillEditor when switching back to visual mode
+  if (mode === 'visual') {
+    editorKey.value++
   }
 }
 
