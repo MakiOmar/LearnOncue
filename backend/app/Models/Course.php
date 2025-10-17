@@ -67,6 +67,8 @@ class Course extends Model
         'published_at' => 'datetime',
     ];
 
+    protected $appends = ['html_description', 'clean_learning_objectives', 'clean_prerequisites'];
+
     // Relationships
     public function instructor(): BelongsTo
     {
@@ -193,7 +195,60 @@ class Course extends Model
 
     public function getDisplayDescriptionAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en ?? $this->description;
+        $description = app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en ?? $this->description;
+        
+        // If the description contains HTML entities, decode them
+        if ($description && (strpos($description, '&lt;') !== false || strpos($description, '&gt;') !== false)) {
+            $description = html_entity_decode($description, ENT_QUOTES, 'UTF-8');
+        }
+        
+        return $description;
+    }
+
+    public function getHtmlDescriptionAttribute()
+    {
+        $description = $this->getDisplayDescriptionAttribute();
+        
+        // Ensure HTML is properly formatted and not double-escaped
+        if ($description) {
+            // If it contains HTML entities, decode them
+            if (strpos($description, '&lt;') !== false || strpos($description, '&gt;') !== false) {
+                $description = html_entity_decode($description, ENT_QUOTES, 'UTF-8');
+            }
+            
+            // Clean up any double-encoded entities
+            $description = str_replace(['&amp;lt;', '&amp;gt;', '&amp;amp;'], ['&lt;', '&gt;', '&amp;'], $description);
+        }
+        
+        return $description;
+    }
+
+    public function getCleanLearningObjectivesAttribute()
+    {
+        if (!$this->learning_objectives) {
+            return [];
+        }
+        
+        return array_map(function($objective) {
+            if (is_string($objective) && (strpos($objective, '&lt;') !== false || strpos($objective, '&gt;') !== false)) {
+                return html_entity_decode($objective, ENT_QUOTES, 'UTF-8');
+            }
+            return $objective;
+        }, $this->learning_objectives);
+    }
+
+    public function getCleanPrerequisitesAttribute()
+    {
+        if (!$this->prerequisites) {
+            return [];
+        }
+        
+        return array_map(function($prerequisite) {
+            if (is_string($prerequisite) && (strpos($prerequisite, '&lt;') !== false || strpos($prerequisite, '&gt;') !== false)) {
+                return html_entity_decode($prerequisite, ENT_QUOTES, 'UTF-8');
+            }
+            return $prerequisite;
+        }, $this->prerequisites);
     }
 
     public function getFinalPriceAttribute()

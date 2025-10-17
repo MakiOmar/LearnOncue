@@ -206,24 +206,24 @@
             <h2 class="text-2xl font-bold text-gray-900 mb-4">
               {{ $t('courses.description') }}
             </h2>
-            <div class="prose max-w-none text-gray-700 prose-rtl" v-html="course.description"></div>
+            <div class="prose max-w-none text-gray-700 prose-rtl" v-html="course.html_description || course.description"></div>
           </div>
 
           <!-- What You'll Learn -->
-          <div v-if="course.learning_objectives" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+          <div v-if="course.clean_learning_objectives && course.clean_learning_objectives.length > 0" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
             <h2 class="text-2xl font-bold text-gray-900 mb-4">
               {{ $t('courses.what_you_will_learn') }}
             </h2>
             <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <li 
-                v-for="objective in course.learning_objectives" 
+                v-for="objective in course.clean_learning_objectives" 
                 :key="objective"
                 class="flex items-start"
               >
                 <svg class="w-5 h-5 text-success-500 mr-3 rtl:mr-0 rtl:ml-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                 </svg>
-                <span class="text-gray-700">{{ objective }}</span>
+                <span class="text-gray-700" v-html="objective"></span>
               </li>
             </ul>
           </div>
@@ -249,7 +249,7 @@
                     </div>
                     <div>
                       <h3 class="font-medium text-gray-900">{{ lesson.title }}</h3>
-                      <p class="text-sm text-gray-600">{{ lesson.description }}</p>
+                      <p class="text-sm text-gray-600" v-if="lesson.description" v-html="lesson.description"></p>
                     </div>
                   </div>
                   <div class="text-sm text-gray-500">
