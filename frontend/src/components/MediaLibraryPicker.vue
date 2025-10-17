@@ -16,7 +16,7 @@
         </button>
       </div>
 
-      <!-- Search and Filter -->
+      <!-- Search and Upload -->
       <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <div class="flex space-x-4">
           <input
@@ -26,6 +26,58 @@
             :placeholder="$t('media.search_media')"
             class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
           />
+          <button
+            @click="triggerFileUpload"
+            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center whitespace-nowrap"
+          >
+            <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            {{ $t('media.upload_new') }}
+          </button>
+          <input
+            ref="fileInput"
+            type="file"
+            @change="handleFileUpload"
+            accept="image/*"
+            multiple
+            class="hidden"
+          />
+        </div>
+      </div>
+
+      <!-- Upload Progress -->
+      <div v-if="uploadQueue.length > 0" class="px-6 py-3 bg-blue-50 dark:bg-blue-900/20 border-b border-blue-200 dark:border-blue-800">
+        <div class="space-y-2">
+          <div v-for="upload in uploadQueue" :key="upload.id" class="flex items-center gap-3">
+            <div class="flex-1">
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-700 dark:text-gray-300">{{ upload.file.name }}</span>
+                <span class="text-gray-500">{{ upload.progress }}%</span>
+              </div>
+              <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                <div
+                  :class="[
+                    'h-2 rounded-full transition-all duration-300',
+                    upload.status === 'error' ? 'bg-red-500' :
+                    upload.status === 'success' ? 'bg-green-500' :
+                    'bg-blue-600'
+                  ]"
+                  :style="{ width: upload.progress + '%' }"
+                ></div>
+              </div>
+            </div>
+            <div v-if="upload.status === 'success'" class="text-green-600">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+              </svg>
+            </div>
+            <div v-else-if="upload.status === 'error'" class="text-red-600">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+              </svg>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -112,6 +164,7 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaAPI } from '@/services/api'
+import Swal from 'sweetalert2'
 
 const props = defineProps<{
   filterType?: string
@@ -125,6 +178,8 @@ const loading = ref(false)
 const search = ref('')
 const mediaItems = ref<any[]>([])
 const selectedMedia = ref<any>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+const uploadQueue = ref<any[]>([])
 
 const loadMedia = async () => {
   loading.value = true
@@ -166,6 +221,106 @@ const confirmSelect = () => {
   if (selectedMedia.value) {
     emit('select', selectedMedia.value)
   }
+}
+
+const triggerFileUpload = () => {
+  fileInput.value?.click()
+}
+
+const handleFileUpload = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const files = target.files
+  if (!files || files.length === 0) return
+
+  for (let i = 0; i < files.length; i++) {
+    await uploadFile(files[i])
+  }
+
+  // Reset input
+  target.value = ''
+}
+
+const uploadFile = async (file: File) => {
+  const uploadId = Date.now() + Math.random()
+  const upload = {
+    id: uploadId,
+    file,
+    progress: 0,
+    status: 'uploading',
+    error: null as string | null
+  }
+
+  uploadQueue.value.push(upload)
+
+  try {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await mediaAPI.uploadMedia(formData)
+    
+    upload.progress = 100
+    upload.status = 'success'
+    
+    // Add to media items
+    const newMedia = response.data?.data || response.data
+    if (newMedia) {
+      mediaItems.value.unshift(newMedia)
+      // Auto-select newly uploaded image
+      selectedMedia.value = newMedia
+    }
+    
+    // Remove from queue after 2 seconds
+    setTimeout(() => {
+      uploadQueue.value = uploadQueue.value.filter(u => u.id !== uploadId)
+    }, 2000)
+
+    Swal.fire({
+      icon: 'success',
+      title: t('common.success'),
+      text: t('media.upload_success'),
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    })
+  } catch (error: any) {
+    console.error('Upload failed:', error)
+    upload.status = 'error'
+    upload.progress = 0
+    
+    let errorMessage = t('media.upload_failed')
+    if (error.response?.status === 413) {
+      errorMessage = t('media.validation.file_too_large', {
+        name: file.name,
+        size: formatFileSize(file.size),
+        maxSize: '100 MB'
+      })
+    } else if (error.response?.data?.message) {
+      errorMessage = error.response.data.message
+    }
+    
+    upload.error = errorMessage
+    
+    Swal.fire({
+      icon: 'error',
+      title: t('common.error'),
+      text: errorMessage,
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 5000,
+      timerProgressBar: true
+    })
+  }
+}
+
+const formatFileSize = (bytes: number) => {
+  if (bytes === 0) return '0 Bytes'
+  const k = 1024
+  const sizes = ['Bytes', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
 }
 
 onMounted(() => {
