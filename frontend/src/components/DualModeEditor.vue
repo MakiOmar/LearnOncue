@@ -38,32 +38,33 @@
       </div>
     </div>
     
-    <!-- Visual Editor -->
+    <!-- Visual Editor - Only render when in visual mode -->
     <div v-if="mode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
-      <QuillEditor
-        :content="modelValue"
-        @update:content="updateContent"
-        contentType="html"
-        theme="snow"
-        :toolbar="toolbar"
-        class="min-h-[200px]"
-      />
+      <div v-if="showEditor" class="quill-wrapper">
+        <QuillEditor
+          v-model:content="internalContent"
+          contentType="html"
+          theme="snow"
+          :toolbar="toolbar"
+          class="min-h-[200px]"
+        />
+      </div>
     </div>
     
     <!-- Code Editor -->
-    <div v-else class="border border-gray-300 rounded-lg overflow-hidden">
+    <div v-if="mode === 'code'" class="border border-gray-300 rounded-lg overflow-hidden">
       <textarea
-        :value="modelValue"
-        @input="updateContent($event.target.value)"
+        v-model="internalContent"
         class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
         :placeholder="$t('courses.html_code_placeholder')"
+        spellcheck="false"
       ></textarea>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { QuillEditor } from '@vueup/vue-quill'
 
 interface Props {
@@ -97,13 +98,29 @@ const emit = defineEmits<{
 }>()
 
 const mode = ref<'visual' | 'code'>('visual')
+const internalContent = ref(props.modelValue)
+const showEditor = ref(true)
 
-const setMode = (newMode: 'visual' | 'code') => {
-  mode.value = newMode
-}
+// Watch for external changes
+watch(() => props.modelValue, (newValue) => {
+  internalContent.value = newValue
+})
 
-const updateContent = (content: string) => {
-  emit('update:modelValue', content)
+// Watch for internal changes and emit
+watch(internalContent, (newValue) => {
+  emit('update:modelValue', newValue)
+})
+
+const setMode = async (newMode: 'visual' | 'code') => {
+  if (newMode === 'visual' && mode.value === 'code') {
+    // When switching from code to visual, remount the editor
+    mode.value = newMode
+    showEditor.value = false
+    await new Promise(resolve => setTimeout(resolve, 50))
+    showEditor.value = true
+  } else {
+    mode.value = newMode
+  }
 }
 </script>
 
