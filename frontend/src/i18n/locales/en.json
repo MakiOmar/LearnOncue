@@ -1307,5 +1307,76 @@
     "import_success": "Import completed: {imported} imported, {updated} updated, {errors} errors",
     "import_errors": "Import completed with {count} errors",
     "error_importing": "Error importing users"
+  },
+  "pages": {
+    "about": {
+      "title": "About LearnOnCue",
+      "subtitle": "Learn more about our mission and vision",
+      "mission_title": "Our Mission",
+      "mission_text": "At LearnOnCue, we are dedicated to transforming education through innovative technology and personalized learning experiences. Our platform connects students with expert teachers and comprehensive educational resources.",
+      "vision_title": "Our Vision",
+      "vision_text": "We envision a world where quality education is accessible to everyone, regardless of their location or background. Through our platform, we aim to bridge the educational gap and empower learners to achieve their full potential.",
+      "values_title": "Our Values",
+      "values_text": "Excellence, Innovation, Accessibility, and Community are at the heart of everything we do. We believe in creating an inclusive learning environment that fosters growth, creativity, and success."
+    },
+    "teachers": {
+      "title": "For Teachers",
+      "subtitle": "Empower your students with LearnOnCue",
+      "description": "Join our community of passionate educators and make a difference in students' lives. Our platform provides you with the tools and resources you need to create engaging courses, track student progress, and deliver exceptional educational experiences.",
+      "get_started": "Get Started as a Teacher"
+    },
+    "contact": {
+      "title": "Contact Us",
+      "subtitle": "Get in touch with our team",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address"
+    },
+    "help": {
+      "title": "Help Center",
+      "subtitle": "Find answers to common questions",
+      "getting_started": "Getting Started",
+      "getting_started_text": "Welcome to LearnOnCue! To get started, create an account and explore our courses. You can enroll in courses, track your progress, and interact with teachers and fellow students.",
+      "account_help": "Account Management",
+      "account_help_text": "You can manage your account settings, update your profile information, and change your password from the dashboard. If you need to reset your password, use the 'Forgot Password' link on the login page.",
+      "course_help": "Course Management",
+      "course_help_text": "Browse available courses, enroll in courses that interest you, and access course materials. Track your progress and complete quizzes to test your knowledge."
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "last_updated": "Last updated: October 17, 2025",
+      "section_1_title": "Information We Collect",
+      "section_1_content": "We collect information you provide directly to us, such as when you create an account, enroll in courses, or communicate with us. This may include your name, email address, phone number, and educational information.",
+      "section_2_title": "How We Use Your Information",
+      "section_2_content": "We use the information we collect to provide, maintain, and improve our services, to process your transactions, to send you technical notices and support messages, and to communicate with you about products, services, and events.",
+      "section_3_title": "Information Sharing",
+      "section_3_content": "We do not share your personal information with third parties except as described in this policy. We may share information with service providers who perform services on our behalf, and when required by law.",
+      "section_4_title": "Data Security",
+      "section_4_content": "We take reasonable measures to protect your information from unauthorized access, use, or disclosure. However, no internet transmission is completely secure, and we cannot guarantee absolute security."
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "last_updated": "Last updated: October 17, 2025",
+      "section_1_title": "Acceptance of Terms",
+      "section_1_content": "By accessing and using LearnOnCue, you accept and agree to be bound by the terms and provisions of this agreement. If you do not agree to these terms, please do not use our service.",
+      "section_2_title": "User Accounts",
+      "section_2_content": "You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You must notify us immediately of any unauthorized use of your account.",
+      "section_3_title": "Course Content",
+      "section_3_content": "All course content is the property of LearnOnCue or its content providers and is protected by copyright and other intellectual property laws. You may not reproduce, distribute, or create derivative works from our content without permission.",
+      "section_4_title": "Termination",
+      "section_4_content": "We reserve the right to suspend or terminate your account at any time for any reason, including violation of these terms. Upon termination, your right to use the service will immediately cease."
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Common questions and answers",
+      "question_1": "How do I create an account?",
+      "answer_1": "Click on the 'Register' button on the homepage, fill in your details, and choose your role (student, teacher, or admin). Once registered, you can log in and start using the platform.",
+      "question_2": "How do I enroll in a course?",
+      "answer_2": "Browse the available courses, click on the course you're interested in, and click the 'Enroll' button. Some courses may require payment or approval from the teacher.",
+      "question_3": "Can I access courses on mobile devices?",
+      "answer_3": "Yes! LearnOnCue is fully responsive and works on all devices including smartphones and tablets. Simply access the platform through your mobile browser.",
+      "question_4": "How do I contact my teacher?",
+      "answer_4": "You can contact your teacher through the course page or use the messaging feature available in your dashboard. Teachers typically respond within 24-48 hours."
+    }
   }
 } 
