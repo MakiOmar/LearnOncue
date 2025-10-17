@@ -686,7 +686,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
-import { usersAPI } from '@/services/api'
+import { optimizedApiService } from '@/services/optimizedApi'
 import { useToast } from '@/composables/useToast'
 import Swal from 'sweetalert2'
 
@@ -838,10 +838,10 @@ const clearFilters = () => {
 const loadUsers = async () => {
   loading.value = true
   try {
-    const response = await usersAPI.getAll()
+    const response = await optimizedApiService.users.getAll()
     
     // Handle paginated response structure
-    const usersData = response.data?.data?.data || response.data?.data || []
+    const usersData = response.data?.data || response.data || []
     users.value = Array.isArray(usersData) ? usersData.filter((user: any) => user !== null && user !== undefined) : []
   } catch (error: any) {
     showToast(t('users.error_loading_users') + ': ' + (error.response?.data?.message || error.message), 'error')
@@ -861,7 +861,7 @@ const debounceSearch = () => {
 const createUser = async () => {
   submitting.value = true
   try {
-    await usersAPI.create(userForm.value)
+    await optimizedApiService.users.create(userForm.value)
     showToast(t('users.user_created'), 'success')
     closeModal()
     loadUsers()
@@ -897,7 +897,7 @@ const updateUser = async () => {
     }
     
     if (editingUser.value) {
-      await usersAPI.update(editingUser.value.id, updateData)
+      await optimizedApiService.users.update(editingUser.value.id, updateData)
       showToast(t('users.user_updated'), 'success')
       closeModal()
       loadUsers()
@@ -929,7 +929,7 @@ const deleteUser = async (user: any) => {
   if (!result.isConfirmed) return
   
   try {
-    await usersAPI.delete(user.id)
+    await optimizedApiService.users.delete(user.id)
     showToast(t('users.user_deleted'), 'success')
     loadUsers()
   } catch (error: any) {
