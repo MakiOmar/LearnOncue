@@ -107,6 +107,11 @@ const router = createRouter({
           path: 'media',
           name: 'admin-media',
           component: () => import('@/views/admin/MediaLibraryView.vue')
+        },
+        {
+          path: 'language-settings',
+          name: 'admin-language-settings',
+          component: () => import('@/views/admin/LanguageSettingsView.vue')
         }
       ]
     },

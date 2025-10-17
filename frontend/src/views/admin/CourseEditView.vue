@@ -164,6 +164,19 @@
                 </select>
               </div>
 
+              <!-- Language -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  {{ $t('courses.language') }} <span class="text-red-500">*</span>
+                </label>
+                <select v-model="form.language_code" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                  <option value="">{{ $t('courses.select_language') }}</option>
+                  <option v-for="language in languages" :key="language.code" :value="language.code">
+                    {{ language.flag }} {{ language.native_name }}
+                  </option>
+                </select>
+              </div>
+
               <!-- Instructor -->
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -355,6 +368,7 @@ const schoolTypes = ref([])
 const allLevels = ref([])
 const allSubjects = ref([])
 const allEducationalPaths = ref([])
+const languages = ref([])
 
 // Slug management
 const isSlugEditable = ref(false)
@@ -388,6 +402,7 @@ const form = ref({
   school_type_id: '',
   level_id: '',
   subject_id: '',
+  language_code: '',
   educational_path_ids: [],
   pricing_type: 'free',
   price: 0,
@@ -554,6 +569,7 @@ const loadCourse = async () => {
       school_type_id: course.value.school_type_id || '',
       level_id: course.value.level_id || '',
       subject_id: course.value.subject_id || '',
+      language_code: course.value.language_code || '',
       educational_path_ids: course.value.educational_paths?.map((p: any) => p.id) || [],
       pricing_type: course.value.pricing_type || 'free',
       price: course.value.price || 0,
@@ -654,6 +670,15 @@ const loadEducationalPaths = async () => {
   }
 }
 
+const loadLanguages = async () => {
+  try {
+    const response = await api.get('/languages')
+    languages.value = response.data.data
+  } catch (error) {
+    console.error('Failed to load languages:', error)
+  }
+}
+
 const saveCourse = async () => {
   saving.value = true
   try {
@@ -699,7 +724,8 @@ onMounted(async () => {
     loadSchoolTypes(),
     loadLevels(),
     loadSubjects(),
-    loadEducationalPaths()
+    loadEducationalPaths(),
+    loadLanguages()
   ])
 })
 </script>

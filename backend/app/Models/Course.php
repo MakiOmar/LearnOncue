@@ -27,6 +27,7 @@ class Course extends Model
         'school_type_id',
         'level_id',
         'subject_id',
+        'language_code',
         'price',
         'sale_price',
         'pricing_type',
@@ -130,8 +131,13 @@ class Course extends Model
     public function educationalPaths(): BelongsToMany
     {
         return $this->belongsToMany(EducationalPath::class, 'course_educational_paths')
-            ->withPivot('is_required', 'sort_order')
-            ->withTimestamps();
+                    ->withPivot('is_required', 'sort_order')
+                    ->withTimestamps();
+    }
+
+    public function language(): BelongsTo
+    {
+        return $this->belongsTo(SiteLanguage::class, 'language_code', 'code');
     }
 
     // Scopes
@@ -185,6 +191,25 @@ class Course extends Model
     public function scopeByRating($query, $minRating)
     {
         return $query->where('rating', '>=', $minRating);
+    }
+
+    public function scopeByLanguage($query, $languageCode)
+    {
+        return $query->where('language_code', $languageCode);
+    }
+
+    public function scopeRtl($query)
+    {
+        return $query->whereHas('language', function ($q) {
+            $q->where('is_rtl', true);
+        });
+    }
+
+    public function scopeLtr($query)
+    {
+        return $query->whereHas('language', function ($q) {
+            $q->where('is_rtl', false);
+        });
     }
 
     // Accessors

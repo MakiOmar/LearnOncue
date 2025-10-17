@@ -189,6 +189,21 @@
           </router-link>
 
           <router-link
+            to="/admin/language-settings"
+            class="sidebar-link group mb-1"
+            :class="[
+              $route.name === 'admin-language-settings'
+                ? 'sidebar-link-active'
+                : 'sidebar-link-inactive'
+            ]"
+          >
+            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+            </svg>
+            {{ $t('navigation.language_settings') }}
+          </router-link>
+
+          <router-link
             to="/admin/content"
             class="sidebar-link group mb-1"
             :class="[

@@ -25,7 +25,8 @@ class CourseController extends Controller
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en'
+            'subject:id,name,name_ar,name_en',
+            'language:code,name,native_name,is_rtl'
         ]);
 
         // Filters - only apply if value is not null/empty
@@ -59,6 +60,10 @@ class CourseController extends Controller
 
         if ($request->filled('is_featured')) {
             $query->where('is_featured', $request->boolean('is_featured'));
+        }
+
+        if ($request->filled('language_code')) {
+            $query->where('language_code', $request->language_code);
         }
 
         if ($request->filled('min_price') && $request->filled('max_price')) {
@@ -110,6 +115,7 @@ class CourseController extends Controller
             'school_type_id' => 'required|exists:school_types,id',
             'level_id' => 'required|exists:levels,id',
             'subject_id' => 'required|exists:subjects,id',
+            'language_code' => 'required|exists:site_languages,code',
             'price' => 'required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
             'pricing_type' => 'required|in:free,paid,subscription',
@@ -228,6 +234,7 @@ class CourseController extends Controller
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en',
+            'language:code,name,native_name,is_rtl',
             'lessons' => function ($query) {
                 $query->orderBy('order_index');
             },
@@ -260,6 +267,7 @@ class CourseController extends Controller
             'school_type_id' => 'sometimes|required|exists:school_types,id',
             'level_id' => 'sometimes|required|exists:levels,id',
             'subject_id' => 'sometimes|required|exists:subjects,id',
+            'language_code' => 'sometimes|required|exists:site_languages,code',
             'price' => 'sometimes|required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
             'pricing_type' => 'sometimes|required|in:free,paid,subscription',

@@ -2,152 +2,157 @@
   <div class="relative">
     <!-- Language Switcher Button -->
     <button
-      @click="isOpen = !isOpen"
-      class="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
-      :class="{ 'space-x-reverse': isRTL }"
+      @click="toggleDropdown"
+      class="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+      :class="{ 'rtl:space-x-reverse': currentLanguage?.is_rtl }"
     >
-      <!-- Language Icon -->
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
-      </svg>
-      
-      <!-- Current Language -->
-      <span>{{ currentLanguageName }}</span>
-      
-      <!-- Dropdown Arrow -->
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+      <span class="text-lg">{{ currentLanguage?.flag }}</span>
+      <span>{{ currentLanguage?.native_name || currentLanguage?.name }}</span>
+      <svg
+        class="w-4 h-4 transition-transform duration-200"
+        :class="{ 'rotate-180': isOpen }"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
       </svg>
     </button>
 
-    <!-- Language Dropdown -->
+    <!-- Dropdown Menu -->
     <div
       v-if="isOpen"
-      class="absolute right-0 mt-2 w-48 bg-white border border-gray-300 rounded-md shadow-lg z-50"
-      :class="{ 'left-0': isRTL }"
+      class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-50"
+      :class="{ 'rtl:right-auto rtl:left-0': currentLanguage?.is_rtl }"
     >
       <div class="py-1">
         <button
-          v-for="locale in availableLocales"
-          :key="locale.code"
-          @click="changeLanguage(locale.code)"
-          class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors duration-200"
-          :class="{ 'text-right': isRTL }"
+          v-for="language in availableLanguages"
+          :key="language.code"
+          @click="selectLanguage(language)"
+          class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100"
+          :class="{ 'rtl:flex-row-reverse': language.is_rtl }"
         >
-          <!-- Language Flag/Icon -->
-          <span class="w-6 h-4 mr-3 rounded-sm overflow-hidden" :class="{ 'ml-3 mr-0': isRTL }">
-            <img
-              :src="getLanguageFlag(locale.code)"
-              :alt="locale.name"
-              class="w-full h-full object-cover"
-            />
+          <span class="text-lg mr-3" :class="{ 'rtl:mr-0 rtl:ml-3': language.is_rtl }">
+            {{ language.flag }}
           </span>
-          
-          <!-- Language Name -->
-          <span class="flex-1">{{ locale.nativeName }}</span>
-          
-          <!-- Checkmark for current language -->
-          <svg
-            v-if="currentLocale === locale.code"
-            class="w-4 h-4 text-green-500"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-          </svg>
+          <div class="flex flex-col">
+            <span class="font-medium">{{ language.native_name }}</span>
+            <span class="text-xs text-gray-500">{{ language.name }}</span>
+          </div>
         </button>
       </div>
     </div>
+
+    <!-- Backdrop -->
+    <div
+      v-if="isOpen"
+      @click="closeDropdown"
+      class="fixed inset-0 z-40"
+    ></div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { setLocale, getCurrentLocale, getCurrentDirection, locales, type Locale } from '@/i18n'
+import { api } from '@/services/api'
 
-const { t } = useI18n()
+interface Language {
+  id: number
+  code: string
+  name: string
+  native_name: string
+  flag: string
+  is_rtl: boolean
+  is_active: boolean
+  is_default: boolean
+  sort_order: number
+}
 
-// Reactive state
+const { locale } = useI18n()
+
 const isOpen = ref(false)
+const languages = ref<Language[]>([])
+const currentLanguageCode = ref('ar') // Default to Arabic
 
-// Computed properties
-const currentLocale = computed(() => getCurrentLocale())
-const isRTL = computed(() => getCurrentDirection() === 'rtl')
-
-const currentLanguageName = computed(() => {
-  const locale = locales[currentLocale.value]
-  return locale ? locale.nativeName : 'English'
+const availableLanguages = computed(() => {
+  return languages.value.filter(lang => lang.is_active)
 })
 
-const availableLocales = computed(() => {
-  return Object.entries(locales).map(([code, locale]) => ({
-    code: code as Locale,
-    name: locale.name,
-    nativeName: locale.nativeName,
-    dir: locale.dir
-  }))
+const currentLanguage = computed(() => {
+  return languages.value.find(lang => lang.code === currentLanguageCode.value)
 })
 
-// Methods
-const changeLanguage = (locale: Locale) => {
-  setLocale(locale)
+const toggleDropdown = () => {
+  isOpen.value = !isOpen.value
+}
+
+const closeDropdown = () => {
   isOpen.value = false
+}
+
+const selectLanguage = async (language: Language) => {
+  currentLanguageCode.value = language.code
+  locale.value = language.code
   
-  // Show success message
-  // You can integrate this with your toast system
-  console.log(t('language.language_changed'))
+  // Update document direction
+  document.documentElement.setAttribute('dir', language.is_rtl ? 'rtl' : 'ltr')
+  document.documentElement.setAttribute('lang', language.code)
+  
+  // Store in localStorage
+  localStorage.setItem('selectedLanguage', language.code)
+  
+  closeDropdown()
+  
+  // Emit event for parent components
+  emit('languageChanged', language)
 }
 
-const getLanguageFlag = (locale: string) => {
-  // You can replace these with actual flag images
-  const flags = {
-    en: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAyNCAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMDAyNDY2Ii8+CjxyZWN0IHdpZHRoPSIyNCIgaGVpZ2h0PSI4IiBmaWxsPSIjRkZGRkZGIi8+CjxyZWN0IHdpZHRoPSIyNCIgaGVpZ2h0PSI0IiBmaWxsPSIjRkYwMDAwIi8+Cjwvc3ZnPgo=',
-    ar: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAyNCAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMDA5OTAwIi8+CjxyZWN0IHdpZHRoPSIyNCIgaGVpZ2h0PSI4IiBmaWxsPSIjRkZGRkZGIi8+CjxyZWN0IHdpZHRoPSIyNCIgaGVpZ2h0PSI0IiBmaWxsPSIjRkYwMDAwIi8+Cjwvc3ZnPgo='
+const loadLanguages = async () => {
+  try {
+    const response = await api.get('/languages')
+    languages.value = response.data.data
+    
+    // Load saved language or use default
+    const savedLanguage = localStorage.getItem('selectedLanguage')
+    const defaultLanguage = languages.value.find(lang => lang.is_default)
+    
+    if (savedLanguage && languages.value.find(lang => lang.code === savedLanguage)) {
+      currentLanguageCode.value = savedLanguage
+    } else if (defaultLanguage) {
+      currentLanguageCode.value = defaultLanguage.code
+    }
+    
+    // Set initial document attributes
+    const initialLanguage = languages.value.find(lang => lang.code === currentLanguageCode.value)
+    if (initialLanguage) {
+      document.documentElement.setAttribute('dir', initialLanguage.is_rtl ? 'rtl' : 'ltr')
+      document.documentElement.setAttribute('lang', initialLanguage.code)
+      locale.value = initialLanguage.code
+    }
+  } catch (error) {
+    console.error('Failed to load languages:', error)
   }
-  return flags[locale as keyof typeof flags] || flags.en
 }
 
-// Close dropdown when clicking outside
 const handleClickOutside = (event: Event) => {
   const target = event.target as HTMLElement
   if (!target.closest('.relative')) {
-    isOpen.value = false
+    closeDropdown()
   }
 }
 
-// Lifecycle hooks
 onMounted(() => {
+  loadLanguages()
   document.addEventListener('click', handleClickOutside)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
 })
+
+const emit = defineEmits<{
+  languageChanged: [language: Language]
+}>()
 </script>
-
-<style scoped>
-/* RTL specific styles */
-[dir="rtl"] .space-x-reverse > :not([hidden]) ~ :not([hidden]) {
-  --tw-space-x-reverse: 1;
-}
-
-/* Smooth transitions */
-.transition-colors {
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 200ms;
-}
-
-/* Focus styles */
-.focus\:ring-2:focus {
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
-}
-
-.focus\:ring-indigo-500:focus {
-  --tw-ring-color: rgb(99 102 241);
-}
-</style> 

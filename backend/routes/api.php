@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\SiteLanguageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -209,6 +210,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/student-stats', [DashboardController::class, 'studentStats'])->middleware('role:student');
         Route::get('/content-stats', [DashboardController::class, 'contentStats'])->middleware('role:admin,teacher');
         Route::get('/user-stats', [DashboardController::class, 'userStats'])->middleware('role:admin');
+    });
+
+    // Language routes
+    Route::get('/languages', [SiteLanguageController::class, 'index']);
+    Route::get('/languages/default', [SiteLanguageController::class, 'default']);
+    Route::get('/languages/rtl', [SiteLanguageController::class, 'rtl']);
+    Route::get('/languages/ltr', [SiteLanguageController::class, 'ltr']);
+    Route::get('/languages/{code}', [SiteLanguageController::class, 'show']);
+
+    // Admin language management
+    Route::middleware(['role:admin'])->group(function () {
+        Route::post('/languages', [SiteLanguageController::class, 'store']);
+        Route::put('/languages/{siteLanguage}', [SiteLanguageController::class, 'update']);
+        Route::delete('/languages/{siteLanguage}', [SiteLanguageController::class, 'destroy']);
     });
 
     // Admin-only routes with full capabilities
