@@ -95,7 +95,13 @@ const removeFAQ = (index: number) => {
 }
 
 watch(localFaqs, (newVal) => {
-  emit('update:faqs', newVal.filter(faq => faq.question.trim() !== '' || faq.answer.trim() !== ''))
+  const filteredFaqs = newVal.filter(faq => faq.question.trim() !== '' || faq.answer.trim() !== '')
+  console.log('🔄 FAQsManager watch triggered:', {
+    localFaqsLength: newVal.length,
+    filteredLength: filteredFaqs.length,
+    filteredFaqs: filteredFaqs
+  })
+  emit('update:faqs', filteredFaqs)
 }, { deep: true })
 
 const generateDemoFAQs = () => {
@@ -130,7 +136,9 @@ const generateDemoFAQs = () => {
     }
   ]
 
+  console.log('⚡ Generating demo FAQs:', demoFAQs)
   localFaqs.value = [...demoFAQs]
+  console.log('✅ Demo FAQs set to localFaqs:', localFaqs.value)
 
   Swal.fire({
     icon: 'success',
