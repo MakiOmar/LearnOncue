@@ -46,5 +46,23 @@ export default defineNuxtConfig({
     optimizeDeps: {
       exclude: ['@unhead/vue']
     }
-  }
+  },
+
+  // Nitro configuration to fix Node v21 compatibility
+  nitro: {
+    experimental: {
+      wasm: false
+    },
+    externals: {
+      inline: ['node:sqlite']
+    },
+    esbuild: {
+      options: {
+        target: 'esnext'
+      }
+    }
+  },
+
+  // Compatibility settings
+  compatibilityDate: '2024-01-01'
 })
