@@ -150,7 +150,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { usePerformanceMonitor, getPerformanceSuggestions } from '@/composables/usePerformanceMonitor'
 
-const { metrics, getPerformanceReport, reset: resetMetrics } = usePerformanceMonitor()
+const { metrics, getPerformanceReport, reset: resetPerformanceMetrics } = usePerformanceMonitor()
 
 const showDetails = ref(false)
 const apiTimings = ref<any[]>([])
@@ -166,7 +166,7 @@ const refreshMetrics = () => {
 }
 
 const resetMetrics = () => {
-  resetMetrics()
+  resetPerformanceMetrics()
   apiTimings.value = []
 }
 
