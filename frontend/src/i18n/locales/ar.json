@@ -1026,19 +1026,6 @@
     "settings_saved_successfully": "تم حفظ الإعدادات بنجاح",
     "error_saving_settings": "خطأ في حفظ الإعدادات"
   },
-  "media": {
-    "media_library": "مكتبة الوسائط",
-    "manage_files": "إدارة الملفات",
-    "upload_files": "رفع الملفات",
-    "file_manager": "مدير الملفات",
-    "media_gallery": "معرض الوسائط",
-    "select_media": "اختيار الوسائط",
-    "upload_new": "رفع جديد",
-    "browse_files": "تصفح الملفات",
-    "drag_drop": "اسحب وأفلت الملفات هنا",
-    "file_types": "أنواع الملفات المدعومة",
-    "max_size": "الحد الأقصى لحجم الملف"
-  },
   "live_lessons": {
     "live_lessons": "الدروس المباشرة",
     "manage_sessions": "إدارة الجلسات",

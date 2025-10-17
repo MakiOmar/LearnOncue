@@ -1059,19 +1059,6 @@
     "settings_saved_successfully": "Settings saved successfully",
     "error_saving_settings": "Error saving settings"
   },
-  "media": {
-    "media_library": "Media Library",
-    "manage_files": "Manage Files",
-    "upload_files": "Upload Files",
-    "file_manager": "File Manager",
-    "media_gallery": "Media Gallery",
-    "select_media": "Select Media",
-    "upload_new": "Upload New",
-    "browse_files": "Browse Files",
-    "drag_drop": "Drag & Drop files here",
-    "file_types": "Supported file types",
-    "max_size": "Max file size"
-  },
   "live_lessons": {
     "live_lessons": "Live Lessons",
     "manage_sessions": "Manage Sessions",
