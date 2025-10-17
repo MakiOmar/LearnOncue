@@ -83,7 +83,6 @@ return new class extends Migration
             $table->integer('order')->default(0);
             $table->timestamps();
             
-            $table->index(['usable_type', 'usable_id']);
             $table->index('media_id');
         });
 
