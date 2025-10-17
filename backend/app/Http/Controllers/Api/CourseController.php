@@ -458,6 +458,13 @@ class CourseController extends Controller
         ->limit(10)
         ->get();
 
+        // Exclude description fields for featured courses display
+        $courses->transform(function ($course) {
+            unset($course->description);
+            unset($course->html_description);
+            return $course;
+        });
+
         return $this->successResponse($courses, 'Featured courses retrieved successfully');
     }
 

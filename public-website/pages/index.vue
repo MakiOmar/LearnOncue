@@ -97,9 +97,6 @@
               <h3 class="text-xl font-semibold text-gray-900 mb-2">
                 {{ course.title }}
               </h3>
-              <p class="text-gray-600 mb-4">
-                {{ course.description }}
-              </p>
               
               <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center space-x-4">
