@@ -1,5 +1,19 @@
 <template>
   <div class="space-y-8">
+    <!-- Demo Button -->
+    <div class="flex justify-end">
+      <button
+        @click="generateDemoData"
+        type="button"
+        class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 inline-flex items-center text-sm"
+      >
+        <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+        </svg>
+        {{ $t('courses.generate_demo_prerequisites') }}
+      </button>
+    </div>
+
     <!-- Prerequisites Section -->
     <div>
       <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('courses.prerequisites') }}</h3>
@@ -81,6 +95,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Swal from 'sweetalert2'
 
 const props = defineProps<{
   prerequisites: string[]
@@ -107,6 +122,39 @@ const addRequirement = () => {
 
 const removeRequirement = (index: number) => {
   localRequirements.value.splice(index, 1)
+}
+
+const generateDemoData = () => {
+  const demoPrerequisites = [
+    'معرفة أساسية باستخدام الحاسوب والإنترنت',
+    'القدرة على القراءة والفهم باللغة العربية',
+    'رغبة في التعلم والتطوير الذاتي',
+    'وجود جهاز حاسوب أو هاتف ذكي للوصول للمحتوى'
+  ]
+
+  const demoObjectives = [
+    'فهم المفاهيم الأساسية والمبادئ الرئيسية للموضوع',
+    'القدرة على تطبيق المعرفة المكتسبة في مواقف عملية',
+    'تطوير مهارات التفكير النقدي وحل المشكلات',
+    'اكتساب الثقة في استخدام الأدوات والتقنيات المطلوبة',
+    'القدرة على العمل بشكل مستقل وإكمال المشاريع بنجاح'
+  ]
+
+  localPrerequisites.value = [...demoPrerequisites]
+  localRequirements.value = [...demoObjectives]
+
+  Swal.fire({
+    icon: 'success',
+    title: t('courses.demo_data_generated'),
+    text: t('courses.demo_prerequisites_generated', { 
+      count: demoPrerequisites.length, 
+      objectives: demoObjectives.length 
+    }),
+    customClass: {
+      confirmButton: 'swal2-confirm-custom'
+    },
+    buttonsStyling: false
+  })
 }
 
 watch(localPrerequisites, (newVal) => {

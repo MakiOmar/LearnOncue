@@ -2,15 +2,27 @@
   <div class="space-y-6">
     <div class="flex justify-between items-center">
       <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.faqs') }}</h3>
-      <button
-        @click="addFAQ"
-        class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
-      >
-        <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-        </svg>
-        {{ $t('courses.add_faq') }}
-      </button>
+      <div class="flex gap-3">
+        <button
+          @click="generateDemoFAQs"
+          type="button"
+          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center text-sm"
+        >
+          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+          </svg>
+          {{ $t('courses.generate_demo_faqs') }}
+        </button>
+        <button
+          @click="addFAQ"
+          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
+        >
+          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+          </svg>
+          {{ $t('courses.add_faq') }}
+        </button>
+      </div>
     </div>
 
     <div v-if="faqs.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
@@ -60,6 +72,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Swal from 'sweetalert2'
 
 const props = defineProps<{
   courseId: string | number
@@ -74,6 +87,51 @@ const addFAQ = () => {
 
 const removeFAQ = (index: number) => {
   faqs.value.splice(index, 1)
+}
+
+const generateDemoFAQs = () => {
+  const demoFAQs = [
+    {
+      question: 'ما هي المدة الزمنية المطلوبة لإكمال هذه الدورة؟',
+      answer: 'يمكنك إكمال الدورة خلال 4-6 أسابيع بمعدل 3-5 ساعات أسبوعياً. ومع ذلك، يمكنك التعلم بالوتيرة التي تناسبك حيث أن المحتوى متاح لك بشكل دائم.'
+    },
+    {
+      question: 'هل أحتاج إلى خبرة سابقة؟',
+      answer: 'لا، هذه الدورة مصممة للمبتدئين. كل ما تحتاجه هو الرغبة في التعلم والالتزام بإكمال الدروس والتمارين العملية.'
+    },
+    {
+      question: 'هل سأحصل على شهادة عند الانتهاء؟',
+      answer: 'نعم، ستحصل على شهادة إتمام معتمدة بعد إنهاء جميع الدروس والاختبارات بنجاح. يمكنك مشاركة هذه الشهادة على LinkedIn أو في سيرتك الذاتية.'
+    },
+    {
+      question: 'ما هي طرق الدفع المتاحة؟',
+      answer: 'نقبل جميع بطاقات الائتمان الرئيسية (Visa, MasterCard, American Express)، بالإضافة إلى PayPal والمحافظ الإلكترونية المحلية.'
+    },
+    {
+      question: 'هل يمكنني الوصول للمحتوى بعد إتمام الدورة؟',
+      answer: 'نعم، لديك وصول مدى الحياة لجميع محتويات الدورة بما في ذلك التحديثات المستقبلية. يمكنك العودة ومراجعة أي درس في أي وقت.'
+    },
+    {
+      question: 'هل يوجد دعم فني إذا واجهت مشكلة؟',
+      answer: 'بالتأكيد! نوفر دعماً فنياً متاحاً على مدار الساعة عبر البريد الإلكتروني والدردشة المباشرة. كما يمكنك طرح الأسئلة في منتدى الطلاب للحصول على مساعدة من المجتمع.'
+    },
+    {
+      question: 'هل يمكنني استرداد أموالي إذا لم تعجبني الدورة؟',
+      answer: 'نعم، نقدم ضمان استرداد الأموال لمدة 30 يوماً. إذا لم تكن راضياً عن الدورة لأي سبب، يمكنك طلب استرداد كامل المبلغ خلال أول 30 يوماً من الشراء.'
+    }
+  ]
+
+  faqs.value = [...demoFAQs]
+
+  Swal.fire({
+    icon: 'success',
+    title: t('courses.demo_data_generated'),
+    text: t('courses.demo_faqs_generated', { count: demoFAQs.length }),
+    customClass: {
+      confirmButton: 'swal2-confirm-custom'
+    },
+    buttonsStyling: false
+  })
 }
 </script>
 
