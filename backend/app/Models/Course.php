@@ -340,6 +340,12 @@ class Course extends Model
 
     public function canAccess($userId)
     {
+        // Admin users can access everything
+        $user = \App\Models\User::find($userId);
+        if ($user && $user->role === 'admin') {
+            return true;
+        }
+        
         return $this->isEnrolledBy($userId) || $this->isPurchasedBy($userId) || $this->pricing_type === 'free';
     }
 }

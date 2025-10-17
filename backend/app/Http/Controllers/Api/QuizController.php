@@ -120,6 +120,15 @@ class QuizController extends Controller
      */
     public function show(Quiz $quiz)
     {
+        // Check if user can access this quiz (unless they're admin)
+        $user = auth()->user();
+        if ($user && $user->role !== 'admin') {
+            // Check if user can access the course this quiz belongs to
+            if (!$quiz->course->canAccess($user->id)) {
+                return $this->errorResponse('User does not have access to this quiz', 403);
+            }
+        }
+
         $quiz->load([
             'course:id,title,title_ar,title_en',
             'lesson:id,title,title_ar,title_en',

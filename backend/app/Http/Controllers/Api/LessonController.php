@@ -147,6 +147,12 @@ class LessonController extends Controller
      */
     public function show(Lesson $lesson)
     {
+        // Check if user can access this lesson (unless they're admin)
+        $user = auth()->user();
+        if ($user && $user->role !== 'admin' && !$lesson->canAccess($user->id)) {
+            return $this->errorResponse('User does not have access to this lesson', 403);
+        }
+
         $lesson->load([
             'course:id,title,title_ar,title_en,instructor_id',
             'quiz:id,lesson_id,title,title_ar,title_en,type,time_limit_minutes'
