@@ -564,7 +564,8 @@ const loadCourse = async () => {
       cover_image: course.value.cover_image || '',
       prerequisites: course.value.prerequisites || [],
       learning_objectives: course.value.learning_objectives || [],
-      target_audience: course.value.target_audience || []
+      target_audience: course.value.target_audience || [],
+      faqs: course.value.faqs || []
     }
     
     // Save original form data for change detection

@@ -97,16 +97,19 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Swal from 'sweetalert2'
 
-const props = defineProps<{
-  prerequisites: string[]
-  requirements: string[]
-}>()
+const props = withDefaults(defineProps<{
+  prerequisites?: string[]
+  requirements?: string[]
+}>(), {
+  prerequisites: () => [],
+  requirements: () => []
+})
 
 const emit = defineEmits(['update:prerequisites', 'update:requirements'])
 
 const { t } = useI18n()
-const localPrerequisites = ref([...props.prerequisites])
-const localRequirements = ref([...props.requirements])
+const localPrerequisites = ref([...(props.prerequisites || [])])
+const localRequirements = ref([...(props.requirements || [])])
 
 const addPrerequisite = () => {
   localPrerequisites.value.push('')

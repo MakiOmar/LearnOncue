@@ -74,15 +74,17 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Swal from 'sweetalert2'
 
-const props = defineProps<{
-  faqs: Array<{question: string, answer: string}>
+const props = withDefaults(defineProps<{
+  faqs?: Array<{question: string, answer: string}>
   courseId: string | number
-}>()
+}>(), {
+  faqs: () => []
+})
 
 const emit = defineEmits(['update:faqs'])
 
 const { t } = useI18n()
-const localFaqs = ref<Array<{question: string, answer: string}>>([...props.faqs])
+const localFaqs = ref<Array<{question: string, answer: string}>>([...(props.faqs || [])])
 
 const addFAQ = () => {
   localFaqs.value.push({ question: '', answer: '' })
