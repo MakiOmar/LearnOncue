@@ -38,28 +38,36 @@
       </div>
     </div>
     
-    <!-- Visual Editor - Only render when in visual mode -->
-    <div v-if="mode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
-      <QuillEditor
-        :content="internalContent"
-        @update:content="onQuillUpdate"
-        contentType="html"
-        theme="snow"
-        :toolbar="toolbar"
-        class="min-h-[200px]"
-        :key="editorKey"
-      />
-    </div>
-    
-    <!-- Code Editor -->
-    <div v-if="mode === 'code'" class="border border-gray-300 rounded-lg overflow-hidden">
-      <textarea
-        :value="internalContent"
-        @input="onTextareaInput"
-        class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
-        :placeholder="$t('courses.html_code_placeholder')"
-        spellcheck="false"
-      ></textarea>
+    <!-- Both editors always mounted, just toggle visibility -->
+    <div class="relative">
+      <!-- Visual Editor - keep mounted -->
+      <div 
+        v-show="mode === 'visual'" 
+        class="border border-gray-300 rounded-lg overflow-hidden"
+      >
+        <QuillEditor
+          :content="visualContent"
+          @update:content="onQuillUpdate"
+          contentType="html"
+          theme="snow"
+          :toolbar="toolbar"
+          class="min-h-[200px]"
+        />
+      </div>
+      
+      <!-- Code Editor -->
+      <div 
+        v-show="mode === 'code'" 
+        class="border border-gray-300 rounded-lg overflow-hidden"
+      >
+        <textarea
+          :value="codeContent"
+          @input="onTextareaInput"
+          class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
+          :placeholder="$t('courses.html_code_placeholder')"
+          spellcheck="false"
+        ></textarea>
+      </div>
     </div>
   </div>
 </template>
@@ -99,31 +107,41 @@ const emit = defineEmits<{
 }>()
 
 const mode = ref<'visual' | 'code'>('visual')
-const internalContent = ref(props.modelValue)
-const editorKey = ref(0)
+const visualContent = ref(props.modelValue)
+const codeContent = ref(props.modelValue)
+const isUpdating = ref(false)
 
 // Watch for external changes
 watch(() => props.modelValue, (newValue) => {
-  if (newValue !== internalContent.value) {
-    internalContent.value = newValue
+  if (!isUpdating.value) {
+    visualContent.value = newValue
+    codeContent.value = newValue
   }
 })
 
 const onQuillUpdate = (content: string) => {
-  internalContent.value = content
+  isUpdating.value = true
+  visualContent.value = content
+  codeContent.value = content
   emit('update:modelValue', content)
+  setTimeout(() => { isUpdating.value = false }, 100)
 }
 
 const onTextareaInput = (event: Event) => {
   const target = event.target as HTMLTextAreaElement
-  internalContent.value = target.value
+  isUpdating.value = true
+  codeContent.value = target.value
+  visualContent.value = target.value
   emit('update:modelValue', target.value)
+  setTimeout(() => { isUpdating.value = false }, 100)
 }
 
 const setMode = (newMode: 'visual' | 'code') => {
-  if (newMode === 'visual' && mode.value === 'code') {
-    // Increment key to force QuillEditor to remount with fresh content
-    editorKey.value++
+  // Sync content before switching
+  if (mode.value === 'code' && newMode === 'visual') {
+    visualContent.value = codeContent.value
+  } else if (mode.value === 'visual' && newMode === 'code') {
+    codeContent.value = visualContent.value
   }
   mode.value = newMode
 }
