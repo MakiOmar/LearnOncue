@@ -756,6 +756,8 @@
   },
   "courses": {
     "management": "إدارة الدورات",
+    "course_management": "إدارة الدورات",
+    "manage_courses": "إدارة الدورات",
     "manage_courses_description": "إدارة جميع الدورات والدروس والمحتوى التعليمي",
     "add_course": "إضافة دورة",
     "edit_course": "تعديل الدورة",

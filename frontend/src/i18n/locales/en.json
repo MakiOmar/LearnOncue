@@ -761,6 +761,8 @@
   },
   "courses": {
     "management": "Course Management",
+    "course_management": "Course Management",
+    "manage_courses": "Manage Courses",
     "manage_courses_description": "Manage all courses, lessons, and educational content",
     "add_course": "Add Course",
     "edit_course": "Edit Course",

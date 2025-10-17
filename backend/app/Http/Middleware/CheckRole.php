@@ -22,7 +22,19 @@ class CheckRole
             ], 401);
         }
 
-        if (!in_array($request->user()->role, $roles)) {
+        $userRole = $request->user()->role;
+        
+        // Map platform_admin to admin for role checking
+        if ($userRole === 'platform_admin') {
+            $userRole = 'admin';
+        }
+        
+        // Map school_teacher to teacher for role checking
+        if ($userRole === 'school_teacher') {
+            $userRole = 'teacher';
+        }
+
+        if (!in_array($userRole, $roles)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Access denied. Insufficient permissions.'
