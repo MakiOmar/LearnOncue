@@ -93,14 +93,22 @@ class CacheManager {
       if (p.includes('*')) {
         // Wildcard pattern
         const regex = new RegExp(p.replace(/\*/g, '.*'))
+        const matchedKeys: string[] = []
         Object.keys(this.memoryCache).forEach(key => {
           if (regex.test(key)) {
+            matchedKeys.push(key)
             this.delete(key)
           }
         })
+        if (matchedKeys.length > 0) {
+          console.log(`🗑️ Cache invalidated (pattern: ${p}): ${matchedKeys.join(', ')}`)
+        }
       } else {
         // Exact match
-        this.delete(p)
+        if (this.memoryCache[p]) {
+          console.log(`🗑️ Cache invalidated: ${p}`)
+          this.delete(p)
+        }
       }
     })
   }
@@ -170,7 +178,10 @@ export function useCache() {
     if (!forceRefresh) {
       const cached = cacheManager.get(key)
       if (cached) {
+        console.log(`💾 Cache HIT for key: ${key}`)
         return cached
+      } else {
+        console.log(`❌ Cache MISS for key: ${key}`)
       }
     }
 
@@ -186,6 +197,7 @@ export function useCache() {
         cacheManager.updateConfig({ ttl })
       }
       cacheManager.set(key, data, version)
+      console.log(`💿 Data cached for key: ${key} (TTL: ${ttl || 'default'}ms)`)
       
       return data
     } catch (err) {

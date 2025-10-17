@@ -69,7 +69,9 @@ class OptimizedApiService {
     return this.cache.fetchWithCache(
       cacheKey,
       async () => {
+        console.log(`🌐 API Request: ${endpoint} (Cache Key: ${cacheKey})`)
         const response = await api.get(endpoint, { params })
+        console.log(`✅ API Response received for: ${endpoint}`)
         return response.data
       },
       { ttl, forceRefresh }

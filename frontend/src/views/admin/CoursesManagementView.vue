@@ -821,6 +821,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Cache Tester (for development/testing) -->
+    <CacheTester v-if="showCacheTester" @close="showCacheTester = false" />
   </div>
 </template>
 
@@ -834,9 +837,13 @@ import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
+import CacheTester from '@/components/CacheTester.vue'
 
 const { t } = useI18n()
 const { showToast } = useToast()
+
+// Cache tester visibility
+const showCacheTester = ref(true)
 
 // Reactive data
 const loading = ref(false)

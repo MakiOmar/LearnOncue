@@ -204,5 +204,59 @@
     "language": "Language",
     "currency": "Currency",
     "home": "Home"
+  },
+  "about": {
+    "title": "About LearnOnCue",
+    "subtitle": "Learn more about our mission and vision",
+    "mission_title": "Our Mission",
+    "mission_text": "At LearnOnCue, we are dedicated to transforming education through innovative technology and personalized learning experiences. Our platform connects students with expert teachers and comprehensive educational resources.",
+    "vision_title": "Our Vision",
+    "vision_text": "We envision a world where quality education is accessible to everyone, regardless of their location or background. Through our platform, we aim to bridge the educational gap and empower learners to achieve their full potential.",
+    "values_title": "Our Values",
+    "values_text": "Excellence, Innovation, Accessibility, and Community are at the heart of everything we do. We believe in creating an inclusive learning environment that fosters growth, creativity, and success."
+  },
+  "teachers": {
+    "title": "For Teachers",
+    "subtitle": "Empower your students with LearnOnCue",
+    "description": "Join our community of passionate educators and make a difference in students' lives. Our platform provides you with the tools and resources you need to create engaging courses, track student progress, and deliver exceptional educational experiences.",
+    "get_started": "Get Started as a Teacher"
+  },
+  "contact": {
+    "title": "Contact Us",
+    "subtitle": "Get in touch with our team",
+    "name": "Name",
+    "email": "Email",
+    "message": "Message",
+    "send": "Send Message"
+  },
+  "help": {
+    "title": "Help Center",
+    "subtitle": "Find answers to common questions",
+    "getting_started": "Getting Started",
+    "getting_started_text": "Learn how to get started with LearnOnCue and make the most of our platform.",
+    "how_to_enroll": "How to Enroll",
+    "how_to_enroll_text": "Follow these simple steps to enroll in courses and start learning.",
+    "support": "Need More Help?",
+    "support_text": "Contact our support team for assistance with any questions or issues."
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "subtitle": "How we protect your information",
+    "content": "LearnOnCue is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform. We implement appropriate security measures to protect your personal information."
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "subtitle": "Terms and conditions of use",
+    "content": "By accessing and using LearnOnCue, you agree to be bound by these Terms of Service. Please read these terms carefully before using our platform. If you do not agree with any part of these terms, you must not use our services."
+  },
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "subtitle": "Find answers to common questions",
+    "question1": "How do I enroll in a course?",
+    "answer1": "To enroll in a course, simply browse our course catalog, select the course you're interested in, and click the 'Enroll Now' button. You may need to create an account or log in first.",
+    "question2": "Can I access courses on mobile devices?",
+    "answer2": "Yes! LearnOnCue is fully responsive and works on all devices including smartphones and tablets. You can learn anywhere, anytime.",
+    "question3": "Do I get a certificate after completing a course?",
+    "answer3": "Yes, upon successful completion of a course, you will receive a certificate that you can download and share."
   }
 }
