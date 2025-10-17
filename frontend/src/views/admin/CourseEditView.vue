@@ -672,8 +672,9 @@ const loadEducationalPaths = async () => {
 
 const loadLanguages = async () => {
   try {
-    const response = await api.get('/languages')
-    languages.value = response.data.data
+    const response = await optimizedApiService.languages.getLanguages()
+    const data = response.data || response || []
+    languages.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to load languages:', error)
   }

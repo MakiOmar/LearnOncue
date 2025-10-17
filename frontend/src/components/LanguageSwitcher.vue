@@ -113,7 +113,11 @@ const selectLanguage = async (language: Language) => {
 
 const loadLanguages = async () => {
   try {
-    const response = await axios.get(`${API_BASE_URL}/languages`)
+    // Create axios instance with auth token
+    const token = localStorage.getItem('auth_token')
+    const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {}
+    
+    const response = await axios.get(`${API_BASE_URL}/languages`, config)
     languages.value = response.data.data
     
     // Load saved language or use default

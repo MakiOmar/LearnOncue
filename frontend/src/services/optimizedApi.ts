@@ -217,6 +217,16 @@ export const optimizedApiService = {
     delete: (id: number) => optimizedApi.deleteWithInvalidation(`/currencies/${id}`, [CACHE_KEYS.CURRENCIES, CACHE_KEYS.EXCHANGE_RATES]),
   },
 
+  // Language API
+  languages: {
+    getLanguages: () => optimizedApi.getCached('/languages', 'languages', { ttl: 30 * 60 * 1000 }),
+    getDefault: () => optimizedApi.getCached('/languages/default', 'default_language', { ttl: 30 * 60 * 1000 }),
+    getRtl: () => optimizedApi.getCached('/languages/rtl', 'rtl_languages', { ttl: 30 * 60 * 1000 }),
+    create: (data: any) => optimizedApi.postWithInvalidation('/languages', data, ['languages', 'default_language', 'rtl_languages']),
+    update: (id: number, data: any) => optimizedApi.putWithInvalidation(`/languages/${id}`, data, ['languages', 'default_language', 'rtl_languages']),
+    delete: (id: number) => optimizedApi.deleteWithInvalidation(`/languages/${id}`, ['languages', 'default_language', 'rtl_languages']),
+  },
+
   // Utility methods
   invalidateCache: (pattern: string | string[]) => optimizedApi.invalidateCache(pattern),
   clearAllCache: () => optimizedApi.invalidateCache('*'),
