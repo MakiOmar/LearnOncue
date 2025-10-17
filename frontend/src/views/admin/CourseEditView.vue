@@ -96,66 +96,13 @@
                 </p>
               </div>
 
-              <!-- Description with Rich Editor -->
+              <!-- Description with Dual Mode Editor -->
               <div class="col-span-2 mb-6">
-                <div class="flex justify-between items-center mb-2">
-                  <label class="block text-sm font-medium text-gray-700">
-                    {{ $t('courses.description') }}
-                  </label>
-                  <div class="flex gap-2">
-                    <button
-                      type="button"
-                      @click="switchDescriptionEditorMode('visual')"
-                      :class="[
-                        'px-3 py-1 text-xs font-medium rounded transition-colors',
-                        descriptionEditorMode === 'visual'
-                          ? 'bg-primary-600 text-white'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      ]"
-                    >
-                      <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
-                      </svg>
-                      {{ $t('courses.visual_editor') }}
-                    </button>
-                    <button
-                      type="button"
-                      @click="switchDescriptionEditorMode('code')"
-                      :class="[
-                        'px-3 py-1 text-xs font-medium rounded transition-colors',
-                        descriptionEditorMode === 'code'
-                          ? 'bg-primary-600 text-white'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      ]"
-                    >
-                      <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-                      </svg>
-                      {{ $t('courses.code_editor') }}
-                    </button>
-                  </div>
-                </div>
-                
-                <!-- Visual Editor -->
-                <div v-if="descriptionEditorMode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
-                  <QuillEditor
-                    :key="`quill-${descriptionEditorKey}`"
-                    v-model:content="form.description"
-                    contentType="html"
-                    theme="snow"
-                    :toolbar="editorToolbar"
-                    class="min-h-[200px]"
-                  />
-                </div>
-                
-                <!-- Code Editor -->
-                <div v-else class="border border-gray-300 rounded-lg overflow-hidden">
-                  <textarea
-                    v-model="form.description"
-                    class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    :placeholder="$t('courses.html_code_placeholder')"
-                  ></textarea>
-                </div>
+                <DualModeEditor
+                  v-model="form.description"
+                  :label="$t('courses.description')"
+                  :toolbar="editorToolbar"
+                />
               </div>
 
               <!-- School Type -->
@@ -380,6 +327,7 @@ import { useToast } from '@/composables/useToast'
 import { QuillEditor } from '@vueup/vue-quill'
 import Swal from 'sweetalert2'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
+import DualModeEditor from '@/components/DualModeEditor.vue'
 import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
@@ -406,9 +354,6 @@ const course = ref<any>(null)
 const saving = ref(false)
 const loading = ref(false)
 const activeTab = ref('basic')
-const descriptionEditorMode = ref<'visual' | 'code'>('visual')
-const descriptionContent = ref('')
-const descriptionEditorKey = ref(0)
 
 // Data refs
 const instructors = ref([])
@@ -726,23 +671,6 @@ const loadLanguages = async () => {
     languages.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to load languages:', error)
-  }
-}
-
-const switchDescriptionEditorMode = async (mode: 'visual' | 'code') => {
-  // Store current content before switching
-  descriptionContent.value = form.value.description
-  descriptionEditorMode.value = mode
-  
-  // If switching to visual, increment key to force fresh QuillEditor instance
-  if (mode === 'visual') {
-    descriptionEditorKey.value++
-    
-    // Wait for next tick and restore content
-    await nextTick()
-    if (descriptionContent.value && form.value.description !== descriptionContent.value) {
-      form.value.description = descriptionContent.value
-    }
   }
 }
 
