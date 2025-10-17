@@ -7,6 +7,11 @@ use App\Models\User;
 use App\Models\Content;
 use App\Models\Subject;
 use App\Models\EducationalStage;
+use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Quiz;
+use App\Models\Media;
+use App\Models\LiveLesson;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -22,15 +27,21 @@ class DashboardController extends Controller
         $stats = [
             'total_users' => User::count(),
             'total_students' => User::where('role', 'student')->count(),
-            'total_teachers' => User::where('role', 'teacher')->count(),
+            'total_teachers' => User::where('role', 'school_teacher')->count(),
             'total_admins' => User::where('role', 'admin')->count(),
             'total_content' => Content::count(),
+            'total_courses' => Course::count(),
+            'total_lessons' => Lesson::count(),
+            'total_quizzes' => Quiz::count(),
+            'total_media' => Media::count(),
+            'total_live_lessons' => LiveLesson::count(),
             'published_content' => Content::where('status', 'published')->count(),
             'draft_content' => Content::where('status', 'draft')->count(),
             'total_subjects' => Subject::count(),
             'total_stages' => EducationalStage::count(),
-            'recent_users' => User::latest()->take(5)->get(),
+            'recent_users' => User::latest()->take(5)->get(['id', 'name', 'email', 'role', 'created_at']),
             'recent_content' => Content::with(['subject', 'teacher'])->latest()->take(5)->get(),
+            'recent_courses' => Course::with(['subject', 'instructor'])->latest()->take(5)->get(),
         ];
 
         return $this->successResponse($stats, 'Dashboard statistics retrieved successfully');
