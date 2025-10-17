@@ -16,6 +16,8 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('path_id')->constrained('educational_paths')->onDelete('cascade');
             $table->boolean('is_current')->default(false);
+            $table->boolean('is_teaching')->default(false);
+            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

@@ -190,7 +190,7 @@ class LiveLesson extends Model
                $this->current_participants < $this->max_participants;
     }
 
-    public function getIsFull Attribute(): bool
+    public function getIsFullAttribute(): bool
     {
         return $this->current_participants >= $this->max_participants;
     }

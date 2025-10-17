@@ -17,6 +17,7 @@ return new class extends Migration
             $table->foreignId('educational_stage_id')->constrained('educational_stages')->onDelete('cascade');
             $table->boolean('is_current')->default(false);
             $table->boolean('is_teaching')->default(false);
+            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }
