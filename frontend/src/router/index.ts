@@ -102,6 +102,11 @@ const router = createRouter({
           path: 'currencies',
           name: 'admin-currencies',
           component: () => import('@/views/admin/CurrencyManagementView.vue')
+        },
+        {
+          path: 'media',
+          name: 'admin-media',
+          component: () => import('@/views/admin/MediaLibraryView.vue')
         }
       ]
     },

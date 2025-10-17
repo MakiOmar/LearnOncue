@@ -280,6 +280,28 @@ export const dashboardAPI = {
   getUserStats: () => api.get('/dashboard/user-stats'),
 }
 
+// Media Library API
+export const mediaAPI = {
+  getMedia: (params?: any) => api.get('/media', { params }),
+  getMediaById: (id: number) => api.get(`/media/${id}`),
+  uploadMedia: (formData: FormData) => {
+    return api.post('/media/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 60000, // 60 seconds for file uploads
+    })
+  },
+  updateMedia: (id: number, data: any) => api.put(`/media/${id}`, data),
+  deleteMedia: (id: number) => api.delete(`/media/${id}`),
+  bulkDelete: (ids: number[]) => api.post('/media/bulk-delete', { ids }),
+  searchMedia: (params: any) => api.get('/media/search', { params }),
+  getFolders: () => api.get('/media/folders'),
+  createFolder: (data: any) => api.post('/media/folders', data),
+  updateFolder: (id: number, data: any) => api.put(`/media/folders/${id}`, data),
+  deleteFolder: (id: number) => api.delete(`/media/folders/${id}`),
+}
+
 // General API service for direct axios calls
 export const apiService = api
 
