@@ -40,21 +40,22 @@
     
     <!-- Visual Editor - Only render when in visual mode -->
     <div v-if="mode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
-      <div v-if="showEditor" class="quill-wrapper">
-        <QuillEditor
-          v-model:content="internalContent"
-          contentType="html"
-          theme="snow"
-          :toolbar="toolbar"
-          class="min-h-[200px]"
-        />
-      </div>
+      <QuillEditor
+        :content="internalContent"
+        @update:content="onQuillUpdate"
+        contentType="html"
+        theme="snow"
+        :toolbar="toolbar"
+        class="min-h-[200px]"
+        :key="editorKey"
+      />
     </div>
     
     <!-- Code Editor -->
     <div v-if="mode === 'code'" class="border border-gray-300 rounded-lg overflow-hidden">
       <textarea
-        v-model="internalContent"
+        :value="internalContent"
+        @input="onTextareaInput"
         class="w-full min-h-[200px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
         :placeholder="$t('courses.html_code_placeholder')"
         spellcheck="false"
@@ -99,28 +100,32 @@ const emit = defineEmits<{
 
 const mode = ref<'visual' | 'code'>('visual')
 const internalContent = ref(props.modelValue)
-const showEditor = ref(true)
+const editorKey = ref(0)
 
 // Watch for external changes
 watch(() => props.modelValue, (newValue) => {
-  internalContent.value = newValue
-})
-
-// Watch for internal changes and emit
-watch(internalContent, (newValue) => {
-  emit('update:modelValue', newValue)
-})
-
-const setMode = async (newMode: 'visual' | 'code') => {
-  if (newMode === 'visual' && mode.value === 'code') {
-    // When switching from code to visual, remount the editor
-    mode.value = newMode
-    showEditor.value = false
-    await new Promise(resolve => setTimeout(resolve, 50))
-    showEditor.value = true
-  } else {
-    mode.value = newMode
+  if (newValue !== internalContent.value) {
+    internalContent.value = newValue
   }
+})
+
+const onQuillUpdate = (content: string) => {
+  internalContent.value = content
+  emit('update:modelValue', content)
+}
+
+const onTextareaInput = (event: Event) => {
+  const target = event.target as HTMLTextAreaElement
+  internalContent.value = target.value
+  emit('update:modelValue', target.value)
+}
+
+const setMode = (newMode: 'visual' | 'code') => {
+  if (newMode === 'visual' && mode.value === 'code') {
+    // Increment key to force QuillEditor to remount with fresh content
+    editorKey.value++
+  }
+  mode.value = newMode
 }
 </script>
 
