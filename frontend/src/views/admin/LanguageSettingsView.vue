@@ -193,6 +193,13 @@
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                 <button
+                  @click="setAsCurrentLanguage(language)"
+                  class="text-blue-600 hover:text-blue-900 mr-3"
+                  :disabled="language.code === currentLanguageCode"
+                >
+                  {{ language.code === currentLanguageCode ? $t('admin.current') : $t('admin.set_as_current') }}
+                </button>
+                <button
                   @click="editLanguage(language)"
                   class="text-primary-600 hover:text-primary-900 mr-3"
                 >
@@ -326,13 +333,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api } from '@/services/api'
 import { useSwal } from '@/composables/useSwal'
+import { useLanguage } from '@/composables/useLanguage'
+import optimizedApiService from '@/services/optimizedApi'
 
 const { t } = useI18n()
 const swal = useSwal()
+const { setLanguage, currentLanguageCode: currentLangCode } = useLanguage()
+
+const currentLanguageCode = computed(() => currentLangCode.value)
 
 interface Language {
   id: number
@@ -363,10 +374,16 @@ const newLanguage = ref({
   sort_order: 0
 })
 
+const setAsCurrentLanguage = async (language: Language) => {
+  setLanguage(language.code)
+  swal.success(t('admin.language_set_successfully'))
+}
+
 const loadLanguages = async () => {
   try {
-    const response = await api.get('/languages')
-    languages.value = response.data.data
+    const response = await optimizedApiService.languages.getLanguages()
+    const data = response.data || response || []
+    languages.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to load languages:', error)
     swal.error(t('admin.failed_to_load_languages'))
@@ -376,7 +393,7 @@ const loadLanguages = async () => {
 const addLanguage = async () => {
   isAdding.value = true
   try {
-    await api.post('/languages', newLanguage.value)
+    await optimizedApiService.languages.create(newLanguage.value)
     await loadLanguages()
     
     // Reset form
@@ -410,7 +427,7 @@ const updateLanguage = async () => {
   
   isUpdating.value = true
   try {
-    await api.put(`/languages/${editingLanguage.value.id}`, editingLanguage.value)
+    await optimizedApiService.languages.update(editingLanguage.value.id, editingLanguage.value)
     await loadLanguages()
     editingLanguage.value = null
     swal.success(t('admin.language_updated_successfully'))
@@ -436,7 +453,7 @@ const deleteLanguage = async (language: Language) => {
   if (!result.isConfirmed) return
   
   try {
-    await api.delete(`/languages/${language.id}`)
+    await optimizedApiService.languages.delete(language.id)
     await loadLanguages()
     swal.success(t('admin.language_deleted_successfully'))
   } catch (error: any) {

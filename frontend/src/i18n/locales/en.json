@@ -1633,6 +1633,9 @@
     "failed_to_add_language": "Failed to add language",
     "failed_to_update_language": "Failed to update language",
     "failed_to_delete_language": "Failed to delete language",
-    "failed_to_load_languages": "Failed to load languages"
+    "failed_to_load_languages": "Failed to load languages",
+    "set_as_current": "Set as Current",
+    "current": "Current",
+    "language_set_successfully": "Language set successfully"
   }
 } 

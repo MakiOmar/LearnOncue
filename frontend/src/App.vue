@@ -7,7 +7,7 @@ import { usePerformanceMonitor } from '@/composables/usePerformanceMonitor'
 import Toast from '@/components/Toast.vue'
 
 const authStore = useAuthStore()
-const { isRTL } = useLanguage()
+const { isRTL, currentLanguageCode } = useLanguage()
 
 // Initialize performance monitoring
 const { trackApiStart, trackApiEnd, trackCacheHit, trackCacheMiss } = usePerformanceMonitor()
@@ -22,6 +22,10 @@ onMounted(() => {
   // Setup cache invalidation event listeners
   setupCacheEventListeners()
   
+  // Set initial body class for RTL/LTR
+  const savedLanguage = localStorage.getItem('selectedLanguage') || 'ar'
+  document.body.classList.add(savedLanguage === 'ar' ? 'rtl' : 'ltr')
+  
   // Make performance monitoring available globally
   ;(window as any).performanceMonitor = {
     trackApiStart,
@@ -33,7 +37,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div id="app" :dir="isRTL ? 'rtl' : 'ltr'" :lang="$i18n.locale">
+  <div id="app" :dir="isRTL ? 'rtl' : 'ltr'" :lang="currentLanguageCode || $i18n.locale">
     <router-view />
     <Toast />
   </div>

@@ -1380,6 +1380,9 @@
     "failed_to_add_language": "فشل في إضافة اللغة",
     "failed_to_update_language": "فشل في تحديث اللغة",
     "failed_to_delete_language": "فشل في حذف اللغة",
-    "failed_to_load_languages": "فشل في تحميل اللغات"
+    "failed_to_load_languages": "فشل في تحميل اللغات",
+    "set_as_current": "تعيين كلغة حالية",
+    "current": "الحالية",
+    "language_set_successfully": "تم تعيين اللغة بنجاح"
   }
 } 

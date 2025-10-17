@@ -1,130 +1,91 @@
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { setLocale, getCurrentLocale, getCurrentDirection, locales, type Locale } from '@/i18n'
+
+interface Language {
+  id: number
+  code: string
+  name: string
+  native_name: string
+  flag: string
+  is_rtl: boolean
+  is_active: boolean
+  is_default: boolean
+  sort_order: number
+}
+
+const currentLanguageCode = ref<string>('ar')
+const availableLanguages = ref<Language[]>([])
 
 export function useLanguage() {
-  const { t, locale } = useI18n()
-
-  // Computed properties
-  const currentLocale = computed(() => getCurrentLocale())
-  const isRTL = computed(() => getCurrentDirection() === 'rtl')
-  const isLTR = computed(() => getCurrentDirection() === 'ltr')
+  const { locale } = useI18n()
 
   const currentLanguage = computed(() => {
-    const current = locales[currentLocale.value]
-    return {
-      code: currentLocale.value,
-      name: current.name,
-      nativeName: current.nativeName,
-      dir: current.dir
-    }
+    return availableLanguages.value.find(lang => lang.code === currentLanguageCode.value)
   })
 
-  const availableLanguages = computed(() => {
-    return Object.entries(locales).map(([code, locale]) => ({
-      code: code as Locale,
-      name: locale.name,
-      nativeName: locale.nativeName,
-      dir: locale.dir
+  const isRTL = computed(() => {
+    return currentLanguage.value?.is_rtl || false
+  })
+
+  const setLanguage = (languageCode: string) => {
+    const language = availableLanguages.value.find(lang => lang.code === languageCode)
+    if (!language) return
+
+    currentLanguageCode.value = languageCode
+    locale.value = languageCode
+
+    // Update document attributes
+    document.documentElement.setAttribute('dir', language.is_rtl ? 'rtl' : 'ltr')
+    document.documentElement.setAttribute('lang', languageCode)
+
+    // Update body class for RTL-specific styles
+    if (language.is_rtl) {
+      document.body.classList.add('rtl')
+      document.body.classList.remove('ltr')
+    } else {
+      document.body.classList.add('ltr')
+      document.body.classList.remove('rtl')
+    }
+
+    // Store in localStorage
+    localStorage.setItem('selectedLanguage', languageCode)
+
+    // Emit custom event for other components
+    window.dispatchEvent(new CustomEvent('language-changed', { 
+      detail: { language, languageCode } 
     }))
-  })
+  }
 
-  // Methods
-  const changeLanguage = (newLocale: Locale) => {
-    setLocale(newLocale)
-    return {
-      success: true,
-      message: t('language.language_changed'),
-      locale: newLocale
+  const setLanguages = (languages: Language[]) => {
+    availableLanguages.value = languages
+  }
+
+  const initializeLanguage = () => {
+    // Load saved language or use default
+    const savedLanguage = localStorage.getItem('selectedLanguage')
+    const defaultLanguage = availableLanguages.value.find(lang => lang.is_default)
+    
+    if (savedLanguage && availableLanguages.value.find(lang => lang.code === savedLanguage)) {
+      setLanguage(savedLanguage)
+    } else if (defaultLanguage) {
+      setLanguage(defaultLanguage.code)
     }
   }
 
-  const getLanguageName = (localeCode: Locale) => {
-    const lang = locales[localeCode]
-    return lang ? lang.nativeName : localeCode
-  }
-
-  const isCurrentLanguage = (localeCode: Locale) => {
-    return currentLocale.value === localeCode
-  }
-
-  const getDirection = (localeCode?: Locale) => {
-    const code = localeCode || currentLocale.value
-    return locales[code]?.dir || 'ltr'
-  }
-
-  const isRTLForLocale = (localeCode: Locale) => {
-    return getDirection(localeCode) === 'rtl'
-  }
-
-  const isLTRForLocale = (localeCode: Locale) => {
-    return getDirection(localeCode) === 'ltr'
-  }
-
-  // Utility functions for RTL/LTR classes
-  const getTextAlignClass = (localeCode?: Locale) => {
-    const dir = getDirection(localeCode)
-    return dir === 'rtl' ? 'text-right' : 'text-left'
-  }
-
-  const getFloatClass = (localeCode?: Locale) => {
-    const dir = getDirection(localeCode)
-    return dir === 'rtl' ? 'float-right' : 'float-left'
-  }
-
-  const getMarginClass = (localeCode?: Locale) => {
-    const dir = getDirection(localeCode)
-    return dir === 'rtl' ? 'mr-auto' : 'ml-auto'
-  }
-
-  const getPaddingClass = (localeCode?: Locale) => {
-    const dir = getDirection(localeCode)
-    return dir === 'rtl' ? 'pr-4' : 'pl-4'
-  }
-
-  const getBorderClass = (localeCode?: Locale) => {
-    const dir = getDirection(localeCode)
-    return dir === 'rtl' ? 'border-r' : 'border-l'
-  }
-
-  // Direction-aware spacing
-  const getSpaceClass = (localeCode?: Locale) => {
-    const dir = getDirection(localeCode)
-    return dir === 'rtl' ? 'space-x-reverse' : ''
-  }
-
-  // Direction-aware flex order
-  const getFlexOrderClass = (localeCode?: Locale) => {
-    const dir = getDirection(localeCode)
-    return dir === 'rtl' ? 'flex-row-reverse' : 'flex-row'
-  }
+  // Watch for locale changes
+  watch(() => locale.value, (newLocale) => {
+    if (newLocale !== currentLanguageCode.value) {
+      currentLanguageCode.value = newLocale
+    }
+  })
 
   return {
-    // State
-    currentLocale,
     currentLanguage,
-    availableLanguages,
+    currentLanguageCode: computed(() => currentLanguageCode.value),
+    availableLanguages: computed(() => availableLanguages.value),
     isRTL,
-    isLTR,
-
-    // Methods
-    changeLanguage,
-    getLanguageName,
-    isCurrentLanguage,
-    getDirection,
-    isRTLForLocale,
-    isLTRForLocale,
-
-    // Utility functions
-    getTextAlignClass,
-    getFloatClass,
-    getMarginClass,
-    getPaddingClass,
-    getBorderClass,
-    getSpaceClass,
-    getFlexOrderClass,
-
-    // Translation helper
-    t
+    setLanguage,
+    setLanguages,
+    initializeLanguage,
   }
-} 
+}

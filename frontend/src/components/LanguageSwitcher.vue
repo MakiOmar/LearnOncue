@@ -55,8 +55,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { useLanguage } from '@/composables/useLanguage'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
 
@@ -72,18 +72,20 @@ interface Language {
   sort_order: number
 }
 
-const { locale } = useI18n()
+const { 
+  currentLanguage, 
+  currentLanguageCode, 
+  availableLanguages: activeLanguages,
+  setLanguage,
+  setLanguages,
+  initializeLanguage 
+} = useLanguage()
 
 const isOpen = ref(false)
 const languages = ref<Language[]>([])
-const currentLanguageCode = ref('ar') // Default to Arabic
 
 const availableLanguages = computed(() => {
   return languages.value.filter(lang => lang.is_active)
-})
-
-const currentLanguage = computed(() => {
-  return languages.value.find(lang => lang.code === currentLanguageCode.value)
 })
 
 const toggleDropdown = () => {
@@ -95,16 +97,7 @@ const closeDropdown = () => {
 }
 
 const selectLanguage = async (language: Language) => {
-  currentLanguageCode.value = language.code
-  locale.value = language.code
-  
-  // Update document direction
-  document.documentElement.setAttribute('dir', language.is_rtl ? 'rtl' : 'ltr')
-  document.documentElement.setAttribute('lang', language.code)
-  
-  // Store in localStorage
-  localStorage.setItem('selectedLanguage', language.code)
-  
+  setLanguage(language.code)
   closeDropdown()
   
   // Emit event for parent components
@@ -120,23 +113,11 @@ const loadLanguages = async () => {
     const response = await axios.get(`${API_BASE_URL}/languages`, config)
     languages.value = response.data.data
     
-    // Load saved language or use default
-    const savedLanguage = localStorage.getItem('selectedLanguage')
-    const defaultLanguage = languages.value.find(lang => lang.is_default)
+    // Set languages in the composable
+    setLanguages(languages.value)
     
-    if (savedLanguage && languages.value.find(lang => lang.code === savedLanguage)) {
-      currentLanguageCode.value = savedLanguage
-    } else if (defaultLanguage) {
-      currentLanguageCode.value = defaultLanguage.code
-    }
-    
-    // Set initial document attributes
-    const initialLanguage = languages.value.find(lang => lang.code === currentLanguageCode.value)
-    if (initialLanguage) {
-      document.documentElement.setAttribute('dir', initialLanguage.is_rtl ? 'rtl' : 'ltr')
-      document.documentElement.setAttribute('lang', initialLanguage.code)
-      locale.value = initialLanguage.code
-    }
+    // Initialize language (will load from localStorage or use default)
+    initializeLanguage()
   } catch (error) {
     console.error('Failed to load languages:', error)
   }

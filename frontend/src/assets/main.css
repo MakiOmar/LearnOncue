@@ -9,6 +9,7 @@
   
   html[dir="rtl"] {
     font-family: 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif;
+    direction: rtl;
   }
 
   body {
@@ -17,9 +18,36 @@
     transition: visibility 0.1s ease-in-out;
   }
   
+  body.rtl {
+    direction: rtl;
+    text-align: right;
+  }
+  
+  body.ltr {
+    direction: ltr;
+    text-align: left;
+  }
+  
   /* Ensure smooth loading transition */
   body.styles-loaded {
     transition: visibility 0.1s ease-in-out;
+  }
+  
+  /* RTL-specific adjustments */
+  body.rtl input,
+  body.rtl textarea,
+  body.rtl select {
+    text-align: right;
+  }
+  
+  body.rtl .sidebar {
+    right: 0;
+    left: auto;
+  }
+  
+  body.rtl .dropdown-menu {
+    right: 0;
+    left: auto;
   }
 }
 
