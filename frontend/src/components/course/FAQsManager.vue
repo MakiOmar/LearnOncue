@@ -56,10 +56,13 @@
           ></textarea>
           <div class="flex justify-end">
             <button
-              @click="removeFAQ(index)"
+              @click.prevent="removeFAQ(index)"
               type="button"
-              class="text-red-600 hover:text-red-800 text-sm"
+              class="px-3 py-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded text-sm font-medium transition-colors"
             >
+              <svg class="h-4 w-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
               {{ $t('common.remove') }}
             </button>
           </div>
@@ -96,11 +99,6 @@ const removeFAQ = (index: number) => {
 
 watch(localFaqs, (newVal) => {
   const filteredFaqs = newVal.filter(faq => faq.question.trim() !== '' || faq.answer.trim() !== '')
-  console.log('🔄 FAQsManager watch triggered:', {
-    localFaqsLength: newVal.length,
-    filteredLength: filteredFaqs.length,
-    filteredFaqs: filteredFaqs
-  })
   emit('update:faqs', filteredFaqs)
 }, { deep: true })
 
@@ -136,9 +134,7 @@ const generateDemoFAQs = () => {
     }
   ]
 
-  console.log('⚡ Generating demo FAQs:', demoFAQs)
   localFaqs.value = [...demoFAQs]
-  console.log('✅ Demo FAQs set to localFaqs:', localFaqs.value)
 
   Swal.fire({
     icon: 'success',

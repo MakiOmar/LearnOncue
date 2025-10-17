@@ -544,13 +544,6 @@ const loadCourse = async () => {
     const response = await optimizedApiService.courses.getById(courseId.value)
     course.value = response.data || response
     
-    console.log('📥 Course data loaded from API:', {
-      courseId: courseId.value,
-      courseFaqs: course.value.faqs,
-      faqsType: typeof course.value.faqs,
-      faqsLength: course.value.faqs?.length || 0
-    })
-    
     // Populate form
     form.value = {
       title: course.value.title || '',
@@ -574,11 +567,6 @@ const loadCourse = async () => {
       target_audience: course.value.target_audience || [],
       faqs: course.value.faqs || []
     }
-    
-    console.log('📝 Form populated with FAQs:', {
-      formFaqs: form.value.faqs,
-      faqsLength: form.value.faqs?.length || 0
-    })
     
     // Save original form data for change detection
     originalForm.value = JSON.parse(JSON.stringify(form.value))
@@ -669,16 +657,7 @@ const loadEducationalPaths = async () => {
 const saveCourse = async () => {
   saving.value = true
   try {
-    console.log('💾 Saving course data:', {
-      courseId: courseId.value,
-      formData: form.value,
-      faqs: form.value.faqs,
-      faqsLength: form.value.faqs?.length || 0
-    })
-    
     await optimizedApiService.courses.update(courseId.value, form.value)
-    
-    console.log('✅ Course saved successfully')
     
     // Update original form data after successful save
     originalForm.value = JSON.parse(JSON.stringify(form.value))
