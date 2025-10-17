@@ -940,6 +940,7 @@
     "preview": "Preview",
     "html_code_placeholder": "Enter HTML code here...",
     "html_editor_hint": "You can write or paste HTML code here. Use dir='rtl' for Arabic content.",
+    "visual_editor_hint": "Use the toolbar to format text, or switch to Code mode for advanced editing.",
     "preview_mode_hint": "This is how your content will appear. Switch to Edit Code to make changes.",
     "educational_stage": "Educational Stage",
     "school_type": "School Type",
