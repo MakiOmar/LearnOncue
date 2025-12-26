@@ -53,7 +53,7 @@ api.interceptors.response.use(
 // Auth API
 export const authAPI = {
   login: (credentials: { email: string; password: string }) =>
-    api.post('/login', credentials),
+    api.post('/auth/login', credentials),
   
   register: (userData: {
     name: string
@@ -63,21 +63,21 @@ export const authAPI = {
     role: string
     phone?: string
     school_id?: number
-  }) => api.post('/register', userData),
+  }) => api.post('/auth/register', userData),
   
-  logout: () => api.post('/logout'),
+  logout: () => api.post('/auth/logout'),
   
-  profile: () => api.get('/profile'),
+  profile: () => api.get('/auth/profile'),
   
-  updateProfile: (data: any) => api.put('/profile', data),
+  updateProfile: (data: any) => api.put('/auth/profile', data),
   
   changePassword: (data: { current_password: string; new_password: string; new_password_confirmation: string }) =>
-    api.post('/change-password', data),
+    api.post('/auth/change-password', data),
   
-  forgotPassword: (email: string) => api.post('/forgot-password', { email }),
+  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
   
   resetPassword: (data: { token: string; email: string; password: string; password_confirmation: string }) =>
-    api.post('/reset-password', data),
+    api.post('/auth/reset-password', data),
 }
 
 // Educational Stages API
