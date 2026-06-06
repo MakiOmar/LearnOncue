@@ -449,6 +449,9 @@
     "bulk_delete_success": "تم حذف {count} مادة بنجاح",
     "delete_selected_confirm": "حذف {count} مادة محددة؟",
     "delete_selected_warning": "لا يمكن التراجع عن هذا الإجراء. لا يمكن حذف المواد التي تحتوي على محتوى مرتبط.",
+    "name_ar_exists": "توجد مادة بهذا الاسم العربي بالفعل",
+    "name_en_exists": "توجد مادة بهذا الاسم الإنجليزي بالفعل",
+    "error_checking_duplicate": "فشل التحقق من تكرار أسماء المواد",
     "subject_description_placeholder": "أدخل وصف المادة"
   },
   "educational_paths": {

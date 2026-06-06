@@ -298,6 +298,48 @@ class SubjectController extends Controller
     }
 
     /**
+     * Check if a subject with the same Arabic or English name already exists.
+     */
+    public function checkDuplicate(Request $request)
+    {
+        $validated = $request->validate([
+            'name_ar' => 'nullable|string|max:255',
+            'name_en' => 'nullable|string|max:255',
+            'exclude_id' => 'nullable|integer|exists:subjects,id',
+        ]);
+
+        $excludeId = $validated['exclude_id'] ?? null;
+        $duplicates = [];
+
+        $nameAr = trim($validated['name_ar'] ?? '');
+        if ($nameAr !== '') {
+            $query = Subject::where('name_ar', $nameAr);
+            if ($excludeId) {
+                $query->where('id', '!=', $excludeId);
+            }
+            if ($query->exists()) {
+                $duplicates['name_ar'] = true;
+            }
+        }
+
+        $nameEn = trim($validated['name_en'] ?? '');
+        if ($nameEn !== '') {
+            $query = Subject::whereRaw('LOWER(name_en) = ?', [strtolower($nameEn)]);
+            if ($excludeId) {
+                $query->where('id', '!=', $excludeId);
+            }
+            if ($query->exists()) {
+                $duplicates['name_en'] = true;
+            }
+        }
+
+        return $this->successResponse([
+            'exists' => !empty($duplicates),
+            'duplicates' => $duplicates,
+        ], 'Duplicate check completed');
+    }
+
+    /**
      * Bulk operations for subjects (admin only).
      */
     public function bulkOperations(Request $request)

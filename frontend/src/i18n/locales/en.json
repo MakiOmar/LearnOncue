@@ -457,7 +457,10 @@
     "bulk_deactivate_success": "{count} subject(s) deactivated successfully",
     "bulk_delete_success": "{count} subject(s) deleted successfully",
     "delete_selected_confirm": "Delete {count} selected subject(s)?",
-    "delete_selected_warning": "This action cannot be undone. Subjects with associated content cannot be deleted."
+    "delete_selected_warning": "This action cannot be undone. Subjects with associated content cannot be deleted.",
+    "name_ar_exists": "A subject with this Arabic name already exists",
+    "name_en_exists": "A subject with this English name already exists",
+    "error_checking_duplicate": "Failed to check for duplicate subject names"
   },
   "educational_paths": {
     "title": "Educational Paths",

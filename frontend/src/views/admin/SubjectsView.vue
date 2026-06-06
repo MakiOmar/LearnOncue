@@ -198,8 +198,12 @@
                 type="text"
                 required
                 class="input-field"
+                :class="{ error: nameErrors.name_ar }"
                 :placeholder="$t('subjects.subject_name_ar_placeholder')"
+                @input="clearNameError('name_ar')"
+                @blur="checkSubjectName('name_ar')"
               />
+              <p v-if="nameErrors.name_ar" class="form-error">{{ nameErrors.name_ar }}</p>
             </div>
             
             <div class="form-group">
@@ -209,8 +213,12 @@
                 type="text"
                 required
                 class="input-field"
+                :class="{ error: nameErrors.name_en }"
                 :placeholder="$t('subjects.subject_name_en_placeholder')"
+                @input="clearNameError('name_en')"
+                @blur="checkSubjectName('name_en')"
               />
+              <p v-if="nameErrors.name_en" class="form-error">{{ nameErrors.name_en }}</p>
             </div>
             
             <div class="form-group">
@@ -424,7 +432,7 @@
             <button
               @click="showEditModal ? updateSubject() : createSubject()"
               type="button"
-              :disabled="submitting"
+              :disabled="submitting || hasNameErrors"
               class="btn-primary"
               :class="{ 'btn-loading': submitting }"
             >
@@ -470,6 +478,11 @@ const editingSubject = ref<any>(null)
 const selectedSubjects = ref<number[]>([])
 const bulkAction = ref('')
 const bulkSubmitting = ref(false)
+const nameErrors = ref<{ name_ar: string; name_en: string }>({
+  name_ar: '',
+  name_en: '',
+})
+const checkingName = ref(false)
 
 // Form data
 const subjectForm = ref({
@@ -508,6 +521,8 @@ const filteredSubjects = computed(() => {
 
   return filtered
 })
+
+const hasNameErrors = computed(() => Boolean(nameErrors.value.name_ar || nameErrors.value.name_en))
 
 // Methods
 const loadSubjects = async () => {
@@ -595,7 +610,59 @@ const loadAllLevels = async () => {
   }
 }
 
+const clearNameError = (field: 'name_ar' | 'name_en') => {
+  nameErrors.value[field] = ''
+}
+
+const clearNameErrors = () => {
+  nameErrors.value = { name_ar: '', name_en: '' }
+}
+
+const checkSubjectName = async (field: 'name_ar' | 'name_en') => {
+  const value = subjectForm.value[field]?.trim()
+  if (!value) {
+    nameErrors.value[field] = ''
+    return
+  }
+
+  checkingName.value = true
+  try {
+    const payload: { name_ar?: string; name_en?: string; exclude_id?: number } = {
+      [field]: value,
+    }
+
+    if (showEditModal.value && editingSubject.value?.id) {
+      payload.exclude_id = editingSubject.value.id
+    }
+
+    const response = await subjectsAPI.checkDuplicate(payload)
+    const duplicates = response.data?.data?.duplicates || {}
+
+    if (duplicates[field]) {
+      const message = field === 'name_ar'
+        ? t('subjects.name_ar_exists')
+        : t('subjects.name_en_exists')
+      nameErrors.value[field] = message
+      showToast(message, 'warning')
+    } else {
+      nameErrors.value[field] = ''
+    }
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('subjects.error_checking_duplicate'), 'error')
+  } finally {
+    checkingName.value = false
+  }
+}
+
 const createSubject = async () => {
+  if (hasNameErrors.value) return
+
+  await Promise.all([
+    checkSubjectName('name_ar'),
+    checkSubjectName('name_en'),
+  ])
+  if (hasNameErrors.value) return
+
   submitting.value = true
   try {
     await subjectsAPI.create(subjectForm.value)
@@ -652,6 +719,14 @@ const editSubject = async (subject: any) => {
 }
 
 const updateSubject = async () => {
+  if (hasNameErrors.value) return
+
+  await Promise.all([
+    checkSubjectName('name_ar'),
+    checkSubjectName('name_en'),
+  ])
+  if (hasNameErrors.value) return
+
   submitting.value = true
   try {
     if (editingSubject.value) {
@@ -752,6 +827,7 @@ const closeModal = () => {
   showEditModal.value = false
   editingSubject.value = null
   availableLevels.value = []
+  clearNameErrors()
   subjectForm.value = {
     name: '',
     name_ar: '',

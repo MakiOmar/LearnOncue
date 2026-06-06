@@ -112,6 +112,7 @@ export const subjectsAPI = {
   update: (id: number, data: any) => api.put(`/subjects/${id}`, data),
   delete: (id: number) => api.delete(`/subjects/${id}`),
   deleteMultiple: (ids: number[]) => api.post('/subjects/delete-multiple', { ids }),
+  checkDuplicate: (data: { name_ar?: string; name_en?: string; exclude_id?: number }) => api.post('/subjects/check-duplicate', data),
   bulkOperations: (data: { action: string; subject_ids: number[] }) => api.post('/subjects/bulk-operations', data),
 }
 
