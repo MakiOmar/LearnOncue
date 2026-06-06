@@ -437,6 +437,18 @@
     "required": "مطلوب",
     "error_loading_levels": "خطأ في تحميل المستويات",
     "subject_name_placeholder": "أدخل اسم المادة",
+    "selected_subjects": "تم تحديد {count} مادة",
+    "select_bulk_action": "اختر إجراء جماعي",
+    "bulk_activate": "تفعيل المحدد",
+    "bulk_deactivate": "إلغاء تفعيل المحدد",
+    "bulk_delete": "حذف المحدد",
+    "bulk_action_success": "تم تنفيذ الإجراء الجماعي بنجاح",
+    "bulk_action_error": "فشل تنفيذ الإجراء الجماعي",
+    "bulk_activate_success": "تم تفعيل {count} مادة بنجاح",
+    "bulk_deactivate_success": "تم إلغاء تفعيل {count} مادة بنجاح",
+    "bulk_delete_success": "تم حذف {count} مادة بنجاح",
+    "delete_selected_confirm": "حذف {count} مادة محددة؟",
+    "delete_selected_warning": "لا يمكن التراجع عن هذا الإجراء. لا يمكن حذف المواد التي تحتوي على محتوى مرتبط.",
     "subject_description_placeholder": "أدخل وصف المادة"
   },
   "educational_paths": {

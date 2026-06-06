@@ -445,7 +445,19 @@
     "error_loading_educational_paths": "Error loading educational paths",
     "subject_name_placeholder": "Enter subject name",
     "subject_description": "Subject Description",
-    "subject_description_placeholder": "Enter subject description"
+    "subject_description_placeholder": "Enter subject description",
+    "selected_subjects": "{count} subject(s) selected",
+    "select_bulk_action": "Select bulk action",
+    "bulk_activate": "Activate selected",
+    "bulk_deactivate": "Deactivate selected",
+    "bulk_delete": "Delete selected",
+    "bulk_action_success": "Bulk action completed successfully",
+    "bulk_action_error": "Failed to perform bulk action",
+    "bulk_activate_success": "{count} subject(s) activated successfully",
+    "bulk_deactivate_success": "{count} subject(s) deactivated successfully",
+    "bulk_delete_success": "{count} subject(s) deleted successfully",
+    "delete_selected_confirm": "Delete {count} selected subject(s)?",
+    "delete_selected_warning": "This action cannot be undone. Subjects with associated content cannot be deleted."
   },
   "educational_paths": {
     "title": "Educational Paths",

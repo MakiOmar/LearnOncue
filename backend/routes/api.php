@@ -150,6 +150,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('/{subject}', [SubjectController::class, 'update']);
             Route::delete('/{subject}', [SubjectController::class, 'destroy']);
             Route::post('/delete-multiple', [SubjectController::class, 'deleteMultiple']);
+            Route::post('/bulk-operations', [SubjectController::class, 'bulkOperations']);
         });
     });
 

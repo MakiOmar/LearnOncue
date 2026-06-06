@@ -298,6 +298,50 @@ class SubjectController extends Controller
     }
 
     /**
+     * Bulk operations for subjects (admin only).
+     */
+    public function bulkOperations(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:activate,deactivate,delete',
+            'subject_ids' => 'required|array|min:1',
+            'subject_ids.*' => 'integer|exists:subjects,id',
+        ]);
+
+        $subjects = Subject::whereIn('id', $validated['subject_ids']);
+        $count = 0;
+
+        switch ($validated['action']) {
+            case 'activate':
+                $count = $subjects->update(['is_active' => true]);
+                break;
+
+            case 'deactivate':
+                $count = $subjects->update(['is_active' => false]);
+                break;
+
+            case 'delete':
+                $subjectsList = $subjects->get();
+                foreach ($subjectsList as $subject) {
+                    if ($subject->content()->exists()) {
+                        return $this->errorResponse(
+                            "Cannot delete subject '{$subject->name}' with associated content",
+                            422
+                        );
+                    }
+                }
+                $count = Subject::whereIn('id', $validated['subject_ids'])->delete();
+                break;
+        }
+
+        return $this->successResponse([
+            'action' => $validated['action'],
+            'affected_count' => $count,
+            'subject_ids' => $validated['subject_ids'],
+        ], "Bulk {$validated['action']} operation completed successfully");
+    }
+
+    /**
      * Delete multiple subjects.
      */
     public function deleteMultiple(Request $request)

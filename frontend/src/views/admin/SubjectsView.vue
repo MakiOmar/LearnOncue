@@ -40,12 +40,55 @@
       </div>
     </div>
 
+    <!-- Bulk Actions -->
+    <div v-if="selectedSubjects.length > 0" class="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-6">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <span class="text-sm text-blue-700">
+          {{ $t('subjects.selected_subjects', { count: selectedSubjects.length }) }}
+        </span>
+        <div class="flex flex-wrap gap-2">
+          <select
+            v-model="bulkAction"
+            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
+          >
+            <option value="">{{ $t('subjects.select_bulk_action') }}</option>
+            <option value="activate">{{ $t('subjects.bulk_activate') }}</option>
+            <option value="deactivate">{{ $t('subjects.bulk_deactivate') }}</option>
+            <option value="delete">{{ $t('subjects.bulk_delete') }}</option>
+          </select>
+          <button
+            @click="executeBulkAction"
+            :disabled="!bulkAction || bulkSubmitting"
+            class="btn btn-primary text-sm"
+            :class="{ 'btn-loading': bulkSubmitting }"
+          >
+            {{ $t('common.execute') }}
+          </button>
+          <button
+            @click="clearSelection"
+            class="btn btn-secondary text-sm"
+          >
+            {{ $t('common.clear_selection') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Subjects Table -->
     <div class="card">
       <div class="overflow-x-auto">
         <table class="w-full">
           <thead>
             <tr class="border-b border-gray-200">
+              <th class="py-3 px-4 w-10">
+                <input
+                  type="checkbox"
+                  :checked="selectedSubjects.length === filteredSubjects.length && filteredSubjects.length > 0"
+                  :indeterminate="selectedSubjects.length > 0 && selectedSubjects.length < filteredSubjects.length"
+                  @change="toggleSelectAll"
+                  class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                />
+              </th>
               <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.subject_name') }}</th>
               <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.subject_code') }}</th>
               <th class="py-3 px-4 font-semibold text-gray-700" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">{{ $t('subjects.status') }}</th>
@@ -55,7 +98,7 @@
           </thead>
           <tbody>
             <tr v-if="loading" class="border-b border-gray-100">
-              <td colspan="5" class="py-8 text-center text-gray-500">
+              <td colspan="6" class="py-8 text-center text-gray-500">
                 <div class="flex items-center justify-center">
                   <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -66,7 +109,7 @@
               </td>
             </tr>
             <tr v-else-if="filteredSubjects.length === 0" class="border-b border-gray-100">
-              <td colspan="5" class="py-8 text-center text-gray-500">
+              <td colspan="6" class="py-8 text-center text-gray-500">
                 {{ $t('subjects.no_subjects_found') }}
               </td>
             </tr>
@@ -75,6 +118,14 @@
               :key="subject.id"
               class="border-b border-gray-100 hover:bg-gray-50"
             >
+              <td class="py-4 px-4">
+                <input
+                  type="checkbox"
+                  :value="subject.id"
+                  v-model="selectedSubjects"
+                  class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                />
+              </td>
               <td class="py-4 px-4" :class="{ 'text-right': isRTL, 'text-left': !isRTL }">
                 <div>
                   <div class="font-medium text-gray-900">{{ getLocalizedSubjectName(subject) }}</div>
@@ -388,8 +439,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-// Force reload to fix watch import issue
 import { useI18n } from 'vue-i18n'
+import Swal from 'sweetalert2'
 import { useLanguage } from '@/composables/useLanguage'
 import { subjectsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI, educationalPathsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
@@ -416,6 +467,9 @@ const stageFilter = ref('')
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
 const editingSubject = ref<any>(null)
+const selectedSubjects = ref<number[]>([])
+const bulkAction = ref('')
+const bulkSubmitting = ref(false)
 
 // Form data
 const subjectForm = ref({
@@ -614,14 +668,78 @@ const updateSubject = async () => {
 }
 
 const deleteSubject = async (subject: any) => {
-  if (!confirm(t('subjects.delete_subject_confirm', { name: subject.name }))) return
-  
+  const result = await Swal.fire({
+    title: t('subjects.delete_subject_confirm', { name: subject.name }),
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: t('common.yes_delete'),
+    cancelButtonText: t('common.cancel'),
+  })
+
+  if (!result.isConfirmed) return
+
   try {
     await subjectsAPI.delete(subject.id)
     showToast(t('subjects.subject_deleted_success'), 'success')
     loadSubjects()
   } catch (error: any) {
     showToast(error.response?.data?.message || t('subjects.error_deleting_subject'), 'error')
+  }
+}
+
+const toggleSelectAll = () => {
+  if (selectedSubjects.value.length === filteredSubjects.value.length) {
+    selectedSubjects.value = []
+  } else {
+    selectedSubjects.value = filteredSubjects.value.map(subject => subject.id)
+  }
+}
+
+const clearSelection = () => {
+  selectedSubjects.value = []
+  bulkAction.value = ''
+}
+
+const executeBulkAction = async () => {
+  if (!bulkAction.value || selectedSubjects.value.length === 0) return
+
+  if (bulkAction.value === 'delete') {
+    const result = await Swal.fire({
+      title: t('subjects.delete_selected_confirm', { count: selectedSubjects.value.length }),
+      text: t('subjects.delete_selected_warning'),
+      icon: 'error',
+      showCancelButton: true,
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: t('common.yes_delete'),
+      cancelButtonText: t('common.cancel'),
+    })
+
+    if (!result.isConfirmed) return
+  }
+
+  bulkSubmitting.value = true
+  try {
+    await subjectsAPI.bulkOperations({
+      action: bulkAction.value,
+      subject_ids: selectedSubjects.value,
+    })
+
+    const successMessages: Record<string, string> = {
+      activate: t('subjects.bulk_activate_success', { count: selectedSubjects.value.length }),
+      deactivate: t('subjects.bulk_deactivate_success', { count: selectedSubjects.value.length }),
+      delete: t('subjects.bulk_delete_success', { count: selectedSubjects.value.length }),
+    }
+
+    showToast(successMessages[bulkAction.value] || t('subjects.bulk_action_success'), 'success')
+    clearSelection()
+    loadSubjects()
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('subjects.bulk_action_error'), 'error')
+  } finally {
+    bulkSubmitting.value = false
   }
 }
 
