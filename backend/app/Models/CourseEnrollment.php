@@ -98,12 +98,14 @@ class CourseEnrollment extends Model
 
         $progressPercentage = ($completedLessons / $totalLessons) * 100;
 
+        $canComplete = $progressPercentage >= 100 && $course->allRequiredQuizzesPassed($this->user_id);
+
         $this->update([
             'lessons_completed' => $completedLessons,
             'total_lessons' => $totalLessons,
-            'progress_percentage' => $progressPercentage,
-            'status' => $progressPercentage >= 100 ? 'completed' : 'active',
-            'completed_at' => $progressPercentage >= 100 ? now() : null,
+            'progress_percentage' => $canComplete ? 100 : min($progressPercentage, 99.99),
+            'status' => $canComplete ? 'completed' : 'active',
+            'completed_at' => $canComplete ? now() : null,
             'last_accessed_at' => now(),
         ]);
     }

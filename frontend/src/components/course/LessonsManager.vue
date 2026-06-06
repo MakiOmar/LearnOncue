@@ -177,7 +177,22 @@
                 </select>
               </div>
 
-              <!-- Duration -->
+              <!-- Quiz lesson link -->
+            <div v-if="lessonForm.type === 'quiz'" class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">{{ $t('lessons.linked_quiz') }}</label>
+              <select
+                v-model="lessonForm.quiz_id"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              >
+                <option :value="null">{{ $t('lessons.auto_create_quiz') }}</option>
+                <option v-for="quiz in courseQuizzes" :key="quiz.id" :value="quiz.id">
+                  {{ quiz.title }} ({{ quiz.type }})
+                </option>
+              </select>
+              <p class="mt-1 text-xs text-gray-500">{{ $t('lessons.quiz_link_help') }}</p>
+            </div>
+
+            <!-- Duration -->
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   {{ $t('lessons.duration') }} <span class="text-red-500">*</span>
@@ -345,6 +360,7 @@ const { t } = useI18n()
 const { showToast } = useToast()
 
 const lessons = ref<any[]>([])
+const courseQuizzes = ref<any[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const showModal = ref(false)
@@ -377,6 +393,7 @@ const lessonForm = ref<{
   is_free: boolean
   is_published: boolean
   is_preview: boolean
+  quiz_id: number | null
 }>({
   title: '',
   description: '',
@@ -388,10 +405,20 @@ const lessonForm = ref<{
   order_index: 0,
   is_free: false,
   is_published: true,
-  is_preview: false
+  is_preview: false,
+  quiz_id: null
 })
 
 // Methods
+const loadCourseQuizzes = async () => {
+  try {
+    const response = await api.get(`/courses/${props.courseId}/quizzes`)
+    courseQuizzes.value = response.data?.data || response.data || []
+  } catch {
+    courseQuizzes.value = []
+  }
+}
+
 const loadLessons = async () => {
   loading.value = true
   try {
@@ -527,7 +554,8 @@ const openCreateModal = () => {
     order_index: lessons.value.length + 1,
     is_free: false,
     is_published: true,
-    is_preview: false
+    is_preview: false,
+    quiz_id: null
   }
   showModal.value = true
 }
@@ -559,7 +587,8 @@ const openEditModal = (lesson: any) => {
     order_index: lesson.order_index || 0,
     is_free: lesson.is_free || false,
     is_published: lesson.is_published !== undefined ? lesson.is_published : true,
-    is_preview: lesson.is_preview || false
+    is_preview: lesson.is_preview || false,
+    quiz_id: lesson.quiz?.id ?? null
   }
   showModal.value = true
 }
@@ -615,6 +644,7 @@ const deleteLesson = async (id: number) => {
 
 onMounted(() => {
   loadLessons()
+  loadCourseQuizzes()
 })
 </script>
 

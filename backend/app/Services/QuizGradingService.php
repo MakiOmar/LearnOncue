@@ -29,6 +29,17 @@ class QuizGradingService
             }
 
             $questionScore = $userAnswer !== null ? $question->calculateScore($userAnswer) : 0;
+
+            $negativePoints = (float) ($question->settings['negative_points'] ?? 0);
+            if (
+                $negativePoints > 0
+                && $userAnswer !== null
+                && $question->type !== 'essay'
+                && $questionScore <= 0
+            ) {
+                $questionScore = -$negativePoints;
+            }
+
             $earnedPoints += $questionScore;
 
             if ($questionScore >= (float) $question->points && $question->type !== 'essay') {
@@ -42,14 +53,15 @@ class QuizGradingService
                 'max_points' => (float) $question->points,
                 'explanation' => $question->display_explanation,
                 'needs_review' => $question->type === 'essay',
+                'section' => $question->settings['section'] ?? null,
             ];
         }
 
-        $percentage = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
+        $percentage = $totalPoints > 0 ? round((max(0, $earnedPoints) / $totalPoints) * 100, 2) : 0;
         $passed = $percentage >= (float) $quiz->passing_score;
 
         return [
-            'earned_points' => round($earnedPoints, 2),
+            'earned_points' => round(max(0, $earnedPoints), 2),
             'total_points' => round($totalPoints, 2),
             'percentage' => $percentage,
             'correct_answers' => $correctAnswers,

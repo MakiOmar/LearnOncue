@@ -325,8 +325,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{quiz}/grade-queue', [QuizController::class, 'gradeQueue'])->middleware('role:admin,teacher');
 
         // Quiz attempts
-        Route::post('/{quiz}/start', [QuizController::class, 'start']);
-        Route::post('/{quiz}/submit', [QuizController::class, 'submit']);
+        Route::middleware('rate.limit.quiz')->group(function () {
+            Route::post('/{quiz}/start', [QuizController::class, 'start']);
+            Route::post('/{quiz}/submit', [QuizController::class, 'submit']);
+        });
         Route::post('/{quiz}/attempts/{attempt}/autosave', [QuizController::class, 'autosave']);
         Route::post('/{quiz}/attempts/{attempt}/abandon', [QuizController::class, 'abandon']);
         Route::get('/{quiz}/attempts', [QuizController::class, 'attempts']);
@@ -338,6 +340,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/{quiz}', [QuizController::class, 'destroy']);
             Route::post('/{quiz}/questions', [QuizController::class, 'storeQuestion']);
             Route::put('/{quiz}/questions/reorder', [QuizController::class, 'reorderQuestions']);
+            Route::get('/{quiz}/export-attempts', [QuizController::class, 'exportAttempts']);
         });
 
         Route::middleware('role:admin')->group(function () {

@@ -235,15 +235,50 @@ class Quiz extends Model
 
     public function getQuestionsForAttempt($shuffle = null)
     {
-        $query = $this->questions()->with('options');
-        
+        $questions = $this->questions()->with('options')->orderBy('order_index')->get();
+
+        $questions = $this->applyQuestionPools($questions);
+
         if ($shuffle ?? $this->shuffle_questions) {
-            $query->inRandomOrder();
-        } else {
-            $query->orderBy('order_index');
+            return $questions->shuffle()->values();
         }
-        
-        return $query->get();
+
+        return $questions->sortBy('order_index')->values();
+    }
+
+    /**
+     * Apply optional question pool sampling from quiz/question settings.
+     */
+    protected function applyQuestionPools($questions)
+    {
+        $poolCount = $this->settings['question_pool_count'] ?? null;
+        if ($poolCount && $questions->count() > (int) $poolCount) {
+            return $questions->shuffle()->take((int) $poolCount)->values();
+        }
+
+        $poolGroups = collect($this->settings['pool_groups'] ?? [])->filter(fn ($g) => isset($g['group'], $g['count']));
+        if ($poolGroups->isEmpty()) {
+            return $questions;
+        }
+
+        $selected = collect();
+        foreach ($poolGroups as $pool) {
+            $groupQuestions = $questions->filter(
+                fn ($q) => ($q->settings['pool_group'] ?? null) === $pool['group']
+            );
+            if ($groupQuestions->isNotEmpty()) {
+                $selected = $selected->merge(
+                    $groupQuestions->shuffle()->take(min((int) $pool['count'], $groupQuestions->count()))
+                );
+            }
+        }
+
+        $ungrouped = $questions->filter(fn ($q) => empty($q->settings['pool_group']));
+        if ($selected->isEmpty()) {
+            return $questions;
+        }
+
+        return $selected->merge($ungrouped)->unique('id')->values();
     }
 
     public function calculateScore($answers)

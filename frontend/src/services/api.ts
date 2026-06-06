@@ -268,6 +268,8 @@ export const quizzesAPI = {
   deleteQuestion: (questionId: number) => api.delete(`/quiz-questions/${questionId}`),
   reorderQuestions: (quizId: number, order: number[]) =>
     api.put(`/quizzes/${quizId}/questions/reorder`, { order }),
+  exportAttempts: (id: number) =>
+    api.get(`/quizzes/${id}/export-attempts`, { responseType: 'blob' }),
 }
 
 // Currencies API

@@ -352,4 +352,27 @@ class Course extends Model
         
         return $this->isEnrolledBy($userId) || $this->isPurchasedBy($userId) || $this->pricing_type === 'free';
     }
+
+    /**
+     * Whether all required quizzes are passed when course settings require it.
+     */
+    public function allRequiredQuizzesPassed(int $userId): bool
+    {
+        if (! ($this->settings['require_quiz_pass'] ?? false)) {
+            return true;
+        }
+
+        $requiredTypes = ['graded', 'final_exam', 'assessment'];
+
+        $quizzes = $this->quizzes()
+            ->whereIn('type', $requiredTypes)
+            ->where('status', 'published')
+            ->get();
+
+        if ($quizzes->isEmpty()) {
+            return true;
+        }
+
+        return $quizzes->every(fn (Quiz $quiz) => $quiz->hasPassed($userId));
+    }
 }

@@ -160,6 +160,18 @@
             >
               {{ $t('quizzes.preview') }}
             </button>
+            <button
+              v-if="isEditing"
+              @click="openAnalyticsTab"
+              :class="[
+                'py-3 px-4 border-b-2 font-medium text-sm transition-colors',
+                activeModalTab === 'analytics'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              ]"
+            >
+              {{ $t('quizzes.analytics') }}
+            </button>
           </nav>
         </div>
 
@@ -248,6 +260,19 @@
                 max="100"
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 :placeholder="$t('quizzes.passing_score_placeholder')"
+              />
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('quizzes.question_pool_count') }}
+              </label>
+              <input
+                v-model.number="quizForm.settings.question_pool_count"
+                type="number"
+                min="0"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                :placeholder="$t('quizzes.question_pool_count_placeholder')"
               />
             </div>
           </div>
@@ -351,7 +376,11 @@
               >
                 <!-- Question Header -->
                 <div class="flex items-start justify-between mb-3">
-                  <span class="text-sm font-medium text-gray-700">{{ $t('quizzes.question') }} #{{ qIndex + 1 }}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-medium text-gray-700">{{ $t('quizzes.question') }} #{{ qIndex + 1 }}</span>
+                    <button type="button" class="text-xs text-gray-500 hover:text-gray-800" :disabled="qIndex === 0" @click="moveQuestion(qIndex, -1)">↑</button>
+                    <button type="button" class="text-xs text-gray-500 hover:text-gray-800" :disabled="qIndex === quizForm.questions.length - 1" @click="moveQuestion(qIndex, 1)">↓</button>
+                  </div>
                   <button
                     @click="removeQuestion(qIndex)"
                     type="button"
@@ -407,6 +436,35 @@
                         type="number"
                         min="0"
                         class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-gray-700 mb-1">{{ $t('quizzes.section') }}</label>
+                      <input
+                        :value="question.settings?.section || ''"
+                        type="text"
+                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
+                        @input="setQuestionSetting(question, 'section', ($event.target as HTMLInputElement).value)"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-gray-700 mb-1">{{ $t('quizzes.pool_group') }}</label>
+                      <input
+                        :value="question.settings?.pool_group || ''"
+                        type="text"
+                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
+                        @input="setQuestionSetting(question, 'pool_group', ($event.target as HTMLInputElement).value)"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-gray-700 mb-1">{{ $t('quizzes.negative_points') }}</label>
+                      <input
+                        :value="question.settings?.negative_points || ''"
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
+                        @input="setQuestionSetting(question, 'negative_points', Number(($event.target as HTMLInputElement).value) || 0)"
                       />
                     </div>
                   </div>
@@ -522,6 +580,49 @@
           <div v-if="activeModalTab === 'preview'">
             <QuizPreview :questions="quizForm.questions" :empty-text="$t('quizzes.no_questions_yet')" />
           </div>
+
+          <!-- Analytics Tab -->
+          <div v-if="activeModalTab === 'analytics'" class="space-y-4">
+            <div v-if="!isEditing" class="text-gray-500 text-sm">{{ $t('quizzes.analytics_save_first') }}</div>
+            <div v-else-if="statsLoading" class="text-gray-500">{{ $t('common.loading') }}</div>
+            <div v-else-if="quizStats" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div class="border rounded-lg p-4 text-center">
+                <p class="text-2xl font-bold text-blue-600">{{ quizStats.total_attempts }}</p>
+                <p class="text-sm text-gray-500">{{ $t('quizzes.total_attempts') }}</p>
+              </div>
+              <div class="border rounded-lg p-4 text-center">
+                <p class="text-2xl font-bold text-green-600">{{ quizStats.completed_attempts }}</p>
+                <p class="text-sm text-gray-500">{{ $t('quizzes.completed_attempts') }}</p>
+              </div>
+              <div class="border rounded-lg p-4 text-center">
+                <p class="text-2xl font-bold text-primary-600">{{ Number(quizStats.average_percentage || 0).toFixed(1) }}%</p>
+                <p class="text-sm text-gray-500">{{ $t('quizzes.average_score') }}</p>
+              </div>
+              <div class="border rounded-lg p-4 text-center">
+                <p class="text-2xl font-bold text-purple-600">{{ quizStats.pass_rate }}%</p>
+                <p class="text-sm text-gray-500">{{ $t('quizzes.pass_rate') }}</p>
+              </div>
+              <div class="border rounded-lg p-4 text-center">
+                <p class="text-2xl font-bold text-gray-800">{{ quizStats.total_questions }}</p>
+                <p class="text-sm text-gray-500">{{ $t('quizzes.questions') }}</p>
+              </div>
+              <div class="border rounded-lg p-4 text-center">
+                <p class="text-2xl font-bold text-gray-800">{{ quizStats.total_points }}</p>
+                <p class="text-sm text-gray-500">{{ $t('quizzes.total_marks') }}</p>
+              </div>
+            </div>
+            <div v-if="isEditing && editingQuizId" class="flex flex-wrap gap-2 pt-2">
+              <button type="button" class="px-3 py-2 text-sm bg-purple-600 text-white rounded-lg" @click="exportAttemptsCsv">
+                {{ $t('quizzes.export_attempts') }}
+              </button>
+              <router-link
+                :to="{ name: 'admin-essay-grading', query: { quiz_id: editingQuizId } }"
+                class="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
+              >
+                {{ $t('quizzes.essay_grading_queue') }}
+              </router-link>
+            </div>
+          </div>
         </div>
 
         <!-- Modal Footer -->
@@ -584,8 +685,12 @@ const quizForm = ref({
   show_explanations: true,
   allow_review: true,
   status: 'draft',
+  settings: {} as Record<string, any>,
   questions: [] as any[]
 })
+
+const quizStats = ref<any>(null)
+const statsLoading = ref(false)
 
 const activeModalTab = ref('info')
 const editingQuizId = ref<number | null>(null)
@@ -599,6 +704,47 @@ const setFillBlankAnswers = (question: any, value: string) => {
     ...(question.settings || {}),
     answers: value.split(',').map((s) => s.trim()).filter(Boolean),
   }
+}
+
+const setQuestionSetting = (question: any, key: string, value: any) => {
+  question.settings = { ...(question.settings || {}), [key]: value }
+}
+
+const moveQuestion = (index: number, direction: number) => {
+  const newIndex = index + direction
+  if (newIndex < 0 || newIndex >= quizForm.value.questions.length) return
+  const questions = [...quizForm.value.questions]
+  ;[questions[index], questions[newIndex]] = [questions[newIndex], questions[index]]
+  questions.forEach((q, i) => { q.order_index = i + 1 })
+  quizForm.value.questions = questions
+}
+
+const openAnalyticsTab = async () => {
+  activeModalTab.value = 'analytics'
+  if (editingQuizId.value) await loadQuizStats()
+}
+
+const loadQuizStats = async () => {
+  if (!editingQuizId.value) return
+  statsLoading.value = true
+  try {
+    const res = await quizzesAPI.getStats(editingQuizId.value)
+    quizStats.value = res.data?.data || res.data
+  } finally {
+    statsLoading.value = false
+  }
+}
+
+const exportAttemptsCsv = async () => {
+  if (!editingQuizId.value) return
+  const res = await quizzesAPI.exportAttempts(editingQuizId.value)
+  const blob = new Blob([res.data], { type: 'text/csv' })
+  const url = window.URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `quiz-${editingQuizId.value}-attempts.csv`
+  a.click()
+  window.URL.revokeObjectURL(url)
 }
 
 const loadQuizzes = async () => {
@@ -630,6 +776,7 @@ const openCreateModal = () => {
     show_explanations: true,
     allow_review: true,
     status: 'draft',
+    settings: {},
     questions: []
   }
   showModal.value = true
@@ -642,6 +789,7 @@ const addQuestion = () => {
     type: 'multiple_choice',
     points: 10,
     explanation: '',
+    settings: {},
     options: [
       { option_text: '', is_correct: true, order_index: 1 },
       { option_text: '', is_correct: false, order_index: 2 },
@@ -715,6 +863,7 @@ const editQuiz = async (quiz: any) => {
       show_explanations: quizData.show_explanations ?? true,
       allow_review: quizData.allow_review ?? true,
       status: quizData.status || 'draft',
+      settings: quizData.settings || {},
       questions: questions.map((q: any) => ({
         question: q.question || '',
         type: q.type || 'multiple_choice',

@@ -764,6 +764,41 @@ class QuizController extends Controller
         return $this->successResponse(null, 'Option deleted successfully');
     }
 
+    /**
+     * Export completed attempts as CSV (admin/teacher).
+     */
+    public function exportAttempts(Quiz $quiz)
+    {
+        $attempts = $quiz->attempts()
+            ->with('user:id,name,email')
+            ->where('status', 'completed')
+            ->orderBy('completed_at', 'desc')
+            ->get();
+
+        $rows = ["Attempt ID,User Name,Email,Score,Percentage,Passed,Attempt #,Time Taken (s),Started At,Completed At"];
+        foreach ($attempts as $attempt) {
+            $rows[] = implode(',', [
+                $attempt->id,
+                '"' . str_replace('"', '""', $attempt->user->name ?? '') . '"',
+                $attempt->user->email ?? '',
+                $attempt->score ?? 0,
+                $attempt->percentage ?? 0,
+                ($attempt->percentage ?? 0) >= $quiz->passing_score ? 'yes' : 'no',
+                $attempt->attempt_number ?? 1,
+                $attempt->time_taken_seconds ?? 0,
+                $attempt->started_at?->toDateTimeString() ?? '',
+                $attempt->completed_at?->toDateTimeString() ?? '',
+            ]);
+        }
+
+        $csv = implode("\n", $rows);
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="quiz-' . $quiz->id . '-attempts.csv"',
+        ]);
+    }
+
     private function validateQuestionPayload(Request $request, bool $requireAll = true): array
     {
         $rules = [
