@@ -182,10 +182,13 @@ export const optimizedApiService = {
   // Courses API
   courses: {
     getAll: (params?: any) => optimizedApi.getCached('/courses', CACHE_KEYS.COURSES, { params, ttl: 2 * 60 * 1000 }),
-    getById: (id: number) => optimizedApi.getCached(`/courses/${id}`, CACHE_KEYS.COURSE_DETAIL(id), { ttl: 5 * 60 * 1000 }),
+    getById: (id: number, forceRefresh = false) => optimizedApi.getCached(`/courses/${id}`, CACHE_KEYS.COURSE_DETAIL(id), { ttl: 5 * 60 * 1000, forceRefresh }),
     getFeatured: () => optimizedApi.getCached('/courses/featured', 'courses_featured', { ttl: 5 * 60 * 1000 }),
     create: (data: any) => optimizedApi.postWithInvalidation('/courses', data, CACHE_INVALIDATION_RULES.COURSE_UPDATED),
-    update: (id: number, data: any) => optimizedApi.putWithInvalidation(`/courses/${id}`, data, CACHE_INVALIDATION_RULES.COURSE_UPDATED),
+    update: (id: number, data: any) => optimizedApi.putWithInvalidation(`/courses/${id}`, data, [
+      ...CACHE_INVALIDATION_RULES.COURSE_UPDATED,
+      CACHE_KEYS.COURSE_DETAIL(id),
+    ]),
     delete: (id: number) => optimizedApi.deleteWithInvalidation(`/courses/${id}`, CACHE_INVALIDATION_RULES.COURSE_UPDATED),
   },
 

@@ -45,6 +45,8 @@ class Course extends Model
         'learning_objectives',
         'target_audience',
         'faqs',
+        'seo',
+        'settings',
         'published_at',
         'sort_order',
         'currency_id',
@@ -65,6 +67,8 @@ class Course extends Model
         'learning_objectives' => 'array',
         'target_audience' => 'array',
         'faqs' => 'array',
+        'seo' => 'array',
+        'settings' => 'array',
         'published_at' => 'datetime',
     ];
 

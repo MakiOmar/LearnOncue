@@ -89,6 +89,14 @@ const emit = defineEmits(['update:faqs'])
 const { t } = useI18n()
 const localFaqs = ref<Array<{question: string, answer: string}>>([...(props.faqs || [])])
 
+watch(
+  () => props.faqs,
+  (newVal) => {
+    localFaqs.value = [...(newVal || [])]
+  },
+  { deep: true }
+)
+
 const addFAQ = () => {
   localFaqs.value.push({ question: '', answer: '' })
 }

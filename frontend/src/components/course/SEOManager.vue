@@ -107,8 +107,16 @@ const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
 const localSeo = ref({ ...props.modelValue })
 
+watch(
+  () => props.modelValue,
+  (newVal) => {
+    localSeo.value = { ...newVal }
+  },
+  { deep: true }
+)
+
 watch(localSeo, (newVal) => {
-  emit('update:modelValue', newVal)
+  emit('update:modelValue', { ...newVal })
 }, { deep: true })
 </script>
 

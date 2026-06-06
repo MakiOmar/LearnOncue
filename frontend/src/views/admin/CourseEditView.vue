@@ -277,7 +277,12 @@
 
         <!-- Settings Tab -->
         <div v-if="activeTab === 'settings'">
-          <CourseSettingsManager :courseId="courseId" />
+          <CourseSettingsManager
+            v-model:settings="courseSettings"
+            v-model:is-certificate-available="form.is_certificate_available"
+            v-model:certificate-template="form.certificate_template"
+            :course-id="courseId"
+          />
         </div>
       </div>
 
@@ -402,6 +407,8 @@ const form = ref({
   status: 'draft',
   duration_hours: null,
   is_featured: false,
+  is_certificate_available: false,
+  certificate_template: '',
   thumbnail: '',
   cover_image: '',
   prerequisites: [],
@@ -410,7 +417,7 @@ const form = ref({
   faqs: []
 })
 
-const seoData = ref({
+const defaultSeoData = () => ({
   meta_title: '',
   meta_description: '',
   meta_keywords: '',
@@ -418,6 +425,20 @@ const seoData = ref({
   og_description: '',
   og_image: ''
 })
+
+const defaultCourseSettings = () => ({
+  max_students: null as number | null,
+  auto_enroll: true,
+  require_approval: false,
+  access_duration: null as number | null,
+  access_duration_unit: 'months',
+  drip_content: false,
+  completion_percentage: 100,
+  require_quiz_pass: false,
+})
+
+const seoData = ref(defaultSeoData())
+const courseSettings = ref(defaultCourseSettings())
 
 // Tab configuration
 const tabs = computed(() => [
@@ -463,20 +484,27 @@ const tabs = computed(() => [
   }
 ])
 
-// Track original form data for unsaved changes detection
-const originalForm = ref<any>(null)
+// Track original state for unsaved changes detection
+const originalState = ref<any>(null)
+
+const getCurrentState = () => ({
+  form: form.value,
+  seo: seoData.value,
+  settings: courseSettings.value,
+})
 
 // Computed property to check for unsaved changes
 const hasUnsavedChanges = computed(() => {
-  if (!originalForm.value) return false
-  return JSON.stringify(form.value) !== JSON.stringify(originalForm.value)
+  if (!originalState.value) return false
+  return JSON.stringify(getCurrentState()) !== JSON.stringify(originalState.value)
 })
 
 // Reset form to original values
 const resetForm = () => {
-  if (originalForm.value) {
-    form.value = JSON.parse(JSON.stringify(originalForm.value))
-  }
+  if (!originalState.value) return
+  form.value = JSON.parse(JSON.stringify(originalState.value.form))
+  seoData.value = JSON.parse(JSON.stringify(originalState.value.seo))
+  courseSettings.value = JSON.parse(JSON.stringify(originalState.value.settings))
 }
 
 // Computed
@@ -546,10 +574,10 @@ const toggleSlugEdit = () => {
 }
 
 // Load methods
-const loadCourse = async () => {
+const loadCourse = async (forceRefresh = false) => {
   loading.value = true
   try {
-    const response = await optimizedApiService.courses.getById(courseId.value)
+    const response = await optimizedApiService.courses.getById(Number(courseId.value), forceRefresh)
     course.value = response.data || response
     
     // Populate form
@@ -569,16 +597,28 @@ const loadCourse = async () => {
       status: course.value.status || 'draft',
       duration_hours: course.value.duration_hours || null,
       is_featured: course.value.is_featured || false,
+      is_certificate_available: course.value.is_certificate_available || false,
+      certificate_template: course.value.certificate_template || '',
       thumbnail: course.value.thumbnail || '',
       cover_image: course.value.cover_image || '',
       prerequisites: course.value.prerequisites || [],
       learning_objectives: course.value.learning_objectives || [],
       target_audience: course.value.target_audience || [],
-      faqs: course.value.faqs || []
+      faqs: Array.isArray(course.value.faqs) ? course.value.faqs : []
+    }
+
+    seoData.value = {
+      ...defaultSeoData(),
+      ...(course.value.seo || {}),
+    }
+
+    courseSettings.value = {
+      ...defaultCourseSettings(),
+      ...(course.value.settings || {}),
     }
     
-    // Save original form data for change detection
-    originalForm.value = JSON.parse(JSON.stringify(form.value))
+    // Save original state for change detection
+    originalState.value = JSON.parse(JSON.stringify(getCurrentState()))
   } catch (error: any) {
     showToast(t('courses.error_loading_course'), 'error')
     router.push('/admin/courses')
@@ -681,16 +721,25 @@ const saveCourse = async () => {
       ...form.value,
       description: form.value.description
         ? form.value.description
-            .replace(/class="ql-[^"]*"/g, '') // Remove QuillEditor classes
-            .replace(/\s+class=""/g, '') // Remove empty class attributes
-            .replace(/<(\w+)\s+>/g, '<$1>') // Remove trailing spaces in tags
-        : ''
+            .replace(/class="ql-[^"]*"/g, '')
+            .replace(/\s+class=""/g, '')
+            .replace(/<(\w+)\s+>/g, '<$1>')
+        : '',
+      faqs: (form.value.faqs || []).filter(
+        (faq: { question?: string; answer?: string }) =>
+          faq.question?.trim() || faq.answer?.trim()
+      ),
+      prerequisites: (form.value.prerequisites || []).filter((item: string) => item?.trim()),
+      learning_objectives: (form.value.learning_objectives || []).filter((item: string) => item?.trim()),
+      target_audience: (form.value.target_audience || []).filter((item: string) => item?.trim()),
+      seo: seoData.value,
+      settings: courseSettings.value,
     }
     
-    await optimizedApiService.courses.update(courseId.value, cleanedForm)
+    await optimizedApiService.courses.update(Number(courseId.value), cleanedForm)
     
-    // Update original form data after successful save
-    originalForm.value = JSON.parse(JSON.stringify(form.value))
+    // Update original state after successful save
+    originalState.value = JSON.parse(JSON.stringify(getCurrentState()))
     
     // Use SweetAlert2 for success message
     await Swal.fire({
@@ -704,7 +753,7 @@ const saveCourse = async () => {
       timerProgressBar: true
     })
     
-    await loadCourse()
+    await loadCourse(true)
   } catch (error: any) {
     Swal.fire({
       icon: 'error',

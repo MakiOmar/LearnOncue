@@ -111,6 +111,22 @@ const { t } = useI18n()
 const localPrerequisites = ref([...(props.prerequisites || [])])
 const localRequirements = ref([...(props.requirements || [])])
 
+watch(
+  () => props.prerequisites,
+  (newVal) => {
+    localPrerequisites.value = [...(newVal || [])]
+  },
+  { deep: true }
+)
+
+watch(
+  () => props.requirements,
+  (newVal) => {
+    localRequirements.value = [...(newVal || [])]
+  },
+  { deep: true }
+)
+
 const addPrerequisite = () => {
   localPrerequisites.value.push('')
 }
