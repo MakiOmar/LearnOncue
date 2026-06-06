@@ -17,18 +17,18 @@
           </div>
 
           <!-- Navigation Links -->
-          <div class="hidden md:flex items-center space-x-8">
+          <div class="hidden md:flex items-center space-x-8 rtl:space-x-reverse">
             <NuxtLink to="/courses" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
-              Courses
+              {{ $t('navigation.courses') }}
             </NuxtLink>
             <NuxtLink to="/teachers" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
-              Teachers
+              {{ $t('navigation.teachers') }}
             </NuxtLink>
             <NuxtLink to="/about" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
-              About
+              {{ $t('navigation.about') }}
             </NuxtLink>
             <NuxtLink to="/contact" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
-              Contact
+              {{ $t('navigation.contact') }}
             </NuxtLink>
           </div>
 
@@ -38,12 +38,12 @@
             <LanguageSwitcher @language-changed="onLanguageChanged" />
             
             <!-- Auth Section -->
-            <div v-if="!isAuthenticated" class="flex items-center space-x-2">
+            <div v-if="!isAuthenticated" class="flex items-center space-x-2 rtl:space-x-reverse">
               <NuxtLink to="/login" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
-                Login
+                {{ $t('auth.login') }}
               </NuxtLink>
               <NuxtLink to="/register" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
-                Register
+                {{ $t('auth.register') }}
               </NuxtLink>
             </div>
 
@@ -65,20 +65,20 @@
                 <!-- User Dropdown Menu -->
                 <div v-show="showUserMenu" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
                   <NuxtLink to="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                    Profile
+                    {{ $t('navigation.profile') }}
                   </NuxtLink>
                   <NuxtLink v-if="isAdmin" to="/admin" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                    Admin Panel
+                    {{ $t('navigation.admin_panel') }}
                   </NuxtLink>
                   <NuxtLink v-if="isTeacher" to="/teacher" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                    Teacher Panel
+                    {{ $t('navigation.teacher_panel') }}
                   </NuxtLink>
                   <NuxtLink v-if="isStudent" to="/student" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                    Student Panel
+                    {{ $t('navigation.student_panel') }}
                   </NuxtLink>
                   <hr class="my-1">
-                  <button @click="handleLogout" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                    Logout
+                  <button @click="handleLogout" class="block w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    {{ $t('auth.logout') }}
                   </button>
                 </div>
               </div>
@@ -101,16 +101,16 @@
       <div v-show="showMobileMenu" class="md:hidden border-t border-gray-200 bg-white">
         <div class="px-2 pt-2 pb-3 space-y-1">
           <NuxtLink to="/courses" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">
-            Courses
+            {{ $t('navigation.courses') }}
           </NuxtLink>
           <NuxtLink to="/teachers" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">
-            Teachers
+            {{ $t('navigation.teachers') }}
           </NuxtLink>
           <NuxtLink to="/about" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">
-            About
+            {{ $t('navigation.about') }}
           </NuxtLink>
           <NuxtLink to="/contact" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">
-            Contact
+            {{ $t('navigation.contact') }}
           </NuxtLink>
         </div>
       </div>
@@ -136,36 +136,36 @@
               <span class="text-xl font-bold text-white">LearnOnCue</span>
             </div>
             <p class="text-gray-300 mb-4">
-              Comprehensive educational platform for Egyptian schools
+              {{ $t('footer.description') }}
             </p>
           </div>
 
           <!-- Quick Links -->
           <div>
-            <h3 class="text-lg font-semibold mb-4">Quick Links</h3>
+            <h3 class="text-lg font-semibold mb-4">{{ $t('footer.quick_links') }}</h3>
             <ul class="space-y-2">
-              <li><NuxtLink to="/courses" class="text-gray-300 hover:text-white">Courses</NuxtLink></li>
-              <li><NuxtLink to="/teachers" class="text-gray-300 hover:text-white">Teachers</NuxtLink></li>
-              <li><NuxtLink to="/about" class="text-gray-300 hover:text-white">About</NuxtLink></li>
-              <li><NuxtLink to="/contact" class="text-gray-300 hover:text-white">Contact</NuxtLink></li>
+              <li><NuxtLink to="/courses" class="text-gray-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink></li>
+              <li><NuxtLink to="/teachers" class="text-gray-300 hover:text-white">{{ $t('navigation.teachers') }}</NuxtLink></li>
+              <li><NuxtLink to="/about" class="text-gray-300 hover:text-white">{{ $t('navigation.about') }}</NuxtLink></li>
+              <li><NuxtLink to="/contact" class="text-gray-300 hover:text-white">{{ $t('navigation.contact') }}</NuxtLink></li>
             </ul>
           </div>
 
           <!-- Support -->
           <div>
-            <h3 class="text-lg font-semibold mb-4">Support</h3>
+            <h3 class="text-lg font-semibold mb-4">{{ $t('footer.support') }}</h3>
             <ul class="space-y-2">
-              <li><NuxtLink to="/help" class="text-gray-300 hover:text-white">Help</NuxtLink></li>
-              <li><NuxtLink to="/privacy" class="text-gray-300 hover:text-white">Privacy Policy</NuxtLink></li>
-              <li><NuxtLink to="/terms" class="text-gray-300 hover:text-white">Terms of Service</NuxtLink></li>
-              <li><NuxtLink to="/faq" class="text-gray-300 hover:text-white">FAQ</NuxtLink></li>
+              <li><NuxtLink to="/help" class="text-gray-300 hover:text-white">{{ $t('navigation.help') }}</NuxtLink></li>
+              <li><NuxtLink to="/privacy" class="text-gray-300 hover:text-white">{{ $t('footer.privacy_policy') }}</NuxtLink></li>
+              <li><NuxtLink to="/terms" class="text-gray-300 hover:text-white">{{ $t('footer.terms_of_service') }}</NuxtLink></li>
+              <li><NuxtLink to="/faq" class="text-gray-300 hover:text-white">{{ $t('footer.faq') }}</NuxtLink></li>
             </ul>
           </div>
         </div>
 
         <div class="border-t border-gray-700 mt-8 pt-8 text-center">
           <p class="text-gray-300">
-            &copy; {{ new Date().getFullYear() }} LearnOnCue. All rights reserved.
+            &copy; {{ new Date().getFullYear() }} LearnOnCue. {{ $t('footer.all_rights_reserved') }}
           </p>
         </div>
       </div>
@@ -181,9 +181,8 @@ const { user, isAuthenticated, isAdmin, isTeacher, isStudent, logout } = useAuth
 const showMobileMenu = ref(false)
 const showUserMenu = ref(false)
 
-// Language change handler
-const onLanguageChanged = (language: any) => {
-  // Refresh the page to apply language changes
+// Language change handler — UI strings update via i18n; reload for API-backed content
+const onLanguageChanged = () => {
   window.location.reload()
 }
 

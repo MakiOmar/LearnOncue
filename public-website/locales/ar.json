@@ -144,7 +144,29 @@
     "course_progress": "تقدم الدورة",
     "completed": "مكتمل",
     "complete": "مكتمل",
-    "course_lessons": "دروس الدورة"
+    "course_lessons": "دروس الدورة",
+    "loading_lesson": "جاري تحميل الدرس...",
+    "back_to_course": "العودة إلى الدورة",
+    "lesson_load_failed": "فشل تحميل الدرس",
+    "lesson_access_denied": "ليس لديك صلاحية للوصول إلى هذا الدرس. يرجى التسجيل في الدورة أولاً.",
+    "no_lesson_content": "لا يوجد محتوى لهذا الدرس حالياً",
+    "login_to_view_lesson": "سجّل الدخول لمشاهدة هذا الدرس"
+  },
+  "dashboard": {
+    "student_dashboard": "لوحة الطالب",
+    "welcome_back": "مرحباً بعودتك",
+    "enrolled_subjects": "المواد المسجّلة",
+    "completed_lessons_count": "الدروس المكتملة",
+    "study_hours": "ساعات الدراسة",
+    "average_score": "متوسط الدرجات",
+    "continue_learning": "تابع التعلم",
+    "browse_courses": "تصفح الدورات",
+    "my_courses": "دوراتي",
+    "no_enrolled_courses": "لم تسجّل في أي دورة بعد",
+    "start_learning": "استكشف الدورات وابدأ رحلة التعلم",
+    "view_course": "عرض الدورة",
+    "loading_dashboard": "جاري تحميل لوحة التحكم...",
+    "stats_load_failed": "فشل تحميل إحصائيات لوحة التحكم"
   },
   "cta": {
     "title": "مستعد للبدء في التعلم؟",
@@ -217,7 +239,9 @@
     "language": "اللغة",
     "currency": "العملة",
     "home": "الرئيسية",
-    "clear_filters": "مسح الفلاتر"
+    "clear_filters": "مسح الفلاتر",
+    "breadcrumb": "مسار التنقل",
+    "retry": "إعادة المحاولة"
   },
   "about": {
     "title": "عن LearnOnCue",

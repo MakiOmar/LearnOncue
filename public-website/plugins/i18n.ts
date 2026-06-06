@@ -3,11 +3,15 @@ import en from '~/locales/en.json'
 import ar from '~/locales/ar.json'
 
 export default defineNuxtPlugin(({ vueApp }) => {
+  const savedLocale = import.meta.client
+    ? (localStorage.getItem('selectedLanguage') || 'ar')
+    : 'ar'
+
   const i18n = createI18n({
     legacy: false,
     globalInjection: true,
-    locale: 'en',
-    fallbackLocale: 'en',
+    locale: savedLocale,
+    fallbackLocale: 'ar',
     messages: {
       en,
       ar

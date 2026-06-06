@@ -86,19 +86,12 @@ const closeDropdown = () => {
   isOpen.value = false
 }
 
+const { setLocale } = useLocale()
+
 const selectLanguage = async (language: Language) => {
   currentLanguageCode.value = language.code
-  
-  // Update document direction
-  document.documentElement.setAttribute('dir', language.is_rtl ? 'rtl' : 'ltr')
-  document.documentElement.setAttribute('lang', language.code)
-  
-  // Store in localStorage
-  localStorage.setItem('selectedLanguage', language.code)
-  
+  setLocale(language.code, language.is_rtl)
   closeDropdown()
-  
-  // Emit event for parent components
   emit('languageChanged', language)
 }
 
@@ -124,28 +117,15 @@ const loadLanguages = async () => {
       localStorage.setItem('selectedLanguage', defaultLanguage.code)
     }
     
-    // Set initial document attributes
     if (selectedLanguage) {
-      document.documentElement.setAttribute('dir', selectedLanguage.is_rtl ? 'rtl' : 'ltr')
-      document.documentElement.setAttribute('lang', selectedLanguage.code)
-      
-      // Update body class for RTL/LTR
-      if (selectedLanguage.is_rtl) {
-        document.body.classList.add('rtl')
-        document.body.classList.remove('ltr')
-      } else {
-        document.body.classList.add('ltr')
-        document.body.classList.remove('rtl')
-      }
+      setLocale(selectedLanguage.code, selectedLanguage.is_rtl)
     }
   } catch (error) {
     console.error('Failed to load languages:', error)
     // Fallback to Arabic if API fails
     const fallbackLang = 'ar'
     currentLanguageCode.value = fallbackLang
-    document.documentElement.setAttribute('dir', 'rtl')
-    document.documentElement.setAttribute('lang', fallbackLang)
-    document.body.classList.add('rtl')
+    setLocale(fallbackLang, true)
   }
 }
 

@@ -80,6 +80,16 @@ class CourseController extends Controller
             });
         }
 
+        if ($request->boolean('enrolled')) {
+            $user = auth()->user();
+            if (!$user) {
+                return $this->errorResponse('Authentication required to view enrolled courses', 401);
+            }
+            $query->whereHas('enrollments', function ($q) use ($user) {
+                $q->where('user_id', $user->id);
+            });
+        }
+
         // Sorting
         $sortBy = $request->get('sort_by', 'created_at');
         $sortOrder = $request->get('sort_order', 'desc');

@@ -144,7 +144,29 @@
     "course_progress": "Course Progress",
     "completed": "Completed",
     "complete": "Complete",
-    "course_lessons": "Course Lessons"
+    "course_lessons": "Course Lessons",
+    "loading_lesson": "Loading lesson...",
+    "back_to_course": "Back to course",
+    "lesson_load_failed": "Failed to load lesson",
+    "lesson_access_denied": "You do not have access to this lesson. Please enroll in the course first.",
+    "no_lesson_content": "No content available for this lesson yet",
+    "login_to_view_lesson": "Sign in to view this lesson"
+  },
+  "dashboard": {
+    "student_dashboard": "Student Dashboard",
+    "welcome_back": "Welcome back",
+    "enrolled_subjects": "Enrolled Subjects",
+    "completed_lessons_count": "Completed Lessons",
+    "study_hours": "Study Hours",
+    "average_score": "Average Score",
+    "continue_learning": "Continue Learning",
+    "browse_courses": "Browse Courses",
+    "my_courses": "My Courses",
+    "no_enrolled_courses": "You have not enrolled in any courses yet",
+    "start_learning": "Start exploring courses and begin your learning journey",
+    "view_course": "View Course",
+    "loading_dashboard": "Loading your dashboard...",
+    "stats_load_failed": "Failed to load dashboard statistics"
   },
   "cta": {
     "title": "Ready to Start Learning?",
@@ -217,7 +239,9 @@
     "language": "Language",
     "currency": "Currency",
     "home": "Home",
-    "clear_filters": "Clear Filters"
+    "clear_filters": "Clear Filters",
+    "breadcrumb": "Breadcrumb",
+    "retry": "Retry"
   },
   "about": {
     "title": "About LearnOnCue",

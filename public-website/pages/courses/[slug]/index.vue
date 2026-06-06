@@ -11,196 +11,104 @@
   </div>
 
   <div v-else class="min-h-screen bg-gray-50">
-    <!-- Course Header -->
-    <div class="bg-white border-b border-gray-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between">
-          <div class="flex-1">
-            <!-- Breadcrumb -->
-            <nav class="flex mb-4" aria-label="Breadcrumb">
-              <ol class="flex items-center space-x-4 rtl:space-x-reverse">
-                <li>
-                  <NuxtLink to="/" class="text-gray-400 hover:text-gray-500">
-                    {{ $t('common.home') }}
-                  </NuxtLink>
-                </li>
-                <li>
-                  <div class="flex items-center">
-                    <svg class="flex-shrink-0 h-5 w-5 text-gray-300 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
-                      <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    <NuxtLink to="/courses" class="ml-4 rtl:ml-0 rtl:mr-4 text-gray-400 hover:text-gray-500">
-                      {{ $t('navigation.courses') }}
-                    </NuxtLink>
-                  </div>
-                </li>
-                <li>
-                  <div class="flex items-center">
-                    <svg class="flex-shrink-0 h-5 w-5 text-gray-300 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
-                      <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    <span class="ml-4 rtl:ml-0 rtl:mr-4 text-gray-500">{{ course.title }}</span>
-                  </div>
-                </li>
-              </ol>
-            </nav>
+    <!-- Hero banner with course thumbnail as background -->
+    <section class="relative min-h-[280px] md:min-h-[360px] flex items-end overflow-hidden">
+      <img
+        v-if="course.thumbnail"
+        :src="course.thumbnail"
+        :alt="course.title"
+        class="absolute inset-0 w-full h-full object-cover"
+      />
+      <div
+        class="absolute inset-0"
+        :class="course.thumbnail ? 'bg-gradient-to-t from-gray-900/95 via-gray-900/70 to-gray-900/40' : 'bg-gradient-to-br from-blue-800 to-blue-950'"
+      ></div>
 
-            <!-- Course Title and Meta -->
-            <div class="mb-6">
-              <h1 class="text-4xl font-bold text-gray-900 mb-4">{{ course.title }}</h1>
-              <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 rtl:gap-4">
-                <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                  </svg>
-                  {{ course.instructor?.name }}
-                </span>
-                <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                  {{ course.duration_hours }}h {{ $t('courses.duration') }}
-                </span>
-                <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                  </svg>
-                  {{ course.students_count }} {{ $t('courses.students') }}
-                </span>
-                <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                  </svg>
-                  {{ course.rating || 0 }} ({{ course.reviews_count || 0 }} {{ $t('courses.reviews') }})
-                </span>
-              </div>
-            </div>
+      <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+        <!-- Breadcrumb -->
+        <nav class="flex mb-4" :aria-label="$t('common.breadcrumb')">
+          <ol class="flex items-center flex-wrap gap-x-2 gap-y-1 text-sm">
+            <li>
+              <NuxtLink to="/" class="text-white/70 hover:text-white transition-colors">
+                {{ $t('common.home') }}
+              </NuxtLink>
+            </li>
+            <li class="flex items-center text-white/50">
+              <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+              </svg>
+              <NuxtLink to="/courses" class="text-white/70 hover:text-white transition-colors">
+                {{ $t('navigation.courses') }}
+              </NuxtLink>
+            </li>
+            <li class="flex items-center text-white/50">
+              <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+              </svg>
+              <span class="text-white line-clamp-1">{{ course.title }}</span>
+            </li>
+          </ol>
+        </nav>
 
-            <!-- Course Tags -->
-            <div class="flex flex-wrap gap-2 mb-6">
-              <span v-if="course.is_featured" class="badge badge-primary">
-                {{ $t('courses.featured') }}
-              </span>
-              <span class="badge badge-secondary">
-                {{ course.subject?.name }}
-              </span>
-              <span class="badge badge-secondary">
-                {{ course.educational_stage?.name }}
-              </span>
-              <span class="badge badge-secondary">
-                {{ course.level?.name }}
-              </span>
-              <span class="badge" :class="course.difficulty_level === 'beginner' ? 'badge-success' : course.difficulty_level === 'intermediate' ? 'badge-warning' : 'badge-error'">
-                {{ $t(`courses.${course.difficulty_level}`) }}
-              </span>
-            </div>
-          </div>
+        <!-- Title and meta -->
+        <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight">
+          {{ course.title }}
+        </h1>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80 mb-5">
+          <span class="flex items-center">
+            <svg class="w-4 h-4 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            {{ course.instructor?.name }}
+          </span>
+          <span class="flex items-center">
+            <svg class="w-4 h-4 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            {{ course.duration_hours }}h {{ $t('courses.duration') }}
+          </span>
+          <span class="flex items-center">
+            <svg class="w-4 h-4 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+            </svg>
+            {{ course.students_count }} {{ $t('courses.students') }}
+          </span>
+          <span class="flex items-center">
+            <svg class="w-4 h-4 me-1.5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+            </svg>
+            {{ course.rating || 0 }} ({{ course.reviews_count || 0 }} {{ $t('courses.reviews') }})
+          </span>
+        </div>
 
-          <!-- Course Price and Enroll -->
-          <div class="lg:w-80 lg:ml-8 rtl:lg:ml-0 rtl:lg:mr-8 mt-6 lg:mt-0">
-            <div class="bg-white border border-gray-200 rounded-lg p-6 sticky top-8">
-              <div class="text-center mb-6">
-                <div class="text-3xl font-bold text-gray-900 mb-2">
-                  <span v-if="course.pricing_type === 'free'">
-                    {{ $t('courses.free') }}
-                  </span>
-                  <span v-else>
-                    {{ formatPrice(course.price, course.currency) }}
-                  </span>
-                </div>
-                <div v-if="course.sale_price && course.sale_price < course.price" class="text-lg text-gray-500 line-through">
-                  {{ formatPrice(course.sale_price, course.currency) }}
-                </div>
-              </div>
-
-              <div class="space-y-4">
-                <button
-                  v-if="course.pricing_type === 'free'"
-                  @click="enrollCourse"
-                  :disabled="enrolling"
-                  class="btn-primary w-full"
-                >
-                  <span v-if="enrolling">{{ $t('courses.enrolling') }}...</span>
-                  <span v-else>{{ $t('courses.enroll_now') }}</span>
-                </button>
-                
-                <button
-                  v-else
-                  @click="purchaseCourse"
-                  :disabled="purchasing"
-                  class="btn-primary w-full"
-                >
-                  <span v-if="purchasing">{{ $t('courses.purchasing') }}...</span>
-                  <span v-else>{{ $t('courses.purchase_course') }}</span>
-                </button>
-
-                <button
-                  @click="addToWishlist"
-                  :disabled="wishlistLoading"
-                  class="btn-outline w-full"
-                >
-                  <span v-if="wishlistLoading">{{ $t('courses.adding') }}...</span>
-                  <span v-else>{{ $t('courses.add_to_wishlist') }}</span>
-                </button>
-              </div>
-
-              <!-- Course Includes -->
-              <div class="mt-6 pt-6 border-t border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">
-                  {{ $t('courses.course_includes') }}
-                </h3>
-                <ul class="space-y-2 text-sm text-gray-600">
-                  <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    {{ course.lessons_count }} {{ $t('courses.lessons') }}
-                  </li>
-                  <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    {{ course.quizzes_count }} {{ $t('courses.quizzes') }}
-                  </li>
-                  <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    {{ $t('courses.certificate') }}
-                  </li>
-                  <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    {{ $t('courses.lifetime_access') }}
-                  </li>
-                  <li class="flex items-center">
-                    <svg class="w-4 h-4 text-success-500 mr-2 rtl:mr-0 rtl:ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    {{ $t('courses.mobile_access') }}
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
+        <!-- Tags -->
+        <div class="flex flex-wrap gap-2">
+          <span v-if="course.is_featured" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/20 text-white backdrop-blur-sm">
+            {{ $t('courses.featured') }}
+          </span>
+          <span v-if="course.subject?.name" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/15 text-white/90 backdrop-blur-sm">
+            {{ course.subject.name }}
+          </span>
+          <span v-if="course.educational_stage?.name" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/15 text-white/90 backdrop-blur-sm">
+            {{ course.educational_stage.name }}
+          </span>
+          <span v-if="course.level?.name" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/15 text-white/90 backdrop-blur-sm">
+            {{ course.level.name }}
+          </span>
+          <span
+            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm"
+            :class="course.difficulty_level === 'beginner' ? 'bg-green-500/30 text-green-100' : course.difficulty_level === 'intermediate' ? 'bg-yellow-500/30 text-yellow-100' : 'bg-red-500/30 text-red-100'"
+          >
+            {{ $t(`courses.${course.difficulty_level}`) }}
+          </span>
         </div>
       </div>
-    </div>
+    </section>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="flex flex-col lg:flex-row gap-8 rtl:lg:flex-row-reverse">
+      <div class="flex flex-col lg:flex-row gap-8">
         <!-- Main Content -->
-        <div class="flex-1">
-          <!-- Course Thumbnail -->
-          <div v-if="course.thumbnail" class="mb-8">
-            <img 
-              :src="course.thumbnail" 
-              :alt="course.title"
-              class="w-full h-64 md:h-96 object-cover rounded-lg shadow-lg"
-            />
-          </div>
-
+        <div class="flex-1 min-w-0 order-2 lg:order-1">
           <!-- Course Description -->
           <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
             <h2 class="text-2xl font-bold text-gray-900 mb-4">
@@ -234,35 +142,30 @@
               {{ $t('courses.course_content') }}
             </h2>
             
-            <div v-if="course.lessons && course.lessons.length > 0" class="space-y-4">
-              <div 
-                v-for="(lesson, index) in course.lessons" 
+            <div v-if="course.lessons && course.lessons.length > 0" class="divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
+              <NuxtLink
+                v-for="(lesson, index) in course.lessons"
                 :key="lesson.id"
-                class="border border-gray-200 rounded-lg p-4 hover:border-primary-300 hover:shadow-md transition-all duration-200 cursor-pointer"
-                @click="navigateToLesson(lesson.id)"
+                :to="getLessonUrl(lesson.id)"
+                class="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-primary-50 transition-colors group"
               >
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center">
-                    <div class="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center mr-3 rtl:mr-0 rtl:ml-3">
-                      <svg class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h1m4 0h1m-6-8h8a2 2 0 012 2v8a2 2 0 01-2 2H8a2 2 0 01-2-2V8a2 2 0 012-2z"></path>
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 class="font-medium text-gray-900 hover:text-primary-600 transition-colors">{{ lesson.title }}</h3>
-                      <p class="text-sm text-gray-600" v-if="lesson.description" v-html="lesson.description"></p>
-                    </div>
-                  </div>
-                  <div class="flex items-center space-x-3 rtl:space-x-reverse">
-                    <div class="text-sm text-gray-500">
-                      {{ lesson.duration_minutes }} {{ $t('courses.minutes') }}
-                    </div>
-                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                    </svg>
-                  </div>
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="flex-shrink-0 w-7 h-7 rounded-full bg-primary-100 text-primary-700 text-xs font-semibold flex items-center justify-center">
+                    {{ index + 1 }}
+                  </span>
+                  <span class="font-medium text-gray-900 group-hover:text-primary-600 transition-colors truncate">
+                    {{ lesson.title }}
+                  </span>
                 </div>
-              </div>
+                <div class="flex items-center gap-3 flex-shrink-0">
+                  <span v-if="lesson.duration_minutes" class="text-sm text-gray-500">
+                    {{ lesson.duration_minutes }} {{ $t('courses.minutes') }}
+                  </span>
+                  <svg class="w-4 h-4 text-gray-400 group-hover:text-primary-500 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </div>
+              </NuxtLink>
             </div>
             
             <div v-else class="text-center py-8 text-gray-500">
@@ -355,13 +258,91 @@
           </div>
         </div>
 
-        <!-- Related Courses Sidebar -->
-        <div v-if="relatedCourses.length > 0" class="lg:w-80">
-          <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <!-- Sidebar: price card + related courses -->
+        <div class="lg:w-80 flex-shrink-0 order-1 lg:order-2 space-y-6">
+          <!-- Purchase card -->
+          <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm lg:sticky lg:top-8">
+            <div class="text-center mb-6">
+              <div class="text-3xl font-bold text-gray-900 mb-2">
+                <span v-if="course.pricing_type === 'free'">{{ $t('courses.free') }}</span>
+                <span v-else>{{ formatPrice(course.price, course.currency) }}</span>
+              </div>
+              <div v-if="course.sale_price && course.sale_price < course.price" class="text-lg text-gray-500 line-through">
+                {{ formatPrice(course.sale_price, course.currency) }}
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <button
+                v-if="course.pricing_type === 'free'"
+                @click="enrollCourse"
+                :disabled="enrolling"
+                class="btn-primary w-full"
+              >
+                <span v-if="enrolling">{{ $t('courses.enrolling') }}...</span>
+                <span v-else>{{ $t('courses.enroll_now') }}</span>
+              </button>
+              <button
+                v-else
+                @click="purchaseCourse"
+                :disabled="purchasing"
+                class="btn-primary w-full"
+              >
+                <span v-if="purchasing">{{ $t('courses.purchasing') }}...</span>
+                <span v-else>{{ $t('courses.purchase_course') }}</span>
+              </button>
+              <button
+                @click="addToWishlist"
+                :disabled="wishlistLoading"
+                class="btn-outline w-full"
+              >
+                <span v-if="wishlistLoading">{{ $t('courses.adding') }}...</span>
+                <span v-else>{{ $t('courses.add_to_wishlist') }}</span>
+              </button>
+            </div>
+
+            <div class="mt-6 pt-6 border-t border-gray-200">
+              <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ $t('courses.course_includes') }}</h3>
+              <ul class="space-y-2.5 text-sm text-gray-600">
+                <li class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  {{ course.lessons_count }} {{ $t('courses.lessons') }}
+                </li>
+                <li class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  {{ course.duration_hours }}h {{ $t('courses.duration') }}
+                </li>
+                <li class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  {{ $t('courses.certificate') }}
+                </li>
+                <li class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  {{ $t('courses.lifetime_access') }}
+                </li>
+                <li class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                  {{ $t('courses.mobile_access') }}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Related courses -->
+          <div v-if="relatedCourses.length > 0" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">
               {{ $t('courses.related_courses') }}
             </h3>
-            
             <div class="space-y-4">
               <div 
                 v-for="relatedCourse in relatedCourses" 
@@ -410,6 +391,7 @@
 
 <script setup lang="ts">
 const route = useRoute()
+const { getCurrentLocale } = useLocale()
 const course = ref(null)
 const relatedCourses = ref([])
 const loading = ref(true)
@@ -430,12 +412,15 @@ useHead(() => ({
 }))
 
 // Methods
+const getLanguageCode = () => getCurrentLocale()
+
 const loadCourse = async () => {
   try {
     const api = useApi()
     const response = await api.get(`/courses/slug/${route.params.slug}`, {
       params: {
-        include: 'instructor,subject,educationalStage,level,currency,lessons,reviews.user'
+        include: 'instructor,subject,educationalStage,level,currency,lessons,reviews.user',
+        language_code: getLanguageCode()
       }
     })
     course.value = response.data.data
@@ -545,15 +530,13 @@ const formatPrice = (price: number, currency: any) => {
 }
 
 const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString()
+  const lang = getLanguageCode() === 'ar' ? 'ar-EG' : 'en-US'
+  return new Date(date).toLocaleDateString(lang)
 }
 
-const navigateToLesson = (lessonId: number) => {
-  // Navigate to lesson page with course context
-  console.log('Navigating to lesson:', lessonId, 'Course slug:', course.value?.slug)
-  const url = `/courses/${course.value?.slug}/lessons/${lessonId}`
-  console.log('Navigation URL:', url)
-  navigateTo(url)
+const getLessonUrl = (lessonId: number) => {
+  const slug = (route.params.slug as string) || course.value?.slug
+  return `/courses/${slug}/lessons/${lessonId}`
 }
 
 // Load data on mount

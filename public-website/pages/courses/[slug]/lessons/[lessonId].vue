@@ -1,96 +1,145 @@
 <template>
   <div class="min-h-screen bg-gray-50">
-    <!-- Debug Info -->
-    <div class="bg-yellow-100 p-4 text-xs">
-      <p>Route loaded: {{ slug }} / {{ lessonId }}</p>
-      <p>Loading: {{ loading }}</p>
-      <p>Error: {{ error }}</p>
-      <p>Lesson: {{ lesson ? 'Loaded' : 'Not loaded' }}</p>
-    </div>
-
-    <!-- Loading State -->
-    <div v-if="loading" class="flex justify-center items-center min-h-screen">
+    <!-- Loading -->
+    <div v-if="loading" class="flex justify-center items-center min-h-[60vh]">
       <div class="text-center">
         <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p class="text-gray-600">Loading lesson...</p>
+        <p class="text-gray-600">{{ $t('courses.loading_lesson') }}</p>
       </div>
     </div>
 
-    <!-- Error State -->
-    <div v-else-if="error" class="flex justify-center items-center min-h-screen">
-      <div class="text-center">
-        <h2 class="text-2xl font-bold text-gray-900 mb-4">Error</h2>
-        <p class="text-gray-600 mb-4">{{ error }}</p>
-        <button @click="loadLesson" class="bg-blue-600 text-white px-4 py-2 rounded">
-          Retry
-        </button>
+    <!-- Error -->
+    <div v-else-if="error" class="flex justify-center items-center min-h-[60vh]">
+      <div class="text-center max-w-md px-4">
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">{{ $t('common.error') }}</h2>
+        <p class="text-gray-600 mb-6">{{ error }}</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button @click="loadLesson" class="btn-primary px-6 py-2">
+            {{ $t('common.retry') }}
+          </button>
+          <NuxtLink :to="`/courses/${slug}`" class="btn-outline px-6 py-2 text-center">
+            {{ $t('courses.back_to_course') }}
+          </NuxtLink>
+        </div>
       </div>
     </div>
 
-    <!-- Lesson Content -->
-    <div v-else-if="lesson" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 class="text-3xl font-bold mb-4">{{ lesson.title }}</h1>
-      <p>{{ lesson.description }}</p>
-      <div v-html="lesson.content"></div>
-    </div>
+    <!-- Lesson content -->
+    <div v-else-if="lesson">
+      <!-- Lesson header -->
+      <section class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <nav class="flex mb-4 text-sm" :aria-label="$t('common.breadcrumb')">
+            <ol class="flex items-center flex-wrap gap-x-2 gap-y-1">
+              <li>
+                <NuxtLink to="/" class="text-gray-400 hover:text-gray-600">{{ $t('common.home') }}</NuxtLink>
+              </li>
+              <li class="flex items-center text-gray-300">
+                <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                </svg>
+                <NuxtLink to="/courses" class="text-gray-400 hover:text-gray-600">{{ $t('navigation.courses') }}</NuxtLink>
+              </li>
+              <li class="flex items-center text-gray-300">
+                <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                </svg>
+                <NuxtLink :to="`/courses/${slug}`" class="text-gray-400 hover:text-gray-600 line-clamp-1">
+                  {{ lesson.course?.title || slug }}
+                </NuxtLink>
+              </li>
+              <li class="flex items-center text-gray-300">
+                <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                </svg>
+                <span class="text-gray-600 line-clamp-1">{{ lesson.title }}</span>
+              </li>
+            </ol>
+          </nav>
 
-    <!-- Fallback -->
-    <div v-else class="flex justify-center items-center min-h-screen">
-      <p class="text-gray-600">Something went wrong. Please refresh the page.</p>
+          <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{{ lesson.title }}</h1>
+          <p v-if="lesson.description" class="text-gray-600">{{ lesson.description }}</p>
+        </div>
+      </section>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 md:p-8">
+          <h2 class="text-xl font-bold text-gray-900 mb-6">{{ $t('courses.lesson_content') }}</h2>
+          <div
+            v-if="lesson.content"
+            class="prose max-w-none text-gray-700 prose-rtl"
+            v-html="lesson.content"
+          ></div>
+          <p v-else class="text-gray-500 text-center py-8">{{ $t('courses.no_lesson_content') }}</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="flex justify-between items-center mt-6 gap-4">
+          <NuxtLink
+            :to="`/courses/${slug}`"
+            class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
+          >
+            <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            {{ $t('courses.back_to_course') }}
+          </NuxtLink>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-console.log('=== LESSON PAGE COMPONENT LOADED ===')
-
 const route = useRoute()
+const { t } = useLocale()
 const slug = route.params.slug as string
 const lessonId = route.params.lessonId as string
 
-console.log('Route params:', { slug, lessonId })
-
 const loading = ref(true)
 const error = ref('')
-const lesson = ref(null)
-
-console.log('Initial state:', { loading: loading.value, error: error.value, lesson: lesson.value })
+const lesson = ref<any>(null)
 
 const loadLesson = async () => {
   loading.value = true
-  console.log('Loading lesson:', lessonId, 'for course:', slug)
-  
-  const { isAuthenticated, user, token } = useAuth()
-  console.log('Auth token:', token.value)
-  console.log('Auth user:', user.value)
-  console.log('Is authenticated:', isAuthenticated.value)
-  
-  if (!isAuthenticated.value) {
-    console.log('User not authenticated, redirecting to login')
-    await navigateTo(`/login?redirect=/courses/${slug}/lessons/${lessonId}`)
+  error.value = ''
+
+  const { init, token } = useAuth()
+  await init()
+
+  const redirectUrl = `/courses/${slug}/lessons/${lessonId}`
+
+  if (!token.value) {
+    loading.value = false
+    await navigateTo(`/login?redirect=${encodeURIComponent(redirectUrl)}`)
     return
   }
-  
-  console.log('User IS authenticated, loading lesson...')
-  
+
   try {
     const api = useApi()
     const lessonResponse = await api.get(`/lessons/${lessonId}`)
     lesson.value = lessonResponse.data.data
-    console.log('Lesson loaded:', lesson.value)
   } catch (err: any) {
-    console.error('Error loading lesson:', err)
     if (err.response?.status === 401) {
-      await navigateTo(`/login?redirect=/courses/${slug}/lessons/${lessonId}`)
+      loading.value = false
+      await navigateTo(`/login?redirect=${encodeURIComponent(redirectUrl)}`)
       return
     }
-    error.value = err.response?.data?.message || 'Failed to load lesson'
+    if (err.response?.status === 403) {
+      error.value = t('courses.lesson_access_denied')
+    } else {
+      error.value = err.response?.data?.message || t('courses.lesson_load_failed')
+    }
   } finally {
     loading.value = false
   }
 }
 
-onMounted(async () => {
-  await loadLesson()
+useHead(() => ({
+  title: lesson.value ? `${lesson.value.title} - LearnOnCue` : t('courses.lesson_content')
+}))
+
+onMounted(() => {
+  loadLesson()
 })
 </script>

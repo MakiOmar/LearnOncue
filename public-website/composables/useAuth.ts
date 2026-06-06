@@ -13,35 +13,31 @@ export const useAuth = () => {
   const isTeacher = computed(() => user.value?.role === 'teacher')
   const isStudent = computed(() => user.value?.role === 'student')
 
-  const login = async (credentials: LoginCredentials) => {
+  const getRoleHome = (role?: User['role']) => {
+    if (role === 'admin') return '/admin'
+    if (role === 'teacher') return '/teacher'
+    if (role === 'student') return '/student'
+    return '/'
+  }
+
+  const redirectAfterAuth = async (authUser: User, redirectUrl?: string) => {
+    const destination = redirectUrl && redirectUrl.startsWith('/') && !redirectUrl.startsWith('//')
+      ? redirectUrl
+      : getRoleHome(authUser.role)
+    await navigateTo(destination)
+  }
+
+  const login = async (credentials: LoginCredentials, options?: { redirectUrl?: string }) => {
     const api = useApi()
     
     try {
-      console.log('Attempting login with:', credentials.email)
       const response = await api.post('/auth/login', credentials)
-      console.log('Login response:', response.data)
-      
       const { user: userData, token: authToken } = response.data.data
-      console.log('User data:', userData)
-      console.log('Token:', authToken)
 
       token.value = authToken
       user.value = userData
-      
-      console.log('Token set:', token.value)
-      console.log('User set:', user.value)
-      console.log('Is authenticated:', isAuthenticated.value)
 
-      // Redirect based on role
-      if (userData.role === 'admin') {
-        await navigateTo('/admin')
-      } else if (userData.role === 'teacher') {
-        await navigateTo('/teacher')
-      } else if (userData.role === 'student') {
-        await navigateTo('/student')
-      } else {
-        await navigateTo('/')
-      }
+      await redirectAfterAuth(userData, options?.redirectUrl)
 
       return { success: true, user: userData }
     } catch (error: any) {
@@ -60,14 +56,7 @@ export const useAuth = () => {
       token.value = authToken
       user.value = newUser
 
-      // Redirect based on role
-      if (newUser.role === 'teacher') {
-        await navigateTo('/teacher')
-      } else if (newUser.role === 'student') {
-        await navigateTo('/student')
-      } else {
-        await navigateTo('/')
-      }
+      await redirectAfterAuth(newUser)
 
       return { success: true, user: newUser }
     } catch (error: any) {
@@ -174,7 +163,8 @@ export const useAuth = () => {
     changePassword,
     forgotPassword,
     resetPassword,
-    init
+    init,
+    getRoleHome
   }
 }
 

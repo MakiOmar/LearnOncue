@@ -192,10 +192,13 @@ useHead({
   ]
 })
 
+const route = useRoute()
+
 // Redirect if already authenticated
-const { isAuthenticated } = useAuth()
-if (isAuthenticated.value) {
-  await navigateTo('/')
+const { isAuthenticated, user, getRoleHome, init } = useAuth()
+await init()
+if (isAuthenticated.value && user.value) {
+  await navigateTo(getRoleHome(user.value.role))
 }
 
 // Reactive data
@@ -216,7 +219,8 @@ const handleLogin = async () => {
 
   try {
     const { login } = useAuth()
-    await login(form.value)
+    const redirectUrl = typeof route.query.redirect === 'string' ? route.query.redirect : undefined
+    await login(form.value, { redirectUrl })
   } catch (error: any) {
     if (error.response?.status === 422) {
       errors.value = error.response.data.errors

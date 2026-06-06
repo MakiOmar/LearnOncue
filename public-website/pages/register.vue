@@ -319,9 +319,10 @@ useHead({
 })
 
 // Redirect if already authenticated
-const { isAuthenticated } = useAuth()
-if (isAuthenticated.value) {
-  await navigateTo('/')
+const { isAuthenticated, user, getRoleHome, init } = useAuth()
+await init()
+if (isAuthenticated.value && user.value) {
+  await navigateTo(getRoleHome(user.value.role))
 }
 
 // Reactive data

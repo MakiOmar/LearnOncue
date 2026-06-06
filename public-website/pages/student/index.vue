@@ -1,0 +1,255 @@
+<template>
+  <div class="min-h-screen bg-gray-50">
+    <!-- Loading -->
+    <div v-if="pageLoading" class="flex justify-center items-center min-h-[60vh]">
+      <div class="text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+        <p class="text-gray-600">{{ $t('dashboard.loading_dashboard') }}</p>
+      </div>
+    </div>
+
+    <template v-else>
+      <!-- Page header -->
+      <div class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 class="text-3xl font-bold text-gray-900">{{ $t('dashboard.student_dashboard') }}</h1>
+          <p class="mt-2 text-gray-600">
+            {{ $t('dashboard.welcome_back') }}, {{ user?.name }}!
+          </p>
+        </div>
+      </div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Stats -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div
+            v-for="stat in statCards"
+            :key="stat.key"
+            class="bg-white rounded-lg shadow-sm border border-gray-200 p-6"
+          >
+            <div class="flex items-center">
+              <div :class="['flex-shrink-0 h-10 w-10 rounded-lg flex items-center justify-center', stat.bgClass]">
+                <svg class="h-5 w-5" :class="stat.iconClass" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="stat.icon" />
+                </svg>
+              </div>
+              <div class="ms-4">
+                <p class="text-sm font-medium text-gray-600">{{ stat.label }}</p>
+                <p class="text-2xl font-semibold text-gray-900">{{ stat.value }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Enrolled courses -->
+          <div class="lg:col-span-2">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-900">{{ $t('dashboard.my_courses') }}</h2>
+                <NuxtLink to="/courses" class="text-sm font-medium text-primary-600 hover:text-primary-500">
+                  {{ $t('dashboard.browse_courses') }}
+                </NuxtLink>
+              </div>
+
+              <div v-if="coursesLoading" class="flex justify-center py-12">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+              </div>
+
+              <div v-else-if="enrolledCourses.length === 0" class="text-center py-12">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                </div>
+                <p class="text-gray-900 font-medium mb-2">{{ $t('dashboard.no_enrolled_courses') }}</p>
+                <p class="text-gray-600 mb-6">{{ $t('dashboard.start_learning') }}</p>
+                <NuxtLink to="/courses" class="btn-primary inline-flex px-6 py-2">
+                  {{ $t('dashboard.browse_courses') }}
+                </NuxtLink>
+              </div>
+
+              <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div
+                  v-for="course in enrolledCourses"
+                  :key="course.id"
+                  class="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+                >
+                  <div class="aspect-video bg-gray-100 relative">
+                    <img
+                      v-if="course.thumbnail"
+                      :src="course.thumbnail"
+                      :alt="course.title"
+                      class="w-full h-full object-cover"
+                    />
+                    <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
+                      <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="p-4">
+                    <h3 class="font-semibold text-gray-900 line-clamp-2 mb-2">{{ course.title }}</h3>
+                    <p v-if="course.instructor?.name" class="text-sm text-gray-500 mb-3">
+                      {{ $t('courses.instructor') }}: {{ course.instructor.name }}
+                    </p>
+                    <NuxtLink
+                      :to="`/courses/${course.slug}`"
+                      class="text-sm font-medium text-primary-600 hover:text-primary-500"
+                    >
+                      {{ $t('dashboard.view_course') }} →
+                    </NuxtLink>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick actions -->
+          <div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-4">{{ $t('dashboard.continue_learning') }}</h2>
+              <div class="space-y-3">
+                <NuxtLink
+                  to="/courses"
+                  class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
+                >
+                  <svg class="h-5 w-5 text-primary-600 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                  <span class="text-gray-700">{{ $t('dashboard.browse_courses') }}</span>
+                </NuxtLink>
+                <NuxtLink
+                  to="/profile"
+                  class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
+                >
+                  <svg class="h-5 w-5 text-primary-600 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  <span class="text-gray-700">{{ $t('navigation.profile') }}</span>
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+definePageMeta({
+  layout: 'default'
+})
+
+useHead({
+  title: 'Student Dashboard - LearnOnCue',
+  meta: [
+    { name: 'robots', content: 'noindex, nofollow' }
+  ]
+})
+
+const { t } = useLocale()
+const { user, isStudent, init, getRoleHome } = useAuth()
+
+const pageLoading = ref(true)
+const coursesLoading = ref(false)
+const stats = ref({
+  subjects: 0,
+  completed: 0,
+  hours: 0,
+  score: 0
+})
+const enrolledCourses = ref<any[]>([])
+
+const statCards = computed(() => [
+  {
+    key: 'subjects',
+    label: t('dashboard.enrolled_subjects'),
+    value: stats.value.subjects,
+    bgClass: 'bg-primary-100',
+    iconClass: 'text-primary-600',
+    icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'
+  },
+  {
+    key: 'completed',
+    label: t('dashboard.completed_lessons_count'),
+    value: stats.value.completed,
+    bgClass: 'bg-green-100',
+    iconClass: 'text-green-600',
+    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
+  },
+  {
+    key: 'hours',
+    label: t('dashboard.study_hours'),
+    value: `${stats.value.hours}h`,
+    bgClass: 'bg-blue-100',
+    iconClass: 'text-blue-600',
+    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
+  },
+  {
+    key: 'score',
+    label: t('dashboard.average_score'),
+    value: `${stats.value.score}%`,
+    bgClass: 'bg-purple-100',
+    iconClass: 'text-purple-600',
+    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'
+  }
+])
+
+const loadStats = async () => {
+  try {
+    const api = useApi()
+    const response = await api.get('/dashboard/student-stats')
+    const data = response.data.data
+    stats.value = {
+      subjects: data.subjects ?? 0,
+      completed: data.completed ?? 0,
+      hours: data.hours ?? 0,
+      score: data.score ?? 0
+    }
+  } catch (error) {
+    console.error('Failed to load student stats:', error)
+  }
+}
+
+const loadEnrolledCourses = async () => {
+  coursesLoading.value = true
+  try {
+    const api = useApi()
+    const response = await api.get('/courses', {
+      params: {
+        enrolled: true,
+        per_page: 6,
+        status: 'published',
+        exclude_description: true,
+        include: 'instructor'
+      }
+    })
+    const responseData = response.data.data
+    enrolledCourses.value = responseData.data || responseData || []
+  } catch (error) {
+    console.error('Failed to load enrolled courses:', error)
+    enrolledCourses.value = []
+  } finally {
+    coursesLoading.value = false
+  }
+}
+
+onMounted(async () => {
+  await init()
+
+  if (!user.value) {
+    await navigateTo('/login?redirect=/student')
+    return
+  }
+
+  if (!isStudent.value) {
+    await navigateTo(getRoleHome(user.value.role))
+    return
+  }
+
+  await Promise.all([loadStats(), loadEnrolledCourses()])
+  pageLoading.value = false
+})
+</script>
