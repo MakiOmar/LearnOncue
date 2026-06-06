@@ -599,15 +599,22 @@ const closeModal = () => {
   editingLesson.value = null
 }
 
+const normalizeFileUrl = (fileUrl: string | string[]): string | null => {
+  if (Array.isArray(fileUrl)) {
+    if (fileUrl.length === 0) return null
+    return fileUrl.length === 1 ? fileUrl[0] : JSON.stringify(fileUrl)
+  }
+
+  const trimmed = (fileUrl || '').trim()
+  return trimmed || null
+}
+
 const saveLesson = async () => {
   saving.value = true
   try {
-    // Prepare payload - convert file_url array to JSON string if it's an array
     const payload = {
       ...lessonForm.value,
-      file_url: Array.isArray(lessonForm.value.file_url) && lessonForm.value.file_url.length > 0
-        ? JSON.stringify(lessonForm.value.file_url)
-        : lessonForm.value.file_url
+      file_url: normalizeFileUrl(lessonForm.value.file_url)
     }
     
     if (isEditing.value && editingLesson.value) {

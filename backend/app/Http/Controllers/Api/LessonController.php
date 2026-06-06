@@ -132,7 +132,8 @@ class LessonController extends Controller
 
             if ($lesson->type === 'quiz') {
                 $this->syncLessonQuiz($lesson, $request->input('quiz_id'));
-                $lesson->load('quiz:id,lesson_id,title,title_ar,title_en,type,time_limit_minutes');
+                $this->publishLessonQuizIfNeeded($lesson);
+                $this->loadLessonQuiz($lesson);
             }
 
             // Update course stats
@@ -160,10 +161,16 @@ class LessonController extends Controller
             return $this->errorResponse('User does not have access to this lesson', 403);
         }
 
-        $lesson->load([
-            'course:id,title,title_ar,title_en,instructor_id',
-            'quiz:id,lesson_id,title,title_ar,title_en,type,time_limit_minutes'
-        ]);
+        if ($lesson->type === 'quiz' && !$lesson->quiz()->exists()) {
+            $this->syncLessonQuiz($lesson, null);
+        }
+
+        $this->loadLessonQuiz($lesson);
+        $this->publishLessonQuizIfNeeded($lesson);
+        $this->loadLessonQuiz($lesson);
+        $lesson->setAttribute('quiz_id', $lesson->quiz?->id);
+
+        $lesson->load('course:id,title,title_ar,title_en,instructor_id');
 
         return $this->successResponse($lesson, 'Lesson retrieved successfully');
     }
@@ -228,7 +235,8 @@ class LessonController extends Controller
 
             if (($validated['type'] ?? $lesson->type) === 'quiz') {
                 $this->syncLessonQuiz($lesson, $request->input('quiz_id'));
-                $lesson->load('quiz:id,lesson_id,title,title_ar,title_en,type,time_limit_minutes');
+                $this->publishLessonQuizIfNeeded($lesson);
+                $this->loadLessonQuiz($lesson);
             }
 
             DB::commit();
@@ -462,6 +470,49 @@ class LessonController extends Controller
     }
 
     /**
+     * Eager-load quiz metadata used by lesson and student views.
+     */
+    private function loadLessonQuiz(Lesson $lesson): void
+    {
+        $lesson->load([
+            'quiz' => function ($query) {
+                $query->select(
+                    'id',
+                    'lesson_id',
+                    'title',
+                    'title_ar',
+                    'title_en',
+                    'description',
+                    'description_ar',
+                    'description_en',
+                    'type',
+                    'time_limit_minutes',
+                    'passing_score',
+                    'max_attempts',
+                    'status'
+                )->withCount('questions');
+            },
+        ]);
+    }
+
+    /**
+     * Publish lesson-linked quizzes when the parent lesson is published.
+     */
+    private function publishLessonQuizIfNeeded(Lesson $lesson): void
+    {
+        if ($lesson->type !== 'quiz' || ! $lesson->is_published) {
+            return;
+        }
+
+        Quiz::where('lesson_id', $lesson->id)
+            ->where('status', 'draft')
+            ->update([
+                'status' => 'published',
+                'published_at' => now(),
+            ]);
+    }
+
+    /**
      * Link or auto-create a quiz for quiz-type lessons.
      */
     private function syncLessonQuiz(Lesson $lesson, ?int $quizId = null): void
@@ -472,11 +523,15 @@ class LessonController extends Controller
                 'type' => 'lesson',
             ]);
 
+            $this->publishLessonQuizIfNeeded($lesson);
+
             return;
         }
 
         $existing = Quiz::where('lesson_id', $lesson->id)->first();
         if ($existing) {
+            $this->publishLessonQuizIfNeeded($lesson);
+
             return;
         }
 
@@ -488,7 +543,8 @@ class LessonController extends Controller
             'course_id' => $lesson->course_id,
             'lesson_id' => $lesson->id,
             'type' => 'lesson',
-            'status' => 'draft',
+            'status' => $lesson->is_published ? 'published' : 'draft',
+            'published_at' => $lesson->is_published ? now() : null,
             'max_attempts' => 3,
             'passing_score' => 60,
         ]);

@@ -78,17 +78,44 @@
     </div>
 
     <!-- Quiz -->
-    <div v-if="isMediaType('quiz')" class="rounded-lg border border-purple-200 bg-purple-50 p-6">
-      <h3 class="text-lg font-semibold text-purple-900 mb-2">{{ $t('courses.lesson_type_quiz') }}</h3>
-      <p v-if="lesson.quiz?.title" class="text-purple-800 font-medium mb-4">{{ lesson.quiz.title }}</p>
+    <div v-if="isMediaType('quiz')" class="rounded-lg border border-purple-200 bg-purple-50 p-6 space-y-5">
+      <div>
+        <h3 class="text-lg font-semibold text-purple-900 mb-1">{{ $t('courses.lesson_type_quiz') }}</h3>
+        <p v-if="quizTitle" class="text-purple-800 font-medium">{{ quizTitle }}</p>
+      </div>
+
+      <div
+        v-if="quizId"
+        class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center"
+      >
+        <div class="bg-white/80 rounded-lg p-3 border border-purple-100">
+          <p class="text-xl font-bold text-purple-700">{{ quizQuestionCount }}</p>
+          <p class="text-xs text-purple-600">{{ $t('courses.quiz_questions') }}</p>
+        </div>
+        <div class="bg-white/80 rounded-lg p-3 border border-purple-100">
+          <p class="text-xl font-bold text-green-700">{{ quizTimeLimit }}</p>
+          <p class="text-xs text-purple-600">{{ $t('courses.minutes') }}</p>
+        </div>
+        <div class="bg-white/80 rounded-lg p-3 border border-purple-100">
+          <p class="text-xl font-bold text-blue-700">{{ quizPassingScore }}%</p>
+          <p class="text-xs text-purple-600">{{ $t('courses.quiz_passing') }}</p>
+        </div>
+      </div>
+
+      <div
+        v-if="quizDescriptionHtml"
+        class="prose prose-sm max-w-none text-purple-900 prose-rtl"
+        v-html="quizDescriptionHtml"
+      />
+
       <NuxtLink
-        v-if="lesson.quiz?.id"
-        :to="`/quizzes/${lesson.quiz.id}?redirect=${encodeURIComponent(route.fullPath)}`"
-        class="inline-flex items-center px-5 py-2.5 rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors"
+        v-if="quizId"
+        :to="quizTakeUrl"
+        class="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-purple-600 text-white font-medium hover:bg-purple-700 transition-colors"
       >
         {{ $t('courses.quiz_start') }}
       </NuxtLink>
-      <p v-else class="text-sm text-purple-700">{{ $t('courses.lesson_quiz_hint') }}</p>
+      <p v-else class="text-sm text-purple-700">{{ $t('courses.lesson_quiz_not_linked') }}</p>
     </div>
 
     <!-- Assignment -->
@@ -164,6 +191,53 @@ const props = defineProps<{
 const route = useRoute()
 const { t, getCurrentLocale } = useLocale()
 const runtimeConfig = useRuntimeConfig()
+
+const quizId = computed(() => {
+  const quiz = props.lesson?.quiz
+  const id = quiz?.id ?? props.lesson?.quiz_id
+  return id != null && id !== '' ? Number(id) : null
+})
+
+const quizTakeUrl = computed(() =>
+  quizId.value
+    ? `/quizzes/${quizId.value}?redirect=${encodeURIComponent(route.fullPath)}`
+    : ''
+)
+
+const localizedQuizField = (quiz: Record<string, any>, base: string) => {
+  const locale = getCurrentLocale()
+  if (locale === 'ar') {
+    return quiz[`${base}_ar`] || quiz[base] || ''
+  }
+  return quiz[`${base}_en`] || quiz[base] || ''
+}
+
+const quizTitle = computed(() => {
+  const quiz = props.lesson?.quiz
+  if (!quiz) return ''
+  return localizedQuizField(quiz, 'title')
+})
+
+const quizDescriptionHtml = computed(() => {
+  const quiz = props.lesson?.quiz
+  if (quiz) {
+    const fromQuiz = localizedQuizField(quiz, 'description')
+    if (fromQuiz.trim()) return fromQuiz
+  }
+  return pickHtmlField(props.lesson, ['description'])
+})
+
+const quizQuestionCount = computed(() => {
+  const count = props.lesson?.quiz?.questions_count
+  return count != null ? count : '—'
+})
+
+const quizTimeLimit = computed(() => props.lesson?.quiz?.time_limit_minutes ?? 0)
+
+const quizPassingScore = computed(() => {
+  const score = props.lesson?.quiz?.passing_score
+  return score != null ? Math.round(Number(score)) : 60
+})
 
 const mediaOrigin = computed(() =>
   (runtimeConfig.public.apiServerBase as string).replace(/\/api\/?$/, '')
@@ -248,7 +322,7 @@ const bodyHtml = computed(() => {
 })
 
 const introHtml = computed(() => {
-  if (lessonType.value === 'text') return ''
+  if (['text', 'quiz'].includes(lessonType.value)) return ''
   const description = pickHtmlField(props.lesson, ['description'])
   const content = pickHtmlField(props.lesson, ['content'])
   if (description && description !== content) return description

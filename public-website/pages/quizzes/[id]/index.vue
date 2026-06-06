@@ -2,6 +2,13 @@
   <div class="container mx-auto px-4 py-8 max-w-3xl">
     <div v-if="loading" class="text-center py-12 text-gray-500">{{ $t('common.loading') }}</div>
 
+    <div v-else-if="error" class="text-center py-12">
+      <p class="text-gray-600 mb-4">{{ error }}</p>
+      <NuxtLink v-if="redirectPath" :to="redirectPath" class="btn-secondary inline-block">
+        {{ $t('courses.back_to_lesson') }}
+      </NuxtLink>
+    </div>
+
     <div v-else-if="!quiz" class="text-center py-12">
       <p class="text-gray-600">{{ $t('courses.quiz_not_found') }}</p>
     </div>
@@ -11,7 +18,7 @@
       <h1 class="text-2xl font-bold text-gray-900 mb-2">{{ quiz.title }}</h1>
       <p v-if="quiz.description" class="text-gray-600 mb-6">{{ quiz.description }}</p>
       <div class="grid grid-cols-3 gap-4 mb-8 text-center">
-        <div><p class="text-xl font-bold text-primary-600">{{ questions.length || '—' }}</p><p class="text-sm text-gray-500">{{ $t('courses.quiz_questions') }}</p></div>
+        <div><p class="text-xl font-bold text-primary-600">{{ questionCount }}</p><p class="text-sm text-gray-500">{{ $t('courses.quiz_questions') }}</p></div>
         <div><p class="text-xl font-bold text-green-600">{{ quiz.time_limit_minutes || 0 }}</p><p class="text-sm text-gray-500">{{ $t('courses.minutes') }}</p></div>
         <div><p class="text-xl font-bold text-blue-600">{{ quiz.passing_score }}%</p><p class="text-sm text-gray-500">{{ $t('courses.quiz_passing') }}</p></div>
       </div>
@@ -55,7 +62,7 @@ const redirectPath = computed(() => (route.query.redirect as string) || '')
 const resultsLink = computed(() => `/quizzes/${quizRouteId.value}/results${redirectPath.value ? `?redirect=${encodeURIComponent(redirectPath.value)}` : ''}`)
 
 const {
-  quiz, questions, answers, loading, submitting, timeRemaining,
+  quiz, questions, answers, loading, error, submitting, timeRemaining,
   loadQuiz, startAttempt, submitAttempt, formatTime,
 } = useQuiz(quizRouteId)
 
@@ -65,6 +72,13 @@ const submitted = ref(false)
 const result = ref<any>(null)
 const currentIndex = ref(0)
 const currentQuestion = computed(() => questions.value[currentIndex.value] || null)
+
+const questionCount = computed(() => {
+  if (questions.value.length > 0) return questions.value.length
+  if (quiz.value?.questions?.length) return quiz.value.questions.length
+  if (quiz.value?.questions_count != null) return quiz.value.questions_count
+  return '—'
+})
 
 onMounted(async () => {
   const { init, token } = useAuth()
@@ -81,6 +95,8 @@ const begin = async () => {
   try {
     await startAttempt()
     started.value = true
+  } catch (err: any) {
+    error.value = err.response?.data?.message || err.message || 'Failed to start quiz'
   } finally {
     starting.value = false
   }

@@ -1,13 +1,13 @@
 export function useQuizApi() {
-  const { $api } = useNuxtApp()
+  const api = useApi()
 
-  const getQuiz = (id: number) => $api.get(`/quizzes/${id}`)
-  const getTakeQuestions = (id: number) => $api.get(`/quizzes/${id}/take`)
-  const start = (id: number) => $api.post(`/quizzes/${id}/start`)
-  const submit = (id: number, data: any) => $api.post(`/quizzes/${id}/submit`, data)
+  const getQuiz = (id: number) => api.get(`/quizzes/${id}`)
+  const getTakeQuestions = (id: number) => api.get(`/quizzes/${id}/take`)
+  const start = (id: number) => api.post(`/quizzes/${id}/start`)
+  const submit = (id: number, data: any) => api.post(`/quizzes/${id}/submit`, data)
   const getResults = (id: number, attemptId?: number) =>
-    $api.get(`/quizzes/${id}/results`, { params: attemptId ? { attempt_id: attemptId } : {} })
-  const getAttempts = (id: number) => $api.get(`/quizzes/${id}/attempts`)
+    api.get(`/quizzes/${id}/results`, { params: attemptId ? { attempt_id: attemptId } : {} })
+  const getAttempts = (id: number) => api.get(`/quizzes/${id}/attempts`)
 
   return { getQuiz, getTakeQuestions, start, submit, getResults, getAttempts }
 }
@@ -19,6 +19,7 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
   const attempt = ref<any>(null)
   const answers = ref<Record<number, any>>({})
   const loading = ref(false)
+  const error = ref<string | null>(null)
   const submitting = ref(false)
   const timeRemaining = ref(0)
   let timer: ReturnType<typeof setInterval> | null = null
@@ -27,9 +28,16 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
 
   const loadQuiz = async () => {
     loading.value = true
+    error.value = null
     try {
       const res = await api.getQuiz(id.value)
       quiz.value = res.data?.data || res.data
+      if (Array.isArray(quiz.value?.questions) && quiz.value.questions.length > 0) {
+        questions.value = quiz.value.questions
+      }
+    } catch (err: any) {
+      quiz.value = null
+      error.value = err.response?.data?.message || err.message || 'Failed to load quiz'
     } finally {
       loading.value = false
     }
@@ -37,7 +45,7 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
 
   const loadQuestions = async () => {
     const res = await api.getTakeQuestions(id.value)
-    questions.value = res.data?.data || []
+    questions.value = res.data?.data || res.data || []
   }
 
   const startAttempt = async () => {
@@ -91,6 +99,7 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
     attempt,
     answers,
     loading,
+    error,
     submitting,
     timeRemaining,
     loadQuiz,

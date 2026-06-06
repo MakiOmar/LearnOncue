@@ -127,6 +127,8 @@ class QuizController extends Controller
      */
     public function show(Quiz $quiz)
     {
+        $this->ensureLessonQuizPublished($quiz);
+
         $user = auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
 
@@ -233,6 +235,8 @@ class QuizController extends Controller
      */
     public function take(Quiz $quiz)
     {
+        $this->ensureLessonQuizPublished($quiz);
+
         $userId = auth()->id();
 
         if (! $this->gradingService->userCanAccessQuiz($quiz, $userId)) {
@@ -284,6 +288,8 @@ class QuizController extends Controller
      */
     public function start(Request $request, Quiz $quiz)
     {
+        $this->ensureLessonQuizPublished($quiz);
+
         $userId = $request->user()->id;
 
         if ($quiz->status !== 'published') {
@@ -797,6 +803,22 @@ class QuizController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="quiz-' . $quiz->id . '-attempts.csv"',
         ]);
+    }
+
+    private function ensureLessonQuizPublished(Quiz $quiz): void
+    {
+        if ($quiz->status !== 'draft' || ! $quiz->lesson_id) {
+            return;
+        }
+
+        $quiz->loadMissing('lesson:id,is_published');
+        if ($quiz->lesson && $quiz->lesson->is_published) {
+            $quiz->update([
+                'status' => 'published',
+                'published_at' => $quiz->published_at ?? now(),
+            ]);
+            $quiz->refresh();
+        }
     }
 
     private function validateQuestionPayload(Request $request, bool $requireAll = true): array

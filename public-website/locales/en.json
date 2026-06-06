@@ -169,6 +169,7 @@
     "lesson_click_to_download": "Click to download the file",
     "lesson_interactive_content": "Interactive content",
     "lesson_quiz_hint": "Complete this quiz from your course dashboard.",
+    "lesson_quiz_not_linked": "No quiz is linked to this lesson yet. Save the lesson again from the admin panel or contact your instructor.",
     "quiz_start": "Start Quiz",
     "quiz_starting": "Starting...",
     "quiz_questions": "Questions",

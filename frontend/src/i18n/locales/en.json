@@ -1335,7 +1335,7 @@
     "type_assessment": "Assessment",
     "passing_score": "Passing Score",
     "coming_soon": "Coming Soon",
-    "quiz_editor_coming_soon": "Full quiz editor is coming soon. Use the demo generator to create sample quizzes.",
+    "quiz_editor_coming_soon": "Use the question editor to build your quiz, or the demo generator for a quick start.",
     "create_quiz": "Create Quiz",
     "edit_quiz": "Edit Quiz",
     "title": "Title",
@@ -1404,7 +1404,6 @@
     "average_score": "Average Score",
     "pass_rate": "Pass Rate",
     "export_attempts": "Export Attempts (CSV)",
-    "essay_grading_queue": "Essay Grading Queue",
     "question_pool_count": "Question Pool Size",
     "question_pool_count_placeholder": "0 = all questions",
     "section": "Section",
@@ -1455,8 +1454,8 @@
     "correct_answer": "Correct Answer",
     "no_answer": "No answer provided",
     "instructor_feedback": "Instructor Feedback",
-    "explanation": "Explanation",
-    "points": "Points"
+    "correct": "Correct",
+    "incorrect": "Incorrect"
   },
   "student_dashboard": {
     "student_dashboard": "Student Dashboard",
