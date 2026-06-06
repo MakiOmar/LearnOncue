@@ -246,13 +246,28 @@ export const quizzesAPI = {
   getByLesson: (lessonId: number) => api.get(`/quizzes/by-lesson/${lessonId}`),
   getStats: (id: number) => api.get(`/quizzes/${id}/stats`),
   getQuestions: (id: number) => api.get(`/quizzes/${id}/questions`),
+  getTakeQuestions: (id: number) => api.get(`/quizzes/${id}/take`),
   start: (id: number) => api.post(`/quizzes/${id}/start`),
   submit: (id: number, data: any) => api.post(`/quizzes/${id}/submit`, data),
+  autosave: (id: number, attemptId: number, data: any) =>
+    api.post(`/quizzes/${id}/attempts/${attemptId}/autosave`, data),
+  abandon: (id: number, attemptId: number) =>
+    api.post(`/quizzes/${id}/attempts/${attemptId}/abandon`),
   getAttempts: (id: number) => api.get(`/quizzes/${id}/attempts`),
-  getResults: (id: number) => api.get(`/quizzes/${id}/results`),
+  getResults: (id: number, attemptId?: number) =>
+    api.get(`/quizzes/${id}/results`, { params: attemptId ? { attempt_id: attemptId } : {} }),
+  getGradeQueue: (id: number) => api.get(`/quizzes/${id}/grade-queue`),
+  gradeEssay: (attemptId: number, data: any) =>
+    api.post(`/quiz-attempts/${attemptId}/grade-essay`, data),
   create: (data: any) => api.post('/quizzes', data),
+  createForCourse: (courseId: number, data: any) => api.post(`/courses/${courseId}/quizzes`, data),
   update: (id: number, data: any) => api.put(`/quizzes/${id}`, data),
   delete: (id: number) => api.delete(`/quizzes/${id}`),
+  createQuestion: (quizId: number, data: any) => api.post(`/quizzes/${quizId}/questions`, data),
+  updateQuestion: (questionId: number, data: any) => api.put(`/quiz-questions/${questionId}`, data),
+  deleteQuestion: (questionId: number) => api.delete(`/quiz-questions/${questionId}`),
+  reorderQuestions: (quizId: number, order: number[]) =>
+    api.put(`/quizzes/${quizId}/questions/reorder`, { order }),
 }
 
 // Currencies API

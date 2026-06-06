@@ -80,8 +80,15 @@
     <!-- Quiz -->
     <div v-if="isMediaType('quiz')" class="rounded-lg border border-purple-200 bg-purple-50 p-6">
       <h3 class="text-lg font-semibold text-purple-900 mb-2">{{ $t('courses.lesson_type_quiz') }}</h3>
-      <p v-if="lesson.quiz?.title" class="text-purple-800 font-medium mb-2">{{ lesson.quiz.title }}</p>
-      <p class="text-sm text-purple-700">{{ $t('courses.lesson_quiz_hint') }}</p>
+      <p v-if="lesson.quiz?.title" class="text-purple-800 font-medium mb-4">{{ lesson.quiz.title }}</p>
+      <NuxtLink
+        v-if="lesson.quiz?.id"
+        :to="`/quizzes/${lesson.quiz.id}?redirect=${encodeURIComponent(route.fullPath)}`"
+        class="inline-flex items-center px-5 py-2.5 rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors"
+      >
+        {{ $t('courses.quiz_start') }}
+      </NuxtLink>
+      <p v-else class="text-sm text-purple-700">{{ $t('courses.lesson_quiz_hint') }}</p>
     </div>
 
     <!-- Assignment -->
@@ -154,6 +161,7 @@ const props = defineProps<{
   lesson: Record<string, any>
 }>()
 
+const route = useRoute()
 const { t, getCurrentLocale } = useLocale()
 const runtimeConfig = useRuntimeConfig()
 

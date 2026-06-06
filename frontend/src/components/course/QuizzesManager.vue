@@ -149,6 +149,17 @@
             >
               {{ $t('quizzes.questions') }} ({{ quizForm.questions.length }})
             </button>
+            <button
+              @click="activeModalTab = 'preview'"
+              :class="[
+                'py-3 px-4 border-b-2 font-medium text-sm transition-colors',
+                activeModalTab === 'preview'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              ]"
+            >
+              {{ $t('quizzes.preview') }}
+            </button>
           </nav>
         </div>
 
@@ -364,8 +375,11 @@
                     >
                       <option value="multiple_choice">{{ $t('quizzes.multiple_choice') }}</option>
                       <option value="true_false">{{ $t('quizzes.true_false') }}</option>
-                      <option value="short_answer">{{ $t('quizzes.short_answer') }}</option>
+                      <option value="fill_blank">{{ $t('quizzes.fill_blank') }}</option>
                       <option value="essay">{{ $t('quizzes.essay') }}</option>
+                      <option value="matching">{{ $t('quizzes.matching') }}</option>
+                      <option value="ordering">{{ $t('quizzes.ordering') }}</option>
+                      <option value="drag_drop">{{ $t('quizzes.drag_drop') }}</option>
                     </select>
                   </div>
 
@@ -395,6 +409,38 @@
                         class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
+                  </div>
+
+                  <!-- Fill blank accepted answers -->
+                  <div v-if="question.type === 'fill_blank'">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">{{ $t('quizzes.accepted_answers') }}</label>
+                    <input
+                      :value="(question.settings?.answers || []).join(', ')"
+                      type="text"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
+                      :placeholder="$t('quizzes.accepted_answers_placeholder')"
+                      @input="setFillBlankAnswers(question, ($event.target as HTMLInputElement).value)"
+                    />
+                  </div>
+
+                  <!-- Matching / drag_drop pairs -->
+                  <div v-if="question.type === 'matching' || question.type === 'drag_drop'">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">{{ $t('quizzes.matching_pairs') }}</label>
+                    <div v-for="(opt, oIdx) in question.options" :key="oIdx" class="grid grid-cols-2 gap-2 mb-2">
+                      <input v-model="opt.option_text" type="text" class="px-2 py-1 text-sm border rounded" :placeholder="$t('quizzes.left_item')" />
+                      <input v-model="opt.explanation" type="text" class="px-2 py-1 text-sm border rounded" :placeholder="$t('quizzes.right_match')" />
+                    </div>
+                    <button type="button" class="text-xs text-blue-600" @click="addOption(qIndex)">{{ $t('quizzes.add_option') }}</button>
+                  </div>
+
+                  <!-- Ordering items -->
+                  <div v-if="question.type === 'ordering'">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">{{ $t('quizzes.ordering_items') }}</label>
+                    <div v-for="(opt, oIdx) in question.options" :key="oIdx" class="flex gap-2 mb-2">
+                      <span class="text-xs text-gray-500 pt-2">{{ oIdx + 1 }}</span>
+                      <input v-model="opt.option_text" type="text" class="flex-1 px-2 py-1 text-sm border rounded" />
+                    </div>
+                    <button type="button" class="text-xs text-blue-600" @click="addOption(qIndex)">{{ $t('quizzes.add_option') }}</button>
                   </div>
 
                   <!-- Options (for multiple choice and true/false) -->
@@ -461,6 +507,20 @@
                 </div>
               </div>
             </div>
+
+            <QuizMarksSummary
+              class="mt-4"
+              :question-count="quizForm.questions.length"
+              :total-points="totalMarks"
+              :label="$t('quizzes.summary')"
+              :questions-label="$t('quizzes.questions')"
+              :marks-label="$t('quizzes.total_marks')"
+            />
+          </div>
+
+          <!-- Preview Tab -->
+          <div v-if="activeModalTab === 'preview'">
+            <QuizPreview :questions="quizForm.questions" :empty-text="$t('quizzes.no_questions_yet')" />
           </div>
         </div>
 
@@ -491,10 +551,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import api from '@/services/api'
+import api, { quizzesAPI } from '@/services/api'
 import Swal from 'sweetalert2'
+import QuizMarksSummary from '@/components/quiz/QuizMarksSummary.vue'
+import QuizPreview from '@/components/quiz/QuizPreview.vue'
 
 const props = defineProps<{
   courseId: string | number
@@ -527,6 +589,17 @@ const quizForm = ref({
 
 const activeModalTab = ref('info')
 const editingQuizId = ref<number | null>(null)
+
+const totalMarks = computed(() =>
+  quizForm.value.questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0)
+)
+
+const setFillBlankAnswers = (question: any, value: string) => {
+  question.settings = {
+    ...(question.settings || {}),
+    answers: value.split(',').map((s) => s.trim()).filter(Boolean),
+  }
+}
 
 const loadQuizzes = async () => {
   loading.value = true
@@ -697,27 +770,25 @@ const saveQuiz = async () => {
     if (questions.length > 0 && quizId) {
       for (let i = 0; i < questions.length; i++) {
         const questionData = questions[i]
-        const { options, ...qData } = questionData
-        
+        const { options, id: questionId, ...qData } = questionData
+        const payload = {
+          ...qData,
+          order_index: i + 1,
+          options: (options || []).map((o: any, j: number) => ({
+            ...o,
+            order_index: j + 1,
+            is_correct: questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
+          })),
+        }
+
         try {
-          const questionResponse = await api.post(`/quizzes/${quizId}/questions`, {
-            ...qData,
-            order_index: i + 1
-          })
-
-          const questionId = questionResponse.data?.data?.id || questionResponse.data?.id
-
-          // Save options for this question
-          if (questionId && options && options.length > 0) {
-            for (let j = 0; j < options.length; j++) {
-              await api.post(`/quiz-questions/${questionId}/options`, {
-                ...options[j],
-                order_index: j + 1
-              })
-            }
+          if (questionId) {
+            await quizzesAPI.updateQuestion(questionId, payload)
+          } else {
+            await quizzesAPI.createQuestion(quizId, payload)
           }
         } catch (error) {
-          console.error('Failed to create question:', questionData.question, error)
+          console.error('Failed to save question:', questionData.question, error)
         }
       }
     }

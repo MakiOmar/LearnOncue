@@ -181,16 +181,18 @@ class Quiz extends Model
 
         $attempts = $this->getUserAttempts($userId);
         
-        // Check max attempts
-        if ($this->max_attempts > 0 && $attempts->count() >= $this->max_attempts) {
+        // Block duplicate in-progress attempts
+        if ($attempts->where('status', 'in_progress')->count() > 0) {
             return false;
         }
 
-        // Check if user has a completed attempt
-        $hasCompletedAttempt = $attempts->where('status', 'completed')->count() > 0;
-        
-        // If max attempts is 1 and user has completed, no more attempts
-        if ($this->max_attempts == 1 && $hasCompletedAttempt) {
+        // Unlimited attempts when max_attempts is 0 or -1
+        if ($this->max_attempts <= 0) {
+            return true;
+        }
+
+        $completedCount = $attempts->where('status', 'completed')->count();
+        if ($completedCount >= $this->max_attempts) {
             return false;
         }
 

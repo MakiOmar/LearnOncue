@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Lesson;
 use App\Models\Course;
+use App\Models\Quiz;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -98,6 +99,7 @@ class LessonController extends Controller
             'learning_objectives' => 'nullable|array',
             'resources' => 'nullable|array',
             'scheduled_at' => 'nullable|date|after:now',
+            'quiz_id' => 'nullable|exists:quizzes,id',
         ]);
 
         DB::beginTransaction();
@@ -127,6 +129,11 @@ class LessonController extends Controller
 
             $lesson = Lesson::create($validated);
             $lesson->load('course:id,title,title_ar,title_en');
+
+            if ($lesson->type === 'quiz') {
+                $this->syncLessonQuiz($lesson, $request->input('quiz_id'));
+                $lesson->load('quiz:id,lesson_id,title,title_ar,title_en,type,time_limit_minutes');
+            }
 
             // Update course stats
             $courseModel = Course::find($validated['course_id']);
@@ -192,6 +199,7 @@ class LessonController extends Controller
             'learning_objectives' => 'nullable|array',
             'resources' => 'nullable|array',
             'scheduled_at' => 'nullable|date',
+            'quiz_id' => 'nullable|exists:quizzes,id',
         ]);
 
         DB::beginTransaction();
@@ -217,6 +225,11 @@ class LessonController extends Controller
 
             $lesson->update($validated);
             $lesson->load('course:id,title,title_ar,title_en');
+
+            if (($validated['type'] ?? $lesson->type) === 'quiz') {
+                $this->syncLessonQuiz($lesson, $request->input('quiz_id'));
+                $lesson->load('quiz:id,lesson_id,title,title_ar,title_en,type,time_limit_minutes');
+            }
 
             DB::commit();
             return $this->successResponse($lesson, 'Lesson updated successfully');
@@ -446,5 +459,38 @@ class LessonController extends Controller
             DB::rollBack();
             return $this->errorResponse('Failed to force complete lesson: ' . $e->getMessage(), 500);
         }
+    }
+
+    /**
+     * Link or auto-create a quiz for quiz-type lessons.
+     */
+    private function syncLessonQuiz(Lesson $lesson, ?int $quizId = null): void
+    {
+        if ($quizId) {
+            Quiz::where('id', $quizId)->where('course_id', $lesson->course_id)->update([
+                'lesson_id' => $lesson->id,
+                'type' => 'lesson',
+            ]);
+
+            return;
+        }
+
+        $existing = Quiz::where('lesson_id', $lesson->id)->first();
+        if ($existing) {
+            return;
+        }
+
+        Quiz::create([
+            'title' => $lesson->title,
+            'title_ar' => $lesson->title_ar,
+            'title_en' => $lesson->title_en,
+            'description' => $lesson->description,
+            'course_id' => $lesson->course_id,
+            'lesson_id' => $lesson->id,
+            'type' => 'lesson',
+            'status' => 'draft',
+            'max_attempts' => 3,
+            'passing_score' => 60,
+        ]);
     }
 }

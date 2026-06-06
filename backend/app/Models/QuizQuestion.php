@@ -137,21 +137,27 @@ class QuizQuestion extends Model
 
     private function calculateFillBlankScore($userAnswer)
     {
-        // This would need more sophisticated logic for text matching
-        // For now, simple exact match
         $correctAnswers = $this->options()->where('is_correct', true)->pluck('option_text')->toArray();
-        
+        $settingsAnswers = $this->settings['answers'] ?? [];
+        $correctAnswers = array_merge($correctAnswers, is_array($settingsAnswers) ? $settingsAnswers : []);
+        $correctAnswers = array_filter(array_map(fn ($a) => strtolower(trim((string) $a)), $correctAnswers));
+
+        if (empty($correctAnswers)) {
+            return 0;
+        }
+
         if (is_array($userAnswer)) {
             $score = 0;
             foreach ($userAnswer as $answer) {
-                if (in_array(strtolower(trim($answer)), array_map('strtolower', $correctAnswers))) {
+                if (in_array(strtolower(trim((string) $answer)), $correctAnswers, true)) {
                     $score += $this->points / count($userAnswer);
                 }
             }
+
             return $score;
-        } else {
-            return in_array(strtolower(trim($userAnswer)), array_map('strtolower', $correctAnswers)) ? $this->points : 0;
         }
+
+        return in_array(strtolower(trim((string) $userAnswer)), $correctAnswers, true) ? $this->points : 0;
     }
 
     private function calculateEssayScore($userAnswer)
@@ -253,7 +259,7 @@ class QuizQuestion extends Model
 
     private function validateTrueFalse($userAnswer)
     {
-        return in_array($userAnswer, [0, 1, '0', '1', true, false]);
+        return ! empty($userAnswer) && $this->options()->where('id', (int) $userAnswer)->exists();
     }
 
     private function validateFillBlank($userAnswer)

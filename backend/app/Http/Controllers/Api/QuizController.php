@@ -3,15 +3,24 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizOption;
+use App\Models\QuizQuestion;
+use App\Services\QuizGradingService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class QuizController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private QuizGradingService $gradingService)
+    {
+    }
 
     /**
      * Display a listing of the quizzes.
@@ -21,10 +30,9 @@ class QuizController extends Controller
         $query = Quiz::with([
             'course:id,title,title_ar,title_en',
             'lesson:id,title,title_ar,title_en',
-            'questions:id,quiz_id,question,type,points,order_index'
+            'questions:id,quiz_id,question,type,points,order_index',
         ]);
 
-        // Filters
         if ($request->has('course_id')) {
             $query->where('course_id', $request->course_id);
         }
@@ -45,23 +53,20 @@ class QuizController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('title_ar', 'like', "%{$search}%")
-                  ->orWhere('title_en', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('title_ar', 'like', "%{$search}%")
+                    ->orWhere('title_en', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
-        // Sorting
         $sortBy = $request->get('sort_by', 'created_at');
         $sortOrder = $request->get('sort_order', 'desc');
-        
+
         if (in_array($sortBy, ['title', 'created_at', 'published_at'])) {
             $query->orderBy($sortBy, $sortOrder);
         }
 
-        // Pagination
-        $perPage = $request->get('per_page', 15);
-        $quizzes = $query->paginate($perPage);
+        $quizzes = $query->paginate($request->get('per_page', 15));
 
         return $this->successResponse($quizzes, 'Quizzes retrieved successfully');
     }
@@ -69,7 +74,7 @@ class QuizController extends Controller
     /**
      * Store a newly created quiz.
      */
-    public function store(Request $request)
+    public function store(Request $request, ?Course $course = null)
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -94,7 +99,10 @@ class QuizController extends Controller
             'available_until' => 'nullable|date|after:available_from',
         ]);
 
-        // Validate that either course_id or lesson_id is provided
+        if ($course) {
+            $validated['course_id'] = $course->id;
+        }
+
         if (empty($validated['course_id']) && empty($validated['lesson_id'])) {
             return $this->errorResponse('Either course_id or lesson_id must be provided', 400);
         }
@@ -102,15 +110,14 @@ class QuizController extends Controller
         DB::beginTransaction();
         try {
             $quiz = Quiz::create($validated);
-            $quiz->load([
-                'course:id,title,title_ar,title_en',
-                'lesson:id,title,title_ar,title_en'
-            ]);
+            $quiz->load(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en']);
 
             DB::commit();
+
             return $this->successResponse($quiz, 'Quiz created successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return $this->errorResponse('Failed to create quiz: ' . $e->getMessage(), 500);
         }
     }
@@ -120,11 +127,11 @@ class QuizController extends Controller
      */
     public function show(Quiz $quiz)
     {
-        // Check if user can access this quiz (unless they're admin)
         $user = auth()->user();
-        if ($user && $user->role !== 'admin') {
-            // Check if user can access the course this quiz belongs to
-            if (!$quiz->course->canAccess($user->id)) {
+        $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
+
+        if ($user && ! $isManager) {
+            if (! $this->gradingService->userCanAccessQuiz($quiz, $user->id)) {
                 return $this->errorResponse('User does not have access to this quiz', 403);
             }
         }
@@ -133,11 +140,25 @@ class QuizController extends Controller
             'course:id,title,title_ar,title_en',
             'lesson:id,title,title_ar,title_en',
             'questions' => function ($query) {
-                $query->with(['options' => function ($q) {
-                    $q->orderBy('order_index');
-                }])->orderBy('order_index');
-            }
+                $query->with(['options' => fn ($q) => $q->orderBy('order_index')])
+                    ->orderBy('order_index');
+            },
         ]);
+
+        if (! $isManager) {
+            $quizData = $quiz->toArray();
+            if (isset($quizData['questions'])) {
+                foreach ($quizData['questions'] as &$question) {
+                    if (isset($question['options'])) {
+                        foreach ($question['options'] as &$option) {
+                            unset($option['is_correct']);
+                        }
+                    }
+                }
+            }
+
+            return $this->successResponse($quizData, 'Quiz retrieved successfully');
+        }
 
         return $this->successResponse($quiz, 'Quiz retrieved successfully');
     }
@@ -167,25 +188,24 @@ class QuizController extends Controller
             'settings' => 'nullable|array',
             'available_from' => 'nullable|date',
             'available_until' => 'nullable|date|after:available_from',
+            'lesson_id' => 'nullable|exists:lessons,id',
         ]);
 
         DB::beginTransaction();
         try {
-            // Update published_at if status changed to published
-            if (isset($validated['status']) && $validated['status'] === 'published' && !$quiz->published_at) {
+            if (isset($validated['status']) && $validated['status'] === 'published' && ! $quiz->published_at) {
                 $validated['published_at'] = now();
             }
 
             $quiz->update($validated);
-            $quiz->load([
-                'course:id,title,title_ar,title_en',
-                'lesson:id,title,title_ar,title_en'
-            ]);
+            $quiz->load(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en']);
 
             DB::commit();
+
             return $this->successResponse($quiz, 'Quiz updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return $this->errorResponse('Failed to update quiz: ' . $e->getMessage(), 500);
         }
     }
@@ -199,21 +219,64 @@ class QuizController extends Controller
         try {
             $quiz->delete();
             DB::commit();
+
             return $this->successResponse(null, 'Quiz deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return $this->errorResponse('Failed to delete quiz: ' . $e->getMessage(), 500);
         }
     }
 
     /**
-     * Get quiz questions for attempt.
+     * Student-safe questions for taking a quiz.
+     */
+    public function take(Quiz $quiz)
+    {
+        $userId = auth()->id();
+
+        if (! $this->gradingService->userCanAccessQuiz($quiz, $userId)) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
+        if ($quiz->status !== 'published') {
+            return $this->errorResponse('Quiz is not published', 403);
+        }
+
+        if (! $quiz->is_available) {
+            return $this->errorResponse('Quiz is not available', 403);
+        }
+
+        $questions = $quiz->getQuestionsForAttempt();
+
+        return $this->successResponse(
+            $this->gradingService->sanitizeQuestionsForStudent($questions),
+            'Quiz questions retrieved successfully'
+        );
+    }
+
+    /**
+     * Get quiz questions (student-safe unless manager).
      */
     public function questions(Quiz $quiz)
     {
+        $user = auth()->user();
+        $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
+
+        if ($user && ! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user->id)) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
         $questions = $quiz->getQuestionsForAttempt();
-        
-        return $this->successResponse($questions, 'Quiz questions retrieved successfully');
+
+        if ($isManager) {
+            return $this->successResponse($questions, 'Quiz questions retrieved successfully');
+        }
+
+        return $this->successResponse(
+            $this->gradingService->sanitizeQuestionsForStudent($questions),
+            'Quiz questions retrieved successfully'
+        );
     }
 
     /**
@@ -223,17 +286,34 @@ class QuizController extends Controller
     {
         $userId = $request->user()->id;
 
-        // Check if user can attempt the quiz
-        if (!$quiz->canAttempt($userId)) {
+        if ($quiz->status !== 'published') {
+            return $this->errorResponse('Quiz is not published', 403);
+        }
+
+        if (! $quiz->is_available) {
+            return $this->errorResponse('Quiz is not available', 403);
+        }
+
+        if (! $this->gradingService->userCanAccessQuiz($quiz, $userId)) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
+        if (! $quiz->canAttempt($userId)) {
             return $this->errorResponse('User cannot attempt this quiz', 403);
+        }
+
+        $existing = QuizAttempt::where('quiz_id', $quiz->id)
+            ->where('user_id', $userId)
+            ->where('status', 'in_progress')
+            ->first();
+
+        if ($existing) {
+            return $this->successResponse($existing, 'Resuming existing quiz attempt');
         }
 
         DB::beginTransaction();
         try {
-            // Get next attempt number
-            $attemptNumber = $quiz->attempts()
-                ->where('user_id', $userId)
-                ->max('attempt_number') + 1;
+            $attemptNumber = ($quiz->attempts()->where('user_id', $userId)->max('attempt_number') ?? 0) + 1;
 
             $attempt = QuizAttempt::create([
                 'user_id' => $userId,
@@ -246,9 +326,11 @@ class QuizController extends Controller
             $attempt->start();
 
             DB::commit();
+
             return $this->successResponse($attempt, 'Quiz attempt started successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return $this->errorResponse('Failed to start quiz attempt: ' . $e->getMessage(), 500);
         }
     }
@@ -261,6 +343,8 @@ class QuizController extends Controller
         $validated = $request->validate([
             'attempt_id' => 'required|exists:quiz_attempts,id',
             'answers' => 'required|array',
+            'answers.*' => 'nullable',
+            'time_taken_seconds' => 'nullable|integer|min:0',
         ]);
 
         $userId = $request->user()->id;
@@ -269,7 +353,7 @@ class QuizController extends Controller
             ->where('quiz_id', $quiz->id)
             ->first();
 
-        if (!$attempt) {
+        if (! $attempt) {
             return $this->errorResponse('Quiz attempt not found', 404);
         }
 
@@ -277,38 +361,97 @@ class QuizController extends Controller
             return $this->errorResponse('Quiz attempt is not in progress', 400);
         }
 
+        if (! $quiz->is_available) {
+            return $this->errorResponse('Quiz is no longer available', 403);
+        }
+
+        if ($quiz->time_limit_minutes && $attempt->started_at) {
+            $elapsed = $attempt->started_at->diffInMinutes(now());
+            if ($elapsed > $quiz->time_limit_minutes) {
+                $attempt->timeout();
+
+                return $this->errorResponse('Time limit exceeded', 408);
+            }
+        }
+
+        $quizQuestionIds = $quiz->questions()->pluck('id')->toArray();
+        $invalidQuestions = array_diff(array_keys($validated['answers']), $quizQuestionIds);
+        if (! empty($invalidQuestions)) {
+            return $this->errorResponse('Invalid question IDs provided', 422);
+        }
+
         DB::beginTransaction();
         try {
-            // Calculate score
-            $scoreData = $quiz->calculateScore($validated['answers']);
-            
-            // Prepare results
-            $results = [];
-            foreach ($quiz->questions as $question) {
-                $userAnswer = $validated['answers'][$question->id] ?? null;
-                $questionScore = $question->calculateScore($userAnswer);
-                
-                $results[$question->id] = [
-                    'user_answer' => $userAnswer,
-                    'is_correct' => $questionScore > 0,
-                    'points_earned' => $questionScore,
-                    'max_points' => $question->points,
-                    'explanation' => $question->display_explanation,
-                ];
+            $quiz->load('questions.options');
+            $gradeData = $this->gradingService->gradeAttempt($quiz, $validated['answers']);
+
+            if (isset($validated['time_taken_seconds'])) {
+                $gradeData['time_taken_seconds'] = $validated['time_taken_seconds'];
             }
 
-            $attempt->complete($validated['answers'], $results);
+            $attempt = $this->gradingService->completeAttempt($attempt, $validated['answers'], $gradeData);
+
+            if (isset($validated['time_taken_seconds'])) {
+                $attempt->update(['time_taken_seconds' => $validated['time_taken_seconds']]);
+            }
 
             DB::commit();
+
             return $this->successResponse([
                 'attempt' => $attempt,
-                'score_data' => $scoreData,
-                'results' => $results,
+                'score_data' => [
+                    'earned_points' => $gradeData['earned_points'],
+                    'total_points' => $gradeData['total_points'],
+                    'percentage' => $gradeData['percentage'],
+                    'passed' => $gradeData['passed'],
+                ],
+                'results' => $gradeData['results'],
             ], 'Quiz submitted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return $this->errorResponse('Failed to submit quiz: ' . $e->getMessage(), 500);
         }
+    }
+
+    /**
+     * Autosave in-progress answers.
+     */
+    public function autosave(Request $request, Quiz $quiz, QuizAttempt $attempt)
+    {
+        if ((int) $attempt->quiz_id !== (int) $quiz->id || (int) $attempt->user_id !== (int) auth()->id()) {
+            return $this->errorResponse('Quiz attempt not found', 404);
+        }
+
+        if ($attempt->status !== 'in_progress') {
+            return $this->errorResponse('Quiz attempt is not in progress', 400);
+        }
+
+        $validated = $request->validate([
+            'answers' => 'required|array',
+        ]);
+
+        $attempt->update(['answers' => $validated['answers']]);
+
+        return $this->successResponse($attempt, 'Answers saved successfully');
+    }
+
+    /**
+     * Abandon an in-progress attempt.
+     */
+    public function abandon(Quiz $quiz, QuizAttempt $attempt)
+    {
+        if ((int) $attempt->quiz_id !== (int) $quiz->id || (int) $attempt->user_id !== (int) auth()->id()) {
+            return $this->errorResponse('Quiz attempt not found', 404);
+        }
+
+        if ($attempt->status !== 'in_progress') {
+            return $this->errorResponse('Quiz attempt is not in progress', 400);
+        }
+
+        $attempt->abandon();
+
+        return $this->successResponse($attempt, 'Quiz attempt abandoned');
     }
 
     /**
@@ -316,8 +459,7 @@ class QuizController extends Controller
      */
     public function attempts(Request $request, Quiz $quiz)
     {
-        $userId = $request->user()->id;
-        $attempts = $quiz->getUserAttempts($userId);
+        $attempts = $quiz->getUserAttempts($request->user()->id);
 
         return $this->successResponse($attempts, 'Quiz attempts retrieved successfully');
     }
@@ -328,22 +470,110 @@ class QuizController extends Controller
     public function results(Request $request, Quiz $quiz)
     {
         $userId = $request->user()->id;
-        $attempt = $quiz->getAttemptForUser($userId);
+        $attemptId = $request->get('attempt_id');
+        $attempt = $attemptId
+            ? QuizAttempt::where('id', $attemptId)->where('user_id', $userId)->where('quiz_id', $quiz->id)->first()
+            : $quiz->getAttemptForUser($userId);
 
-        if (!$attempt) {
+        if (! $attempt) {
             return $this->errorResponse('No quiz attempt found', 404);
         }
 
-        if (!$attempt->canReview()) {
+        if (! $attempt->canReview()) {
             return $this->errorResponse('Quiz results are not available for review', 403);
         }
 
         $detailedResults = $attempt->getDetailedResults();
 
+        if (! $quiz->show_correct_answers) {
+            $detailedResults = collect($detailedResults)->map(function ($result) {
+                unset($result['result']['is_correct'], $result['is_correct']);
+
+                return $result;
+            })->all();
+        }
+
+        if (! $quiz->show_explanations) {
+            $detailedResults = collect($detailedResults)->map(function ($result) {
+                unset($result['explanation']);
+
+                return $result;
+            })->all();
+        }
+
         return $this->successResponse([
+            'quiz' => $quiz->load('questions.options'),
             'attempt' => $attempt,
             'detailed_results' => $detailedResults,
+            'result' => [
+                'score' => $attempt->score,
+                'percentage' => $attempt->percentage,
+                'passed' => $attempt->percentage >= $quiz->passing_score,
+                'correct_answers' => $attempt->correct_answers,
+                'total_questions' => $attempt->total_questions,
+            ],
         ], 'Quiz results retrieved successfully');
+    }
+
+    /**
+     * Essay grading queue for a quiz.
+     */
+    public function gradeQueue(Quiz $quiz)
+    {
+        $attempts = $quiz->attempts()
+            ->where('status', 'completed')
+            ->with(['user:id,name,email', 'quiz.questions'])
+            ->get()
+            ->filter(function ($attempt) {
+                $results = $attempt->results ?? [];
+
+                return collect($results)->contains(fn ($r) => ($r['needs_review'] ?? false) && ($r['points_earned'] ?? 0) == 0);
+            })
+            ->values();
+
+        return $this->successResponse($attempts, 'Essay grading queue retrieved');
+    }
+
+    /**
+     * Manually grade an essay question on an attempt.
+     */
+    public function gradeEssay(Request $request, QuizAttempt $attempt)
+    {
+        $validated = $request->validate([
+            'question_id' => 'required|exists:quiz_questions,id',
+            'points_earned' => 'required|numeric|min:0',
+            'feedback' => 'nullable|string|max:2000',
+        ]);
+
+        $question = QuizQuestion::findOrFail($validated['question_id']);
+        if ((int) $question->quiz_id !== (int) $attempt->quiz_id) {
+            return $this->errorResponse('Question does not belong to this attempt', 422);
+        }
+
+        $results = $attempt->results ?? [];
+        $results[$question->id] = array_merge($results[$question->id] ?? [], [
+            'points_earned' => $validated['points_earned'],
+            'max_points' => $question->points,
+            'feedback' => $validated['feedback'] ?? null,
+            'needs_review' => false,
+            'is_correct' => $validated['points_earned'] >= $question->points,
+        ]);
+
+        $attempt->update(['results' => $results]);
+
+        // Recalculate totals
+        $quiz = $attempt->quiz()->with('questions')->first();
+        $earned = collect($results)->sum('points_earned');
+        $total = $quiz->questions->sum('points');
+        $percentage = $total > 0 ? round(($earned / $total) * 100, 2) : 0;
+
+        $attempt->update([
+            'score' => $earned,
+            'percentage' => $percentage,
+            'correct_answers' => collect($results)->filter(fn ($r) => ($r['points_earned'] ?? 0) >= ($r['max_points'] ?? 0))->count(),
+        ]);
+
+        return $this->successResponse($attempt->fresh(), 'Essay graded successfully');
     }
 
     /**
@@ -363,19 +593,13 @@ class QuizController extends Controller
 
         $completedAttempts = $quiz->attempts()->where('status', 'completed')->get();
         if ($completedAttempts->count() > 0) {
-            $passedAttempts = $completedAttempts->filter(function ($attempt) use ($quiz) {
-                return $attempt->percentage >= $quiz->passing_score;
-            })->count();
-            
+            $passedAttempts = $completedAttempts->filter(fn ($a) => $a->percentage >= $quiz->passing_score)->count();
             $stats['pass_rate'] = round(($passedAttempts / $completedAttempts->count()) * 100, 2);
         }
 
         return $this->successResponse($stats, 'Quiz statistics retrieved successfully');
     }
 
-    /**
-     * Get quizzes by course.
-     */
     public function byCourse($courseId)
     {
         $quizzes = Quiz::with(['lesson:id,title,title_ar,title_en'])
@@ -386,41 +610,20 @@ class QuizController extends Controller
         return $this->successResponse($quizzes, 'Course quizzes retrieved successfully');
     }
 
-    /**
-     * Get quizzes by lesson.
-     */
     public function byLesson($lessonId)
     {
-        $quizzes = Quiz::where('lesson_id', $lessonId)
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $quizzes = Quiz::where('lesson_id', $lessonId)->orderBy('created_at', 'desc')->get();
 
         return $this->successResponse($quizzes, 'Lesson quizzes retrieved successfully');
     }
 
-    /**
-     * Force publish quiz (Admin only).
-     */
     public function forcePublish(Quiz $quiz)
     {
-        DB::beginTransaction();
-        try {
-            $quiz->update([
-                'status' => 'published',
-                'published_at' => now(),
-            ]);
+        $quiz->update(['status' => 'published', 'published_at' => now()]);
 
-            DB::commit();
-            return $this->successResponse($quiz, 'Quiz force published successfully');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return $this->errorResponse('Failed to force publish quiz: ' . $e->getMessage(), 500);
-        }
+        return $this->successResponse($quiz, 'Quiz force published successfully');
     }
 
-    /**
-     * Reset quiz attempts (Admin only).
-     */
     public function resetAttempts(Request $request, Quiz $quiz)
     {
         $validated = $request->validate([
@@ -428,40 +631,20 @@ class QuizController extends Controller
             'reset_all' => 'boolean',
         ]);
 
-        DB::beginTransaction();
-        try {
-            if ($validated['reset_all'] ?? false) {
-                // Reset all attempts for the quiz
-                $deletedCount = $quiz->attempts()->delete();
-                $message = "All quiz attempts reset successfully. {$deletedCount} attempts deleted.";
-            } elseif (isset($validated['user_id'])) {
-                // Reset attempts for specific user
-                $deletedCount = $quiz->attempts()->where('user_id', $validated['user_id'])->delete();
-                $message = "Quiz attempts reset successfully for user. {$deletedCount} attempts deleted.";
-            } else {
-                return $this->errorResponse('Either user_id or reset_all must be provided', 422);
-            }
-
-            DB::commit();
-            return $this->successResponse([
-                'deleted_count' => $deletedCount,
-                'quiz_id' => $quiz->id,
-            ], $message);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return $this->errorResponse('Failed to reset quiz attempts: ' . $e->getMessage(), 500);
+        if ($validated['reset_all'] ?? false) {
+            $deletedCount = $quiz->attempts()->delete();
+        } elseif (isset($validated['user_id'])) {
+            $deletedCount = $quiz->attempts()->where('user_id', $validated['user_id'])->delete();
+        } else {
+            return $this->errorResponse('Either user_id or reset_all must be provided', 422);
         }
+
+        return $this->successResponse(['deleted_count' => $deletedCount, 'quiz_id' => $quiz->id], 'Quiz attempts reset successfully');
     }
 
-    /**
-     * Get all quiz attempts (Admin only).
-     */
     public function getAllAttempts(Quiz $quiz)
     {
-        $attempts = $quiz->attempts()
-            ->with(['user:id,name,email'])
-            ->orderBy('started_at', 'desc')
-            ->paginate(15);
+        $attempts = $quiz->attempts()->with(['user:id,name,email'])->orderBy('started_at', 'desc')->paginate(15);
 
         return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
     }
@@ -471,72 +654,133 @@ class QuizController extends Controller
      */
     public function storeQuestion(Request $request, Quiz $quiz)
     {
-        $request->validate([
-            'question' => 'required|string|max:1000',
-            'type' => 'required|in:multiple_choice,true_false,short_answer,essay',
-            'points' => 'required|integer|min:0|max:100',
-            'explanation' => 'nullable|string|max:1000',
-            'order_index' => 'required|integer|min:1'
-        ]);
+        $validated = $this->validateQuestionPayload($request);
 
-        $question = $quiz->questions()->create([
-            'question' => $request->question,
-            'type' => $request->type,
-            'points' => $request->points,
-            'explanation' => $request->explanation,
-            'order_index' => $request->order_index
-        ]);
+        $question = $quiz->questions()->create($validated);
 
-        return $this->successResponse($question, 'Question created successfully');
+        if ($request->has('options') && is_array($request->options)) {
+            foreach ($request->options as $index => $optionData) {
+                $question->options()->create([
+                    'option_text' => $optionData['option_text'],
+                    'option_text_ar' => $optionData['option_text_ar'] ?? null,
+                    'option_text_en' => $optionData['option_text_en'] ?? null,
+                    'is_correct' => $optionData['is_correct'] ?? false,
+                    'order_index' => $optionData['order_index'] ?? ($index + 1),
+                    'explanation' => $optionData['explanation'] ?? null,
+                ]);
+            }
+        }
+
+        return $this->successResponse($question->load('options'), 'Question created successfully', 201);
     }
 
     /**
-     * Store a new option for a quiz question.
+     * Update a quiz question.
      */
+    public function updateQuestion(Request $request, QuizQuestion $question)
+    {
+        $validated = $this->validateQuestionPayload($request, false);
+        $question->update($validated);
+
+        if ($request->has('options') && is_array($request->options)) {
+            $question->options()->delete();
+            foreach ($request->options as $index => $optionData) {
+                $question->options()->create([
+                    'option_text' => $optionData['option_text'],
+                    'option_text_ar' => $optionData['option_text_ar'] ?? null,
+                    'option_text_en' => $optionData['option_text_en'] ?? null,
+                    'is_correct' => $optionData['is_correct'] ?? false,
+                    'order_index' => $optionData['order_index'] ?? ($index + 1),
+                    'explanation' => $optionData['explanation'] ?? null,
+                ]);
+            }
+        }
+
+        return $this->successResponse($question->fresh()->load('options'), 'Question updated successfully');
+    }
+
+    /**
+     * Delete a quiz question.
+     */
+    public function destroyQuestion(QuizQuestion $question)
+    {
+        $question->options()->delete();
+        $question->delete();
+
+        return $this->successResponse(null, 'Question deleted successfully');
+    }
+
+    /**
+     * Reorder quiz questions.
+     */
+    public function reorderQuestions(Request $request, Quiz $quiz)
+    {
+        $validated = $request->validate([
+            'order' => 'required|array',
+            'order.*' => 'integer|exists:quiz_questions,id',
+        ]);
+
+        foreach ($validated['order'] as $index => $questionId) {
+            QuizQuestion::where('id', $questionId)->where('quiz_id', $quiz->id)->update(['order_index' => $index + 1]);
+        }
+
+        return $this->successResponse($quiz->questions()->with('options')->orderBy('order_index')->get(), 'Questions reordered');
+    }
+
     public function storeOption(Request $request, $questionId)
     {
         $request->validate([
             'option_text' => 'required|string|max:500',
             'is_correct' => 'required|boolean',
-            'order_index' => 'required|integer|min:1'
+            'order_index' => 'required|integer|min:1',
+            'explanation' => 'nullable|string|max:500',
         ]);
 
-        $question = \App\Models\QuizQuestion::findOrFail($questionId);
+        $question = QuizQuestion::findOrFail($questionId);
+        $option = $question->options()->create($request->only(['option_text', 'is_correct', 'order_index', 'explanation']));
 
-        $option = $question->options()->create([
-            'option_text' => $request->option_text,
-            'is_correct' => $request->is_correct,
-            'order_index' => $request->order_index
-        ]);
-
-        return $this->successResponse($option, 'Option created successfully');
+        return $this->successResponse($option, 'Option created successfully', 201);
     }
 
-    /**
-     * Update a quiz question option.
-     */
     public function updateOption(Request $request, $optionId)
     {
         $request->validate([
             'option_text' => 'required|string|max:500',
             'is_correct' => 'required|boolean',
-            'order_index' => 'required|integer|min:1'
+            'order_index' => 'required|integer|min:1',
+            'explanation' => 'nullable|string|max:500',
         ]);
 
-        $option = \App\Models\QuizOption::findOrFail($optionId);
-        $option->update($request->only(['option_text', 'is_correct', 'order_index']));
+        $option = QuizOption::findOrFail($optionId);
+        $option->update($request->only(['option_text', 'is_correct', 'order_index', 'explanation']));
 
         return $this->successResponse($option, 'Option updated successfully');
     }
 
-    /**
-     * Delete a quiz question option.
-     */
     public function destroyOption($optionId)
     {
-        $option = \App\Models\QuizOption::findOrFail($optionId);
-        $option->delete();
+        QuizOption::findOrFail($optionId)->delete();
 
         return $this->successResponse(null, 'Option deleted successfully');
+    }
+
+    private function validateQuestionPayload(Request $request, bool $requireAll = true): array
+    {
+        $rules = [
+            'question' => ($requireAll ? 'required' : 'sometimes') . '|string|max:2000',
+            'question_ar' => 'nullable|string|max:2000',
+            'question_en' => 'nullable|string|max:2000',
+            'type' => ($requireAll ? 'required' : 'sometimes') . '|in:multiple_choice,true_false,fill_blank,essay,matching,ordering,drag_drop',
+            'points' => ($requireAll ? 'required' : 'sometimes') . '|numeric|min:0|max:1000',
+            'explanation' => 'nullable|string|max:2000',
+            'explanation_ar' => 'nullable|string|max:2000',
+            'explanation_en' => 'nullable|string|max:2000',
+            'order_index' => ($requireAll ? 'required' : 'sometimes') . '|integer|min:1',
+            'settings' => 'nullable|array',
+            'media' => 'nullable|array',
+            'is_required' => 'boolean',
+        ];
+
+        return $request->validate($rules);
     }
 }

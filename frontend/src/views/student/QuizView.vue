@@ -43,7 +43,7 @@
             <div class="text-sm text-gray-600">{{ $t('quizzes.questions') }}</div>
           </div>
           <div class="text-center">
-            <div class="text-2xl font-bold text-green-600">{{ quiz.time_limit || 0 }}</div>
+            <div class="text-2xl font-bold text-green-600">{{ quiz.time_limit_minutes || 0 }}</div>
             <div class="text-sm text-gray-600">{{ $t('quizzes.minutes') }}</div>
           </div>
           <div class="text-center">
@@ -98,8 +98,8 @@
                   <p class="text-sm text-gray-600">{{ formatDate(attempt.completed_at) }}</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-lg font-bold" :class="attempt.score >= 70 ? 'text-green-600' : 'text-red-600'">
-                    {{ attempt.score }}%
+                  <p class="text-lg font-bold" :class="(attempt.percentage ?? attempt.score) >= (quiz.passing_score || 60) ? 'text-green-600' : 'text-red-600'">
+                    {{ attempt.percentage ?? attempt.score }}%
                   </p>
                   <p class="text-sm text-gray-600">{{ attempt.time_taken }} {{ $t('quizzes.minutes') }}</p>
                 </div>
@@ -160,86 +160,11 @@
             {{ currentQuestion.question }}
           </h2>
           
-          <!-- Question Type: Multiple Choice -->
-          <div v-if="currentQuestion.type === 'multiple_choice'" class="space-y-3">
-            <div
-              v-for="option in currentQuestion.options"
-              :key="option.id"
-              class="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-              :class="{ 'border-primary-500 bg-primary-50': answers[currentQuestion.id] === option.id }"
-              @click="selectAnswer(currentQuestion.id, option.id)"
-            >
-              <input
-                type="radio"
-                :id="`option-${option.id}`"
-                :name="`question-${currentQuestion.id}`"
-                :value="option.id"
-                v-model="answers[currentQuestion.id]"
-                class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300"
-              />
-              <label :for="`option-${option.id}`" class="ml-3 text-gray-900 cursor-pointer">
-                {{ option.option_text }}
-              </label>
-            </div>
-          </div>
-
-          <!-- Question Type: True/False -->
-          <div v-else-if="currentQuestion.type === 'true_false'" class="space-y-3">
-            <div
-              class="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-              :class="{ 'border-primary-500 bg-primary-50': answers[currentQuestion.id] === 'true' }"
-              @click="selectAnswer(currentQuestion.id, 'true')"
-            >
-              <input
-                type="radio"
-                :id="`true-${currentQuestion.id}`"
-                :name="`question-${currentQuestion.id}`"
-                value="true"
-                v-model="answers[currentQuestion.id]"
-                class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300"
-              />
-              <label :for="`true-${currentQuestion.id}`" class="ml-3 text-gray-900 cursor-pointer">
-                {{ $t('quizzes.true') }}
-              </label>
-            </div>
-            <div
-              class="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-              :class="{ 'border-primary-500 bg-primary-50': answers[currentQuestion.id] === 'false' }"
-              @click="selectAnswer(currentQuestion.id, 'false')"
-            >
-              <input
-                type="radio"
-                :id="`false-${currentQuestion.id}`"
-                :name="`question-${currentQuestion.id}`"
-                value="false"
-                v-model="answers[currentQuestion.id]"
-                class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300"
-              />
-              <label :for="`false-${currentQuestion.id}`" class="ml-3 text-gray-900 cursor-pointer">
-                {{ $t('quizzes.false') }}
-              </label>
-            </div>
-          </div>
-
-          <!-- Question Type: Fill in the Blank -->
-          <div v-else-if="currentQuestion.type === 'fill_blank'" class="space-y-3">
-            <input
-              type="text"
-              v-model="answers[currentQuestion.id]"
-              :placeholder="$t('quizzes.enter_answer')"
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-
-          <!-- Question Type: Essay -->
-          <div v-else-if="currentQuestion.type === 'essay'" class="space-y-3">
-            <textarea
-              v-model="answers[currentQuestion.id]"
-              :placeholder="$t('quizzes.enter_essay')"
-              rows="6"
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            ></textarea>
-          </div>
+          <QuizQuestionRenderer
+            v-if="currentQuestion"
+            :question="currentQuestion"
+            v-model="answers[currentQuestion.id]"
+          />
         </div>
 
         <!-- Navigation Buttons -->
@@ -302,9 +227,9 @@
     <div v-else-if="quizSubmitted" class="max-w-4xl mx-auto">
       <div class="card text-center">
         <div class="mb-8">
-          <div class="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center" :class="quizResult.score >= 70 ? 'bg-green-100' : 'bg-red-100'">
-            <svg class="w-10 h-10" :class="quizResult.score >= 70 ? 'text-green-600' : 'text-red-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path v-if="quizResult.score >= 70" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          <div class="w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center" :class="(quizResult.score ?? 0) >= (quiz.passing_score || 60) ? 'bg-green-100' : 'bg-red-100'">
+            <svg class="w-10 h-10" :class="(quizResult.score ?? 0) >= (quiz.passing_score || 60) ? 'text-green-600' : 'text-red-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path v-if="(quizResult.score ?? 0) >= (quiz.passing_score || 60)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
               <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
           </div>
@@ -372,8 +297,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { quizzesAPI } from '@/services/api'
+import { quizzesAPI, lessonsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import QuizQuestionRenderer from '@/components/quiz/QuizQuestionRenderer.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -392,6 +318,7 @@ const currentQuestionIndex = ref(0)
 const answers = ref<Record<number, any>>({})
 const timeRemaining = ref(0)
 const quizResult = ref<any>(null)
+const currentAttempt = ref<any>(null)
 const timer = ref<any>(null)
 
 // Computed
@@ -429,8 +356,8 @@ const loadQuestions = async () => {
   if (!quiz.value?.id) return
   
   try {
-    const response = await quizzesAPI.getQuestions(quiz.value.id)
-    questions.value = response.data?.data?.data || response.data?.data || []
+    const response = await quizzesAPI.getTakeQuestions(quiz.value.id)
+    questions.value = response.data?.data || []
   } catch (error: any) {
     console.error('Error loading questions:', error)
     showToast('Error loading questions', 'error')
@@ -453,10 +380,13 @@ const loadPreviousAttempts = async () => {
 const startQuiz = async () => {
   startingQuiz.value = true
   try {
-    await quizzesAPI.start(quiz.value.id)
+    const response = await quizzesAPI.start(quiz.value.id)
+    currentAttempt.value = response.data?.data || response.data
+    await loadQuestions()
     quizStarted.value = true
-    timeRemaining.value = (quiz.value.time_limit || 0) * 60
-    startTimer()
+    const limit = quiz.value.time_limit_minutes || 0
+    timeRemaining.value = limit > 0 ? limit * 60 : 0
+    if (timeRemaining.value > 0) startTimer()
   } catch (error: any) {
     console.error('Error starting quiz:', error)
     showToast('Error starting quiz', 'error')
@@ -467,10 +397,11 @@ const startQuiz = async () => {
 
 const startTimer = () => {
   timer.value = setInterval(() => {
-    timeRemaining.value--
     if (timeRemaining.value <= 0) {
       submitQuiz()
+      return
     }
+    timeRemaining.value--
   }, 1000)
 }
 
@@ -506,15 +437,30 @@ const submitQuiz = async () => {
   stopTimer()
   
   try {
-    const timeTaken = (quiz.value.time_limit || 0) * 60 - timeRemaining.value
+    const limit = quiz.value.time_limit_minutes || 0
+    const timeTaken = limit > 0 ? limit * 60 - timeRemaining.value : 0
     const response = await quizzesAPI.submit(quiz.value.id, {
+      attempt_id: currentAttempt.value?.id,
       answers: answers.value,
-      time_taken: timeTaken
+      time_taken_seconds: timeTaken,
     })
     
-    quizResult.value = response.data?.data || response.data
+    const data = response.data?.data || response.data
+    quizResult.value = {
+      ...data.attempt,
+      score: data.score_data?.percentage ?? data.attempt?.percentage,
+      passed: data.score_data?.passed,
+    }
     quizSubmitted.value = true
     showToast('Quiz submitted successfully!', 'success')
+
+    if (data.score_data?.passed && quiz.value?.lesson_id) {
+      try {
+        await lessonsAPI.complete(quiz.value.lesson_id)
+      } catch (e) {
+        console.warn('Could not mark lesson complete', e)
+      }
+    }
   } catch (error: any) {
     console.error('Error submitting quiz:', error)
     showToast('Error submitting quiz', 'error')
@@ -529,7 +475,8 @@ const retakeQuiz = () => {
   currentQuestionIndex.value = 0
   answers.value = {}
   quizResult.value = null
-  timeRemaining.value = (quiz.value.time_limit || 0) * 60
+  timeRemaining.value = (quiz.value.time_limit_minutes || 0) * 60
+  currentAttempt.value = null
 }
 
 const viewDetailedResults = () => {

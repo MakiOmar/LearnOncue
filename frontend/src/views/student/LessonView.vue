@@ -148,6 +148,22 @@
                   </div>
                 </div>
 
+                <!-- Quiz Content -->
+                <div v-if="lesson.type === 'quiz'" class="mb-6">
+                  <div class="border border-purple-200 rounded-lg p-6 bg-purple-50">
+                    <h3 class="text-lg font-semibold text-purple-900 mb-2">{{ $t('lessons.quiz') }}</h3>
+                    <p v-if="lesson.quiz?.title" class="text-purple-800 mb-4">{{ lesson.quiz.title }}</p>
+                    <button
+                      v-if="lesson.quiz?.id"
+                      @click="startQuiz"
+                      class="btn-primary"
+                    >
+                      {{ $t('quizzes.start_quiz') }}
+                    </button>
+                    <p v-else class="text-sm text-purple-700">{{ $t('lessons.quiz_not_linked') }}</p>
+                  </div>
+                </div>
+
                 <!-- Assignment Content -->
                 <div v-if="lesson.type === 'assignment'" class="mb-6">
                   <div class="border border-gray-200 rounded-lg p-6">
@@ -330,6 +346,7 @@ const totalTime = ref(0)
 const hasContent = computed(() => {
   if (!lesson.value) return false
   return !!(
+    lesson.value.type === 'quiz' ||
     lesson.value.video_url ||
     lesson.value.audio_url ||
     lesson.value.content_text ||
@@ -407,6 +424,12 @@ const updateProgress = async (progress: number) => {
     lessonProgress.value = progress
   } catch (error: any) {
     console.error('Error updating progress:', error)
+  }
+}
+
+const startQuiz = () => {
+  if (lesson.value?.quiz?.id) {
+    router.push(`/student/quizzes/${lesson.value.quiz.id}`)
   }
 }
 

@@ -73,17 +73,17 @@
       <!-- Pass/Fail Status -->
       <div class="card mb-8">
         <div class="text-center">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center" :class="quizResult.score >= 70 ? 'bg-green-100' : 'bg-red-100'">
-            <svg class="w-8 h-8" :class="quizResult.score >= 70 ? 'text-green-600' : 'text-red-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path v-if="quizResult.score >= 70" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          <div class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center" :class="passedResult ? 'bg-green-100' : 'bg-red-100'">
+            <svg class="w-8 h-8" :class="passedResult ? 'text-green-600' : 'text-red-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path v-if="passedResult" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
               <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
           </div>
           <h2 class="text-2xl font-bold text-gray-900 mb-2">
-            {{ quizResult.score >= 70 ? $t('quizzes.passed') : $t('quizzes.failed') }}
+            {{ passedResult ? $t('quizzes.passed') : $t('quizzes.failed') }}
           </h2>
           <p class="text-gray-600">
-            {{ quizResult.score >= 70 ? $t('quizzes.congratulations') : $t('quizzes.better_luck_next_time') }}
+            {{ passedResult ? $t('quizzes.congratulations') : $t('quizzes.better_luck_next_time') }}
           </p>
         </div>
       </div>
@@ -285,7 +285,14 @@ const loading = ref(false)
 // Computed
 const canRetake = computed(() => {
   if (!quiz.value || !quizResult.value) return false
-  return quizResult.value.attempt_number < (quiz.value.max_attempts || 1)
+  const max = quiz.value.max_attempts
+  if (max <= 0) return true
+  return (quizResult.value.attempt_number || 1) < max
+})
+
+const passedResult = computed(() => {
+  if (!quiz.value || !quizResult.value) return false
+  return (quizResult.value.score ?? 0) >= (quiz.value.passing_score ?? 60)
 })
 
 // Methods
@@ -297,10 +304,28 @@ const loadQuizResults = async () => {
     const resultsData = response.data?.data || response.data
     
     quiz.value = resultsData.quiz
-    questions.value = resultsData.questions || []
-    quizResult.value = resultsData.result
-    
-    if (!quiz.value) {
+    const attempt = resultsData.attempt
+    quizResult.value = resultsData.result || {
+      score: attempt?.percentage ?? 0,
+      correct_answers: attempt?.correct_answers ?? 0,
+      total_questions: attempt?.total_questions ?? 0,
+      time_taken: attempt?.time_taken_seconds ?? 0,
+      attempt_number: attempt?.attempt_number ?? 1,
+      passed: (attempt?.percentage ?? 0) >= (resultsData.quiz?.passing_score ?? 60),
+    }
+
+    questions.value = (resultsData.detailed_results || []).map((item: any) => ({
+      id: item.question?.id,
+      question: item.question?.question,
+      type: item.question?.type,
+      is_correct: item.is_correct ?? item.result?.is_correct,
+      points_earned: item.points_earned ?? item.result?.points_earned ?? 0,
+      points_possible: item.result?.max_points ?? item.question?.points ?? 0,
+      user_answer: item.user_answer,
+      explanation: item.explanation,
+    }))
+
+    if (!quiz.value && attempt?.quiz_id) {
       // Fallback: load quiz separately
       const quizResponse = await quizzesAPI.getById(quizId)
       quiz.value = quizResponse.data?.data || quizResponse.data

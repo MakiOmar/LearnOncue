@@ -320,23 +320,26 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/by-course/{courseId}', [QuizController::class, 'byCourse']);
         Route::get('/by-lesson/{lessonId}', [QuizController::class, 'byLesson']);
         Route::get('/{quiz}/stats', [QuizController::class, 'stats']);
+        Route::get('/{quiz}/take', [QuizController::class, 'take']);
         Route::get('/{quiz}/questions', [QuizController::class, 'questions']);
-        Route::post('/{quiz}/questions', [QuizController::class, 'storeQuestion']);
-        
+        Route::get('/{quiz}/grade-queue', [QuizController::class, 'gradeQueue'])->middleware('role:admin,teacher');
+
         // Quiz attempts
         Route::post('/{quiz}/start', [QuizController::class, 'start']);
         Route::post('/{quiz}/submit', [QuizController::class, 'submit']);
+        Route::post('/{quiz}/attempts/{attempt}/autosave', [QuizController::class, 'autosave']);
+        Route::post('/{quiz}/attempts/{attempt}/abandon', [QuizController::class, 'abandon']);
         Route::get('/{quiz}/attempts', [QuizController::class, 'attempts']);
         Route::get('/{quiz}/results', [QuizController::class, 'results']);
-        
-        // Admin and instructor routes
-        Route::middleware('role:admin,instructor')->group(function () {
+
+        Route::middleware('role:admin,teacher')->group(function () {
             Route::post('/', [QuizController::class, 'store']);
             Route::put('/{quiz}', [QuizController::class, 'update']);
             Route::delete('/{quiz}', [QuizController::class, 'destroy']);
+            Route::post('/{quiz}/questions', [QuizController::class, 'storeQuestion']);
+            Route::put('/{quiz}/questions/reorder', [QuizController::class, 'reorderQuestions']);
         });
-        
-        // Admin-only routes (bypass ownership checks)
+
         Route::middleware('role:admin')->group(function () {
             Route::post('/{quiz}/force-publish', [QuizController::class, 'forcePublish']);
             Route::post('/{quiz}/reset-attempts', [QuizController::class, 'resetAttempts']);
@@ -344,12 +347,18 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
 
-    // Quiz Question Options routes
+    // Quiz questions & options
     Route::prefix('quiz-questions')->group(function () {
-        Route::post('/{questionId}/options', [QuizController::class, 'storeOption']);
-        Route::put('/options/{optionId}', [QuizController::class, 'updateOption']);
-        Route::delete('/options/{optionId}', [QuizController::class, 'destroyOption']);
+        Route::middleware('role:admin,teacher')->group(function () {
+            Route::put('/{question}', [QuizController::class, 'updateQuestion']);
+            Route::delete('/{question}', [QuizController::class, 'destroyQuestion']);
+            Route::post('/{questionId}/options', [QuizController::class, 'storeOption']);
+            Route::put('/options/{optionId}', [QuizController::class, 'updateOption']);
+            Route::delete('/options/{optionId}', [QuizController::class, 'destroyOption']);
+        });
     });
+
+    Route::post('/quiz-attempts/{attempt}/grade-essay', [QuizController::class, 'gradeEssay'])->middleware('role:admin,teacher');
 
     // Payment routes
     Route::prefix('payments')->group(function () {

@@ -149,15 +149,24 @@ class QuizAttempt extends Model
         ]);
     }
 
-    public function complete($answers, $results)
+    public function complete($answers, $results, ?array $scoreData = null)
     {
-        $this->update([
+        $payload = [
             'status' => 'completed',
             'completed_at' => now(),
             'answers' => $answers,
             'results' => $results,
-            'time_taken_seconds' => $this->started_at->diffInSeconds(now()),
-        ]);
+            'time_taken_seconds' => $this->started_at ? $this->started_at->diffInSeconds(now()) : 0,
+        ];
+
+        if ($scoreData) {
+            $payload['score'] = $scoreData['earned_points'] ?? $scoreData['score'] ?? 0;
+            $payload['percentage'] = $scoreData['percentage'] ?? 0;
+            $payload['correct_answers'] = $scoreData['correct_answers'] ?? 0;
+            $payload['total_questions'] = $scoreData['total_questions'] ?? 0;
+        }
+
+        $this->update($payload);
     }
 
     public function abandon()

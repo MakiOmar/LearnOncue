@@ -112,6 +112,11 @@ const router = createRouter({
           path: 'language-settings',
           name: 'admin-language-settings',
           component: () => import('@/views/admin/LanguageSettingsView.vue')
+        },
+        {
+          path: 'essay-grading',
+          name: 'admin-essay-grading',
+          component: () => import('@/views/admin/EssayGradingQueue.vue')
         }
       ]
     },
