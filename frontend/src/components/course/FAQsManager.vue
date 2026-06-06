@@ -25,7 +25,7 @@
       </div>
     </div>
 
-    <div v-if="localFaqs.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+    <div v-if="!faqs || faqs.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
       <p class="text-gray-500">{{ $t('courses.no_faqs_yet') }}</p>
       <button
         @click="addFAQ"
@@ -37,7 +37,7 @@
 
     <div v-else class="space-y-4">
       <div
-        v-for="(faq, index) in localFaqs"
+        v-for="(faq, index) in faqs"
         :key="index"
         class="bg-white border border-gray-200 rounded-lg p-4"
       >
@@ -73,42 +73,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Swal from 'sweetalert2'
 
-const props = withDefaults(defineProps<{
-  faqs?: Array<{question: string, answer: string}>
+defineProps<{
   courseId: string | number
-}>(), {
-  faqs: () => []
+}>()
+
+const faqs = defineModel<Array<{ question: string; answer: string }>>('faqs', {
+  default: () => [],
 })
 
-const emit = defineEmits(['update:faqs'])
-
 const { t } = useI18n()
-const localFaqs = ref<Array<{question: string, answer: string}>>([...(props.faqs || [])])
-
-watch(
-  () => props.faqs,
-  (newVal) => {
-    localFaqs.value = [...(newVal || [])]
-  },
-  { deep: true }
-)
 
 const addFAQ = () => {
-  localFaqs.value.push({ question: '', answer: '' })
+  if (!faqs.value) {
+    faqs.value = []
+  }
+  faqs.value.push({ question: '', answer: '' })
 }
 
 const removeFAQ = (index: number) => {
-  localFaqs.value.splice(index, 1)
+  faqs.value?.splice(index, 1)
 }
-
-watch(localFaqs, (newVal) => {
-  const filteredFaqs = newVal.filter(faq => faq.question.trim() !== '' || faq.answer.trim() !== '')
-  emit('update:faqs', filteredFaqs)
-}, { deep: true })
 
 const generateDemoFAQs = () => {
   const demoFAQs = [
@@ -142,7 +129,7 @@ const generateDemoFAQs = () => {
     }
   ]
 
-  localFaqs.value = [...demoFAQs]
+  faqs.value = [...demoFAQs]
 
   Swal.fire({
     icon: 'success',
@@ -155,4 +142,3 @@ const generateDemoFAQs = () => {
   })
 }
 </script>
-

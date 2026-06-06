@@ -19,12 +19,12 @@
       <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('courses.prerequisites') }}</h3>
       <div class="space-y-3">
         <div
-          v-for="(prereq, index) in localPrerequisites"
+          v-for="(prereq, index) in prerequisites"
           :key="index"
           class="flex items-center space-x-3"
         >
           <input
-            v-model="localPrerequisites[index]"
+            v-model="prerequisites[index]"
             type="text"
             class="flex-1 px-4 py-2 border border-gray-300 rounded-lg"
             :placeholder="$t('courses.prerequisite_placeholder')"
@@ -57,12 +57,12 @@
       <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('courses.learning_objectives') }}</h3>
       <div class="space-y-3">
         <div
-          v-for="(req, index) in localRequirements"
+          v-for="(req, index) in requirements"
           :key="index"
           class="flex items-center space-x-3"
         >
           <input
-            v-model="localRequirements[index]"
+            v-model="requirements[index]"
             type="text"
             class="flex-1 px-4 py-2 border border-gray-300 rounded-lg"
             :placeholder="$t('courses.learning_objective_placeholder')"
@@ -93,54 +93,34 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Swal from 'sweetalert2'
 
-const props = withDefaults(defineProps<{
-  prerequisites?: string[]
-  requirements?: string[]
-}>(), {
-  prerequisites: () => [],
-  requirements: () => []
-})
-
-const emit = defineEmits(['update:prerequisites', 'update:requirements'])
+const prerequisites = defineModel<string[]>('prerequisites', { default: () => [] })
+const requirements = defineModel<string[]>('requirements', { default: () => [] })
 
 const { t } = useI18n()
-const localPrerequisites = ref([...(props.prerequisites || [])])
-const localRequirements = ref([...(props.requirements || [])])
-
-watch(
-  () => props.prerequisites,
-  (newVal) => {
-    localPrerequisites.value = [...(newVal || [])]
-  },
-  { deep: true }
-)
-
-watch(
-  () => props.requirements,
-  (newVal) => {
-    localRequirements.value = [...(newVal || [])]
-  },
-  { deep: true }
-)
 
 const addPrerequisite = () => {
-  localPrerequisites.value.push('')
+  if (!prerequisites.value) {
+    prerequisites.value = []
+  }
+  prerequisites.value.push('')
 }
 
 const removePrerequisite = (index: number) => {
-  localPrerequisites.value.splice(index, 1)
+  prerequisites.value?.splice(index, 1)
 }
 
 const addRequirement = () => {
-  localRequirements.value.push('')
+  if (!requirements.value) {
+    requirements.value = []
+  }
+  requirements.value.push('')
 }
 
 const removeRequirement = (index: number) => {
-  localRequirements.value.splice(index, 1)
+  requirements.value?.splice(index, 1)
 }
 
 const generateDemoData = () => {
@@ -159,8 +139,8 @@ const generateDemoData = () => {
     'القدرة على العمل بشكل مستقل وإكمال المشاريع بنجاح'
   ]
 
-  localPrerequisites.value = [...demoPrerequisites]
-  localRequirements.value = [...demoObjectives]
+  prerequisites.value = [...demoPrerequisites]
+  requirements.value = [...demoObjectives]
 
   Swal.fire({
     icon: 'success',
@@ -175,13 +155,4 @@ const generateDemoData = () => {
     buttonsStyling: false
   })
 }
-
-watch(localPrerequisites, (newVal) => {
-  emit('update:prerequisites', newVal.filter(p => p.trim() !== ''))
-}, { deep: true })
-
-watch(localRequirements, (newVal) => {
-  emit('update:requirements', newVal.filter(r => r.trim() !== ''))
-}, { deep: true })
 </script>
-

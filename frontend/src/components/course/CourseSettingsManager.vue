@@ -12,7 +12,7 @@
       <div class="space-y-4">
         <div class="flex items-center">
           <input
-            v-model="localCertificateAvailable"
+            v-model="isCertificateAvailable"
             type="checkbox"
             id="certificate_available"
             class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
@@ -22,12 +22,12 @@
           </label>
         </div>
 
-        <div v-if="localCertificateAvailable">
+        <div v-if="isCertificateAvailable">
           <label class="block text-sm font-medium text-gray-700 mb-2">
             {{ $t('courses.certificate_template') }}
           </label>
           <select
-            v-model="localCertificateTemplate"
+            v-model="certificateTemplate"
             class="w-full px-4 py-3 border border-gray-300 rounded-lg"
           >
             <option value="">{{ $t('courses.select_certificate_template') }}</option>
@@ -49,7 +49,7 @@
             {{ $t('courses.max_students') }}
           </label>
           <input
-            v-model.number="localSettings.max_students"
+            v-model.number="settings.max_students"
             type="number"
             min="0"
             class="w-full px-4 py-3 border border-gray-300 rounded-lg"
@@ -60,7 +60,7 @@
 
         <div class="flex items-center">
           <input
-            v-model="localSettings.auto_enroll"
+            v-model="settings.auto_enroll"
             type="checkbox"
             id="auto_enroll"
             class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
@@ -72,7 +72,7 @@
 
         <div class="flex items-center">
           <input
-            v-model="localSettings.require_approval"
+            v-model="settings.require_approval"
             type="checkbox"
             id="require_approval"
             class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
@@ -95,14 +95,14 @@
           </label>
           <div class="flex items-center space-x-3">
             <input
-              v-model.number="localSettings.access_duration"
+              v-model.number="settings.access_duration"
               type="number"
               min="0"
               class="w-32 px-4 py-3 border border-gray-300 rounded-lg"
               :placeholder="$t('courses.unlimited')"
             />
             <select
-              v-model="localSettings.access_duration_unit"
+              v-model="settings.access_duration_unit"
               class="px-4 py-3 border border-gray-300 rounded-lg"
             >
               <option value="days">{{ $t('courses.days') }}</option>
@@ -115,7 +115,7 @@
 
         <div class="flex items-center">
           <input
-            v-model="localSettings.drip_content"
+            v-model="settings.drip_content"
             type="checkbox"
             id="drip_content"
             class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
@@ -137,7 +137,7 @@
             {{ $t('courses.completion_percentage') }}
           </label>
           <input
-            v-model.number="localSettings.completion_percentage"
+            v-model.number="settings.completion_percentage"
             type="number"
             min="0"
             max="100"
@@ -149,7 +149,7 @@
 
         <div class="flex items-center">
           <input
-            v-model="localSettings.require_quiz_pass"
+            v-model="settings.require_quiz_pass"
             type="checkbox"
             id="require_quiz_pass"
             class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
@@ -164,9 +164,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-
 interface CourseSettings {
   max_students: number | null
   auto_enroll: boolean
@@ -178,56 +175,11 @@ interface CourseSettings {
   require_quiz_pass: boolean
 }
 
-const props = defineProps<{
-  settings: CourseSettings
-  isCertificateAvailable: boolean
-  certificateTemplate: string
+defineProps<{
   courseId: string | number
 }>()
 
-const emit = defineEmits<{
-  'update:settings': [value: CourseSettings]
-  'update:isCertificateAvailable': [value: boolean]
-  'update:certificateTemplate': [value: string]
-}>()
-
-const { t } = useI18n()
-
-const localSettings = ref<CourseSettings>({ ...props.settings })
-const localCertificateAvailable = ref(props.isCertificateAvailable)
-const localCertificateTemplate = ref(props.certificateTemplate)
-
-watch(
-  () => props.settings,
-  (newVal) => {
-    localSettings.value = { ...newVal }
-  },
-  { deep: true }
-)
-
-watch(
-  () => props.isCertificateAvailable,
-  (newVal) => {
-    localCertificateAvailable.value = newVal
-  }
-)
-
-watch(
-  () => props.certificateTemplate,
-  (newVal) => {
-    localCertificateTemplate.value = newVal
-  }
-)
-
-watch(localSettings, (newVal) => {
-  emit('update:settings', { ...newVal })
-}, { deep: true })
-
-watch(localCertificateAvailable, (newVal) => {
-  emit('update:isCertificateAvailable', newVal)
-})
-
-watch(localCertificateTemplate, (newVal) => {
-  emit('update:certificateTemplate', newVal)
-})
+const settings = defineModel<CourseSettings>('settings', { required: true })
+const isCertificateAvailable = defineModel<boolean>('isCertificateAvailable', { required: true })
+const certificateTemplate = defineModel<string>('certificateTemplate', { required: true })
 </script>
