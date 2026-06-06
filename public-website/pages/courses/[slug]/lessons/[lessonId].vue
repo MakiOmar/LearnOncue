@@ -58,7 +58,6 @@
           </nav>
 
           <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{{ lesson.title }}</h1>
-          <p v-if="lesson.description" class="text-gray-600">{{ lesson.description }}</p>
         </div>
       </section>
 
@@ -66,9 +65,9 @@
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 md:p-8">
           <h2 class="text-xl font-bold text-gray-900 mb-6">{{ $t('courses.lesson_content') }}</h2>
           <div
-            v-if="lesson.content"
-            class="prose max-w-none text-gray-700 prose-rtl"
-            v-html="lesson.content"
+            v-if="lessonHtml"
+            class="prose prose-lg max-w-none text-gray-700 prose-headings:text-gray-900 prose-a:text-primary-600 prose-rtl"
+            v-html="lessonHtml"
           ></div>
           <p v-else class="text-gray-500 text-center py-8">{{ $t('courses.no_lesson_content') }}</p>
         </div>
@@ -99,6 +98,19 @@ const lessonId = route.params.lessonId as string
 const loading = ref(true)
 const error = ref('')
 const lesson = ref<any>(null)
+
+/** Prefer content, then description, then interactive_content for display */
+const lessonHtml = computed(() => {
+  if (!lesson.value) return ''
+  const fields = ['content', 'description', 'interactive_content'] as const
+  for (const field of fields) {
+    const value = lesson.value[field]
+    if (typeof value === 'string' && value.trim()) {
+      return value
+    }
+  }
+  return ''
+})
 
 const loadLesson = async () => {
   loading.value = true
