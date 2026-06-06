@@ -217,13 +217,11 @@ const loadEnrolledCourses = async () => {
   coursesLoading.value = true
   try {
     const api = useApi()
-    const response = await api.get('/courses', {
+    const response = await api.get('/courses/enrolled', {
       params: {
-        enrolled: true,
         per_page: 6,
         status: 'published',
-        exclude_description: true,
-        include: 'instructor'
+        exclude_description: true
       }
     })
     const responseData = response.data.data

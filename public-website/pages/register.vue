@@ -318,12 +318,15 @@ useHead({
   ]
 })
 
-// Redirect if already authenticated
+// Redirect if already authenticated (client only — avoids SSR API calls)
 const { isAuthenticated, user, getRoleHome, init } = useAuth()
-await init()
-if (isAuthenticated.value && user.value) {
-  await navigateTo(getRoleHome(user.value.role))
-}
+
+onMounted(async () => {
+  await init()
+  if (isAuthenticated.value && user.value) {
+    await navigateTo(getRoleHome(user.value.role))
+  }
+})
 
 // Reactive data
 const loading = ref(false)

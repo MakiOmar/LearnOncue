@@ -1,3 +1,21 @@
+import { formatApiError } from '~/composables/useApi'
+
+const STUDENT_ROLES = ['student', 'school_student'] as const
+const TEACHER_ROLES = ['teacher', 'school_teacher'] as const
+const ADMIN_ROLES = ['admin', 'platform_admin', 'school_admin'] as const
+
+const extractUser = (data: unknown): User | null => {
+  if (!data || typeof data !== 'object') return null
+  const payload = data as Record<string, unknown>
+  if (payload.user && typeof payload.user === 'object') {
+    return payload.user as User
+  }
+  if ('id' in payload && 'email' in payload) {
+    return payload as User
+  }
+  return null
+}
+
 export const useAuth = () => {
   const user = useState<User | null>('auth.user', () => null)
   const token = useCookie<string | null>('auth_token', {
@@ -9,14 +27,14 @@ export const useAuth = () => {
   })
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
-  const isAdmin = computed(() => user.value?.role === 'admin')
-  const isTeacher = computed(() => user.value?.role === 'teacher')
-  const isStudent = computed(() => user.value?.role === 'student')
+  const isAdmin = computed(() => ADMIN_ROLES.includes(user.value?.role as typeof ADMIN_ROLES[number]))
+  const isTeacher = computed(() => TEACHER_ROLES.includes(user.value?.role as typeof TEACHER_ROLES[number]))
+  const isStudent = computed(() => STUDENT_ROLES.includes(user.value?.role as typeof STUDENT_ROLES[number]))
 
-  const getRoleHome = (role?: User['role']) => {
-    if (role === 'admin') return '/admin'
-    if (role === 'teacher') return '/teacher'
-    if (role === 'student') return '/student'
+  const getRoleHome = (role?: string) => {
+    if (role && ADMIN_ROLES.includes(role as typeof ADMIN_ROLES[number])) return '/admin'
+    if (role && TEACHER_ROLES.includes(role as typeof TEACHER_ROLES[number])) return '/teacher'
+    if (role && STUDENT_ROLES.includes(role as typeof STUDENT_ROLES[number])) return '/student'
     return '/'
   }
 
@@ -42,7 +60,7 @@ export const useAuth = () => {
       return { success: true, user: userData }
     } catch (error: any) {
       console.error('Login error:', error)
-      throw new Error(error.response?.data?.message || 'Login failed')
+      throw new Error(formatApiError(error, 'Login failed'))
     }
   }
 
@@ -86,7 +104,7 @@ export const useAuth = () => {
     
     try {
       const response = await api.get('/auth/me')
-      user.value = response.data.data
+      user.value = extractUser(response.data.data)
       return user.value
     } catch (error) {
       // Token might be invalid, clear it
@@ -101,7 +119,7 @@ export const useAuth = () => {
     
     try {
       const response = await api.put('/auth/profile', profileData)
-      user.value = response.data.data
+      user.value = extractUser(response.data.data) ?? user.value
       return user.value
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Profile update failed')
@@ -112,7 +130,7 @@ export const useAuth = () => {
     const api = useApi()
     
     try {
-      await api.put('/auth/password', passwordData)
+      await api.post('/auth/change-password', passwordData)
       return { success: true }
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Password change failed')
@@ -173,9 +191,11 @@ interface User {
   id: number
   name: string
   email: string
-  role: 'admin' | 'teacher' | 'student' | 'parent'
+  role: 'admin' | 'teacher' | 'student' | 'parent' | 'school_student' | 'school_teacher' | 'school_admin' | 'platform_admin' | 'content_moderator' | 'support_staff'
   avatar?: string
   phone?: string
+  birth_date?: string
+  language_preference?: string
   is_active: boolean
   created_at: string
   updated_at: string

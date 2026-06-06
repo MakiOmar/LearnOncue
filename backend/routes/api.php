@@ -54,6 +54,7 @@ Route::post('/auth/verify-reset-token', [PasswordResetController::class, 'verify
 Route::get('/courses', [CourseController::class, 'index']);
 Route::get('/courses/featured', [CourseController::class, 'featured']);
 Route::get('/courses/related', [CourseController::class, 'related']);
+Route::get('/courses/enrolled', [CourseController::class, 'enrolledIndex'])->middleware('auth:sanctum');
 Route::get('/courses/{course}', [CourseController::class, 'show']);
 Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
 

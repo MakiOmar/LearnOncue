@@ -53,7 +53,10 @@ export default defineNuxtConfig({
     
     // Public keys (exposed to client-side)
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000/api',
+      // Browser requests use same-origin /api (proxied to Laravel in dev)
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api',
+      // SSR/server-side requests hit Laravel directly
+      apiServerBase: process.env.NUXT_PUBLIC_API_SERVER_BASE || 'http://127.0.0.1:8000/api',
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
     }
   },
@@ -104,6 +107,12 @@ export default defineNuxtConfig({
   // Nitro configuration to fix Node v21 compatibility
   nitro: {
     compatibilityDate: '2026-06-06',
+    devProxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000/api',
+        changeOrigin: true
+      }
+    },
     experimental: {
       wasm: false,
       database: false

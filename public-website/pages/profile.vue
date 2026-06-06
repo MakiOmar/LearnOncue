@@ -1,0 +1,230 @@
+<template>
+  <div class="min-h-screen bg-gray-50">
+    <div v-if="pageLoading" class="flex justify-center items-center min-h-[60vh]">
+      <div class="text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+        <p class="text-gray-600">{{ $t('profile.loading_profile') }}</p>
+      </div>
+    </div>
+
+    <template v-else>
+      <div class="bg-white border-b border-gray-200">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 class="text-3xl font-bold text-gray-900">{{ $t('profile.title') }}</h1>
+          <p class="mt-2 text-gray-600">{{ $t('profile.subtitle') }}</p>
+        </div>
+      </div>
+
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <!-- Profile form -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-6">{{ $t('profile.personal_info') }}</h2>
+
+          <p v-if="profileMessage" class="mb-4 text-sm text-green-600">{{ profileMessage }}</p>
+          <p v-if="profileError" class="mb-4 text-sm text-error-600">{{ profileError }}</p>
+
+          <form @submit.prevent="handleUpdateProfile" class="space-y-6">
+            <div>
+              <label for="name" class="block text-sm font-medium text-gray-700">{{ $t('auth.name') }}</label>
+              <input
+                id="name"
+                v-model="profileForm.name"
+                type="text"
+                required
+                class="form-input mt-1"
+                :placeholder="$t('auth.name_placeholder')"
+              />
+            </div>
+
+            <div>
+              <label for="email" class="block text-sm font-medium text-gray-700">{{ $t('auth.email') }}</label>
+              <input
+                id="email"
+                :value="user?.email"
+                type="email"
+                disabled
+                class="form-input mt-1 bg-gray-50 cursor-not-allowed"
+              />
+              <p class="mt-1 text-xs text-gray-500">{{ $t('profile.email_readonly') }}</p>
+            </div>
+
+            <div>
+              <label for="phone" class="block text-sm font-medium text-gray-700">{{ $t('auth.phone') }}</label>
+              <input
+                id="phone"
+                v-model="profileForm.phone"
+                type="tel"
+                class="form-input mt-1"
+                :placeholder="$t('auth.phone_placeholder')"
+              />
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button type="submit" :disabled="profileSaving" class="btn-primary px-6 py-2">
+                {{ profileSaving ? $t('common.loading') : $t('profile.save_changes') }}
+              </button>
+              <NuxtLink
+                v-if="isStudent"
+                to="/student"
+                class="btn-outline px-6 py-2 text-center"
+              >
+                {{ $t('profile.back_to_dashboard') }}
+              </NuxtLink>
+            </div>
+          </form>
+        </div>
+
+        <!-- Password form -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-6">{{ $t('profile.change_password') }}</h2>
+
+          <p v-if="passwordMessage" class="mb-4 text-sm text-green-600">{{ passwordMessage }}</p>
+          <p v-if="passwordError" class="mb-4 text-sm text-error-600">{{ passwordError }}</p>
+
+          <form @submit.prevent="handleChangePassword" class="space-y-6">
+            <div>
+              <label for="current_password" class="block text-sm font-medium text-gray-700">
+                {{ $t('profile.current_password') }}
+              </label>
+              <input
+                id="current_password"
+                v-model="passwordForm.current_password"
+                type="password"
+                required
+                class="form-input mt-1"
+                :placeholder="$t('auth.password_placeholder')"
+              />
+            </div>
+
+            <div>
+              <label for="new_password" class="block text-sm font-medium text-gray-700">
+                {{ $t('profile.new_password') }}
+              </label>
+              <input
+                id="new_password"
+                v-model="passwordForm.new_password"
+                type="password"
+                required
+                minlength="8"
+                class="form-input mt-1"
+                :placeholder="$t('auth.password_placeholder')"
+              />
+            </div>
+
+            <div>
+              <label for="new_password_confirmation" class="block text-sm font-medium text-gray-700">
+                {{ $t('auth.confirm_password') }}
+              </label>
+              <input
+                id="new_password_confirmation"
+                v-model="passwordForm.new_password_confirmation"
+                type="password"
+                required
+                minlength="8"
+                class="form-input mt-1"
+                :placeholder="$t('auth.confirm_password_placeholder')"
+              />
+            </div>
+
+            <button type="submit" :disabled="passwordSaving" class="btn-primary px-6 py-2">
+              {{ passwordSaving ? $t('common.loading') : $t('profile.update_password') }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+definePageMeta({
+  layout: 'default'
+})
+
+useHead({
+  title: 'Profile - LearnOnCue',
+  meta: [
+    { name: 'robots', content: 'noindex, nofollow' }
+  ]
+})
+
+const { t } = useLocale()
+const { user, isStudent, init, updateProfile, changePassword } = useAuth()
+
+const pageLoading = ref(true)
+const profileSaving = ref(false)
+const passwordSaving = ref(false)
+const profileMessage = ref('')
+const profileError = ref('')
+const passwordMessage = ref('')
+const passwordError = ref('')
+
+const profileForm = ref({
+  name: '',
+  phone: ''
+})
+
+const passwordForm = ref({
+  current_password: '',
+  new_password: '',
+  new_password_confirmation: ''
+})
+
+const syncProfileForm = () => {
+  if (!user.value) return
+  profileForm.value = {
+    name: user.value.name || '',
+    phone: user.value.phone || ''
+  }
+}
+
+const handleUpdateProfile = async () => {
+  profileSaving.value = true
+  profileMessage.value = ''
+  profileError.value = ''
+
+  try {
+    await updateProfile({
+      name: profileForm.value.name,
+      phone: profileForm.value.phone || undefined
+    })
+    profileMessage.value = t('profile.profile_updated')
+  } catch (error: any) {
+    profileError.value = error.message || t('profile.update_failed')
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+const handleChangePassword = async () => {
+  passwordSaving.value = true
+  passwordMessage.value = ''
+  passwordError.value = ''
+
+  try {
+    await changePassword(passwordForm.value)
+    passwordMessage.value = t('profile.password_updated')
+    passwordForm.value = {
+      current_password: '',
+      new_password: '',
+      new_password_confirmation: ''
+    }
+  } catch (error: any) {
+    passwordError.value = error.message || t('profile.password_update_failed')
+  } finally {
+    passwordSaving.value = false
+  }
+}
+
+onMounted(async () => {
+  await init()
+
+  if (!user.value) {
+    await navigateTo('/login?redirect=/profile')
+    return
+  }
+
+  syncProfileForm()
+  pageLoading.value = false
+})
+</script>

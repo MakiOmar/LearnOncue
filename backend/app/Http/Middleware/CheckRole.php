@@ -34,6 +34,11 @@ class CheckRole
             $userRole = 'teacher';
         }
 
+        // Map school_student to student for role checking
+        if ($userRole === 'school_student') {
+            $userRole = 'student';
+        }
+
         if (!in_array($userRole, $roles)) {
             return response()->json([
                 'success' => false,

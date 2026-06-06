@@ -152,6 +152,23 @@
     "no_lesson_content": "لا يوجد محتوى لهذا الدرس حالياً",
     "login_to_view_lesson": "سجّل الدخول لمشاهدة هذا الدرس"
   },
+  "profile": {
+    "title": "ملفي الشخصي",
+    "subtitle": "إدارة معلومات حسابك وكلمة المرور",
+    "personal_info": "المعلومات الشخصية",
+    "change_password": "تغيير كلمة المرور",
+    "current_password": "كلمة المرور الحالية",
+    "new_password": "كلمة المرور الجديدة",
+    "save_changes": "حفظ التغييرات",
+    "update_password": "تحديث كلمة المرور",
+    "profile_updated": "تم تحديث الملف الشخصي بنجاح",
+    "password_updated": "تم تحديث كلمة المرور بنجاح",
+    "update_failed": "فشل تحديث الملف الشخصي",
+    "password_update_failed": "فشل تحديث كلمة المرور",
+    "email_readonly": "لا يمكن تغيير البريد الإلكتروني",
+    "loading_profile": "جاري تحميل الملف الشخصي...",
+    "back_to_dashboard": "العودة إلى لوحة التحكم"
+  },
   "dashboard": {
     "student_dashboard": "لوحة الطالب",
     "welcome_back": "مرحباً بعودتك",

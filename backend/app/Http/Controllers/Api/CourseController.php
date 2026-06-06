@@ -81,7 +81,7 @@ class CourseController extends Controller
         }
 
         if ($request->boolean('enrolled')) {
-            $user = auth()->user();
+            $user = $request->user('sanctum') ?? $request->user();
             if (!$user) {
                 return $this->errorResponse('Authentication required to view enrolled courses', 401);
             }
@@ -112,6 +112,16 @@ class CourseController extends Controller
         }
 
         return $this->successResponse($courses, 'Courses retrieved successfully');
+    }
+
+    /**
+     * List courses the authenticated user is enrolled in.
+     */
+    public function enrolledIndex(Request $request)
+    {
+        $request->merge(['enrolled' => true]);
+
+        return $this->index($request);
     }
 
     /**
