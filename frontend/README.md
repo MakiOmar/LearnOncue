@@ -7,7 +7,7 @@ A modern Vue 3 educational platform frontend built with TypeScript, Tailwind CSS
 ### Prerequisites
 - Node.js 18+ 
 - npm or yarn
-- Laravel backend running on `http://localhost:8000`
+- Laravel backend running on `http://localhost:8000` (start with `backend\xampp-serve.bat` on XAMPP)
 
 ### Installation
 ```bash

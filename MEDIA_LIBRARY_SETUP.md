@@ -25,12 +25,12 @@
 
 ## ⚠️ Remaining Steps
 
-### 1. Fix PHP Upload Limits in WAMP
+### 1. Fix PHP Upload Limits in XAMPP
 
-The `.htaccess` file has been configured, but WAMP may not be reading it. You need to:
+The `.htaccess` file has been configured, but Apache may not apply it for `artisan serve`. Update XAMPP's `php.ini` directly:
 
 #### Option A: Update php.ini (Recommended)
-1. Click **WAMP icon** → **PHP** → **php.ini**
+1. Open `E:\xampp\php\php.ini` (XAMPP Control Panel → Apache **Config** → **PHP (php.ini)**)
 2. Find and update these lines:
    ```ini
    upload_max_filesize = 100M
@@ -44,7 +44,7 @@ The `.htaccess` file has been configured, but WAMP may not be reading it. You ne
 #### Option B: Enable .htaccess Override
 If you prefer using .htaccess, ensure Apache configuration allows it:
 
-1. Click **WAMP icon** → **Apache** → **httpd.conf**
+1. Open `E:\xampp\apache\conf\httpd.conf` (XAMPP Control Panel → Apache **Config** → **httpd.conf**)
 2. Find the `<Directory>` section for your project
 3. Change `AllowOverride None` to `AllowOverride All`
 4. Save and **restart Apache**
@@ -62,8 +62,8 @@ GD should be installed (already verified: ✅ GD installed)
 ### 3. Test File Upload
 
 After fixing PHP limits:
-1. Restart Apache in WAMP
-2. Clear Laravel cache: `php artisan cache:clear`
+1. Restart Apache in XAMPP Control Panel
+2. Clear Laravel cache: `xampp-artisan.bat cache:clear` (from `backend/`)
 3. Try uploading the 12.48 MB PDF file again
 
 ## 📋 Current Status

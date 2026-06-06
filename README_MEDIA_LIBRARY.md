@@ -127,8 +127,8 @@ php artisan storage:link
 
 #### Configure PHP Settings
 
-**For WAMP/XAMPP (Windows):**
-1. Open `php.ini` via WAMP menu
+**For XAMPP (Windows — this project):**
+1. Open `E:\xampp\php\php.ini` via XAMPP Control Panel → Apache Config → PHP (php.ini)
 2. Update these values:
    ```ini
    upload_max_filesize = 100M

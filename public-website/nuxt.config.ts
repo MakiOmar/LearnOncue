@@ -103,6 +103,7 @@ export default defineNuxtConfig({
 
   // Nitro configuration to fix Node v21 compatibility
   nitro: {
+    compatibilityDate: '2026-06-06',
     experimental: {
       wasm: false,
       database: false
@@ -125,5 +126,5 @@ export default defineNuxtConfig({
   },
 
   // Compatibility settings
-  compatibilityDate: '2025-10-17'
+  compatibilityDate: '2026-06-06'
 })

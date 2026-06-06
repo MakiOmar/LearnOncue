@@ -33,10 +33,24 @@ class MediaService
         
         // Organize by year/month (WordPress-style)
         $path = $this->getUploadPath();
+
+        // Ensure target directory exists before storing
+        if (!Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->makeDirectory($path);
+        }
         
         // Store original file
         $filePath = $file->storeAs($path, $filename, 'public');
-        
+
+        if ($filePath === false) {
+            throw new \RuntimeException('Failed to store uploaded file on public disk.');
+        }
+
+        $storedFullPath = Storage::disk('public')->path($filePath);
+        if (!file_exists($storedFullPath)) {
+            throw new \RuntimeException('Uploaded file was not found after storage write.');
+        }
+
         // Get file info
         $mimeType = $file->getMimeType();
         $type = Media::getTypeFromMime($mimeType);

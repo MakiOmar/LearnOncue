@@ -123,17 +123,17 @@ Ensure your `backend/config/filesystems.php` has the `public` disk configured:
 ],
 ```
 
-Create the storage link:
+Create the storage link (use XAMPP PHP on this project — see **Local development (XAMPP)** below):
 
 ```bash
-php artisan storage:link
+xampp-artisan.bat storage:link
 ```
 
 ### Step 10: Configure PHP Settings
 
-#### For WAMP/XAMPP (Windows):
+#### For XAMPP (Windows — this project):
 
-1. Open `php.ini` (via WAMP menu → PHP → php.ini)
+1. Open `E:\xampp\php\php.ini` in a text editor (XAMPP Control Panel → Apache **Config** → **PHP (php.ini)**)
 2. Update these values:
    ```ini
    upload_max_filesize = 100M
@@ -142,7 +142,9 @@ php artisan storage:link
    max_input_time = 300
    memory_limit = 256M
    ```
-3. Restart Apache
+3. Restart Apache from the XAMPP Control Panel
+
+> **Important:** If `php` in your terminal still resolves to an old WAMP install (`D:\wamp64\...`), always use `backend\xampp-artisan.bat` and `backend\xampp-serve.bat` so Laravel runs with `E:\xampp\php\php.exe` and writes files under `E:\xampp\htdocs\learnoncue`.
 
 #### For Linux/Mac:
 
@@ -465,4 +467,5 @@ If you encounter issues not covered in this guide:
 3. Verify all dependencies are installed correctly
 4. Ensure database migrations have been run
 5. Check file permissions on storage directories
+
 

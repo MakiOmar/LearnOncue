@@ -104,7 +104,11 @@ post_max_size = 100M
 ```
 
 **Check 2: Restart Apache**
-- WAMP icon → Restart All Services
+- XAMPP Control Panel → Stop/Start Apache
+
+**Check 3: Use XAMPP PHP (not WAMP)**
+- Run artisan via `backend\xampp-artisan.bat` and serve via `backend\xampp-serve.bat`
+- Project root: `E:\xampp\htdocs\learnoncue`
 
 ### **Deleted Files Still in Database**
 
