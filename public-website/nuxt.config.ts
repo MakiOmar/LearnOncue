@@ -1,6 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  devtools: { enabled: true },
+  // Disable devtools in production builds (can break preview SSR)
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
   
   // Enable SSR for SEO
   ssr: true,
@@ -81,59 +82,23 @@ export default defineNuxtConfig({
   vite: {
     optimizeDeps: {
       exclude: ['@unhead/vue']
-    },
-    resolve: {
-      alias: {
-        'node:sqlite': './node_modules/node-sqlite-polyfill.js'
-      }
-    }
-  },
-  
-  // Hooks to suppress known warnings
-  hooks: {
-    'build:before': () => {
-      // Suppress middleware warning
-      const originalWarn = console.warn
-      console.warn = (...args: any[]) => {
-        const message = args[0]
-        if (typeof message === 'string' && message.includes('manifest-route-rule')) {
-          return
-        }
-        originalWarn(...args)
-      }
     }
   },
 
-  // Nitro configuration to fix Node v21 compatibility
+  // Nitro configuration
   nitro: {
-    compatibilityDate: '2026-06-06',
+    compatibilityDate: '2024-11-01',
     devProxy: {
       '/api': {
         target: 'http://127.0.0.1:8000/api',
         changeOrigin: true
       }
     },
-    experimental: {
-      wasm: false,
-      database: false
-    },
-    externals: {
-      inline: ['node:sqlite', 'better-sqlite3', 'db0']
-    },
-    alias: {
-      'node:sqlite': 'unenv/runtime/mock/empty',
-      'better-sqlite3': 'unenv/runtime/mock/empty'
-    },
-    esbuild: {
-      options: {
-        target: 'esnext'
-      }
-    },
-    unenv: {
-      external: ['node:sqlite', 'better-sqlite3']
+    routeRules: {
+      '/api/**': { proxy: 'http://127.0.0.1:8000/api/**' }
     }
   },
 
   // Compatibility settings
-  compatibilityDate: '2026-06-06'
+  compatibilityDate: '2024-11-01'
 })

@@ -57,19 +57,23 @@
             </ol>
           </nav>
 
-          <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{{ lesson.title }}</h1>
+          <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-3">{{ lesson.title }}</h1>
+          <div class="flex flex-wrap items-center gap-3 text-sm text-gray-600">
+            <span :class="typeBadgeClass">{{ lessonTypeLabel }}</span>
+            <span v-if="lesson.duration_minutes" class="inline-flex items-center gap-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              {{ lesson.duration_minutes }} {{ $t('courses.minutes') }}
+            </span>
+          </div>
         </div>
       </section>
 
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 md:p-8">
           <h2 class="text-xl font-bold text-gray-900 mb-6">{{ $t('courses.lesson_content') }}</h2>
-          <div
-            v-if="lessonHtml"
-            class="prose prose-lg max-w-none text-gray-700 prose-headings:text-gray-900 prose-a:text-primary-600 prose-rtl"
-            v-html="lessonHtml"
-          ></div>
-          <p v-else class="text-gray-500 text-center py-8">{{ $t('courses.no_lesson_content') }}</p>
+          <LessonContent :lesson="lesson" />
         </div>
 
         <!-- Navigation -->
@@ -99,17 +103,27 @@ const loading = ref(true)
 const error = ref('')
 const lesson = ref<any>(null)
 
-/** Prefer content, then description, then interactive_content for display */
-const lessonHtml = computed(() => {
-  if (!lesson.value) return ''
-  const fields = ['content', 'description', 'interactive_content'] as const
-  for (const field of fields) {
-    const value = lesson.value[field]
-    if (typeof value === 'string' && value.trim()) {
-      return value
-    }
+const lessonTypeLabel = computed(() => {
+  const type = lesson.value?.type || 'text'
+  const key = `courses.lesson_type_${type}`
+  const translated = t(key)
+  return translated !== key ? translated : type
+})
+
+const typeBadgeClass = computed(() => {
+  const type = lesson.value?.type || 'text'
+  const colors: Record<string, string> = {
+    video: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800',
+    text: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800',
+    audio: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800',
+    document: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800',
+    file: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800',
+    live: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800',
+    interactive: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-cyan-100 text-cyan-800',
+    assignment: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800',
+    quiz: 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800'
   }
-  return ''
+  return colors[type] || colors.text
 })
 
 const loadLesson = async () => {
