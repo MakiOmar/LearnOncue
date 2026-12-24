@@ -76,6 +76,12 @@ class MultiVendorUnitTest extends TestCase
         $public = $settings->publicSettings();
         $this->assertSame('#0D9488', $public['accent_color']);
         $this->assertArrayNotHasKey('contact_email', $public);
+        $this->assertTrue($settings->isSearchIndexingEnabled());
+        $this->assertTrue($public['search_indexing_enabled']);
+
+        $settings->set('search_indexing_enabled', false);
+        $this->assertFalse($settings->isSearchIndexingEnabled());
+        $this->assertFalse($settings->publicSettings()['search_indexing_enabled']);
     }
 
     public function test_video_provider_resolver_and_disabled_provider(): void

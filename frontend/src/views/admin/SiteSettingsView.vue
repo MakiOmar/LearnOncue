@@ -50,6 +50,15 @@
         <label class="flex items-center gap-2"><input type="checkbox" value="gumlet" v-model="form.video_providers" /> Gumlet</label>
       </section>
 
+      <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+        <h2 class="text-lg font-bold text-slate-900">محركات البحث</h2>
+        <label class="flex items-center gap-2">
+          <input type="checkbox" v-model="form.search_indexing_enabled" />
+          السماح لمحركات البحث بفهرسة الموقع
+        </label>
+        <p class="text-sm text-slate-500">ألغِ التحديد لمنع ظهور صفحات الموقع في نتائج البحث. لوحة التحكم تبقى غير مفهرسة دائماً.</p>
+      </section>
+
       <p v-if="saved" class="text-teal-700">تم حفظ الإعدادات.</p>
       <button class="btn-primary">حفظ</button>
     </form>
@@ -83,7 +92,8 @@ const form = reactive({
   contact_phone: '',
   contact_email: '',
   default_language: 'ar',
-  video_providers: ['self_hosted', 'gumlet'] as string[]
+  video_providers: ['self_hosted', 'gumlet'] as string[],
+  search_indexing_enabled: true
 })
 
 onMounted(async () => {
@@ -110,7 +120,8 @@ onMounted(async () => {
     social_instagram: data.social_instagram || '',
     contact_phone: data.contact_phone || '',
     default_language: data.default_language || 'ar',
-    video_providers: data.video_providers || []
+    video_providers: data.video_providers || [],
+    search_indexing_enabled: data.search_indexing_enabled !== false
   })
 })
 

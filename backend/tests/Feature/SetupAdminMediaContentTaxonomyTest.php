@@ -59,7 +59,18 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
             ->assertJsonPath('data.hero_title_ar', 'عنوان جديد')
             ->assertJsonPath('data.footer_text_ar', 'تذييل')
             ->assertJsonPath('data.social_youtube', 'https://youtube.com/example')
+            ->assertJsonPath('data.search_indexing_enabled', true)
             ->assertJsonMissingPath('data.contact_email');
+
+        Sanctum::actingAs($admin);
+        $this->putJson('/api/settings', [
+            'search_indexing_enabled' => false,
+        ])->assertOk()->assertJsonPath('data.search_indexing_enabled', false);
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/settings')
+            ->assertOk()
+            ->assertJsonPath('data.search_indexing_enabled', false);
     }
 
     public function test_setup_refuses_when_an_admin_already_exists(): void

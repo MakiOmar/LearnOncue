@@ -31,6 +31,7 @@ class SettingsService
         'contact_phone' => '',
         'default_language' => 'ar',
         'video_providers' => 'self_hosted,gumlet',
+        'search_indexing_enabled' => '1',
         'install_completed_at' => '',
     ];
 
@@ -52,6 +53,10 @@ class SettingsService
 
     public function set(string $key, mixed $value): void
     {
+        if (is_bool($value)) {
+            $value = $value ? '1' : '0';
+        }
+
         SiteSetting::query()->updateOrCreate(
             ['key' => $key],
             ['value' => is_array($value) ? json_encode($value) : (string) $value]
@@ -89,6 +94,11 @@ class SettingsService
         return array_values(array_filter(array_map('trim', explode(',', $raw))));
     }
 
+    public function isSearchIndexingEnabled(): bool
+    {
+        return filter_var($this->get('search_indexing_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+    }
+
     public function publicSettings(): array
     {
         $all = $this->all();
@@ -115,6 +125,7 @@ class SettingsService
             'contact_phone' => $all['contact_phone'],
             'default_language' => $all['default_language'],
             'video_providers' => $this->enabledVideoProviders(),
+            'search_indexing_enabled' => $this->isSearchIndexingEnabled(),
             'install_completed' => $this->isInstallCompleted(),
         ];
     }

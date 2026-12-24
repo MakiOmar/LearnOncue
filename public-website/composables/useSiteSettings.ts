@@ -18,7 +18,8 @@ const defaults = {
   social_youtube: '',
   social_instagram: '',
   contact_phone: '',
-  default_language: 'ar'
+  default_language: 'ar',
+  search_indexing_enabled: true
 }
 
 export const useSiteSettings = () => {

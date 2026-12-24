@@ -52,10 +52,15 @@ class SettingsController extends Controller
             'default_language' => 'nullable|in:ar,en',
             'video_providers' => 'nullable|array',
             'video_providers.*' => 'in:self_hosted,gumlet',
+            'search_indexing_enabled' => 'sometimes|boolean',
         ]);
 
         if (isset($validated['video_providers'])) {
             $validated['video_providers'] = implode(',', $validated['video_providers']);
+        }
+
+        if (array_key_exists('search_indexing_enabled', $validated)) {
+            $validated['search_indexing_enabled'] = $request->boolean('search_indexing_enabled');
         }
 
         $this->settings->setMany($validated);
