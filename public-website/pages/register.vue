@@ -1,14 +1,12 @@
 <template>
-  <div class="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+  <div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
       <div class="flex justify-center">
-        <NuxtLink to="/" class="flex items-center space-x-2">
-          <div class="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-            </svg>
+        <NuxtLink to="/" class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold" :style="{ background: brandPrimary }">
+            {{ brandName.charAt(0) }}
           </div>
-          <span class="text-2xl font-bold text-gray-900">LearnOnCue</span>
+          <span class="text-2xl font-extrabold text-slate-900">{{ brandName }}</span>
         </NuxtLink>
       </div>
       <h2 class="mt-6 text-center text-3xl font-bold text-gray-900">
@@ -23,7 +21,7 @@
     </div>
 
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-      <div class="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+      <div class="bg-white py-8 px-4 shadow-sm border border-slate-100 sm:rounded-2xl sm:px-10">
         <form @submit.prevent="handleRegister" class="space-y-6">
           <!-- Name -->
           <div>
@@ -110,7 +108,6 @@
                 <option value="">{{ $t('auth.select_role') }}</option>
                 <option value="student">{{ $t('auth.learn_courses') }}</option>
                 <option value="teacher">{{ $t('auth.teach_courses') }}</option>
-                <option value="parent">{{ $t('auth.monitor_child') }}</option>
               </select>
             </div>
             <p v-if="errors.role" class="mt-1 text-sm text-error-600">
@@ -317,6 +314,9 @@ useHead({
     { robots: 'noindex, nofollow' }
   ]
 })
+
+const { brandName, settings } = useSiteSettings()
+const brandPrimary = computed(() => settings.value.primary_color || '#1E1B4B')
 
 // Redirect if already authenticated (client only — avoids SSR API calls)
 const { isAuthenticated, user, getRoleHome, init } = useAuth()

@@ -109,11 +109,14 @@ class PasswordResetController extends Controller
             ], 422);
         }
 
-        // Check if token exists in password_reset_tokens table
-        $tokenExists = \DB::table('password_reset_tokens')
+        $record = \DB::table('password_reset_tokens')
             ->where('email', $request->email)
-            ->where('token', $request->token)
-            ->exists();
+            ->first();
+
+        $tokenExists = $record && (
+            hash_equals((string) $record->token, (string) $request->token)
+            || \Illuminate\Support\Facades\Hash::check($request->token, $record->token)
+        );
 
         if ($tokenExists) {
             return response()->json([

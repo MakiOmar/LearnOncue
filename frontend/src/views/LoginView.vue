@@ -120,8 +120,8 @@
         <h3 class="text-sm font-medium text-secondary-900 mb-2">Demo Credentials:</h3>
         <div class="text-xs text-secondary-600 space-y-1">
           <p><strong>Admin:</strong> admin@learnoncue.com / password</p>
-          <p><strong>Teacher:</strong> teacher@example.com / password</p>
-          <p><strong>Student:</strong> student@example.com / password</p>
+          <p><strong>Teacher:</strong> teacher@demoschool.edu.eg / password</p>
+          <p><strong>Student:</strong> student@demoschool.edu.eg / password</p>
         </div>
       </div>
     </div>
@@ -181,9 +181,9 @@ const handleLogin = async () => {
     if (authStore.isAdmin) {
       router.push('/admin/dashboard')
     } else if (authStore.isTeacher) {
-      router.push('/teacher/dashboard')
+      router.push(authStore.user?.approval_status === 'pending' ? '/teacher/pending' : '/teacher/dashboard')
     } else if (authStore.isStudent) {
-      router.push('/student/dashboard')
+      window.location.href = '/'
     } else {
       router.push('/dashboard')
     }

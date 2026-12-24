@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-slate-50">
     <div v-if="pageLoading" class="flex justify-center items-center min-h-[60vh]">
       <div class="text-center">
         <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
@@ -8,16 +8,16 @@
     </div>
 
     <template v-else>
-      <div class="bg-white border-b border-gray-200">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <h1 class="text-3xl font-bold text-gray-900">{{ $t('profile.title') }}</h1>
-          <p class="mt-2 text-gray-600">{{ $t('profile.subtitle') }}</p>
+      <div class="bg-indigo-950 text-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <h1 class="text-3xl font-extrabold">{{ $t('profile.title') }}</h1>
+          <p class="mt-2 text-slate-200">{{ $t('profile.subtitle') }}</p>
         </div>
       </div>
 
       <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <!-- Profile form -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <h2 class="text-lg font-semibold text-gray-900 mb-6">{{ $t('profile.personal_info') }}</h2>
 
           <p v-if="profileMessage" class="mb-4 text-sm text-green-600">{{ profileMessage }}</p>
@@ -75,7 +75,7 @@
         </div>
 
         <!-- Password form -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <h2 class="text-lg font-semibold text-gray-900 mb-6">{{ $t('profile.change_password') }}</h2>
 
           <p v-if="passwordMessage" class="mb-4 text-sm text-green-600">{{ passwordMessage }}</p>

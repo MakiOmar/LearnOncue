@@ -9,7 +9,7 @@
             <p class="mt-2 text-sm text-gray-600">{{ $t('courses.create_course_description') }}</p>
           </div>
           <router-link
-            to="/admin/courses"
+            :to="courseBasePath"
             class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
           >
             {{ $t('common.cancel') }}
@@ -376,7 +376,7 @@
         <!-- Form Actions -->
         <div class="flex justify-end space-x-4 bg-white rounded-lg shadow-sm p-6">
           <router-link
-            to="/admin/courses"
+            :to="courseBasePath"
             class="px-6 py-3 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium"
           >
             {{ $t('common.cancel') }}
@@ -400,7 +400,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { QuillEditor } from '@vueup/vue-quill'
@@ -413,6 +413,8 @@ import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
 
 const router = useRouter()
+const route = useRoute()
+const courseBasePath = computed(() => route.path.startsWith('/teacher') ? '/teacher/courses' : '/admin/courses')
 const { t } = useI18n()
 const { showToast } = useToast()
 
@@ -686,7 +688,7 @@ const saveCourse = async () => {
     const createdCourse = response.data?.data || response.data
     showToast(t('courses.course_created_successfully'), 'success')
     // Redirect to edit page to add lessons, quizzes, etc.
-    router.push(`/admin/courses/${createdCourse.id}/edit`)
+    router.push(`${courseBasePath.value}/${createdCourse.id}/edit`)
   } catch (error: any) {
     showToast(error.response?.data?.message || t('courses.error_creating_course'), 'error')
   } finally {

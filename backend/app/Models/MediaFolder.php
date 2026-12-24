@@ -17,7 +17,8 @@ class MediaFolder extends Model
         'parent_id',
         'description',
         'media_count',
-        'order'
+        'order',
+        'created_by',
     ];
 
     protected $casts = [

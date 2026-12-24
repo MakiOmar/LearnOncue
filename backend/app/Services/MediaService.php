@@ -323,7 +323,8 @@ class MediaService
             'slug' => Str::slug($data['name']),
             'parent_id' => $data['parent_id'] ?? null,
             'description' => $data['description'] ?? null,
-            'order' => $data['order'] ?? 0
+            'order' => $data['order'] ?? 0,
+            'created_by' => $data['created_by'] ?? auth()->id(),
         ]);
 
         return $folder;

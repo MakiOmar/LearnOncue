@@ -135,16 +135,14 @@ const loadLesson = async () => {
 
   const redirectUrl = `/courses/${slug}/lessons/${lessonId}`
 
-  if (!token.value) {
-    loading.value = false
-    await navigateTo(`/login?redirect=${encodeURIComponent(redirectUrl)}`)
-    return
-  }
-
   try {
     const api = useApi()
     const lessonResponse = await api.get(`/lessons/${lessonId}`)
     lesson.value = lessonResponse.data.data
+    if (lesson.value?.video_provider) {
+      const playback = await api.get(`/lessons/${lessonId}/playback`)
+      lesson.value.video_url = playback.data.data?.url
+    }
   } catch (err: any) {
     if (err.response?.status === 401) {
       loading.value = false

@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Lesson;
 use App\Models\Course;
 use App\Models\Quiz;
+use App\Services\LessonAccessService;
+use App\Support\RoleHelper;
+use App\Support\Slug;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class LessonController extends Controller
 {
@@ -20,7 +22,12 @@ class LessonController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Lesson::with(['course:id,title,title_ar,title_en']);
+        $query = Lesson::with(['course:id,title,title_ar,title_en,instructor_id']);
+
+        $user = $request->user();
+        if (RoleHelper::isTeacher($user) && ! RoleHelper::isAdmin($user)) {
+            $query->whereHas('course', fn ($q) => $q->where('instructor_id', $user->id));
+        }
 
         // Filters
         if ($request->has('course_id')) {
@@ -108,18 +115,17 @@ class LessonController extends Controller
             if ($course && !isset($validated['course_id'])) {
                 $validated['course_id'] = is_object($course) ? $course->id : $course;
             }
-            
-            // Generate slug
-            $baseSlug = Str::slug($validated['title']);
-            $slug = $baseSlug;
-            $counter = 1;
-            
-            while (Lesson::where('slug', $slug)->exists()) {
-                $slug = $baseSlug . '-' . $counter;
-                $counter++;
+
+            $courseModel = Course::find($validated['course_id'] ?? null);
+            if (! $courseModel || ! app(LessonAccessService::class)->canManageCourse($request->user(), $courseModel)) {
+                DB::rollBack();
+                return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
             }
-            
-            $validated['slug'] = $slug;
+            $validated['slug'] = Slug::unique(
+                $validated['title_ar'] ?? $validated['title'],
+                fn ($slug) => Lesson::where('slug', $slug)->exists(),
+                'lesson'
+            );
 
             // Set default order_index if not provided
             if (!isset($validated['order_index'])) {
@@ -153,12 +159,15 @@ class LessonController extends Controller
     /**
      * Display the specified lesson.
      */
-    public function show(Lesson $lesson)
+    public function show(Request $request, Lesson $lesson)
     {
-        // Check if user can access this lesson (unless they're admin)
-        $user = auth()->user();
-        if ($user && $user->role !== 'admin' && !$lesson->canAccess($user->id)) {
+        $user = $request->user('sanctum') ?? $request->user();
+        if (! app(\App\Services\LessonAccessService::class)->canReadLesson($user, $lesson)) {
             return $this->errorResponse('User does not have access to this lesson', 403);
+        }
+
+        if ($lesson->video_provider && $lesson->video_asset_id) {
+            $lesson->makeHidden(['video_url']);
         }
 
         if ($lesson->type === 'quiz' && !$lesson->quiz()->exists()) {
@@ -178,8 +187,18 @@ class LessonController extends Controller
     /**
      * Update the specified lesson.
      */
-    public function update(Request $request, Course $course, Lesson $lesson)
+    public function update(Request $request, $course, $lesson = null)
     {
+        if ($lesson === null) {
+            $lesson = Lesson::findOrFail($course);
+        } elseif (! $lesson instanceof Lesson) {
+            $lesson = Lesson::findOrFail($lesson);
+        }
+        $lesson->loadMissing('course');
+        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
@@ -213,16 +232,11 @@ class LessonController extends Controller
         try {
             // Update slug if title changed
             if (isset($validated['title']) && $validated['title'] !== $lesson->title) {
-                $baseSlug = Str::slug($validated['title']);
-                $slug = $baseSlug;
-                $counter = 1;
-                
-                while (Lesson::where('slug', $slug)->where('id', '!=', $lesson->id)->exists()) {
-                    $slug = $baseSlug . '-' . $counter;
-                    $counter++;
-                }
-                
-                $validated['slug'] = $slug;
+                $validated['slug'] = Slug::unique(
+                    $validated['title_ar'] ?? $validated['title'],
+                    fn ($slug) => Lesson::where('slug', $slug)->where('id', '!=', $lesson->id)->exists(),
+                    'lesson'
+                );
             }
 
             // Update published_at if status changed to published
@@ -250,8 +264,18 @@ class LessonController extends Controller
     /**
      * Remove the specified lesson.
      */
-    public function destroy(Course $course, Lesson $lesson)
+    public function destroy(Request $request, $course, $lesson = null)
     {
+        if ($lesson === null) {
+            $lesson = Lesson::findOrFail($course);
+        } elseif (! $lesson instanceof Lesson) {
+            $lesson = Lesson::findOrFail($lesson);
+        }
+        $lesson->loadMissing('course');
+        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         DB::beginTransaction();
         try {
             $courseId = $lesson->course_id;
@@ -274,12 +298,24 @@ class LessonController extends Controller
     /**
      * Get lessons by course.
      */
-    public function byCourse($courseId)
+    public function byCourse(Request $request, $courseId)
     {
+        $course = Course::findOrFail($courseId);
+        $user = $request->user('sanctum') ?? $request->user();
         $lessons = Lesson::with(['quiz:id,lesson_id,title,title_ar,title_en,type'])
             ->where('course_id', $courseId)
             ->orderBy('order_index')
-            ->get();
+            ->get()
+            ->map(function (Lesson $lesson) use ($user) {
+                if (! app(LessonAccessService::class)->canReadLesson($user, $lesson) && ! $lesson->is_preview && ! $lesson->is_free) {
+                    $lesson->makeHidden(['content', 'video_url', 'audio_url', 'document_url', 'file_url']);
+                }
+                if ($lesson->video_provider && $lesson->video_asset_id) {
+                    $lesson->makeHidden(['video_url']);
+                }
+
+                return $lesson;
+            });
 
         return $this->successResponse($lessons, 'Course lessons retrieved successfully');
     }
@@ -302,6 +338,10 @@ class LessonController extends Controller
      */
     public function reorder(Request $request, Course $course)
     {
+        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $validated = $request->validate([
             'lesson_orders' => 'required|array',
             'lesson_orders.*.id' => 'required|exists:lessons,id',
@@ -347,10 +387,10 @@ class LessonController extends Controller
         ]);
 
         $userId = $request->user()->id;
-        
-        // Check if user can access this lesson
-        if (!$lesson->canAccess($userId)) {
-            return $this->errorResponse('User does not have access to this lesson', 403);
+        $lesson->loadMissing('course');
+        if (! app(LessonAccessService::class)->isEnrolled($request->user(), $lesson->course)
+            && ! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+            return $this->errorResponse('User is not enrolled in this course', 403);
         }
 
         DB::beginTransaction();
@@ -376,10 +416,10 @@ class LessonController extends Controller
     public function complete(Request $request, Lesson $lesson)
     {
         $userId = $request->user()->id;
-        
-        // Check if user can access this lesson
-        if (!$lesson->canAccess($userId)) {
-            return $this->errorResponse('User does not have access to this lesson', 403);
+        $lesson->loadMissing('course');
+        if (! app(LessonAccessService::class)->isEnrolled($request->user(), $lesson->course)
+            && ! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+            return $this->errorResponse('User is not enrolled in this course', 403);
         }
 
         DB::beginTransaction();
@@ -397,8 +437,13 @@ class LessonController extends Controller
     /**
      * Get next lesson in course.
      */
-    public function next(Lesson $lesson)
+    public function next(Request $request, Lesson $lesson)
     {
+        $user = $request->user('sanctum') ?? $request->user();
+        if (! app(LessonAccessService::class)->canReadLesson($user, $lesson)) {
+            return $this->errorResponse('User does not have access to this lesson', 403);
+        }
+
         $nextLesson = $lesson->getNextLesson();
         
         if (!$nextLesson) {
@@ -413,8 +458,13 @@ class LessonController extends Controller
     /**
      * Get previous lesson in course.
      */
-    public function previous(Lesson $lesson)
+    public function previous(Request $request, Lesson $lesson)
     {
+        $user = $request->user('sanctum') ?? $request->user();
+        if (! app(LessonAccessService::class)->canReadLesson($user, $lesson)) {
+            return $this->errorResponse('User does not have access to this lesson', 403);
+        }
+
         $previousLesson = $lesson->getPreviousLesson();
         
         if (!$previousLesson) {

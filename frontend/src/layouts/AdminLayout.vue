@@ -1,30 +1,22 @@
 <template>
-  <div class="min-h-screen bg-secondary-50">
+  <div class="min-h-screen bg-slate-50">
     <!-- Navigation -->
-    <nav class="bg-white shadow-sm border-b border-secondary-200 sticky top-0 z-50">
+    <nav class="sticky top-0 z-50 text-white" :style="{ background: brand.primary_color || '#1E1B4B' }">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
-          <!-- Logo and Brand -->
-          <div class="flex items-center">
-            <div class="flex-shrink-0 flex items-center">
-              <div class="h-8 w-8 bg-primary-600 rounded-lg flex items-center justify-center">
-                <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                </svg>
-              </div>
-              <span :class="{ 'mr-3 ml-0': isRTL, 'ml-3': !isRTL }" class="text-xl font-bold text-secondary-900">LearnOnCue</span>
-              <span :class="{ 'mr-2 ml-0': isRTL, 'ml-2': !isRTL }" class="px-2 py-1 text-xs bg-primary-100 text-primary-800 rounded-full font-medium">{{ $t('roles.admin') }}</span>
+          <div class="flex items-center gap-3">
+            <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brandName" class="h-9 w-9 rounded-xl object-cover" />
+            <div v-else class="h-9 w-9 rounded-xl flex items-center justify-center font-bold" :style="{ background: brand.accent_color || '#0D9488' }">
+              {{ brandName.charAt(0) }}
             </div>
+            <span class="text-xl font-extrabold">{{ brandName }}</span>
+            <span class="px-2 py-1 text-xs bg-white/15 rounded-full font-medium">{{ $t('roles.admin') }}</span>
           </div>
 
-          <!-- User Menu -->
-          <div class="flex items-center space-x-6" :class="{ 'space-x-reverse': isRTL }">
+          <div class="flex items-center gap-4">
             <LanguageSwitcher />
-            <span class="text-sm text-secondary-700 font-medium">{{ authStore.user?.name || $t('roles.admin') }}</span>
-            <button
-              @click="logout"
-              class="btn-outline text-sm"
-            >
+            <span class="text-sm font-medium">{{ authStore.user?.name || $t('roles.admin') }}</span>
+            <button @click="logout" class="text-sm border border-white/30 rounded-xl px-3 py-2">
               {{ $t('auth.logout') }}
             </button>
           </div>
@@ -187,6 +179,9 @@
             </svg>
             {{ $t('navigation.media_library') }}
           </router-link>
+          <router-link to="/admin/teachers" class="sidebar-link group mb-1" :class="[$route.name === 'admin-teachers' ? 'sidebar-link-active' : 'sidebar-link-inactive']">اعتماد المعلمين</router-link>
+          <router-link to="/admin/payment-requests" class="sidebar-link group mb-1" :class="[$route.name === 'admin-payment-requests' ? 'sidebar-link-active' : 'sidebar-link-inactive']">طلبات الدفع</router-link>
+          <router-link to="/admin/settings" class="sidebar-link group mb-1" :class="[$route.name === 'admin-settings' ? 'sidebar-link-active' : 'sidebar-link-inactive']">إعدادات الموقع</router-link>
 
           <router-link
             to="/admin/language-settings"
@@ -234,19 +229,24 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import { useSiteBrand } from '@/composables/useSiteBrand'
 
 const authStore = useAuthStore()
 const router = useRouter()
-const { t } = useI18n()
 const { isRTL } = useLanguage()
+const { brand, brandName, load } = useSiteBrand()
 
 const logout = async () => {
   await authStore.logout()
   router.push('/login')
 }
+
+onMounted(() => {
+  load()
+})
 </script> 

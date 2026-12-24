@@ -30,6 +30,11 @@ class MediaController extends Controller
         $query = Media::with(['folder', 'uploader:id,name,email', 'tags'])
                      ->select('media.*');
 
+        $user = $request->user();
+        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
+            $query->where('uploaded_by', $user->id);
+        }
+
         // Search
         if ($request->filled('search')) {
             $query->search($request->search);
@@ -85,6 +90,9 @@ class MediaController extends Controller
     public function show($id)
     {
         $media = Media::with(['folder', 'uploader', 'tags', 'usage.usable'])->findOrFail($id);
+        if (! $this->canManageMedia(request()->user(), $media)) {
+            return $this->errorResponse('Media not found', 404);
+        }
         return $this->successResponse($media, 'Media retrieved successfully');
     }
 
@@ -104,6 +112,10 @@ class MediaController extends Controller
 
         if ($validator->fails()) {
             return $this->errorResponse('Validation failed', 422, $validator->errors());
+        }
+
+        if (! \App\Support\RoleHelper::isAdmin($request->user()) && ! $request->user()->isApprovedTeacher()) {
+            return $this->errorResponse('Only approved teachers and admins can upload media', 403);
         }
 
         try {
@@ -128,6 +140,9 @@ class MediaController extends Controller
     public function update(Request $request, $id)
     {
         $media = Media::findOrFail($id);
+        if (! $this->canManageMedia($request->user(), $media)) {
+            return $this->errorResponse('Media not found', 404);
+        }
 
         $validator = Validator::make($request->all(), [
             'title' => 'nullable|string|max:255',
@@ -158,6 +173,9 @@ class MediaController extends Controller
     public function destroy($id)
     {
         $media = Media::findOrFail($id);
+        if (! $this->canManageMedia(request()->user(), $media)) {
+            return $this->errorResponse('Media not found', 404);
+        }
         
         try {
             $this->mediaService->deleteMedia($media);
@@ -219,6 +237,10 @@ class MediaController extends Controller
     public function getFolders(Request $request)
     {
         $query = MediaFolder::withCount('media');
+        $user = $request->user();
+        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
+            $query->where('created_by', $user->id);
+        }
 
         if ($request->filled('parent_id')) {
             if ($request->parent_id === 'null') {
@@ -248,7 +270,9 @@ class MediaController extends Controller
             return $this->errorResponse('Validation failed', 422, $validator->errors());
         }
 
-        $folder = $this->mediaService->createFolder($request->all());
+        $folder = $this->mediaService->createFolder(array_merge($request->all(), [
+            'created_by' => $request->user()->id,
+        ]));
 
         return $this->successResponse($folder, 'Folder created successfully', 201);
     }
@@ -307,6 +331,15 @@ class MediaController extends Controller
         ];
 
         return $this->successResponse($stats, 'Statistics retrieved successfully');
+    }
+
+    private function canManageMedia($user, Media $media): bool
+    {
+        if (\App\Support\RoleHelper::isAdmin($user)) {
+            return true;
+        }
+
+        return \App\Support\RoleHelper::isTeacher($user) && (int) $media->uploaded_by === (int) $user->id;
     }
 }
 

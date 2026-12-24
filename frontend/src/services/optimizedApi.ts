@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { useCache, CACHE_KEYS, CACHE_INVALIDATION_RULES } from '@/composables/useCache'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 // Create axios instance
 const api = axios.create({
@@ -65,9 +65,11 @@ class OptimizedApiService {
     } = {}
   ): Promise<T> {
     const { ttl, forceRefresh = false, params } = options
+    const user = JSON.parse(localStorage.getItem('user') || 'null')
+    const scopedKey = `${cacheKey}:${user?.id || 'guest'}:${JSON.stringify(params || {})}`
 
     return this.cache.fetchWithCache(
-      cacheKey,
+      scopedKey,
       async () => {
         const response = await api.get(endpoint, { params })
         return response.data

@@ -92,10 +92,15 @@ export default defineNuxtConfig({
       '/api': {
         target: 'http://127.0.0.1:8000/api',
         changeOrigin: true
+      },
+      '/dashboard': {
+        target: 'http://127.0.0.1:5173/dashboard',
+        changeOrigin: true
       }
     },
     routeRules: {
-      '/api/**': { proxy: 'http://127.0.0.1:8000/api/**' }
+      '/api/**': { proxy: 'http://127.0.0.1:8000/api/**' },
+      '/dashboard/**': { proxy: 'http://127.0.0.1:5173/dashboard/**' }
     }
   },
 

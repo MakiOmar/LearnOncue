@@ -17,7 +17,7 @@ export const locales: Record<Locale, { name: string; nativeName: string; dir: 'l
   }
 }
 
-export const defaultLocale: Locale = 'en'
+export const defaultLocale: Locale = 'ar'
 
 // Get the stored locale or default to English
 const getStoredLocale = (): Locale => {

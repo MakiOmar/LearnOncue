@@ -21,7 +21,7 @@
               {{ $t('courses.view_course') }}
             </router-link>
             <router-link
-              to="/admin/courses"
+              :to="courseBasePath"
               class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
               {{ $t('common.back') }}
@@ -350,6 +350,7 @@ import CourseSettingsManager from '@/components/course/CourseSettingsManager.vue
 
 const route = useRoute()
 const router = useRouter()
+const courseBasePath = computed(() => route.path.startsWith('/teacher') ? '/teacher/courses' : '/admin/courses')
 const { t } = useI18n()
 const { showToast } = useToast()
 
@@ -621,7 +622,7 @@ const loadCourse = async (forceRefresh = false) => {
     originalState.value = JSON.parse(JSON.stringify(getCurrentState()))
   } catch (error: any) {
     showToast(t('courses.error_loading_course'), 'error')
-    router.push('/admin/courses')
+    router.push(courseBasePath.value)
   } finally {
     loading.value = false
   }

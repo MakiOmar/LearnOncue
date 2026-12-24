@@ -17,7 +17,10 @@ return new class extends Migration
             return;
         }
 
-        // MySQL doesn't support modifying ENUM directly, so we need to use raw SQL
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
         DB::statement("ALTER TABLE quizzes MODIFY COLUMN type ENUM('lesson', 'course', 'final_exam', 'practice', 'graded', 'survey', 'assessment') NOT NULL DEFAULT 'practice'");
     }
 

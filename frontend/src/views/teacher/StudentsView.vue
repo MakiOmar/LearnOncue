@@ -286,8 +286,7 @@ const filteredStudents = computed(() => {
 const loadStudents = async () => {
   loading.value = true
   try {
-    const response = await usersAPI.getStudentsByStage(Number(stageFilter.value))
-    // Handle paginated response structure
+    const response = await (await import('@/services/api')).default.get('/dashboard/teacher-students')
     const studentsData = response.data?.data?.data || response.data?.data || []
     students.value = Array.isArray(studentsData) ? studentsData : []
   } catch (error: any) {

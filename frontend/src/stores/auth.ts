@@ -7,6 +7,7 @@ export interface User {
   name: string
   email: string
   role: string
+  approval_status?: string
   phone?: string
   school_id?: number
   is_active: boolean
@@ -89,6 +90,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const logout = async () => {
+    sessionStorage.clear()
     try {
       if (token.value) {
         await authAPI.logout()

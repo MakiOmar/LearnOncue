@@ -344,13 +344,18 @@ class Course extends Model
 
     public function canAccess($userId)
     {
-        // Admin users can access everything
-        $user = \App\Models\User::find($userId);
-        if ($user && $user->role === 'admin') {
+        $user = $userId ? \App\Models\User::find($userId) : null;
+        $access = app(\App\Services\LessonAccessService::class);
+
+        if ($access->canManageCourse($user, $this)) {
             return true;
         }
-        
-        return $this->isEnrolledBy($userId) || $this->isPurchasedBy($userId) || $this->pricing_type === 'free';
+
+        if ($this->pricing_type === 'free') {
+            return $user !== null && $this->isEnrolledBy($userId);
+        }
+
+        return $user !== null && $this->isEnrolledBy($userId);
     }
 
     /**

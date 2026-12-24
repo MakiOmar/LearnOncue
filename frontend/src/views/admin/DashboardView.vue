@@ -203,10 +203,6 @@
       </div>
     </div>
 
-    <!-- Performance Dashboard -->
-    <div v-if="!loading" class="mt-8">
-      <PerformanceDashboard />
-    </div>
   </div>
 </template>
 
@@ -217,7 +213,6 @@ import { useAuthStore } from '@/stores/auth'
 import { useLanguage } from '@/composables/useLanguage'
 import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
 import { useToast } from '@/composables/useToast'
-import PerformanceDashboard from '@/components/PerformanceDashboard.vue'
 
 const { t } = useI18n()
 const { isRTL } = useLanguage()

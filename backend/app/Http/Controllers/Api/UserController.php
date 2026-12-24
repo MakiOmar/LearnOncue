@@ -60,7 +60,8 @@ class UserController extends Controller
             'educational_stage_ids.*' => 'exists:educational_stages,id',
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
-            'is_active' => 'boolean'
+            'is_active' => 'boolean',
+            'approval_status' => 'nullable|in:pending,approved,rejected',
         ]);
 
         $user = User::create([
@@ -68,6 +69,7 @@ class UserController extends Controller
             'email' => $validated['email'],
             'password' => bcrypt($validated['password']),
             'role' => $validated['role'],
+            'approval_status' => $validated['approval_status'] ?? ($validated['role'] === 'teacher' ? 'approved' : 'approved'),
             'phone' => $validated['phone'] ?? null,
             'school_id' => $validated['school_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
@@ -123,7 +125,8 @@ class UserController extends Controller
             'educational_stage_ids.*' => 'exists:educational_stages,id',
             'subject_ids' => 'nullable|array',
             'subject_ids.*' => 'exists:subjects,id',
-            'is_active' => 'boolean'
+            'is_active' => 'boolean',
+            'approval_status' => 'nullable|in:pending,approved,rejected',
         ]);
 
         $user->update($validated);
@@ -151,6 +154,46 @@ class UserController extends Controller
     {
         $user->delete();
         return $this->successResponse(null, 'User deleted successfully');
+    }
+
+    public function deactivate(User $user)
+    {
+        $user->update(['is_active' => false]);
+        $user->tokens()->delete();
+
+        return $this->successResponse($user->fresh(), 'User deactivated successfully');
+    }
+
+    public function approveTeacher(User $user)
+    {
+        if (! in_array($user->role, ['teacher', 'school_teacher'], true)) {
+            return $this->errorResponse('User is not a teacher', 422);
+        }
+
+        $user->update(['role' => 'teacher', 'approval_status' => 'approved', 'is_active' => true]);
+
+        return $this->successResponse($user->fresh(), 'Teacher approved successfully');
+    }
+
+    public function rejectTeacher(User $user)
+    {
+        if (! in_array($user->role, ['teacher', 'school_teacher'], true)) {
+            return $this->errorResponse('User is not a teacher', 422);
+        }
+
+        $user->update(['approval_status' => 'rejected']);
+
+        return $this->successResponse($user->fresh(), 'Teacher rejected successfully');
+    }
+
+    public function teacherStudents(Request $request)
+    {
+        $user = $request->user();
+        $courseIds = \App\Models\Course::where('instructor_id', $user->id)->pluck('id');
+        $studentIds = \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)->pluck('user_id')->unique();
+        $students = User::whereIn('id', $studentIds)->paginate(20);
+
+        return $this->successResponse($students, 'Teacher students retrieved successfully');
     }
 
     /**

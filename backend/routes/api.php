@@ -20,6 +20,11 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\SiteLanguageController;
+use App\Http\Controllers\Api\SetupController;
+use App\Http\Controllers\Api\SettingsController;
+use App\Http\Controllers\Api\PaymentRequestController;
+use App\Http\Controllers\Api\VideoController;
+use App\Http\Controllers\Api\PublicCatalogController;
 
 /*
 |--------------------------------------------------------------------------
@@ -50,13 +55,25 @@ Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendReset
 Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
 Route::post('/auth/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
 
+Route::get('/setup/status', [SetupController::class, 'status']);
+Route::post('/setup', [SetupController::class, 'store']);
+Route::get('/settings', [SettingsController::class, 'show']);
+Route::get('/public/home', [PublicCatalogController::class, 'home']);
+Route::get('/teachers', [PublicCatalogController::class, 'teachers']);
+
 // Public course catalog routes
 Route::get('/courses', [CourseController::class, 'index']);
 Route::get('/courses/featured', [CourseController::class, 'featured']);
 Route::get('/courses/related', [CourseController::class, 'related']);
 Route::get('/courses/enrolled', [CourseController::class, 'enrolledIndex'])->middleware('auth:sanctum');
-Route::get('/courses/{course}', [CourseController::class, 'show']);
 Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
+Route::get('/courses/{course}', [CourseController::class, 'show']);
+Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
+Route::get('/lessons/{lesson}/playback', [VideoController::class, 'playback']);
+Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
+Route::get('/quizzes/{quiz}/take', [QuizController::class, 'take']);
+Route::get('/quizzes/{quiz}/questions', [QuizController::class, 'questions']);
+Route::get('/video/self-hosted/{lesson}/{assetId}', [VideoController::class, 'streamSelfHosted']);
 
 // Public educational data routes
 Route::get('/school-types', [SchoolTypeController::class, 'index']);
@@ -205,6 +222,9 @@ Route::middleware('auth:sanctum')->group(function () {
         
         // User notification
         Route::post('/{user}/notify', [UserController::class, 'notify']);
+        Route::post('/{user}/deactivate', [UserController::class, 'deactivate']);
+        Route::post('/{user}/approve-teacher', [UserController::class, 'approveTeacher']);
+        Route::post('/{user}/reject-teacher', [UserController::class, 'rejectTeacher']);
         
         // Bulk operations
         Route::post('/bulk-operations', [UserController::class, 'bulkOperations']);
@@ -218,6 +238,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('dashboard')->group(function () {
         Route::get('/admin-stats', [DashboardController::class, 'adminStats'])->middleware('role:admin');
         Route::get('/teacher-stats', [DashboardController::class, 'teacherStats'])->middleware('role:teacher');
+        Route::get('/teacher-students', [UserController::class, 'teacherStudents'])->middleware('role:teacher');
         Route::get('/student-stats', [DashboardController::class, 'studentStats'])->middleware('role:student');
         Route::get('/content-stats', [DashboardController::class, 'contentStats'])->middleware('role:admin,teacher');
         Route::get('/user-stats', [DashboardController::class, 'userStats'])->middleware('role:admin');
@@ -270,7 +291,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{course}/quizzes', [QuizController::class, 'store'])->middleware('role:admin,teacher');
         
         // Admin and instructor routes
-        Route::middleware('role:admin,instructor')->group(function () {
+        Route::middleware('role:admin,teacher')->group(function () {
             Route::post('/', [CourseController::class, 'store']);
             Route::put('/{course}', [CourseController::class, 'update']);
             Route::delete('/{course}', [CourseController::class, 'destroy']);
@@ -287,7 +308,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // Lessons
     Route::prefix('lessons')->group(function () {
         Route::get('/', [LessonController::class, 'index']);
-        Route::get('/{lesson}', [LessonController::class, 'show']);
         Route::get('/by-course/{courseId}', [LessonController::class, 'byCourse']);
         Route::get('/by-type/{type}', [LessonController::class, 'byType']);
         Route::get('/{lesson}/progress', [LessonController::class, 'progress']);
@@ -299,7 +319,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{lesson}/complete', [LessonController::class, 'complete']);
         
         // Admin and instructor routes
-        Route::middleware('role:admin,instructor')->group(function () {
+        Route::middleware('role:admin,teacher')->group(function () {
             Route::post('/', [LessonController::class, 'store']);
             Route::put('/{lesson}', [LessonController::class, 'update']);
             Route::delete('/{lesson}', [LessonController::class, 'destroy']);
@@ -316,12 +336,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Quizzes
     Route::prefix('quizzes')->group(function () {
         Route::get('/', [QuizController::class, 'index']);
-        Route::get('/{quiz}', [QuizController::class, 'show']);
         Route::get('/by-course/{courseId}', [QuizController::class, 'byCourse']);
         Route::get('/by-lesson/{lessonId}', [QuizController::class, 'byLesson']);
         Route::get('/{quiz}/stats', [QuizController::class, 'stats']);
-        Route::get('/{quiz}/take', [QuizController::class, 'take']);
-        Route::get('/{quiz}/questions', [QuizController::class, 'questions']);
         Route::get('/{quiz}/grade-queue', [QuizController::class, 'gradeQueue'])->middleware('role:admin,teacher');
 
         // Quiz attempts
@@ -362,6 +379,20 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::post('/quiz-attempts/{attempt}/grade-essay', [QuizController::class, 'gradeEssay'])->middleware('role:admin,teacher');
+
+    Route::put('/settings', [SettingsController::class, 'update'])->middleware('role:admin');
+
+    Route::prefix('payment-requests')->group(function () {
+        Route::get('/', [PaymentRequestController::class, 'index']);
+        Route::get('/{paymentRequest}', [PaymentRequestController::class, 'show']);
+        Route::post('/{paymentRequest}/approve', [PaymentRequestController::class, 'approve'])->middleware('role:admin,teacher');
+        Route::post('/{paymentRequest}/reject', [PaymentRequestController::class, 'reject'])->middleware('role:admin,teacher');
+        Route::post('/{paymentRequest}/release-reference', [PaymentRequestController::class, 'releaseReference'])->middleware('role:admin,teacher');
+    });
+    Route::post('/courses/{course}/payment-requests', [PaymentRequestController::class, 'store']);
+
+    Route::post('/lessons/{lesson}/video/start', [VideoController::class, 'startUpload'])->middleware('role:admin,teacher');
+    Route::post('/lessons/{lesson}/video/self-hosted', [VideoController::class, 'storeSelfHosted'])->middleware(['role:admin,teacher', 'large.uploads']);
 
     // Payment routes
     Route::prefix('payments')->group(function () {

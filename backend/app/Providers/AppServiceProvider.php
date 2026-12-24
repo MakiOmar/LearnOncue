@@ -11,7 +11,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(\App\Services\Video\GumletClientInterface::class, \App\Services\Video\GumletClient::class);
     }
 
     /**

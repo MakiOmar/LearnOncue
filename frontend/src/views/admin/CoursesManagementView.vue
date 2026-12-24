@@ -8,6 +8,7 @@
       </div>
       <div class="flex gap-3">
         <button
+          v-if="!courseBasePath.startsWith('/teacher')"
           @click="generateDemoCourses"
           :disabled="generatingDemo"
           class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center"
@@ -22,7 +23,7 @@
           {{ generatingDemo ? $t('courses.generating_demo') : $t('courses.generate_demo_courses') }}
         </button>
         <router-link
-          to="/admin/courses/create"
+          :to="courseBasePath + '/create'"
           class="btn-primary inline-flex items-center"
         >
           <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -331,7 +332,7 @@
                     </svg>
                   </button>
                   <router-link
-                    :to="`/admin/courses/${course.id}/edit`"
+                    :to="`${courseBasePath}/${course.id}/edit`"
                     class="text-indigo-600 hover:text-indigo-900"
                     :title="$t('common.edit')"
                   >
@@ -836,12 +837,12 @@
     </div>
 
     <!-- Cache Tester (for development/testing) -->
-    <CacheTester v-if="showCacheTester" @close="showCacheTester = false" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
@@ -850,13 +851,13 @@ import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
-import CacheTester from '@/components/CacheTester.vue'
 
 const { t } = useI18n()
 const { showToast } = useToast()
+const route = useRoute()
+const courseBasePath = computed(() => route.path.startsWith('/teacher') ? '/teacher/courses' : '/admin/courses')
 
 // Cache tester visibility
-const showCacheTester = ref(true)
 
 // Reactive data
 const loading = ref(false)
@@ -1005,7 +1006,8 @@ const loadCourses = async (page = 1) => {
     const params = {
       page,
       ...filters.value,
-      search: searchQuery.value
+      search: searchQuery.value,
+      mine: courseBasePath.value.startsWith('/teacher') ? 1 : undefined
     }
     
     const response = await optimizedApiService.courses.getAll(params)

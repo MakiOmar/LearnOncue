@@ -119,7 +119,7 @@ npm run format
 ### Environment Variables
 Create a `.env` file in the frontend directory:
 ```env
-VITE_API_URL=http://localhost:8000/api
+VITE_API_URL=/api
 ```
 
 ### API Integration
@@ -142,7 +142,7 @@ npm run build
 The built files will be in the `dist/` directory.
 
 ### Environment Setup
-Make sure to set the correct `VITE_API_URL` for your production backend.
+Keep `VITE_API_URL=/api` so the dashboard calls the same-origin API.
 
 ## 🔄 State Management
 

@@ -6,6 +6,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/dashboard/',
   plugins: [
     vue(),
     vueDevTools(),
@@ -23,6 +24,12 @@ export default defineConfig({
     host: true,
     fs: {
       strict: false
+    },
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true
+      }
     }
   },
   define: {

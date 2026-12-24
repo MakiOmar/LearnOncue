@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 // Create axios instance
 const api = axios.create({
@@ -39,7 +39,7 @@ api.interceptors.response.use(
       // Unauthorized - redirect to login
       localStorage.removeItem('auth_token')
       localStorage.removeItem('user')
-      window.location.href = '/login'
+      window.location.href = '/dashboard/login'
     }
     
     if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {

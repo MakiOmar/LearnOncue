@@ -15,17 +15,13 @@ class PaymentController extends Controller
 {
     use ApiResponse;
 
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-        $this->middleware('sanitize.input');
-    }
-
     /**
      * Process course purchase with security validation.
      */
     public function purchaseCourse(Request $request, Course $course)
     {
+        return $this->errorResponse('Simulated payment completion is disabled. Submit a payment request instead.', 422);
+
         $validated = $request->validate([
             'payment_method' => 'required|in:credit_card,paypal,bank_transfer,cash',
             'payment_details' => 'nullable|array',
@@ -128,6 +124,8 @@ class PaymentController extends Controller
      */
     public function purchaseLesson(Request $request, Lesson $lesson)
     {
+        return $this->errorResponse('Simulated payment completion is disabled. Submit a payment request instead.', 422);
+
         $validated = $request->validate([
             'payment_method' => 'required|in:credit_card,paypal,bank_transfer,cash',
             'payment_details' => 'nullable|array',

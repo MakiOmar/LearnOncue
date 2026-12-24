@@ -17,6 +17,10 @@ class ContentController extends Controller
     public function index(Request $request)
     {
         $query = Content::with(['subject', 'educationalStage', 'teacher']);
+        $user = $request->user();
+        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
+            $query->where('teacher_id', $user->id);
+        }
 
         // Filter by subject
         if ($request->has('subject_id')) {
@@ -86,8 +90,13 @@ class ContentController extends Controller
     /**
      * Display the specified content.
      */
-    public function show(Content $content)
+    public function show(Request $request, Content $content)
     {
+        $user = $request->user();
+        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
+            return $this->errorResponse('Content not found', 404);
+        }
+
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
             'Content retrieved successfully'
@@ -123,6 +132,11 @@ class ContentController extends Controller
             $validated['tags'] = $validated['tags'] ?? [];
         }
 
+        $user = $request->user();
+        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
+            return $this->errorResponse('Access denied. You can only manage your own content.', 403);
+        }
+
         $content->update($validated);
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
@@ -133,8 +147,13 @@ class ContentController extends Controller
     /**
      * Remove the specified content.
      */
-    public function destroy(Content $content)
+    public function destroy(Request $request, Content $content)
     {
+        $user = $request->user();
+        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
+            return $this->errorResponse('Access denied. You can only manage your own content.', 403);
+        }
+
         $content->delete();
         return $this->successResponse(null, 'Content deleted successfully');
     }

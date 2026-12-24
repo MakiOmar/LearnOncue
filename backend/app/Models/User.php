@@ -26,6 +26,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'approval_status',
         'language_preference',
         'educational_stage_id',
         'school_id',
@@ -222,7 +223,17 @@ class User extends Authenticatable
 
     public function getIsAdminAttribute()
     {
-        return in_array($this->role, ['admin', 'platform_admin', 'school_admin']);
+        return in_array($this->role, ['admin', 'platform_admin']);
+    }
+
+    public function isPendingTeacher(): bool
+    {
+        return \App\Support\RoleHelper::isTeacher($this) && $this->approval_status === 'pending';
+    }
+
+    public function isApprovedTeacher(): bool
+    {
+        return \App\Support\RoleHelper::isApprovedTeacher($this);
     }
 
     public function getIsPlatformAdminAttribute()

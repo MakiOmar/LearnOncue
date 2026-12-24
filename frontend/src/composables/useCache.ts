@@ -107,12 +107,20 @@ class CacheManager {
           console.log(`🗑️ Cache invalidated (pattern: ${p}): ${matchedKeys.join(', ')}`)
         }
       } else {
-        // Exact match
-        if (this.memoryCache[p]) {
-          if (DEBUG_CACHE) {
-            console.log(`🗑️ Cache invalidated: ${p}`)
+        Object.keys(this.memoryCache).forEach(key => {
+          if (key === p || key.startsWith(`${p}:`)) {
+            this.delete(key)
           }
-          this.delete(p)
+        })
+        try {
+          Object.keys(sessionStorage).forEach(storageKey => {
+            const key = storageKey.startsWith('cache_') ? storageKey.slice(6) : ''
+            if (key === p || key.startsWith(`${p}:`)) {
+              sessionStorage.removeItem(storageKey)
+            }
+          })
+        } catch (error) {
+          console.warn('Failed to invalidate session cache:', error)
         }
       }
     })

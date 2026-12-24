@@ -44,6 +44,13 @@ return [
     | You can use the public Jitsi server (meet.jit.si) or self-host.
     |
     */
+    'gumlet' => [
+        'api_key' => env('GUMLET_API_KEY'),
+        'signing_secret' => env('GUMLET_SIGNING_SECRET'),
+        'api_base' => env('GUMLET_API_BASE', 'https://api.gumlet.com'),
+        'playback_base' => env('GUMLET_PLAYBACK_BASE', 'https://video.gumlet.io'),
+    ],
+
     'jitsi' => [
         // Jitsi server domain (use meet.jit.si or your own domain)
         'domain' => env('JITSI_DOMAIN', 'meet.jit.si'),

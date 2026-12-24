@@ -27,7 +27,8 @@ class DashboardController extends Controller
         $stats = [
             'total_users' => User::count(),
             'total_students' => User::where('role', 'student')->count(),
-            'total_teachers' => User::where('role', 'school_teacher')->count(),
+            'total_teachers' => User::whereIn('role', ['teacher', 'school_teacher'])->count(),
+            'pending_teachers' => User::where('role', 'teacher')->where('approval_status', 'pending')->count(),
             'total_admins' => User::where('role', 'admin')->count(),
             'total_content' => Content::count(),
             'total_courses' => Course::count(),
@@ -53,17 +54,21 @@ class DashboardController extends Controller
     public function teacherStats()
     {
         $user = auth()->user();
-        
+        $courseIds = Course::where('instructor_id', $user->id)->pluck('id');
+
         $stats = [
             'subjects' => $user->subjects()->count(),
             'content' => Content::where('teacher_id', $user->id)->count(),
-            'students' => User::where('role', 'student')->count(), // This will be refined when we have proper student-teacher relationships
-            'views' => 0, // Placeholder for view tracking
+            'courses' => $courseIds->count(),
+            'students' => \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)->distinct('user_id')->count('user_id'),
+            'pending_payments' => \App\Models\PaymentRequest::whereIn('course_id', $courseIds)->where('status', 'pending')->count(),
+            'views' => 0,
             'recent_content' => Content::where('teacher_id', $user->id)
                 ->with(['subject', 'educationalStage'])
                 ->latest()
                 ->take(5)
                 ->get(),
+            'recent_courses' => Course::where('instructor_id', $user->id)->latest()->take(5)->get(),
         ];
 
         return $this->successResponse($stats, 'Teacher dashboard statistics retrieved successfully');
@@ -75,17 +80,14 @@ class DashboardController extends Controller
     public function studentStats()
     {
         $user = auth()->user();
-        
+
         $stats = [
             'subjects' => $user->subjects()->count(),
-            'completed' => 0, // Placeholder for completed lessons tracking
-            'hours' => 0, // Placeholder for study hours tracking
-            'score' => 0, // Placeholder for average score tracking
-            'recent_content' => Content::where('status', 'published')
-                ->with(['subject', 'educationalStage'])
-                ->latest()
-                ->take(5)
-                ->get(),
+            'enrollments' => $user->enrollments()->count(),
+            'completed' => $user->enrollments()->where('status', 'completed')->count(),
+            'hours' => 0,
+            'score' => 0,
+            'recent_courses' => $user->enrolledCourses()->latest('course_enrollments.created_at')->take(5)->get(),
         ];
 
         return $this->successResponse($stats, 'Student dashboard statistics retrieved successfully');

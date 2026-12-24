@@ -1,7 +1,7 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-slate-50">
     <!-- Page Header -->
-    <div class="bg-white border-b border-gray-200">
+    <div class="bg-white border-b border-slate-100">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
@@ -229,19 +229,13 @@
 
           <!-- Courses Grid -->
           <div v-else-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div v-for="course in paginatedCourses" :key="course.id" class="course-card">
+            <div v-for="course in paginatedCourses" :key="course.id" class="course-card rounded-2xl">
               <div class="relative">
                 <img
-                  v-if="course.thumbnail"
-                  :src="course.thumbnail"
+                  :src="course.thumbnail || '/placeholder-course.svg'"
                   :alt="course.title"
                   class="course-card-image"
                 />
-                <div v-else class="course-card-image bg-gray-200 flex items-center justify-center">
-                  <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                  </svg>
-                </div>
                 <div class="absolute top-4 right-4">
                   <span v-if="course.is_featured" class="badge badge-primary">
                     {{ $t('courses.featured') }}
@@ -253,6 +247,9 @@
                 <h3 class="course-card-title">
                   {{ course.title }}
                 </h3>
+                <p v-if="course.instructor?.name" class="text-sm text-gray-600 mb-2">
+                  {{ course.instructor.name }}
+                </p>
                 
                 <div class="course-card-meta">
                   <div class="flex items-center space-x-4">
@@ -284,7 +281,7 @@
                     :to="`/courses/${course.slug}`" 
                     class="btn-primary w-full text-center block"
                   >
-                    {{ $t('courses.view_course') }}
+                    عرض الدورة
                   </NuxtLink>
                 </div>
               </div>
@@ -351,7 +348,7 @@
                         :to="`/courses/${course.slug}`" 
                         class="btn-primary"
                       >
-                        {{ $t('courses.view_course') }}
+                        عرض الدورة
                       </NuxtLink>
                     </div>
                   </div>
@@ -665,8 +662,8 @@ watch(() => useRoute().query, (newQuery) => {
   if (newQuery.category) {
     filters.value.subject_id = newQuery.category as string
   }
-  if (newQuery.stage) {
-    filters.value.educational_stage_id = newQuery.stage as string
+  if (newQuery.educational_stage_id || newQuery.stage) {
+    filters.value.educational_stage_id = (newQuery.educational_stage_id || newQuery.stage) as string
   }
   if (newQuery.level) {
     filters.value.level_id = newQuery.level as string

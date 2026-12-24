@@ -11,6 +11,8 @@ class MediaUsage extends Model
 {
     use HasFactory;
 
+    protected $table = 'media_usage';
+
     protected $fillable = [
         'media_id',
         'usable_type',

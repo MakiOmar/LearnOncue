@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['student', 'teacher', 'parent', 'school_admin', 'school_teacher', 'school_student', 'platform_admin', 'content_moderator', 'support_staff'])->default('student');
+            $table->string('role')->default('student');
             $table->string('language_preference')->default('Arabic');
             $table->foreignId('educational_stage_id')->nullable()->constrained('educational_stages')->onDelete('set null');
             $table->foreignId('school_id')->nullable()->constrained('schools')->onDelete('set null');

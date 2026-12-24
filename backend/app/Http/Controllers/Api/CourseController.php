@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Traits\ApiResponse;
 use App\Rules\EducationalStageBelongsToSchoolType;
+use App\Services\LessonAccessService;
+use App\Support\RoleHelper;
+use App\Support\Slug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
@@ -28,6 +30,15 @@ class CourseController extends Controller
             'subject:id,name,name_ar,name_en',
             'language:code,name,native_name,is_rtl'
         ]);
+
+        $user = $request->user('sanctum');
+        if (! RoleHelper::isAdmin($user)) {
+            if (RoleHelper::isTeacher($user) && $request->boolean('mine')) {
+                $query->where('instructor_id', $user->id);
+            } else {
+                $query->where('status', 'published');
+            }
+        }
 
         // Filters - only apply if value is not null/empty
         if ($request->filled('instructor_id')) {
@@ -50,7 +61,7 @@ class CourseController extends Controller
             $query->where('subject_id', $request->subject_id);
         }
 
-        if ($request->filled('status')) {
+        if ($request->filled('status') && (RoleHelper::isAdmin($user) || (RoleHelper::isTeacher($user) && $request->boolean('mine')))) {
             $query->where('status', $request->status);
         }
 
@@ -133,13 +144,13 @@ class CourseController extends Controller
             'title' => 'required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
-            'slug' => 'nullable|string|max:255|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/|unique:courses,slug',
+            'slug' => 'nullable|string|max:255|unique:courses,slug',
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'description_en' => 'nullable|string',
             'thumbnail' => 'nullable|string',
             'cover_image' => 'nullable|string',
-            'instructor_id' => 'required|exists:users,id',
+            'instructor_id' => 'nullable|exists:users,id',
             'educational_stage_id' => ['required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id)],
             'school_type_id' => 'required|exists:school_types,id',
             'level_id' => 'required|exists:levels,id',
@@ -183,21 +194,24 @@ class CourseController extends Controller
         DB::beginTransaction();
         try {
             // Generate slug if not provided
-            if (empty($validated['slug'])) {
-                $baseSlug = Str::slug($validated['title']);
-                $slug = $baseSlug;
-                $counter = 1;
-                
-                while (Course::where('slug', $slug)->exists()) {
-                    $slug = $baseSlug . '-' . $counter;
-                    $counter++;
-                }
-                
-                $validated['slug'] = $slug;
-            } else {
-                // Use provided slug (already validated for uniqueness)
-                $validated['slug'] = Str::slug($validated['slug']);
+            $user = $request->user();
+            if (RoleHelper::isTeacher($user)) {
+                $validated['instructor_id'] = $user->id;
+            } elseif (empty($validated['instructor_id'])) {
+                DB::rollBack();
+                return $this->validationErrorResponse(['instructor_id' => ['The instructor id field is required.']]);
             }
+
+            if (($validated['status'] ?? 'draft') === 'published' && RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
+                return $this->errorResponse('Teacher account is pending approval', 403);
+            }
+
+            $slugSource = $validated['slug'] ?? ($validated['title_ar'] ?? $validated['title']);
+            $validated['slug'] = Slug::unique(
+                $validated['slug'] ?? $slugSource,
+                fn ($slug) => Course::where('slug', $slug)->exists(),
+                'course'
+            );
             
             // Set default status if not provided
             if (!isset($validated['status'])) {
@@ -242,8 +256,12 @@ class CourseController extends Controller
     /**
      * Display the specified course.
      */
-    public function show(Course $course)
+    public function show(Request $request, Course $course)
     {
+        if (! $this->canViewCourse($request, $course)) {
+            return $this->errorResponse('Course not found', 404);
+        }
+
         $course->load([
             'instructor:id,name,email,profile_image',
             'educationalStage:id,name,name_ar,name_en',
@@ -265,11 +283,11 @@ class CourseController extends Controller
     /**
      * Display the specified course by slug.
      */
-    public function showBySlug($slug)
+    public function showBySlug(Request $request, $slug)
     {
         $course = Course::where('slug', $slug)->first();
         
-        if (!$course) {
+        if (!$course || ! $this->canViewCourse($request, $course)) {
             return $this->errorResponse('Course not found', 404);
         }
 
@@ -348,7 +366,7 @@ class CourseController extends Controller
             'title' => 'sometimes|required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
-            'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('courses')->ignore($course->id)],
+            'slug' => ['nullable', 'string', 'max:255', Rule::unique('courses')->ignore($course->id)],
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'description_en' => 'nullable|string',
@@ -398,21 +416,32 @@ class CourseController extends Controller
         DB::beginTransaction();
         try {
             // Handle slug update
-            if (isset($validated['slug'])) {
-                // Use provided slug (already validated for uniqueness)
-                $validated['slug'] = Str::slug($validated['slug']);
-            } elseif (isset($validated['title']) && $validated['title'] !== $course->title && !$request->has('slug')) {
-                // Auto-generate slug only if title changed and no custom slug provided
-                $baseSlug = Str::slug($validated['title']);
-                $slug = $baseSlug;
-                $counter = 1;
-                
-                while (Course::where('slug', $slug)->where('id', '!=', $course->id)->exists()) {
-                    $slug = $baseSlug . '-' . $counter;
-                    $counter++;
+            $user = $request->user();
+            if (! app(LessonAccessService::class)->canManageCourse($user, $course)) {
+                DB::rollBack();
+                return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            }
+
+            if (RoleHelper::isTeacher($user)) {
+                unset($validated['instructor_id']);
+                if (($validated['status'] ?? null) === 'published' && ! $user->isApprovedTeacher()) {
+                    DB::rollBack();
+                    return $this->errorResponse('Teacher account is pending approval', 403);
                 }
-                
-                $validated['slug'] = $slug;
+            }
+
+            if (isset($validated['slug'])) {
+                $validated['slug'] = Slug::unique(
+                    $validated['slug'],
+                    fn ($slug) => Course::where('slug', $slug)->where('id', '!=', $course->id)->exists(),
+                    'course'
+                );
+            } elseif (isset($validated['title']) && $validated['title'] !== $course->title && !$request->has('slug')) {
+                $validated['slug'] = Slug::unique(
+                    $validated['title_ar'] ?? $validated['title'],
+                    fn ($slug) => Course::where('slug', $slug)->where('id', '!=', $course->id)->exists(),
+                    'course'
+                );
             }
 
             // Update published_at if status changed to published
@@ -461,8 +490,12 @@ class CourseController extends Controller
     /**
      * Remove the specified course.
      */
-    public function destroy(Course $course)
+    public function destroy(Request $request, Course $course)
     {
+        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         DB::beginTransaction();
         try {
             $course->delete();
@@ -477,8 +510,11 @@ class CourseController extends Controller
     /**
      * Get courses by instructor.
      */
-    public function byInstructor($instructorId)
+    public function byInstructor(Request $request, $instructorId)
     {
+        $user = $request->user('sanctum');
+        $queryPublishedOnly = ! RoleHelper::isAdmin($user) && (! RoleHelper::isTeacher($user) || (int) $user->id !== (int) $instructorId);
+
         $courses = Course::with([
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
@@ -486,6 +522,7 @@ class CourseController extends Controller
             'subject:id,name,name_ar,name_en'
         ])
         ->where('instructor_id', $instructorId)
+        ->when($queryPublishedOnly, fn ($query) => $query->where('status', 'published'))
         ->orderBy('created_at', 'desc')
         ->get();
 
@@ -523,8 +560,12 @@ class CourseController extends Controller
     /**
      * Get course statistics.
      */
-    public function stats(Course $course)
+    public function stats(Request $request, Course $course)
     {
+        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $stats = [
             'total_students' => $course->enrollments()->count(),
             'active_students' => $course->enrollments()->where('status', 'active')->count(),
@@ -546,20 +587,19 @@ class CourseController extends Controller
      */
     public function enroll(Request $request, Course $course)
     {
-        $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
-        ]);
+        $userId = $request->user()->id;
 
-        $userId = $validated['user_id'];
+        if ($course->status !== 'published') {
+            return $this->errorResponse('Course is not available for enrollment', 422);
+        }
 
         // Check if already enrolled
         if ($course->isEnrolledBy($userId)) {
             return $this->errorResponse('User is already enrolled in this course', 400);
         }
 
-        // Check if course is free or user has purchased it
-        if (!$course->canAccess($userId)) {
-            return $this->errorResponse('User does not have access to this course', 403);
+        if ($course->pricing_type !== 'free') {
+            return $this->errorResponse('This course requires payment approval before enrollment', 403);
         }
 
         DB::beginTransaction();
@@ -583,8 +623,12 @@ class CourseController extends Controller
     /**
      * Get enrolled users for a course.
      */
-    public function enrolledUsers(Course $course)
+    public function enrolledUsers(Request $request, Course $course)
     {
+        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $enrollments = $course->enrollments()
             ->with(['user:id,name,email,profile_image'])
             ->orderBy('enrolled_at', 'desc')
@@ -669,5 +713,16 @@ class CourseController extends Controller
             DB::rollBack();
             return $this->errorResponse('Failed to update featured status: ' . $e->getMessage(), 500);
         }
+    }
+
+    private function canViewCourse(Request $request, Course $course): bool
+    {
+        if ($course->status === 'published') {
+            return true;
+        }
+
+        $user = $request->user('sanctum') ?? $request->user();
+
+        return app(LessonAccessService::class)->canManageCourse($user, $course);
     }
 }

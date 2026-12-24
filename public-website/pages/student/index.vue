@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-slate-50">
     <!-- Loading -->
     <div v-if="pageLoading" class="flex justify-center items-center min-h-[60vh]">
       <div class="text-center">
@@ -10,10 +10,10 @@
 
     <template v-else>
       <!-- Page header -->
-      <div class="bg-white border-b border-gray-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <h1 class="text-3xl font-bold text-gray-900">{{ $t('dashboard.student_dashboard') }}</h1>
-          <p class="mt-2 text-gray-600">
+      <div class="bg-indigo-950 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <h1 class="text-3xl font-extrabold">{{ $t('dashboard.student_dashboard') }}</h1>
+          <p class="mt-2 text-slate-200">
             {{ $t('dashboard.welcome_back') }}, {{ user?.name }}!
           </p>
         </div>
@@ -25,7 +25,7 @@
           <div
             v-for="stat in statCards"
             :key="stat.key"
-            class="bg-white rounded-lg shadow-sm border border-gray-200 p-6"
+            class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6"
           >
             <div class="flex items-center">
               <div :class="['flex-shrink-0 h-10 w-10 rounded-lg flex items-center justify-center', stat.bgClass]">
@@ -44,7 +44,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <!-- Enrolled courses -->
           <div class="lg:col-span-2">
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
               <div class="flex items-center justify-between mb-6">
                 <h2 class="text-xl font-bold text-gray-900">{{ $t('dashboard.my_courses') }}</h2>
                 <NuxtLink to="/courses" class="text-sm font-medium text-primary-600 hover:text-primary-500">
@@ -73,31 +73,28 @@
                 <div
                   v-for="course in enrolledCourses"
                   :key="course.id"
-                  class="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+                  class="border border-slate-100 rounded-2xl overflow-hidden hover:shadow-md transition-shadow"
                 >
-                  <div class="aspect-video bg-gray-100 relative">
+                  <div class="aspect-video bg-slate-100 relative">
                     <img
-                      v-if="course.thumbnail"
-                      :src="course.thumbnail"
+                      :src="course.thumbnail || '/placeholder-course.svg'"
                       :alt="course.title"
                       class="w-full h-full object-cover"
                     />
-                    <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
-                      <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                      </svg>
-                    </div>
                   </div>
                   <div class="p-4">
                     <h3 class="font-semibold text-gray-900 line-clamp-2 mb-2">{{ course.title }}</h3>
                     <p v-if="course.instructor?.name" class="text-sm text-gray-500 mb-3">
                       {{ $t('courses.instructor') }}: {{ course.instructor.name }}
                     </p>
+                    <div class="h-2 bg-slate-100 rounded-full mb-3">
+                      <div class="h-2 bg-teal-600 rounded-full" :style="{ width: `${course.progress_percentage || course.enrollment?.progress_percentage || 0}%` }"></div>
+                    </div>
                     <NuxtLink
                       :to="`/courses/${course.slug}`"
-                      class="text-sm font-medium text-primary-600 hover:text-primary-500"
+                      class="text-sm font-medium text-teal-700"
                     >
-                      {{ $t('dashboard.view_course') }} →
+                      عرض الدورة
                     </NuxtLink>
                   </div>
                 </div>
@@ -107,7 +104,7 @@
 
           <!-- Quick actions -->
           <div>
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
               <h2 class="text-xl font-bold text-gray-900 mb-4">{{ $t('dashboard.continue_learning') }}</h2>
               <div class="space-y-3">
                 <NuxtLink

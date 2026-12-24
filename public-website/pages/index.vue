@@ -1,176 +1,122 @@
 <template>
   <div>
-    <!-- Hero Section -->
-    <section class="bg-blue-600 text-white py-20">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center">
-          <h1 class="text-4xl md:text-6xl font-bold mb-6">
-            LearnOnCue - Educational Platform
-          </h1>
-          <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">
-            Comprehensive educational platform for Egyptian schools with recorded lessons and private tutoring sessions
-          </p>
-          <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <NuxtLink to="/courses" class="bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-3 rounded-md font-medium">
-              Browse Courses
-            </NuxtLink>
-            <NuxtLink to="/register" class="border-2 border-white text-white hover:bg-white hover:text-blue-600 text-lg px-8 py-3 rounded-md font-medium">
-              Get Started
-            </NuxtLink>
+    <section class="relative overflow-hidden text-white" :style="{ background: `linear-gradient(135deg, ${settings.primary_color || '#1E1B4B'}, #0F172A)` }">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+        <div>
+          <p class="text-teal-300 font-semibold mb-3">{{ tagline }}</p>
+          <h1 class="text-4xl md:text-5xl font-extrabold leading-tight mb-5">{{ heroTitle }}</h1>
+          <p class="text-lg text-slate-200 mb-8">{{ heroSubtitle }}</p>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <NuxtLink to="/courses" class="btn-primary text-center px-6 py-3">تصفح الدورات</NuxtLink>
+            <NuxtLink to="/register" class="border border-white/40 text-white px-6 py-3 rounded-xl text-center hover:bg-white/10">انضم كمعلم</NuxtLink>
+          </div>
+        </div>
+        <div v-if="settings.hero_image_url" class="rounded-3xl overflow-hidden shadow-2xl">
+          <img :src="settings.hero_image_url" :alt="heroTitle" class="w-full h-72 object-cover" />
+        </div>
+        <div v-else class="grid grid-cols-2 gap-4">
+          <div v-for="stat in statCards" :key="stat.key" class="bg-white/10 rounded-2xl p-5">
+            <div class="text-3xl font-extrabold">{{ stat.value }}</div>
+            <div class="text-slate-200 text-sm mt-1">{{ stat.label }}</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Features Section -->
+    <section class="py-8 bg-white border-b border-slate-100" v-if="settings.hero_image_url">
+      <div class="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div v-for="stat in statCards" :key="stat.key" class="rounded-2xl border border-slate-100 p-5">
+          <div class="text-3xl font-extrabold text-indigo-950">{{ stat.value }}</div>
+          <div class="text-slate-500 text-sm mt-1">{{ stat.label }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="text-3xl font-extrabold text-slate-900 mb-8">المراحل التعليمية</h2>
+        <div v-if="stages.length === 0" class="text-slate-500">لا توجد مراحل معروضة حالياً.</div>
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <NuxtLink
+            v-for="stage in stages"
+            :key="stage.id"
+            :to="`/courses?educational_stage_id=${stage.id}`"
+            class="bg-white rounded-2xl border border-slate-100 p-6 hover:shadow-md transition-shadow"
+          >
+            <div class="h-12 w-12 rounded-xl mb-4 flex items-center justify-center text-white" :style="{ background: settings.accent_color || '#0D9488' }">
+              {{ (stage.name_ar || stage.name || '').charAt(0) }}
+            </div>
+            <h3 class="font-bold text-lg">{{ stage.name_ar || stage.name }}</h3>
+          </NuxtLink>
+        </div>
+      </div>
+    </section>
+
     <section class="py-16 bg-white">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-          <h2 class="text-3xl font-bold text-gray-900 mb-4">
-            Why Choose LearnOnCue?
-          </h2>
-          <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-            We provide comprehensive educational solutions designed specifically for the Egyptian curriculum
-          </p>
+        <div class="flex items-center justify-between mb-8">
+          <h2 class="text-3xl font-extrabold">دورات مميزة</h2>
+          <NuxtLink to="/courses" class="text-sm font-semibold" :style="{ color: settings.accent_color || '#0D9488' }">كل الدورات</NuxtLink>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div v-for="feature in features" :key="feature.id" class="text-center">
-            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="feature.icon"></path>
-              </svg>
-            </div>
-            <h3 class="text-xl font-semibold text-gray-900 mb-2">
-              {{ feature.title }}
-            </h3>
-            <p class="text-gray-600">
-              {{ feature.description }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Featured Courses Section -->
-    <section class="py-16 bg-gray-50">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-          <h2 class="text-3xl font-bold text-gray-900 mb-4">
-            Featured Courses
-          </h2>
-          <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-            Discover our most popular and highly-rated courses
-          </p>
-        </div>
-
-        <div v-if="loading" class="flex justify-center">
-          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        </div>
-
-        <div v-else-if="featuredCourses.length === 0" class="text-center py-12">
-          <p class="text-gray-500">No featured courses available at the moment</p>
-        </div>
-
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <div v-for="course in featuredCourses" :key="course.id" class="bg-white rounded-lg shadow-md overflow-hidden">
-            <div class="relative">
-              <img 
-                v-if="course.thumbnail" 
-                :src="course.thumbnail" 
-                :alt="course.title"
-                class="w-full h-48 object-cover"
-              />
-              <div v-else class="w-full h-48 bg-gray-200 flex items-center justify-center">
-                <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                </svg>
-              </div>
-              <div class="absolute top-4 right-4">
-                <span class="bg-blue-600 text-white px-2 py-1 rounded text-xs font-medium">
-                  Featured
+        <div v-if="loading" class="text-slate-500">جاري التحميل...</div>
+        <div v-else-if="featuredCourses.length === 0" class="text-slate-500">لا توجد دورات منشورة حالياً.</div>
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <article v-for="course in featuredCourses" :key="course.id" class="bg-slate-50 rounded-2xl overflow-hidden border border-slate-100">
+            <img :src="course.thumbnail || '/placeholder-course.svg'" :alt="course.title" class="w-full h-44 object-cover" />
+            <div class="p-5">
+              <h3 class="font-bold text-lg mb-1">{{ course.title }}</h3>
+              <p class="text-sm text-slate-500 mb-3">{{ course.instructor?.name }}</p>
+              <div class="flex items-center justify-between text-sm text-slate-600 mb-4">
+                <span>{{ course.lessons_count || 0 }} درس</span>
+                <span class="font-bold" :style="{ color: settings.accent_color || '#0D9488' }">
+                  {{ course.pricing_type === 'free' ? 'مجاني' : `${course.price}` }}
                 </span>
               </div>
+              <NuxtLink :to="`/courses/${course.slug}`" class="btn-primary w-full text-center block">عرض الدورة</NuxtLink>
             </div>
-            
-            <div class="p-6">
-              <h3 class="text-xl font-semibold text-gray-900 mb-2">
-                {{ course.title }}
-              </h3>
-              
-              <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center space-x-4">
-                  <span class="text-sm text-gray-500">
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    {{ course.duration_hours }}h
-                  </span>
-                  <span class="text-sm text-gray-500">
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                    </svg>
-                    {{ course.students_count }} students
-                  </span>
-                </div>
-                <div>
-                  <span v-if="course.pricing_type === 'free'" class="text-green-600 font-bold">
-                    Free
-                  </span>
-                  <span v-else>
-                    {{ formatPrice(course.price, course.currency) }}
-                  </span>
-                </div>
-              </div>
-              
-              <div>
-                <NuxtLink 
-                  :to="`/courses/${course.slug}`" 
-                  class="bg-blue-600 hover:bg-blue-700 text-white w-full text-center block px-4 py-2 rounded-md font-medium"
-                >
-                  View Course
-                </NuxtLink>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="text-center mt-12">
-          <NuxtLink to="/courses" class="border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white text-lg px-8 py-3 rounded-md font-medium">
-            View All Courses
-          </NuxtLink>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- Statistics Section -->
-    <section class="py-16 bg-blue-600 text-white">
+    <section class="py-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
-          <div v-for="stat in statistics" :key="stat.id">
-            <div class="text-4xl font-bold mb-2">{{ stat.value }}</div>
-            <div class="text-blue-100">{{ stat.label }}</div>
+        <div class="flex items-center justify-between mb-8">
+          <h2 class="text-3xl font-extrabold">معلمون معتمدون</h2>
+          <NuxtLink to="/teachers" class="text-sm font-semibold" :style="{ color: settings.accent_color || '#0D9488' }">كل المعلمين</NuxtLink>
+        </div>
+        <div v-if="teachers.length === 0" class="text-slate-500">لا يوجد معلمون معتمدون حالياً.</div>
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <article v-for="teacher in teachers.slice(0, 8)" :key="teacher.id" class="bg-white rounded-2xl border border-slate-100 p-6 text-center">
+            <img v-if="teacher.profile_image" :src="teacher.profile_image" :alt="teacher.name" class="h-16 w-16 rounded-full object-cover mx-auto mb-3" />
+            <div v-else class="h-16 w-16 rounded-full mx-auto mb-3 flex items-center justify-center text-white font-bold" :style="{ background: settings.primary_color || '#1E1B4B' }">
+              {{ teacher.name?.charAt(0) }}
+            </div>
+            <h3 class="font-bold">{{ teacher.name }}</h3>
+            <p class="text-sm text-slate-500 mt-1">{{ teacher.courses_count }} دورة · {{ teacher.students_count }} طالب</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-16 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="text-3xl font-extrabold mb-8">لماذا {{ brandName }}؟</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div v-for="feature in features" :key="feature.title" class="rounded-2xl border border-slate-100 p-6">
+            <h3 class="font-bold mb-2">{{ feature.title }}</h3>
+            <p class="text-slate-600 text-sm">{{ feature.description }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- CTA Section -->
-    <section class="py-16 bg-white">
-      <div class="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-        <h2 class="text-3xl font-bold text-gray-900 mb-4">
-          Ready to Start Learning?
-        </h2>
-        <p class="text-xl text-gray-600 mb-8">
-          Join thousands of students who are already learning with LearnOnCue
-        </p>
-        <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <NuxtLink to="/register" class="bg-blue-600 hover:bg-blue-700 text-white text-lg px-8 py-3 rounded-md font-medium">
-            Get Started
-          </NuxtLink>
-          <NuxtLink to="/contact" class="border-2 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white text-lg px-8 py-3 rounded-md font-medium">
-            Contact Us
-          </NuxtLink>
+    <section class="py-16">
+      <div class="max-w-5xl mx-auto px-4">
+        <div class="rounded-3xl p-8 md:p-12 text-white" :style="{ background: settings.primary_color || '#1E1B4B' }">
+          <h2 class="text-3xl font-extrabold mb-3">هل أنت معلم؟</h2>
+          <p class="text-slate-200 mb-6">أنشئ حساب معلم، وبعد الاعتماد انشر دوراتك في الكتالوج الموحد.</p>
+          <NuxtLink to="/register" class="btn-primary inline-block px-6 py-3">سجّل كمعلم</NuxtLink>
         </div>
       </div>
     </section>
@@ -178,97 +124,56 @@
 </template>
 
 <script setup lang="ts">
-// SEO Meta
+const { settings, brandName, tagline, heroTitle, heroSubtitle } = useSiteSettings()
+
 useHead({
-  title: 'LearnOnCue - Educational Platform for Egyptian Schools',
+  title: `${brandName.value} - منصة تعليمية`,
   meta: [
-    { name: 'description', content: 'Comprehensive educational platform for Egyptian schools with recorded lessons and private tutoring sessions' },
-    { property: 'og:title', content: 'LearnOnCue - Educational Platform for Egyptian Schools' },
-    { property: 'og:description', content: 'Comprehensive educational platform for Egyptian schools with recorded lessons and private tutoring sessions' },
-    { property: 'og:type', content: 'website' },
-    { property: 'og:url', content: 'https://learnoncue.com' },
-    { name: 'twitter:title', content: 'LearnOnCue - Educational Platform for Egyptian Schools' },
-    { name: 'twitter:description', content: 'Comprehensive educational platform for Egyptian schools with recorded lessons and private tutoring sessions' }
+    { name: 'description', content: heroSubtitle.value }
   ]
 })
 
-// Reactive data
 const loading = ref(true)
-const featuredCourses = ref([])
-const selectedCurrency = ref(null)
+const featuredCourses = ref<any[]>([])
+const stages = ref<any[]>([])
+const teachers = ref<any[]>([])
+const stats = ref({ teachers: 0, courses: 0, lessons: 0, students: 0 })
 
-// Static data
+const statCards = computed(() => [
+  { key: 'teachers', value: stats.value.teachers, label: 'معلمون معتمدون' },
+  { key: 'courses', value: stats.value.courses, label: 'دورات منشورة' },
+  { key: 'lessons', value: stats.value.lessons, label: 'دروس منشورة' },
+  { key: 'students', value: stats.value.students, label: 'طلاب مسجلون' }
+])
+
 const features = [
-  {
-    id: 1,
-    title: 'Comprehensive Courses',
-    description: 'Access to a wide range of educational courses covering all Egyptian curriculum subjects',
-    icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'
-  },
-  {
-    id: 2,
-    title: 'Expert Teachers',
-    description: 'Learn from qualified and experienced teachers who understand the Egyptian education system',
-    icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'
-  },
-  {
-    id: 3,
-    title: 'Flexible Learning',
-    description: 'Study at your own pace with 24/7 access to course materials and recorded lessons',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
-  }
+  { title: 'دروس مسجلة', description: 'شاهد الدروس في أي وقت مع متابعة تقدمك.' },
+  { title: 'اختبارات', description: 'اختبارات مرتبطة بالدورات لقياس الفهم.' },
+  { title: 'دورات يملكها المعلمون', description: 'كل دورة يديرها معلمها المعتمد.' },
+  { title: 'طلب دفع يدوي', description: 'الاشتراك في الدورات المدفوعة عبر طلب دفع يراجعه المعلم أو الإدارة.' }
 ]
 
-const statistics = [
-  {
-    id: 1,
-    value: '500+',
-    label: 'Courses Available'
-  },
-  {
-    id: 2,
-    value: '50+',
-    label: 'Expert Teachers'
-  },
-  {
-    id: 3,
-    value: '10,000+',
-    label: 'Happy Students'
-  },
-  {
-    id: 4,
-    value: '95%',
-    label: 'Success Rate'
-  }
-]
-
-// Methods
-const loadFeaturedCourses = async () => {
+onMounted(async () => {
+  const api = useApi()
   try {
-    const api = useApi()
-    const response = await api.get('/courses/featured')
-    featuredCourses.value = response.data.data
+    const [home, featured, catalog, stageRes, teacherRes] = await Promise.all([
+      api.get('/public/home'),
+      api.get('/courses/featured'),
+      api.get('/courses', { params: { status: 'published', exclude_description: true } }),
+      api.get('/educational-stages'),
+      api.get('/teachers')
+    ])
+    stats.value = home.data?.data || stats.value
+    const featuredData = featured.data?.data || []
+    const catalogData = catalog.data?.data
+    const published = Array.isArray(catalogData) ? catalogData : (catalogData?.data || [])
+    featuredCourses.value = (featuredData.length ? featuredData : published).slice(0, 6)
+    stages.value = stageRes.data?.data || []
+    teachers.value = teacherRes.data?.data || []
   } catch (error) {
-    console.error('Failed to load featured courses:', error)
+    featuredCourses.value = []
   } finally {
     loading.value = false
   }
-}
-
-const formatPrice = (price: number, currency: any) => {
-  if (!currency) return `$${price}`
-  
-  const formattedPrice = price.toFixed(currency.decimal_places || 2)
-  
-  if (currency.position === 'before') {
-    return `${currency.symbol}${formattedPrice}`
-  } else {
-    return `${formattedPrice} ${currency.symbol}`
-  }
-}
-
-// Load data on mount
-onMounted(async () => {
-  await loadFeaturedCourses()
 })
 </script>

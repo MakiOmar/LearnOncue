@@ -28,10 +28,18 @@ class QuizController extends Controller
     public function index(Request $request)
     {
         $query = Quiz::with([
-            'course:id,title,title_ar,title_en',
+            'course:id,title,title_ar,title_en,instructor_id',
             'lesson:id,title,title_ar,title_en',
             'questions:id,quiz_id,question,type,points,order_index',
         ]);
+
+        $user = $request->user();
+        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
+            $query->where(function ($q) use ($user) {
+                $q->whereHas('course', fn ($course) => $course->where('instructor_id', $user->id))
+                    ->orWhereHas('lesson.course', fn ($course) => $course->where('instructor_id', $user->id));
+            });
+        }
 
         if ($request->has('course_id')) {
             $query->where('course_id', $request->course_id);
@@ -107,6 +115,14 @@ class QuizController extends Controller
             return $this->errorResponse('Either course_id or lesson_id must be provided', 400);
         }
 
+        $courseModel = ! empty($validated['course_id'])
+            ? Course::find($validated['course_id'])
+            : \App\Models\Lesson::find($validated['lesson_id'])?->course;
+        if (! $this->gradingService->userCanManageQuiz(new Quiz(['course_id' => $courseModel?->id, 'lesson_id' => $validated['lesson_id'] ?? null]), (int) $request->user()->id)
+            && ! app(\App\Services\LessonAccessService::class)->canManageCourse($request->user(), $courseModel)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         DB::beginTransaction();
         try {
             $quiz = Quiz::create($validated);
@@ -129,13 +145,11 @@ class QuizController extends Controller
     {
         $this->ensureLessonQuizPublished($quiz);
 
-        $user = auth()->user();
+        $user = request()->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
 
-        if ($user && ! $isManager) {
-            if (! $this->gradingService->userCanAccessQuiz($quiz, $user->id)) {
-                return $this->errorResponse('User does not have access to this quiz', 403);
-            }
+        if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
+            return $this->errorResponse('User does not have access to this quiz', 403);
         }
 
         $quiz->load([
@@ -193,6 +207,10 @@ class QuizController extends Controller
             'lesson_id' => 'nullable|exists:lessons,id',
         ]);
 
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         DB::beginTransaction();
         try {
             if (isset($validated['status']) && $validated['status'] === 'published' && ! $quiz->published_at) {
@@ -215,8 +233,12 @@ class QuizController extends Controller
     /**
      * Remove the specified quiz.
      */
-    public function destroy(Quiz $quiz)
+    public function destroy(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         DB::beginTransaction();
         try {
             $quiz->delete();
@@ -237,9 +259,9 @@ class QuizController extends Controller
     {
         $this->ensureLessonQuizPublished($quiz);
 
-        $userId = auth()->id();
+        $user = request()->user('sanctum') ?? auth()->user();
 
-        if (! $this->gradingService->userCanAccessQuiz($quiz, $userId)) {
+        if (! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
             return $this->errorResponse('Access denied to this quiz', 403);
         }
 
@@ -264,10 +286,10 @@ class QuizController extends Controller
      */
     public function questions(Quiz $quiz)
     {
-        $user = auth()->user();
+        $user = request()->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
 
-        if ($user && ! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user->id)) {
+        if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
             return $this->errorResponse('Access denied to this quiz', 403);
         }
 
@@ -556,6 +578,10 @@ class QuizController extends Controller
             return $this->errorResponse('Question does not belong to this attempt', 422);
         }
 
+        if (! $this->gradingService->userCanManageQuiz($attempt->quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only grade quizzes on your own courses.', 403);
+        }
+
         $results = $attempt->results ?? [];
         $results[$question->id] = array_merge($results[$question->id] ?? [], [
             'points_earned' => $validated['points_earned'],
@@ -660,6 +686,10 @@ class QuizController extends Controller
      */
     public function storeQuestion(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $validated = $this->validateQuestionPayload($request);
 
         $question = $quiz->questions()->create($validated);
@@ -685,6 +715,11 @@ class QuizController extends Controller
      */
     public function updateQuestion(Request $request, QuizQuestion $question)
     {
+        $question->loadMissing('quiz');
+        if (! $this->gradingService->userCanManageQuiz($question->quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $validated = $this->validateQuestionPayload($request, false);
         $question->update($validated);
 
@@ -710,6 +745,11 @@ class QuizController extends Controller
      */
     public function destroyQuestion(QuizQuestion $question)
     {
+        $question->loadMissing('quiz');
+        if (! $this->gradingService->userCanManageQuiz($question->quiz, (int) request()->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $question->options()->delete();
         $question->delete();
 
@@ -743,6 +783,10 @@ class QuizController extends Controller
         ]);
 
         $question = QuizQuestion::findOrFail($questionId);
+        $question->loadMissing('quiz');
+        if (! $this->gradingService->userCanManageQuiz($question->quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
         $option = $question->options()->create($request->only(['option_text', 'is_correct', 'order_index', 'explanation']));
 
         return $this->successResponse($option, 'Option created successfully', 201);
@@ -758,6 +802,10 @@ class QuizController extends Controller
         ]);
 
         $option = QuizOption::findOrFail($optionId);
+        $option->loadMissing('question.quiz');
+        if (! $this->gradingService->userCanManageQuiz($option->question->quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
         $option->update($request->only(['option_text', 'is_correct', 'order_index', 'explanation']));
 
         return $this->successResponse($option, 'Option updated successfully');
@@ -765,7 +813,12 @@ class QuizController extends Controller
 
     public function destroyOption($optionId)
     {
-        QuizOption::findOrFail($optionId)->delete();
+        $option = QuizOption::findOrFail($optionId);
+        $option->loadMissing('question.quiz');
+        if (! $this->gradingService->userCanManageQuiz($option->question->quiz, (int) request()->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+        $option->delete();
 
         return $this->successResponse(null, 'Option deleted successfully');
     }

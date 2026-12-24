@@ -24,6 +24,8 @@ class Lesson extends Model
         'type',
         'content',
         'video_url',
+        'video_provider',
+        'video_asset_id',
         'audio_url',
         'document_url',
         'file_url',
@@ -215,27 +217,9 @@ class Lesson extends Model
 
     public function canAccess($userId)
     {
-        // Admin users can access everything
-        $user = \App\Models\User::find($userId);
-        if ($user && $user->role === 'admin') {
-            return true;
-        }
-        
-        // Check if user is enrolled in the course
-        if ($this->course->canAccess($userId)) {
-            return true;
-        }
+        $user = $userId ? \App\Models\User::find($userId) : null;
 
-        // Check if lesson is free or preview
-        if ($this->is_free || $this->is_preview) {
-            return true;
-        }
-
-        // Check if user purchased this specific lesson
-        return $this->purchases()
-            ->where('user_id', $userId)
-            ->where('payment_status', 'completed')
-            ->exists();
+        return app(\App\Services\LessonAccessService::class)->canReadLesson($user, $this);
     }
 
     public function getNextLesson()

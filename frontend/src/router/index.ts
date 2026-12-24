@@ -3,7 +3,7 @@ import { useAuthStore } from '@/stores/auth'
 import LoginView from '@/views/LoginView.vue'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory('/dashboard/'),
   routes: [
     {
       path: '/',
@@ -117,6 +117,21 @@ const router = createRouter({
           path: 'essay-grading',
           name: 'admin-essay-grading',
           component: () => import('@/views/admin/EssayGradingQueue.vue')
+        },
+        {
+          path: 'teachers',
+          name: 'admin-teachers',
+          component: () => import('@/views/admin/TeacherApprovalsView.vue')
+        },
+        {
+          path: 'settings',
+          name: 'admin-settings',
+          component: () => import('@/views/admin/SiteSettingsView.vue')
+        },
+        {
+          path: 'payment-requests',
+          name: 'admin-payment-requests',
+          component: () => import('@/views/PaymentRequestsView.vue')
         }
       ]
     },
@@ -149,6 +164,36 @@ const router = createRouter({
           path: 'students',
           name: 'teacher-students',
           component: () => import('@/views/teacher/StudentsView.vue')
+        },
+        {
+          path: 'courses',
+          name: 'teacher-courses',
+          component: () => import('@/views/admin/CoursesManagementView.vue')
+        },
+        {
+          path: 'courses/create',
+          name: 'teacher-course-create',
+          component: () => import('@/views/admin/CourseCreateView.vue')
+        },
+        {
+          path: 'courses/:id/edit',
+          name: 'teacher-course-edit',
+          component: () => import('@/views/admin/CourseEditView.vue')
+        },
+        {
+          path: 'media',
+          name: 'teacher-media',
+          component: () => import('@/views/admin/MediaLibraryView.vue')
+        },
+        {
+          path: 'payment-requests',
+          name: 'teacher-payment-requests',
+          component: () => import('@/views/PaymentRequestsView.vue')
+        },
+        {
+          path: 'pending',
+          name: 'teacher-pending',
+          component: () => import('@/views/teacher/PendingApprovalView.vue')
         }
       ]
     },
@@ -210,6 +255,11 @@ const router = createRouter({
       ]
     },
     // General dashboard (fallback)
+    {
+      path: '/setup',
+      name: 'setup',
+      component: () => import('@/views/SetupView.vue')
+    },
     {
       path: '/dashboard',
       name: 'dashboard',
@@ -288,6 +338,11 @@ router.beforeEach((to, from, next) => {
     return
   }
 
+  if (authStore.isTeacher && authStore.user?.approval_status === 'pending' && to.name !== 'teacher-pending') {
+    next('/teacher/pending')
+    return
+  }
+
   // Routes that require student role
   if (to.meta.requiresStudent && !authStore.isStudent) {
     next('/dashboard')
@@ -300,9 +355,9 @@ router.beforeEach((to, from, next) => {
     if (authStore.isAdmin) {
       next('/admin/dashboard')
     } else if (authStore.isTeacher) {
-      next('/teacher/dashboard')
+      next(authStore.user?.approval_status === 'pending' ? '/teacher/pending' : '/teacher/dashboard')
     } else if (authStore.isStudent) {
-      next('/student/dashboard')
+      window.location.href = '/'
     } else {
       next('/dashboard')
     }

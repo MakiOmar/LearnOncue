@@ -32,8 +32,8 @@ export const useAuth = () => {
   const isStudent = computed(() => STUDENT_ROLES.includes(user.value?.role as typeof STUDENT_ROLES[number]))
 
   const getRoleHome = (role?: string) => {
-    if (role && ADMIN_ROLES.includes(role as typeof ADMIN_ROLES[number])) return '/admin'
-    if (role && TEACHER_ROLES.includes(role as typeof TEACHER_ROLES[number])) return '/teacher'
+    if (role && ADMIN_ROLES.includes(role as typeof ADMIN_ROLES[number])) return '/dashboard/admin/dashboard'
+    if (role && TEACHER_ROLES.includes(role as typeof TEACHER_ROLES[number])) return '/dashboard/teacher/dashboard'
     if (role && STUDENT_ROLES.includes(role as typeof STUDENT_ROLES[number])) return '/student'
     return '/'
   }

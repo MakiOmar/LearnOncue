@@ -12,8 +12,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Add 'file' and 'quiz' to the type ENUM
-        DB::statement("ALTER TABLE lessons MODIFY COLUMN type ENUM('text', 'video', 'live', 'audio', 'document', 'interactive', 'assignment', 'quiz', 'file') DEFAULT 'text'");
+        if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE lessons MODIFY COLUMN type ENUM('text', 'video', 'live', 'audio', 'document', 'interactive', 'assignment', 'quiz', 'file') DEFAULT 'text'");
+        }
         
         // Add is_published column if it doesn't exist
         if (!Schema::hasColumn('lessons', 'is_published')) {

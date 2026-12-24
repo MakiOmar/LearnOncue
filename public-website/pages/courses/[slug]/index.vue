@@ -10,7 +10,7 @@
     </div>
   </div>
 
-  <div v-else class="min-h-screen bg-gray-50">
+  <div v-else class="min-h-screen bg-slate-50">
     <!-- Hero banner with course thumbnail as background -->
     <section class="relative min-h-[280px] md:min-h-[360px] flex items-end overflow-hidden">
       <img
@@ -21,7 +21,7 @@
       />
       <div
         class="absolute inset-0"
-        :class="course.thumbnail ? 'bg-gradient-to-t from-gray-900/95 via-gray-900/70 to-gray-900/40' : 'bg-gradient-to-br from-blue-800 to-blue-950'"
+        :class="course.thumbnail ? 'bg-gradient-to-t from-slate-950/95 via-indigo-950/70 to-slate-900/40' : 'bg-gradient-to-br from-indigo-950 to-slate-950'"
       ></div>
 
       <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
@@ -110,7 +110,7 @@
         <!-- Main Content -->
         <div class="flex-1 min-w-0 order-2 lg:order-1">
           <!-- Course Description -->
-          <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-8">
             <h2 class="text-2xl font-bold text-gray-900 mb-4">
               {{ $t('courses.description') }}
             </h2>
@@ -261,7 +261,7 @@
         <!-- Sidebar: price card + related courses -->
         <div class="lg:w-80 flex-shrink-0 order-1 lg:order-2 space-y-6">
           <!-- Purchase card -->
-          <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm lg:sticky lg:top-8">
+          <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm lg:sticky lg:top-8">
             <div class="text-center mb-6">
               <div class="text-3xl font-bold text-gray-900 mb-2">
                 <span v-if="course.pricing_type === 'free'">{{ $t('courses.free') }}</span>
@@ -481,16 +481,16 @@ const purchaseCourse = async () => {
   purchasing.value = true
   try {
     const api = useApi()
-    const response = await api.post(`/payments/courses/${course.value.id}/purchase`)
-    
-    // Handle payment response
-    if (response.data.data.payment_url) {
-      // Redirect to payment gateway
-      window.location.href = response.data.data.payment_url
-    } else {
-      // Payment completed, redirect to course
-      await navigateTo(`/student/courses/${course.value.id}`)
+    const reference = window.prompt('أدخل رقم عملية التحويل (إنستاباي / فودافون كاش)')
+    if (!reference) {
+      purchasing.value = false
+      return
     }
+    await api.post(`/courses/${course.value.id}/payment-requests`, {
+      payment_method: 'instapay',
+      reference
+    })
+    window.alert('تم إرسال طلب الدفع وبانتظار موافقة المعلم')
   } catch (error) {
     console.error('Failed to purchase course:', error)
     // Show error message

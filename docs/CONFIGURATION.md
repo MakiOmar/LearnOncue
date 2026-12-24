@@ -1,0 +1,54 @@
+# LearnOnCue configuration
+
+## Domain layout
+
+- `/` serves the Nuxt public catalog.
+- `/dashboard` serves the Vue admin and teacher app.
+- `/api` proxies to Laravel.
+
+Vue is built with `base: '/dashboard/'`. Both frontends should call the same-origin `/api`.
+
+Set `frontend/.env` to `VITE_API_URL=/api`. Direct browser calls to `http://localhost:8000/api` fail under deny-by-default CORS.
+
+## First-run setup
+
+`POST /api/setup` creates the platform admin and site settings, then writes `install_completed_at`. A second setup request returns `409`.
+
+## Feature and video settings
+
+Site branding lives in `site_settings`. `GET /api/settings` returns the public keys:
+
+- `site_name`, `site_name_ar`, `site_tagline`, `site_tagline_ar`
+- `logo_url`, `primary_color`, `accent_color`
+- `hero_title`, `hero_title_ar`, `hero_subtitle`, `hero_subtitle_ar`, `hero_image_url`
+- `footer_text`, `footer_text_ar`
+- `social_facebook`, `social_x`, `social_youtube`, `social_instagram`
+- `contact_phone`, `default_language`, `video_providers`
+
+`contact_email` stays admin-only and is not included in the public payload. Admins update the values with `PUT /api/settings`.
+
+Public catalog helpers:
+
+- `GET /api/public/home` returns approved teacher, published course, published lesson, and active enrollment counts.
+- `GET /api/teachers` returns approved teachers with name, photo, course count, and student count. Emails and phones are omitted.
+
+Gumlet secrets stay on the server:
+
+- `GUMLET_API_KEY`
+- `GUMLET_SIGNING_SECRET`
+- `GUMLET_API_BASE`
+- `GUMLET_PLAYBACK_BASE`
+
+Self-hosted lesson videos use the private `lesson_videos` disk.
+
+## CORS
+
+Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a browser client is not same-origin.
+
+## Existing data
+
+```bash
+php artisan learnoncue:confirm-admin admin@example.com
+```
+
+This keeps the chosen admin, demotes other privileged accounts, maps legacy teacher roles, and leaves courses and enrollments in place.

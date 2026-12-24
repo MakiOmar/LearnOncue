@@ -22,24 +22,10 @@ class CheckRole
             ], 401);
         }
 
-        $userRole = $request->user()->role;
-        
-        // Map platform_admin to admin for role checking
-        if ($userRole === 'platform_admin') {
-            $userRole = 'admin';
-        }
-        
-        // Map school_teacher to teacher for role checking
-        if ($userRole === 'school_teacher') {
-            $userRole = 'teacher';
-        }
+        $userRole = \App\Support\RoleHelper::normalize($request->user()->role);
+        $roles = array_map(fn ($role) => $role === 'instructor' ? 'teacher' : $role, $roles);
 
-        // Map school_student to student for role checking
-        if ($userRole === 'school_student') {
-            $userRole = 'student';
-        }
-
-        if (!in_array($userRole, $roles)) {
+        if (!in_array($userRole, $roles, true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Access denied. Insufficient permissions.'

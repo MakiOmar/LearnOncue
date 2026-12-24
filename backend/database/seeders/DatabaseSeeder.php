@@ -20,5 +20,10 @@ class DatabaseSeeder extends Seeder
             SubjectSeeder::class,
             UserSeeder::class,
         ]);
+
+        $schoolTypeIds = \App\Models\SchoolType::pluck('id');
+        foreach (\App\Models\EducationalStage::all() as $stage) {
+            $stage->schoolTypes()->syncWithoutDetaching($schoolTypeIds);
+        }
     }
 }

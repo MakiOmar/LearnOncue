@@ -123,26 +123,11 @@ class QuizGradingService
     /**
      * Check whether user has access to take/review a quiz.
      */
-    public function userCanAccessQuiz(Quiz $quiz, int $userId): bool
+    public function userCanAccessQuiz(Quiz $quiz, ?int $userId): bool
     {
-        $user = \App\Models\User::find($userId);
-        if (! $user) {
-            return false;
-        }
+        $user = $userId ? \App\Models\User::find($userId) : null;
 
-        if (in_array($user->role, ['admin', 'platform_admin', 'school_admin'])) {
-            return true;
-        }
-
-        if ($quiz->course) {
-            return $quiz->course->canAccess($userId);
-        }
-
-        if ($quiz->lesson) {
-            return $quiz->lesson->canAccess($userId);
-        }
-
-        return false;
+        return app(LessonAccessService::class)->canReadQuiz($user, $quiz);
     }
 
     /**
@@ -155,14 +140,9 @@ class QuizGradingService
             return false;
         }
 
-        if (in_array($user->role, ['admin', 'platform_admin', 'school_admin'])) {
-            return true;
-        }
+        $quiz->loadMissing(['course', 'lesson.course']);
+        $course = $quiz->course ?: $quiz->lesson?->course;
 
-        if ($quiz->course && (int) $quiz->course->instructor_id === $userId) {
-            return true;
-        }
-
-        return in_array($user->role, ['teacher', 'school_teacher']);
+        return app(LessonAccessService::class)->canManageCourse($user, $course);
     }
 }
