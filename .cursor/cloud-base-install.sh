@@ -2,6 +2,7 @@
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
+export COMPOSER_ALLOW_SUPERUSER=1
 
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
@@ -18,10 +19,29 @@ sudo apt-get install -y --no-install-recommends \
   git \
   curl
 
+install_composer() {
+  local tmp expected actual
+  tmp="$(mktemp -d)"
+  curl -fsSL https://getcomposer.org/installer -o "$tmp/composer-setup.php"
+  expected="$(curl -fsSL https://composer.github.io/installer.sig)"
+  actual="$(php -r "echo hash_file('sha384', '$tmp/composer-setup.php');")"
+  if [ "$expected" != "$actual" ]; then
+    echo "Composer installer checksum mismatch." >&2
+    rm -rf "$tmp"
+    exit 1
+  fi
+  php "$tmp/composer-setup.php" --install-dir="$tmp" --filename=composer
+  if [ "$(id -u)" -eq 0 ]; then
+    mv "$tmp/composer" /usr/local/bin/composer
+  else
+    sudo mv "$tmp/composer" /usr/local/bin/composer
+  fi
+  chmod +x /usr/local/bin/composer
+  rm -rf "$tmp"
+}
+
 if ! command -v composer >/dev/null 2>&1; then
-  curl -fsSL https://getcomposer.org/installer | php -- --install-dir=/tmp --filename=composer-setup.php
-  sudo php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
-  rm -f /tmp/composer-setup.php
+  install_composer
 fi
 
 if ! command -v node >/dev/null 2>&1; then

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export COMPOSER_ALLOW_SUPERUSER=1
 
 cd "$ROOT/backend"
 if [ ! -f .env ]; then
