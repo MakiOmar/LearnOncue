@@ -33,7 +33,9 @@ Site branding lives in `site_settings`. `GET /api/settings` returns the public k
 - `contact_phone`, `default_language`, `video_providers`
 - `search_indexing_enabled` (boolean, default `true`)
 
-`contact_email` stays admin-only and is not included in the public payload. Admins update the values with `PUT /api/settings`.
+`contact_email` stays admin-only and is not included in the public payload. Admins update the values with `PUT /api/settings`. Logo and hero image URLs can be chosen from the media library on the site settings screen.
+
+Currency settings are read with `GET /api/currencies/settings` and updated with `PUT /api/currencies/settings`. The payload includes `default_currency_id` and `api_key_set`. The stored `api_key` is never returned. Sending a blank `api_key` leaves the saved key unchanged.
 
 When `search_indexing_enabled` is `false`, the public site sends `noindex, nofollow` in the robots meta tag and `X-Robots-Tag`, and `/robots.txt` returns `Disallow: /`. The dashboard stays `noindex` in every case.
 

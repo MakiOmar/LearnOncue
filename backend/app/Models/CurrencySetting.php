@@ -161,6 +161,7 @@ class CurrencySetting extends Model
 
         return [
             'multi_currency_enabled' => $settings->multi_currency_enabled,
+            'default_currency_id' => $settings->default_currency_id,
             'default_currency' => $defaultCurrency ? [
                 'id' => $defaultCurrency->id,
                 'code' => $defaultCurrency->code,
@@ -171,6 +172,7 @@ class CurrencySetting extends Model
             ] : null,
             'exchange_rate_source' => $settings->exchange_rate_source,
             'api_provider' => $settings->api_provider,
+            'api_key_set' => filled($settings->api_key),
             'update_interval_hours' => $settings->update_interval_hours,
             'auto_update_enabled' => $settings->auto_update_enabled,
             'last_api_update' => $settings->last_api_update,

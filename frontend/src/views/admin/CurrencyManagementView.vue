@@ -1,235 +1,134 @@
 <template>
   <div class="space-y-6">
-    <!-- Header -->
-    <div class="flex justify-between items-center">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
       <div>
         <h1 class="text-3xl font-bold text-secondary-900">{{ $t('currency.management') }}</h1>
         <p class="mt-2 text-secondary-600">{{ $t('currency.manage_currencies_description') }}</p>
       </div>
-      <div class="flex space-x-3">
-        <button
-          @click="openSettingsModal"
-          class="btn-outline"
-        >
-          <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-          </svg>
-          {{ $t('currency.settings') }}
-        </button>
-        <button
-          @click="openCreateModal"
-          class="btn-primary"
-        >
-          <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-          </svg>
-          {{ $t('currency.add_currency') }}
-        </button>
-      </div>
+      <button type="button" class="btn-primary min-h-10" @click="openCreateModal">
+        {{ $t('currency.add_currency') }}
+      </button>
     </div>
 
-    <!-- Settings Panel -->
-    <div class="bg-white p-6 rounded-lg shadow-sm border border-secondary-200">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-medium text-gray-900">{{ $t('currency.multi_currency_settings') }}</h3>
-        <div class="flex items-center space-x-3">
-          <span class="text-sm text-gray-600">{{ $t('currency.multi_currency_enabled') }}:</span>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              v-model="settings.multi_currency_enabled"
-              @change="updateSettings"
-              class="sr-only peer"
-            />
-            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-          </label>
-        </div>
+    <SettingsSection :title="$t('currency.multi_currency_settings')" :description="$t('currency.settings_help')">
+      <div v-if="settingsLoading" class="text-sm text-slate-600">{{ $t('common.loading') }}</div>
+      <div v-else-if="settingsError" class="space-y-3">
+        <p class="text-red-700">{{ $t('currency.settings_load_error') }}</p>
+        <button type="button" class="btn-primary" @click="loadSettings">{{ $t('common.retry') }}</button>
       </div>
+      <form v-else class="space-y-4" @submit.prevent="saveSettings">
+        <SettingsToggle v-model="settings.multi_currency_enabled" :label="$t('currency.multi_currency_enabled')" />
 
-      <div v-if="settings.multi_currency_enabled" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            {{ $t('currency.default_currency') }}
-          </label>
-          <select
-            v-model="settings.default_currency_id"
-            @change="updateSettings"
-            class="form-select"
-          >
-            <option value="">{{ $t('currency.select_default_currency') }}</option>
-            <option
-              v-for="currency in currencies"
-              :key="currency.id"
-              :value="currency.id"
-            >
-              {{ currency.code }} - {{ currency.name }}
-            </option>
-          </select>
+        <div v-if="settings.multi_currency_enabled" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <SettingsField id="default_currency" :label="$t('currency.default_currency')">
+            <select id="default_currency" v-model="settings.default_currency_id" class="form-select w-full">
+              <option :value="null">{{ $t('currency.select_default_currency') }}</option>
+              <option v-for="currency in currencies" :key="currency.id" :value="currency.id">
+                {{ currency.code }} - {{ currency.name }}
+              </option>
+            </select>
+          </SettingsField>
+          <SettingsField id="exchange_rate_source" :label="$t('currency.exchange_rate_source')">
+            <select id="exchange_rate_source" v-model="settings.exchange_rate_source" class="form-select w-full">
+              <option value="manual">{{ $t('currency.manual') }}</option>
+              <option value="api">{{ $t('currency.api') }}</option>
+            </select>
+          </SettingsField>
         </div>
 
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            {{ $t('currency.exchange_rate_source') }}
-          </label>
-          <select
-            v-model="settings.exchange_rate_source"
-            @change="updateSettings"
-            class="form-select"
+        <div v-if="settings.multi_currency_enabled && settings.exchange_rate_source === 'api'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <SettingsField id="api_provider" :label="$t('currency.api_provider')" :error="settingsErrors.api_provider" required>
+            <select id="api_provider" v-model="settings.api_provider" class="form-select w-full">
+              <option value="">{{ $t('currency.api_provider_placeholder') }}</option>
+              <option v-for="(label, key) in apiProviders" :key="key" :value="key">{{ label }}</option>
+            </select>
+          </SettingsField>
+          <SettingsField
+            id="api_key"
+            :label="$t('currency.api_key')"
+            :help="settings.api_key_set ? $t('currency.api_key_saved') : $t('currency.api_key_help')"
+            :error="settingsErrors.api_key"
+            :required="!settings.api_key_set"
           >
-            <option value="manual">{{ $t('currency.manual') }}</option>
-            <option value="api">{{ $t('currency.api') }}</option>
-          </select>
+            <input id="api_key" v-model="settings.api_key" type="password" autocomplete="new-password" class="input-field w-full" :placeholder="$t('currency.api_key_placeholder')" />
+          </SettingsField>
+          <SettingsField id="update_interval" :label="$t('currency.update_interval_hours')">
+            <input id="update_interval" v-model.number="settings.update_interval_hours" type="number" min="1" max="168" class="input-field w-full" />
+          </SettingsField>
+          <div class="flex items-end">
+            <SettingsToggle v-model="settings.auto_update_enabled" :label="$t('currency.auto_update_enabled')" />
+          </div>
+          <div class="md:col-span-2 flex flex-wrap gap-3">
+            <button type="button" class="btn-outline min-h-10" :disabled="testingApi || settingsDirty" @click="testApiConnection">
+              {{ testingApi ? $t('currency.testing') : $t('currency.test_api') }}
+            </button>
+            <button type="button" class="btn-secondary min-h-10" :disabled="updatingRates || settingsDirty" @click="updateRatesFromApi">
+              {{ updatingRates ? $t('currency.updating') : $t('currency.update_rates') }}
+            </button>
+          </div>
         </div>
 
-        <div v-if="settings.exchange_rate_source === 'api'" class="flex items-end space-x-2">
-          <button
-            @click="testApiConnection"
-            :disabled="testingApi"
-            class="btn-outline flex-1"
-          >
-            <span v-if="testingApi" class="inline-flex items-center">
-              <svg class="animate-spin -ml-1 mr-3 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {{ $t('common.testing') }}
-            </span>
-            <span v-else>{{ $t('currency.test_api') }}</span>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="submit" class="btn-primary min-h-10" :disabled="savingSettings || !settingsDirty">
+            {{ savingSettings ? $t('common.saving') : $t('currency.save_settings') }}
           </button>
-          <button
-            @click="updateRatesFromApi"
-            :disabled="updatingRates"
-            class="btn-primary flex-1"
-          >
-            <span v-if="updatingRates" class="inline-flex items-center">
-              <svg class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {{ $t('common.updating') }}
-            </span>
-            <span v-else>{{ $t('currency.update_rates') }}</span>
-          </button>
+          <p v-if="settingsDirty" class="text-sm text-amber-700">{{ $t('common.unsaved_changes') }}</p>
         </div>
-      </div>
-    </div>
+      </form>
+    </SettingsSection>
 
-    <!-- Currencies Table -->
-    <div class="bg-white rounded-lg shadow-sm border border-secondary-200 overflow-hidden">
-      <div v-if="loading" class="p-8 text-center">
-        <div class="inline-flex items-center">
-          <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-primary-500" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          {{ $t('common.loading') }}
-        </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+      <div v-if="loading" class="p-8 text-center text-slate-600">{{ $t('common.loading') }}</div>
+      <div v-else-if="loadError" class="p-8 text-center space-y-3">
+        <p class="text-red-700">{{ $t('currency.load_error') }}</p>
+        <button type="button" class="btn-primary" @click="loadCurrencies">{{ $t('common.retry') }}</button>
       </div>
-
-      <div v-else-if="currencies.length === 0" class="p-8 text-center text-gray-500">
-        <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-        </svg>
-        <p>{{ $t('currency.no_currencies_found') }}</p>
+      <div v-else-if="currencies.length === 0" class="p-8 text-center space-y-3">
+        <p class="text-slate-700">{{ $t('currency.no_currencies_found') }}</p>
+        <p class="text-sm text-slate-500">{{ $t('currency.empty_action') }}</p>
+        <button type="button" class="btn-primary" @click="openCreateModal">{{ $t('currency.add_currency') }}</button>
       </div>
-
       <div v-else class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('currency.code') }}
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('currency.name') }}
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('currency.symbol') }}
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('currency.position') }}
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('currency.status') }}
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('currency.type') }}
-              </th>
-              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('common.actions') }}
-              </th>
+              <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.code') }}</th>
+              <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.name') }}</th>
+              <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.symbol') }}</th>
+              <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.position') }}</th>
+              <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.status') }}</th>
+              <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.type') }}</th>
+              <th class="px-4 py-3 text-end text-xs font-medium text-gray-500 uppercase">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
             <tr v-for="currency in currencies" :key="currency.id" class="hover:bg-gray-50">
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">{{ currency.code }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
+              <td class="px-4 py-4 text-sm font-medium text-gray-900">{{ currency.code }}</td>
+              <td class="px-4 py-4">
                 <div class="text-sm text-gray-900">{{ currency.name }}</div>
                 <div class="text-sm text-gray-500">{{ currency.name_ar }}</div>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap">
+              <td class="px-4 py-4">
                 <div class="text-sm text-gray-900">{{ currency.symbol }}</div>
                 <div class="text-sm text-gray-500">{{ currency.symbol_ar || currency.symbol }}</div>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {{ $t(`currency.position_${currency.position}`) }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span
-                  :class="currency.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
-                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                >
+              <td class="px-4 py-4 text-sm text-gray-900">{{ $t(`currency.position_${currency.position}`) }}</td>
+              <td class="px-4 py-4">
+                <span :class="currency.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium">
                   {{ currency.is_active ? $t('common.active') : $t('common.inactive') }}
                 </span>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="flex flex-col space-y-1">
-                  <span
-                    v-if="currency.is_default"
-                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
-                  >
-                    {{ $t('currency.default') }}
-                  </span>
-                  <span
-                    v-if="currency.is_base"
-                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800"
-                  >
-                    {{ $t('currency.base') }}
-                  </span>
+              <td class="px-4 py-4">
+                <div class="flex flex-col gap-1">
+                  <span v-if="currency.is_default" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">{{ $t('currency.default') }}</span>
+                  <span v-if="currency.is_base" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">{{ $t('currency.base') }}</span>
                 </div>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <div class="flex items-center justify-end space-x-2">
-                  <button
-                    @click="viewExchangeRates(currency)"
-                    class="text-blue-600 hover:text-blue-900"
-                    :title="$t('currency.view_exchange_rates')"
-                  >
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
-                    </svg>
-                  </button>
-                  <button
-                    @click="editCurrency(currency)"
-                    class="text-indigo-600 hover:text-indigo-900"
-                    :title="$t('common.edit')"
-                  >
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                    </svg>
-                  </button>
-                  <button
-                    @click="deleteCurrency(currency)"
-                    class="text-red-600 hover:text-red-900"
-                    :title="$t('common.delete')"
-                  >
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                    </svg>
-                  </button>
+              <td class="px-4 py-4">
+                <div class="flex flex-wrap justify-end gap-2">
+                  <button type="button" class="text-sm text-blue-700 min-h-10 px-2" @click="viewExchangeRates(currency)">{{ $t('currency.view_exchange_rates') }}</button>
+                  <button type="button" class="text-sm text-indigo-700 min-h-10 px-2" @click="editCurrency(currency)">{{ $t('common.edit') }}</button>
+                  <button type="button" class="text-sm text-red-700 min-h-10 px-2" @click="deleteCurrency(currency)">{{ $t('common.delete') }}</button>
                 </div>
               </td>
             </tr>
@@ -238,347 +137,105 @@
       </div>
     </div>
 
-    <!-- Create/Edit Currency Modal -->
-    <div v-if="showModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
-        <div class="mt-3">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-medium text-gray-900">
-              {{ isEditing ? $t('currency.edit_currency') : $t('currency.create_currency') }}
-            </h3>
-            <button
-              @click="closeModal"
-              class="text-gray-400 hover:text-gray-600"
-            >
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-              </svg>
-            </button>
-          </div>
-
-          <form @submit.prevent="saveCurrency" class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Code -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.code') }} *
-                </label>
-                <input
-                  v-model="form.code"
-                  type="text"
-                  required
-                  maxlength="3"
-                  class="form-input"
-                  :placeholder="$t('currency.code_placeholder')"
-                />
-              </div>
-
-              <!-- Symbol -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.symbol') }} *
-                </label>
-                <input
-                  v-model="form.symbol"
-                  type="text"
-                  required
-                  maxlength="10"
-                  class="form-input"
-                  :placeholder="$t('currency.symbol_placeholder')"
-                />
-              </div>
-
-              <!-- Name (English) -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.name_en') }} *
-                </label>
-                <input
-                  v-model="form.name"
-                  type="text"
-                  required
-                  class="form-input"
-                  :placeholder="$t('currency.name_en_placeholder')"
-                />
-              </div>
-
-              <!-- Name (Arabic) -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.name_ar') }} *
-                </label>
-                <input
-                  v-model="form.name_ar"
-                  type="text"
-                  required
-                  class="form-input"
-                  :placeholder="$t('currency.name_ar_placeholder')"
-                />
-              </div>
-
-              <!-- Symbol (Arabic) -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.symbol_ar') }}
-                </label>
-                <input
-                  v-model="form.symbol_ar"
-                  type="text"
-                  maxlength="10"
-                  class="form-input"
-                  :placeholder="$t('currency.symbol_ar_placeholder')"
-                />
-              </div>
-
-              <!-- Position -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.position') }} *
-                </label>
-                <select
-                  v-model="form.position"
-                  required
-                  class="form-select"
-                >
-                  <option value="before">{{ $t('currency.position_before') }}</option>
-                  <option value="after">{{ $t('currency.position_after') }}</option>
-                </select>
-              </div>
-
-              <!-- Decimal Places -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.decimal_places') }}
-                </label>
-                <input
-                  v-model="form.decimal_places"
-                  type="number"
-                  min="0"
-                  max="4"
-                  class="form-input"
-                />
-              </div>
-
-              <!-- Sort Order -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
-                  {{ $t('currency.sort_order') }}
-                </label>
-                <input
-                  v-model="form.sort_order"
-                  type="number"
-                  min="0"
-                  class="form-input"
-                />
-              </div>
-            </div>
-
-            <!-- Checkboxes -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <label class="flex items-center">
-                <input
-                  v-model="form.is_active"
-                  type="checkbox"
-                  class="form-checkbox"
-                />
-                <span class="ml-2 text-sm text-gray-700">{{ $t('currency.is_active') }}</span>
-              </label>
-
-              <label class="flex items-center">
-                <input
-                  v-model="form.is_default"
-                  type="checkbox"
-                  class="form-checkbox"
-                />
-                <span class="ml-2 text-sm text-gray-700">{{ $t('currency.is_default') }}</span>
-              </label>
-
-              <label class="flex items-center">
-                <input
-                  v-model="form.is_base"
-                  type="checkbox"
-                  class="form-checkbox"
-                />
-                <span class="ml-2 text-sm text-gray-700">{{ $t('currency.is_base') }}</span>
-              </label>
-            </div>
-
-            <div class="flex justify-end space-x-3 pt-4">
-              <button
-                type="button"
-                @click="closeModal"
-                class="btn-outline"
-              >
-                {{ $t('common.cancel') }}
-              </button>
-              <button
-                type="submit"
-                :disabled="saving"
-                class="btn-primary"
-              >
-                <span v-if="saving" class="inline-flex items-center">
-                  <svg class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  {{ $t('common.saving') }}
-                </span>
-                <span v-else>
-                  {{ isEditing ? $t('common.update') : $t('common.create') }}
-                </span>
-              </button>
-            </div>
-          </form>
+    <div v-if="showModal" class="fixed inset-0 bg-slate-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-2xl sm:rounded-2xl rounded-t-2xl shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-lg font-bold text-gray-900">{{ isEditing ? $t('currency.edit_currency') : $t('currency.create_currency') }}</h3>
+          <button type="button" class="min-h-10 px-2 text-slate-500" @click="closeModal">{{ $t('common.close') }}</button>
         </div>
+        <form class="p-5 space-y-4" @submit.prevent="saveCurrency">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <SettingsField :label="$t('currency.code')" required>
+              <input v-model="form.code" type="text" required maxlength="3" class="input-field w-full" :placeholder="$t('currency.code_placeholder')" />
+            </SettingsField>
+            <SettingsField :label="$t('currency.symbol')" required>
+              <input v-model="form.symbol" type="text" required maxlength="10" class="input-field w-full" :placeholder="$t('currency.symbol_placeholder')" />
+            </SettingsField>
+            <SettingsField :label="$t('currency.name_en')" required>
+              <input v-model="form.name" type="text" required class="input-field w-full" :placeholder="$t('currency.name_en_placeholder')" />
+            </SettingsField>
+            <SettingsField :label="$t('currency.name_ar')" required>
+              <input v-model="form.name_ar" type="text" required class="input-field w-full" :placeholder="$t('currency.name_ar_placeholder')" />
+            </SettingsField>
+            <SettingsField :label="$t('currency.symbol_ar')">
+              <input v-model="form.symbol_ar" type="text" maxlength="10" class="input-field w-full" :placeholder="$t('currency.symbol_ar_placeholder')" />
+            </SettingsField>
+            <SettingsField :label="$t('currency.position')" required>
+              <select v-model="form.position" required class="form-select w-full">
+                <option value="before">{{ $t('currency.position_before') }}</option>
+                <option value="after">{{ $t('currency.position_after') }}</option>
+              </select>
+            </SettingsField>
+            <SettingsField :label="$t('currency.decimal_places')">
+              <input v-model="form.decimal_places" type="number" min="0" max="4" class="input-field w-full" />
+            </SettingsField>
+            <SettingsField :label="$t('currency.sort_order')">
+              <input v-model="form.sort_order" type="number" min="0" class="input-field w-full" />
+            </SettingsField>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <SettingsToggle v-model="form.is_active" :label="$t('currency.is_active')" />
+            <SettingsToggle v-model="form.is_default" :label="$t('currency.is_default')" />
+            <SettingsToggle v-model="form.is_base" :label="$t('currency.is_base')" />
+          </div>
+          <div class="flex flex-wrap justify-end gap-3">
+            <button type="button" class="btn-secondary min-h-10" @click="closeModal">{{ $t('common.cancel') }}</button>
+            <button type="submit" class="btn-primary min-h-10" :disabled="saving">{{ saving ? $t('common.saving') : (isEditing ? $t('common.update') : $t('common.create')) }}</button>
+          </div>
+        </form>
       </div>
     </div>
 
-    <!-- Exchange Rates Modal -->
-    <div v-if="showExchangeRatesModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 shadow-lg rounded-md bg-white">
-        <div class="mt-3">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-medium text-gray-900">
-              {{ $t('currency.exchange_rates_for', { currency: selectedCurrency?.code }) }}
-            </h3>
-            <button
-              @click="closeExchangeRatesModal"
-              class="text-gray-400 hover:text-gray-600"
-            >
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-              </svg>
-            </button>
-          </div>
-
-          <div class="space-y-4">
-            <!-- Add Exchange Rate Form -->
-            <div class="bg-gray-50 p-4 rounded-lg">
-              <h4 class="text-md font-medium text-gray-900 mb-3">{{ $t('currency.add_exchange_rate') }}</h4>
-              <form @submit.prevent="addExchangeRate" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
-                    {{ $t('currency.to_currency') }}
-                  </label>
-                  <select
-                    v-model="exchangeRateForm.to_currency_id"
-                    required
-                    class="form-select"
-                  >
-                    <option value="">{{ $t('currency.select_currency') }}</option>
-                    <option
-                      v-for="currency in currencies.filter(c => c.id !== selectedCurrency?.id)"
-                      :key="currency.id"
-                      :value="currency.id"
-                    >
-                      {{ currency.code }}
-                    </option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
-                    {{ $t('currency.rate') }}
-                  </label>
-                  <input
-                    v-model="exchangeRateForm.rate"
-                    type="number"
-                    step="0.00000001"
-                    min="0"
-                    required
-                    class="form-input"
-                    :placeholder="$t('currency.rate_placeholder')"
-                  />
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
-                    {{ $t('currency.source') }}
-                  </label>
-                  <select
-                    v-model="exchangeRateForm.source"
-                    required
-                    class="form-select"
-                  >
-                    <option value="manual">{{ $t('currency.manual') }}</option>
-                    <option value="api">{{ $t('currency.api') }}</option>
-                  </select>
-                </div>
-                <div class="flex items-end">
-                  <button
-                    type="submit"
-                    :disabled="addingRate"
-                    class="btn-primary w-full"
-                  >
-                    <span v-if="addingRate" class="inline-flex items-center">
-                      <svg class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      {{ $t('common.adding') }}
-                    </span>
-                    <span v-else>{{ $t('common.add') }}</span>
-                  </button>
-                </div>
-              </form>
+    <div v-if="showExchangeRatesModal" class="fixed inset-0 bg-slate-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full sm:max-w-3xl sm:rounded-2xl rounded-t-2xl shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-lg font-bold text-gray-900">{{ $t('currency.exchange_rates_for', { currency: selectedCurrency?.code }) }}</h3>
+          <button type="button" class="min-h-10 px-2 text-slate-500" @click="closeExchangeRatesModal">{{ $t('common.close') }}</button>
+        </div>
+        <div class="p-5 space-y-4">
+          <form class="grid grid-cols-1 md:grid-cols-4 gap-4" @submit.prevent="addExchangeRate">
+            <SettingsField :label="$t('currency.to_currency')">
+              <select v-model="exchangeRateForm.to_currency_id" required class="form-select w-full">
+                <option value="">{{ $t('currency.select_currency') }}</option>
+                <option v-for="currency in currencies.filter(c => c.id !== selectedCurrency?.id)" :key="currency.id" :value="currency.id">{{ currency.code }}</option>
+              </select>
+            </SettingsField>
+            <SettingsField :label="$t('currency.rate')">
+              <input v-model="exchangeRateForm.rate" type="number" step="0.00000001" min="0" required class="input-field w-full" :placeholder="$t('currency.rate_placeholder')" />
+            </SettingsField>
+            <SettingsField :label="$t('currency.source')">
+              <select v-model="exchangeRateForm.source" required class="form-select w-full">
+                <option value="manual">{{ $t('currency.manual') }}</option>
+                <option value="api">{{ $t('currency.api') }}</option>
+              </select>
+            </SettingsField>
+            <div class="flex items-end">
+              <button type="submit" class="btn-primary w-full min-h-10" :disabled="addingRate">{{ addingRate ? $t('common.saving') : $t('currency.add_exchange_rate') }}</button>
             </div>
-
-            <!-- Exchange Rates List -->
-            <div class="overflow-x-auto">
-              <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                  <tr>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {{ $t('currency.to_currency') }}
-                    </th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {{ $t('currency.rate') }}
-                    </th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {{ $t('currency.source') }}
-                    </th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {{ $t('currency.last_updated') }}
-                    </th>
-                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {{ $t('common.actions') }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                  <tr v-for="rate in exchangeRates" :key="rate.id" class="hover:bg-gray-50">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-sm font-medium text-gray-900">
-                        {{ rate.to_currency?.code || rate.from_currency?.code }}
-                      </div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {{ formatRate(rate) }}
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <span
-                        :class="rate.source === 'manual' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'"
-                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                      >
-                        {{ $t(`currency.source_${rate.source}`) }}
-                      </span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {{ formatDate(rate.last_updated) }}
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        @click="deleteExchangeRate(rate)"
-                        class="text-red-600 hover:text-red-900"
-                        :title="$t('common.delete')"
-                      >
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                        </svg>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          </form>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.to_currency') }}</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.rate') }}</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.source') }}</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ $t('currency.last_updated') }}</th>
+                  <th class="px-4 py-3 text-end text-xs font-medium text-gray-500 uppercase">{{ $t('common.actions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="rate in exchangeRates" :key="rate.id">
+                  <td class="px-4 py-3 text-sm">{{ rate.to_currency?.code || rate.from_currency?.code }}</td>
+                  <td class="px-4 py-3 text-sm">{{ formatRate(rate) }}</td>
+                  <td class="px-4 py-3 text-sm">{{ $t(`currency.source_${rate.source}`) }}</td>
+                  <td class="px-4 py-3 text-sm text-gray-500">{{ formatDate(rate.last_updated) }}</td>
+                  <td class="px-4 py-3 text-end">
+                    <button type="button" class="text-sm text-red-700 min-h-10" @click="deleteExchangeRate(rate)">{{ $t('common.delete') }}</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -587,39 +244,53 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
+import { useSwal } from '@/composables/useSwal'
 import { currenciesAPI } from '@/services/api'
+import SettingsSection from '@/components/settings/SettingsSection.vue'
+import SettingsField from '@/components/settings/SettingsField.vue'
+import SettingsToggle from '@/components/settings/SettingsToggle.vue'
 
 const { t } = useI18n()
 const { showToast } = useToast()
+const { showConfirm } = useSwal()
 
-// Reactive data
 const loading = ref(false)
+const loadError = ref(false)
+const settingsLoading = ref(true)
+const settingsError = ref(false)
 const saving = ref(false)
+const savingSettings = ref(false)
 const testingApi = ref(false)
 const updatingRates = ref(false)
 const addingRate = ref(false)
 const showModal = ref(false)
 const showExchangeRatesModal = ref(false)
 const isEditing = ref(false)
-const currencies = ref([])
-const settings = ref({
-  multi_currency_enabled: false,
-  default_currency_id: null,
-  exchange_rate_source: 'manual',
-  api_provider: null,
-  api_key: null,
-  update_interval_hours: 24,
-  auto_update_enabled: false,
-})
-const selectedCurrency = ref(null)
-const exchangeRates = ref([])
+const currencies = ref<any[]>([])
+const apiProviders = ref<Record<string, string>>({})
+const selectedCurrency = ref<any>(null)
+const exchangeRates = ref<any[]>([])
+const savedSettingsSnapshot = ref('')
 
-// Form data
+const blankSettings = () => ({
+  multi_currency_enabled: false,
+  default_currency_id: null as number | null,
+  exchange_rate_source: 'manual',
+  api_provider: '',
+  api_key: '',
+  api_key_set: false,
+  update_interval_hours: 24,
+  auto_update_enabled: false
+})
+
+const settings = reactive(blankSettings())
+const settingsErrors = reactive({ api_provider: '', api_key: '' })
+
 const form = ref({
-  id: null,
+  id: null as number | null,
   code: '',
   name: '',
   name_ar: '',
@@ -632,22 +303,49 @@ const form = ref({
   is_active: true,
   is_default: false,
   is_base: false,
-  sort_order: 0,
+  sort_order: 0
 })
 
 const exchangeRateForm = ref({
   to_currency_id: '',
   rate: '',
-  source: 'manual',
+  source: 'manual'
 })
 
-// Methods
+const settingsDirty = computed(() => JSON.stringify(settingsSnapshot()) !== savedSettingsSnapshot.value)
+
+const settingsSnapshot = () => ({
+  multi_currency_enabled: settings.multi_currency_enabled,
+  default_currency_id: settings.default_currency_id,
+  exchange_rate_source: settings.exchange_rate_source,
+  api_provider: settings.api_provider,
+  api_key: settings.api_key,
+  update_interval_hours: settings.update_interval_hours,
+  auto_update_enabled: settings.auto_update_enabled
+})
+
+const applySettings = (data: any) => {
+  Object.assign(settings, blankSettings(), {
+    multi_currency_enabled: !!data.multi_currency_enabled,
+    default_currency_id: data.default_currency_id ?? data.default_currency?.id ?? null,
+    exchange_rate_source: data.exchange_rate_source || 'manual',
+    api_provider: data.api_provider || '',
+    api_key: '',
+    api_key_set: !!data.api_key_set,
+    update_interval_hours: data.update_interval_hours || 24,
+    auto_update_enabled: !!data.auto_update_enabled
+  })
+  savedSettingsSnapshot.value = JSON.stringify(settingsSnapshot())
+}
+
 const loadCurrencies = async () => {
   loading.value = true
+  loadError.value = false
   try {
     const response = await currenciesAPI.getAll()
-    currencies.value = response.data.data
-  } catch (error) {
+    currencies.value = response.data.data || []
+  } catch {
+    loadError.value = true
     showToast(t('currency.load_error'), 'error')
   } finally {
     loading.value = false
@@ -655,20 +353,54 @@ const loadCurrencies = async () => {
 }
 
 const loadSettings = async () => {
+  settingsLoading.value = true
+  settingsError.value = false
   try {
     const response = await currenciesAPI.getSettings()
-    settings.value = response.data.data
-  } catch (error) {
-    console.error('Failed to load currency settings:', error)
+    applySettings(response.data.data || {})
+  } catch {
+    settingsError.value = true
+  } finally {
+    settingsLoading.value = false
   }
 }
 
-const updateSettings = async () => {
+const loadProviders = async () => {
   try {
-    await currenciesAPI.updateSettings(settings.value)
+    const response = await currenciesAPI.getApiProviders()
+    apiProviders.value = response.data.data || {}
+  } catch {
+    apiProviders.value = {}
+  }
+}
+
+const saveSettings = async () => {
+  settingsErrors.api_provider = ''
+  settingsErrors.api_key = ''
+  if (settings.exchange_rate_source === 'api' && settings.multi_currency_enabled) {
+    if (!settings.api_provider) settingsErrors.api_provider = t('currency.api_provider_required')
+    if (!settings.api_key_set && !settings.api_key) settingsErrors.api_key = t('currency.api_key_required')
+    if (settingsErrors.api_provider || settingsErrors.api_key) return
+  }
+
+  savingSettings.value = true
+  try {
+    const payload: Record<string, unknown> = {
+      multi_currency_enabled: settings.multi_currency_enabled,
+      default_currency_id: settings.default_currency_id || null,
+      exchange_rate_source: settings.exchange_rate_source,
+      api_provider: settings.api_provider || null,
+      update_interval_hours: settings.update_interval_hours,
+      auto_update_enabled: settings.auto_update_enabled
+    }
+    if (settings.api_key) payload.api_key = settings.api_key
+    const response = await currenciesAPI.updateSettings(payload)
+    applySettings(response.data.data || {})
     showToast(t('currency.settings_updated'), 'success')
-  } catch (error) {
-    showToast(t('currency.settings_update_error'), 'error')
+  } catch (error: any) {
+    showToast(error.response?.data?.message || t('currency.settings_update_error'), 'error')
+  } finally {
+    savingSettings.value = false
   }
 }
 
@@ -677,7 +409,7 @@ const testApiConnection = async () => {
   try {
     const response = await currenciesAPI.testApiConnection()
     showToast(response.data.message, 'success')
-  } catch (error) {
+  } catch {
     showToast(t('currency.api_test_error'), 'error')
   } finally {
     testingApi.value = false
@@ -689,7 +421,7 @@ const updateRatesFromApi = async () => {
   try {
     const response = await currenciesAPI.updateRatesFromApi()
     showToast(response.data.message, 'success')
-  } catch (error) {
+  } catch {
     showToast(t('currency.update_rates_error'), 'error')
   } finally {
     updatingRates.value = false
@@ -712,7 +444,7 @@ const openCreateModal = () => {
     is_active: true,
     is_default: false,
     is_base: false,
-    sort_order: currencies.value.length,
+    sort_order: currencies.value.length
   }
   showModal.value = true
 }
@@ -726,17 +458,16 @@ const editCurrency = (currency: any) => {
 const saveCurrency = async () => {
   saving.value = true
   try {
-    if (isEditing.value) {
+    if (isEditing.value && form.value.id) {
       await currenciesAPI.update(form.value.id, form.value)
       showToast(t('currency.update_success'), 'success')
     } else {
       await currenciesAPI.create(form.value)
       showToast(t('currency.create_success'), 'success')
     }
-    
     closeModal()
     loadCurrencies()
-  } catch (error) {
+  } catch {
     showToast(t('currency.save_error'), 'error')
   } finally {
     saving.value = false
@@ -744,15 +475,17 @@ const saveCurrency = async () => {
 }
 
 const deleteCurrency = async (currency: any) => {
-  if (!confirm(t('currency.delete_confirm', { code: currency.code }))) {
-    return
-  }
-
+  const result = await showConfirm({
+    title: t('currency.delete_currency'),
+    text: t('currency.delete_confirm', { code: currency.code }),
+    confirmColor: 'red'
+  })
+  if (!result.isConfirmed) return
   try {
     await currenciesAPI.delete(currency.id)
     showToast(t('currency.delete_success'), 'success')
     loadCurrencies()
-  } catch (error) {
+  } catch {
     showToast(t('currency.delete_error'), 'error')
   }
 }
@@ -761,9 +494,9 @@ const viewExchangeRates = async (currency: any) => {
   selectedCurrency.value = currency
   try {
     const response = await currenciesAPI.getExchangeRates(currency.id)
-    exchangeRates.value = response.data.data
+    exchangeRates.value = response.data.data || []
     showExchangeRatesModal.value = true
-  } catch (error) {
+  } catch {
     showToast(t('currency.load_exchange_rates_error'), 'error')
   }
 }
@@ -775,17 +508,12 @@ const addExchangeRate = async () => {
       from_currency_id: selectedCurrency.value.id,
       to_currency_id: exchangeRateForm.value.to_currency_id,
       rate: exchangeRateForm.value.rate,
-      source: exchangeRateForm.value.source,
+      source: exchangeRateForm.value.source
     })
-    
     showToast(t('currency.exchange_rate_added'), 'success')
-    exchangeRateForm.value = {
-      to_currency_id: '',
-      rate: '',
-      source: 'manual',
-    }
+    exchangeRateForm.value = { to_currency_id: '', rate: '', source: 'manual' }
     viewExchangeRates(selectedCurrency.value)
-  } catch (error) {
+  } catch {
     showToast(t('currency.add_exchange_rate_error'), 'error')
   } finally {
     addingRate.value = false
@@ -793,17 +521,13 @@ const addExchangeRate = async () => {
 }
 
 const deleteExchangeRate = async (rate: any) => {
-  if (!confirm(t('currency.delete_exchange_rate_confirm'))) {
-    return
-  }
-
-  try {
-    // This would need to be implemented in the API
-    showToast(t('currency.exchange_rate_deleted'), 'success')
-    viewExchangeRates(selectedCurrency.value)
-  } catch (error) {
-    showToast(t('currency.delete_exchange_rate_error'), 'error')
-  }
+  const result = await showConfirm({
+    title: t('common.delete'),
+    text: t('currency.delete_exchange_rate_confirm'),
+    confirmColor: 'red'
+  })
+  if (!result.isConfirmed) return
+  showToast(t('currency.delete_exchange_rate_error'), 'error')
 }
 
 const closeModal = () => {
@@ -820,18 +544,15 @@ const closeExchangeRatesModal = () => {
 const formatRate = (rate: any) => {
   if (rate.from_currency_id === selectedCurrency.value?.id) {
     return `1 ${selectedCurrency.value.code} = ${rate.rate} ${rate.to_currency?.code}`
-  } else {
-    return `1 ${rate.from_currency?.code} = ${rate.rate} ${selectedCurrency.value?.code}`
   }
+  return `1 ${rate.from_currency?.code} = ${rate.rate} ${selectedCurrency.value?.code}`
 }
 
-const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString()
-}
+const formatDate = (date: string) => new Date(date).toLocaleDateString()
 
-// Lifecycle
 onMounted(() => {
   loadCurrencies()
   loadSettings()
+  loadProviders()
 })
 </script>

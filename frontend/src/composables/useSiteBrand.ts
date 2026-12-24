@@ -16,20 +16,29 @@ const applyColors = () => {
   document.documentElement.style.setProperty('--brand-accent', brand.value.accent_color || '#0D9488')
 }
 
+const fetchBrand = () => {
+  loading = api.get('/settings').then((response) => {
+    brand.value = { ...brand.value, ...(response.data?.data || {}) }
+    applyColors()
+  }).catch(() => {
+    applyColors()
+  })
+  return loading
+}
+
 export function useSiteBrand() {
   const load = async () => {
     if (!loading) {
-      loading = api.get('/settings').then((response) => {
-        brand.value = { ...brand.value, ...(response.data?.data || {}) }
-        applyColors()
-      }).catch(() => {
-        applyColors()
-      })
+      fetchBrand()
     }
     await loading
   }
 
+  const reload = async () => {
+    await fetchBrand()
+  }
+
   const brandName = computed(() => brand.value.site_name_ar || brand.value.site_name || 'LearnOnCue')
 
-  return { brand, brandName, load, applyColors }
+  return { brand, brandName, load, reload, applyColors }
 }

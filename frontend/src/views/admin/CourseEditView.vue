@@ -31,8 +31,8 @@
       </div>
 
       <!-- Tabs Navigation -->
-      <div class="bg-white rounded-t-lg shadow-sm border-b border-gray-200">
-        <nav class="flex space-x-4 px-6" aria-label="Tabs">
+      <div class="bg-white rounded-t-lg shadow-sm border-b border-gray-200 max-w-[100vw] overflow-hidden">
+        <nav class="flex gap-4 px-4 sm:px-6 overflow-x-auto" aria-label="Tabs">
           <button
             v-for="tab in tabs"
             :key="tab.id"
