@@ -12,6 +12,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Fresh installs create quizzes later with the expanded enum already in place.
+        if (!Schema::hasTable('quizzes')) {
+            return;
+        }
+
         // MySQL doesn't support modifying ENUM directly, so we need to use raw SQL
         DB::statement("ALTER TABLE quizzes MODIFY COLUMN type ENUM('lesson', 'course', 'final_exam', 'practice', 'graded', 'survey', 'assessment') NOT NULL DEFAULT 'practice'");
     }

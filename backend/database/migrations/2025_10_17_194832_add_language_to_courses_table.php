@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Fresh installs create courses later and include language_code on that table.
+        if (!Schema::hasTable('courses') || Schema::hasColumn('courses', 'language_code')) {
+            return;
+        }
+
         Schema::table('courses', function (Blueprint $table) {
             $table->string('language_code', 5)->default('ar')->after('subject_id');
             $table->foreign('language_code')->references('code')->on('site_languages')->onDelete('restrict');

@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Fresh installs create courses later and include faqs on that table.
+        if (!Schema::hasTable('courses') || Schema::hasColumn('courses', 'faqs')) {
+            return;
+        }
+
         Schema::table('courses', function (Blueprint $table) {
             $table->json('faqs')->nullable()->after('learning_objectives');
         });

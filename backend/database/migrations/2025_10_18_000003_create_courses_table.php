@@ -27,6 +27,8 @@ return new class extends Migration
             $table->foreignId('school_type_id')->constrained('school_types')->onDelete('cascade');
             $table->foreignId('level_id')->constrained('levels')->onDelete('cascade');
             $table->foreignId('subject_id')->constrained('subjects')->onDelete('cascade');
+            $table->string('language_code', 5)->default('ar');
+            $table->foreign('language_code')->references('code')->on('site_languages')->onDelete('restrict');
             $table->decimal('price', 10, 2)->default(0);
             $table->decimal('sale_price', 10, 2)->nullable();
             $table->enum('pricing_type', ['free', 'paid', 'subscription'])->default('free');
@@ -42,6 +44,7 @@ return new class extends Migration
             $table->json('tags')->nullable();
             $table->json('prerequisites')->nullable();
             $table->json('learning_objectives')->nullable();
+            $table->json('faqs')->nullable();
             $table->json('target_audience')->nullable();
             $table->timestamp('published_at')->nullable();
             $table->integer('sort_order')->default(0);
@@ -53,6 +56,7 @@ return new class extends Migration
             $table->index(['educational_stage_id', 'level_id', 'subject_id']);
             $table->index(['pricing_type', 'price']);
             $table->index(['is_featured', 'status']);
+            $table->index('language_code');
         });
     }
 
