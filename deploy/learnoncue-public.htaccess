@@ -7,7 +7,7 @@ PassengerRestartDir /home/u605441708/domains/learnoncue.itqandev.com/app/public-
 SetEnv LSNODE_CONSOLE_LOG console.log
 SetEnv NODE_ENV production
 SetEnv NUXT_PUBLIC_SITE_URL https://learnoncue.itqandev.com
-SetEnv NUXT_PUBLIC_API_BASE /api
+SetEnv NUXT_PUBLIC_API_BASE https://learnoncueapi.itqandev.com/api
 SetEnv NUXT_PUBLIC_API_SERVER_BASE https://learnoncueapi.itqandev.com/api
 
 <IfModule mod_headers.c>
@@ -22,7 +22,3 @@ RewriteCond %{REQUEST_URI} ^/dashboard/
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^dashboard/ /dashboard/index.html [L]
-
-# Keep browser API calls same-origin, then forward them to Laravel.
-RewriteRule ^api/(.*)$ https://learnoncueapi.itqandev.com/api/$1 [P,L,QSA]
-RewriteRule ^api$ https://learnoncueapi.itqandev.com/api [P,L,QSA]

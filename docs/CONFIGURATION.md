@@ -15,7 +15,7 @@ Production hosts:
 - Public site and dashboard: `https://learnoncue.itqandev.com`
 - Laravel API: `https://learnoncueapi.itqandev.com`
 
-On the public host, `/api` is proxied to the Laravel subdomain so browsers stay same-origin. Nuxt SSR calls `NUXT_PUBLIC_API_SERVER_BASE=https://learnoncueapi.itqandev.com/api`. The committed Apache/Passenger file is `deploy/learnoncue-public.htaccess`.
+Hostinger turns an Apache `[P]` rewrite into a cross-origin redirect, so production browsers call `https://learnoncueapi.itqandev.com/api` directly. Set `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com` on the API host and rebuild the dashboard with `VITE_API_URL=https://learnoncueapi.itqandev.com/api`. Nuxt uses the same API URL for `NUXT_PUBLIC_API_BASE` and `NUXT_PUBLIC_API_SERVER_BASE`. The committed Apache/Passenger file is `deploy/learnoncue-public.htaccess`.
 
 ## First-run setup
 
@@ -50,7 +50,7 @@ Self-hosted lesson videos use the private `lesson_videos` disk.
 
 ## CORS
 
-Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a browser client is not same-origin.
+Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a browser client is not same-origin. The live public site needs `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com`.
 
 ## Existing data
 
