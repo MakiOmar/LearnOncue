@@ -1,0 +1,43 @@
+---
+description: Public page SEO wiring — head, canonical, OG/Twitter, hreflang, JSON-LD, sitemap, staging
+globs: **/router-head*,**/routes/robots.txt/**,**/routes/sitemap*,**/lib/seo/**
+alwaysApply: false
+---
+
+# Public pages ship complete SEO
+
+Every public page you create or edit gets SEO in the same change. Admin pages are the opposite: `admin/noindex.mdc`. Checklist principles live in `seo/core.mdc` and `seo/structured-data.mdc` when that pack is installed; this rule owns Credocode/stack wiring and wins on conflict.
+
+## Every public route exports `head`
+
+Values come from the record's SEO data and the defaults cascade (`public-site/seo-content-model.mdc`) through the shared head helper — don't hand-roll titles per route or invent a parallel `seo.config` store.
+
+1. `title` — unique, ≤ ~60 characters, with the site-name template applied.
+2. `meta description` — unique, ≤ ~160 characters.
+3. Canonical — the page's own URL on the **site origin** (never the API host); self-referencing unless a true duplicate, or override for query params, pagination, or a preferred URL.
+4. Open Graph: `og:title`, `og:description`, `og:type`, `og:url`, `og:image` (absolute URL).
+5. Twitter: `twitter:card` (default `summary_large_image`) plus title, description, and image.
+6. `robots: noindex, nofollow` on utility pages (cart, checkout, account, search results, thin or duplicate pages).
+
+Site-wide tags (`og:site_name`, `og:locale`, default `og:type`, `fb:app_id`, image alt, Twitter mirrors) are added once in the public layout, not per route. Titles, meta, canonical, main content, links, and JSON-LD must exist in the initial HTML (SSR/SSG/ISR — not client-only shells).
+
+## Structured data
+
+- JSON-LD for the page entity (`Article`/`BlogPosting`, `Product` + `Offer` only with real prices, `Service`, `LocalBusiness` only with visible intentional NAP, `CreativeWork`), a `BreadcrumbList` matching the visible trail on non-home pages, and `Organization`/`WebSite` on the home page. Type constraints: `seo/structured-data.mdc`.
+- Build it from real API data; merge the record's admin `schema` override last.
+- Emit it through one JSON-LD serializer in head `scripts` that escapes `</script>` (e.g. `<` → `\u003c`); never interpolate raw strings. Respect `public-site/contact-privacy.mdc`.
+
+## Multilingual
+
+`hreflang` alternates for every enabled locale plus `x-default`; `<html lang>` matches the rendered locale; content never falls back to another language (`laravel/locale-no-fallback.mdc`). Never switch language by cookie or IP alone.
+
+## Sitemap and robots
+
+- `sitemap.xml` and `robots.txt` are generated routes built from published content; no static `public/robots.txt`.
+- Unpublished, deleted, or missing records return **404** and are excluded from the sitemap. Split past 50k URLs or 50 MB; real `lastmod` only.
+- New public content type: add it to the sitemap generator.
+- **Staging/pre-launch:** one env flag (e.g. `PUBLIC_ROBOTS_DISALLOW_ALL=true`) switches on `Disallow: /`, an empty sitemap, site-wide `noindex` meta, and `X-Robots-Tag`. Leave it off in production.
+
+## Performance is SEO
+
+Keep Core Web Vitals: eager + `fetchpriority="high"` on the LCP image, lazy below the fold, non-blocking head assets (`qwik/performance.mdc`, `seo/performance.mdc`).

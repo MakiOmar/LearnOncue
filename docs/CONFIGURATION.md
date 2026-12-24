@@ -55,6 +55,12 @@ Self-hosted lesson videos use the private `lesson_videos` disk.
 
 Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a browser client is not same-origin. The live public site needs `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com`.
 
+## Agent and cloud setup
+
+Agents follow `AGENTS.md` plus the committed `.cursor/rules` and `.cursor/skills` trees. Cloud Agents also read `.cursor/environment.json`, which installs PHP, Composer, and the frontend dependencies.
+
+Production deploys use `.cursor/skills/learnoncue-deploy/SKILL.md`. Dump the live database only when the operator explicitly asks for a backup.
+
 ## Existing data
 
 ```bash

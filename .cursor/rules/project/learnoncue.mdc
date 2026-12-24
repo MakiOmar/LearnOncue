@@ -1,0 +1,16 @@
+---
+description: LearnOnCue repo layout, admin path mapping, cloud follow-up, and deploy backup policy
+globs: **/backend/**,**/frontend/**,**/public-website/**,**/docs/**,**/AGENTS.md,**/.cursor/**
+alwaysApply: false
+---
+
+# LearnOnCue
+
+Follow `AGENTS.md` and `.cursor/rules/core/00-router.mdc`.
+
+- API code is under `backend/`. Apply the `laravel/` pack there.
+- Public pages are under `public-website/`. Apply the `nuxt/` and `public-site/` packs there.
+- Dashboard code is under `frontend/src/`. Apply the `admin/` pack to `frontend/src/views/`, `frontend/src/layouts/`, and `frontend/src/components/`, even though those paths are not `pages/admin/`.
+- Dashboard production builds use `npm run build-only`.
+- Cloud agents must read committed `.cursor/rules` and `.cursor/skills`. Use Linux `ssh`/`scp` for Hostinger deploys.
+- Dump the production database only when the user explicitly asks for a backup.

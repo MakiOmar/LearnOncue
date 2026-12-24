@@ -1,0 +1,4 @@
+.cursor.zip
+**/.env
+**/.env.*
+!**/.env.example
