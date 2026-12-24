@@ -221,9 +221,14 @@ class CurrencyController extends Controller
             }
         }
 
-        $settings = CurrencySetting::updateSettings($validated);
-        
-        return $this->successResponse($settings, 'Currency settings updated successfully');
+        // A blank key means keep the stored secret. The key is never returned to the browser.
+        if (!array_key_exists('api_key', $validated) || $validated['api_key'] === null || $validated['api_key'] === '') {
+            unset($validated['api_key']);
+        }
+
+        CurrencySetting::updateSettings($validated);
+
+        return $this->successResponse(CurrencySetting::getForFrontend(), 'Currency settings updated successfully');
     }
 
     /**
