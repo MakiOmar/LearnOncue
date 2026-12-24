@@ -10,6 +10,13 @@ Vue is built with `base: '/dashboard/'`. Both frontends should call the same-ori
 
 Set `frontend/.env` to `VITE_API_URL=/api`. Direct browser calls to `http://localhost:8000/api` fail under deny-by-default CORS.
 
+Production hosts:
+
+- Public site and dashboard: `https://learnoncue.itqandev.com`
+- Laravel API: `https://learnoncueapi.itqandev.com`
+
+On the public host, `/api` is proxied to the Laravel subdomain so browsers stay same-origin. Nuxt SSR calls `NUXT_PUBLIC_API_SERVER_BASE=https://learnoncueapi.itqandev.com/api`. The committed Apache/Passenger file is `deploy/learnoncue-public.htaccess`.
+
 ## First-run setup
 
 `POST /api/setup` creates the platform admin and site settings, then writes `install_completed_at`. A second setup request returns `409`.
