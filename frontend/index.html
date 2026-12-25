@@ -5,72 +5,43 @@
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>LearnOnCue - Student Portal</title>
-    
-    <!-- Critical CSS to prevent FOUC -->
+    <title>LearnOnCue</title>
+    <script>
+      (function () {
+        try {
+          var lang = localStorage.getItem('selectedLanguage') || localStorage.getItem('locale') || 'ar'
+          var rtl = lang === 'ar'
+          document.documentElement.lang = lang
+          document.documentElement.dir = rtl ? 'rtl' : 'ltr'
+          document.documentElement.classList.add(rtl ? 'rtl' : 'ltr')
+          var brand = JSON.parse(localStorage.getItem('site_brand') || 'null')
+          if (brand) {
+            window.__SITE_BRAND__ = brand
+            if (brand.primary_color) document.documentElement.style.setProperty('--brand-primary', brand.primary_color)
+            if (brand.accent_color) document.documentElement.style.setProperty('--brand-accent', brand.accent_color)
+            if (brand.site_name_ar || brand.site_name) {
+              document.title = brand.site_name_ar || brand.site_name
+            }
+          }
+        } catch (e) {}
+      })()
+    </script>
     <style>
-      /* Prevent flash of unstyled content */
       body {
         margin: 0;
         padding: 0;
-        font-family: 'Inter', system-ui, sans-serif;
+        font-family: Inter, Cairo, system-ui, sans-serif;
         background-color: #f9fafb;
-        visibility: hidden;
-        opacity: 0;
-        transition: opacity 0.3s ease-in-out;
       }
-      
-      /* Show body when styles are loaded */
-      body.styles-loaded {
-        visibility: visible;
-        opacity: 1;
+      html[dir="rtl"] body {
+        font-family: Cairo, Inter, system-ui, sans-serif;
       }
-      
-      /* Loading spinner */
-      .loading-spinner {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 40px;
-        height: 40px;
-        border: 4px solid #f3f4f6;
-        border-top: 4px solid #3b82f6;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-        z-index: 9999;
-      }
-      
-      @keyframes spin {
-        0% { transform: translate(-50%, -50%) rotate(0deg); }
-        100% { transform: translate(-50%, -50%) rotate(360deg); }
-      }
-      
-      /* Hide loading spinner when app is ready */
-      .app-ready .loading-spinner {
-        opacity: 0;
-        transition: opacity 0.3s ease-in-out;
-        pointer-events: none;
-      }
-      
-      /* Ensure proper loading state */
       #app {
         min-height: 100vh;
       }
     </style>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- SweetAlert2 CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   </head>
   <body>
-    <div class="loading-spinner"></div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

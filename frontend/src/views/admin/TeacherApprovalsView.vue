@@ -1,7 +1,10 @@
 <template>
   <div class="space-y-6">
     <h1 class="text-3xl font-bold">اعتماد المعلمين</h1>
-    <div class="bg-white rounded-lg shadow-sm border overflow-hidden">
+    <div v-if="teachers.length === 0" class="bg-white rounded-lg shadow-sm border">
+      <EmptyState :title="$t('empty.teachers')" />
+    </div>
+    <div v-else class="bg-white rounded-lg shadow-sm border overflow-hidden">
       <table class="min-w-full text-sm">
         <thead class="bg-secondary-50">
           <tr>
@@ -30,12 +33,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import api from '@/services/api'
+import EmptyState from '@/components/EmptyState.vue'
 
 const teachers = ref<any[]>([])
 
 const load = async () => {
   const response = await api.get('/users', { params: { role: 'teacher' } })
-  teachers.value = response.data?.data?.data || response.data?.data || []
+  const payload = response.data?.data
+  const list = payload?.data || payload || []
+  teachers.value = Array.isArray(list) ? list : []
 }
 const approve = async (id: number) => {
   await api.post(`/users/${id}/approve-teacher`)

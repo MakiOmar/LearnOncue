@@ -13,7 +13,15 @@ interface Language {
   sort_order: number
 }
 
-const currentLanguageCode = ref<string>('ar')
+const storedLanguage = (() => {
+  try {
+    return localStorage.getItem('selectedLanguage') || localStorage.getItem('locale') || 'ar'
+  } catch {
+    return 'ar'
+  }
+})()
+
+const currentLanguageCode = ref<string>(storedLanguage)
 const availableLanguages = ref<Language[]>([])
 
 export function useLanguage() {
@@ -24,7 +32,8 @@ export function useLanguage() {
   })
 
   const isRTL = computed(() => {
-    return currentLanguage.value?.is_rtl || false
+    if (currentLanguage.value) return currentLanguage.value.is_rtl
+    return currentLanguageCode.value === 'ar'
   })
 
   const setLanguage = (languageCode: string) => {

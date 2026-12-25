@@ -21,31 +21,28 @@ api.interceptors.request.use(
     }
     return config
   },
-  (error) => {
-    console.error('API Request Error:', error)
-    return Promise.reject(error)
-  }
+  (error) => Promise.reject(error)
 )
 
-// Response interceptor to handle errors
 api.interceptors.response.use(
   (response) => {
     return response
   },
   (error) => {
-    console.error('API Response Error:', error.response?.status, error.response?.data, error.message)
-    
+    if (import.meta.env.DEV) {
+      console.warn('API error', error.response?.status, error.config?.url)
+    }
+
     if (error.response?.status === 401) {
-      // Unauthorized - redirect to login
       localStorage.removeItem('auth_token')
       localStorage.removeItem('user')
-      window.location.href = '/dashboard/login'
+      const base = import.meta.env.BASE_URL || '/dashboard/'
+      const loginUrl = `${base}login`.replace(/([^:]\/)\/+/g, '$1')
+      if (!window.location.pathname.endsWith('/login')) {
+        window.location.assign(loginUrl)
+      }
     }
-    
-    if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
-      console.error('Backend server is not running or not accessible')
-    }
-    
+
     return Promise.reject(error)
   }
 )

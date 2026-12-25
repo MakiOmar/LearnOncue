@@ -9,6 +9,7 @@ use App\Models\QuizAttempt;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
 use App\Services\QuizGradingService;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -74,7 +75,7 @@ class QuizController extends Controller
             $query->orderBy($sortBy, $sortOrder);
         }
 
-        $quizzes = $query->paginate($request->get('per_page', 15));
+        $quizzes = $query->paginate(Pagination::perPage($request));
 
         return $this->successResponse($quizzes, 'Quizzes retrieved successfully');
     }
@@ -676,7 +677,7 @@ class QuizController extends Controller
 
     public function getAllAttempts(Quiz $quiz)
     {
-        $attempts = $quiz->attempts()->with(['user:id,name,email'])->orderBy('started_at', 'desc')->paginate(15);
+        $attempts = $quiz->attempts()->with(['user:id,name,email'])->orderBy('started_at', 'desc')->paginate(Pagination::perPage(request()));
 
         return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
     }

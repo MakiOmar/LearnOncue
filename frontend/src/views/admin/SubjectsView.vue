@@ -109,8 +109,8 @@
               </td>
             </tr>
             <tr v-else-if="filteredSubjects.length === 0" class="border-b border-gray-100">
-              <td colspan="6" class="py-8 text-center text-gray-500">
-                {{ $t('subjects.no_subjects_found') }}
+              <td colspan="6">
+                <EmptyState :title="$t('subjects.no_subjects_found')" />
               </td>
             </tr>
             <tr
@@ -457,6 +457,7 @@ import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
+import EmptyState from '@/components/EmptyState.vue'
 
 const { showToast } = useToast()
 const { t } = useI18n()

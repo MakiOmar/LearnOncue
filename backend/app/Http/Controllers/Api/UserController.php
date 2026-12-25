@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\EducationalStage;
 use App\Models\Subject;
+use App\Support\Pagination;
+use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,26 +23,41 @@ class UserController extends Controller
     {
         $query = User::with(['educationalStages', 'subjects', 'school']);
 
-        // Filter by role
-        if ($request->has('role')) {
+        if ($request->filled('role')) {
             $query->where('role', $request->role);
         }
 
-        // Filter by educational stage
-        if ($request->has('educational_stage_id')) {
+        $search = mb_substr(trim((string) $request->input('search', '')), 0, 100);
+        if ($search !== '') {
+            $like = '%'.addcslashes($search, '%_\\').'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('phone', 'like', $like);
+            });
+        }
+
+        if ($request->filled('status')) {
+            match ($request->string('status')->toString()) {
+                'active' => $query->whereNotNull('email_verified_at'),
+                'inactive', 'pending' => $query->whereNull('email_verified_at'),
+                default => null,
+            };
+        }
+
+        if ($request->filled('educational_stage_id')) {
             $query->whereHas('educationalStages', function($q) use ($request) {
                 $q->where('educational_stage_id', $request->educational_stage_id);
             });
         }
 
-        // Filter by subject
-        if ($request->has('subject_id')) {
+        if ($request->filled('subject_id')) {
             $query->whereHas('subjects', function($q) use ($request) {
                 $q->where('subject_id', $request->subject_id);
             });
         }
 
-        $users = $query->paginate(15);
+        $users = $query->paginate(Pagination::perPage($request));
         return $this->successResponse($users, 'Users retrieved successfully');
     }
 
@@ -53,7 +70,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
-            'role' => 'required|in:admin,teacher,student,parent,school_admin,school_teacher,school_student,platform_admin,content_moderator,support_staff',
+            'role' => ['required', Rule::in(RoleHelper::ASSIGNABLE_ROLES)],
             'phone' => 'nullable|string|max:20',
             'school_id' => 'nullable|exists:schools,id',
             'educational_stage_ids' => 'nullable|array',
@@ -118,7 +135,7 @@ class UserController extends Controller
                 'max:255',
                 Rule::unique('users')->ignore($user->id),
             ],
-            'role' => 'sometimes|required|in:admin,teacher,student,parent,school_admin,school_teacher,school_student,platform_admin,content_moderator,support_staff',
+            'role' => ['sometimes', 'required', Rule::in(RoleHelper::ASSIGNABLE_ROLES)],
             'phone' => 'nullable|string|max:20',
             'school_id' => 'nullable|exists:schools,id',
             'educational_stage_ids' => 'nullable|array',
@@ -191,7 +208,7 @@ class UserController extends Controller
         $user = $request->user();
         $courseIds = \App\Models\Course::where('instructor_id', $user->id)->pluck('id');
         $studentIds = \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)->pluck('user_id')->unique();
-        $students = User::whereIn('id', $studentIds)->paginate(20);
+        $students = User::whereIn('id', $studentIds)->paginate(Pagination::perPage($request, 20));
 
         return $this->successResponse($students, 'Teacher students retrieved successfully');
     }

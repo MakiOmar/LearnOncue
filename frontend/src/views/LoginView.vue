@@ -114,16 +114,6 @@
           </router-link>
         </div>
       </form>
-
-      <!-- Demo Credentials -->
-      <div class="mt-8 bg-secondary-50 rounded-lg p-4">
-        <h3 class="text-sm font-medium text-secondary-900 mb-2">Demo Credentials:</h3>
-        <div class="text-xs text-secondary-600 space-y-1">
-          <p><strong>Admin:</strong> admin@learnoncue.com / password</p>
-          <p><strong>Teacher:</strong> teacher@demoschool.edu.eg / password</p>
-          <p><strong>Student:</strong> student@demoschool.edu.eg / password</p>
-        </div>
-      </div>
     </div>
   </div>
 </template>
@@ -185,7 +175,7 @@ const handleLogin = async () => {
     } else if (authStore.isStudent) {
       window.location.href = '/'
     } else {
-      router.push('/dashboard')
+      router.push('/login')
     }
   } else {
     errorMessage.value = result.error || 'Login failed'

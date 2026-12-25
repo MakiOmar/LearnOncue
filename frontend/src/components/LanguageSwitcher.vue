@@ -81,8 +81,15 @@ const {
   initializeLanguage 
 } = useLanguage()
 
+const FALLBACK_LANGUAGES: Language[] = [
+  { id: 1, code: 'ar', name: 'Arabic', native_name: 'العربية', flag: '🇪🇬', is_rtl: true, is_active: true, is_default: true, sort_order: 1 },
+  { id: 2, code: 'en', name: 'English', native_name: 'English', flag: '🇬🇧', is_rtl: false, is_active: true, is_default: false, sort_order: 2 },
+]
+
 const isOpen = ref(false)
-const languages = ref<Language[]>([])
+const languages = ref<Language[]>(FALLBACK_LANGUAGES)
+setLanguages(FALLBACK_LANGUAGES)
+initializeLanguage()
 
 const availableLanguages = computed(() => {
   return languages.value.filter(lang => lang.is_active)
@@ -111,15 +118,13 @@ const loadLanguages = async () => {
     const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {}
     
     const response = await axios.get(`${API_BASE_URL}/languages`, config)
-    languages.value = response.data.data
-    
-    // Set languages in the composable
+    languages.value = response.data.data?.length ? response.data.data : FALLBACK_LANGUAGES
     setLanguages(languages.value)
-    
-    // Initialize language (will load from localStorage or use default)
     initializeLanguage()
-  } catch (error) {
-    console.error('Failed to load languages:', error)
+  } catch {
+    languages.value = FALLBACK_LANGUAGES
+    setLanguages(FALLBACK_LANGUAGES)
+    initializeLanguage()
   }
 }
 

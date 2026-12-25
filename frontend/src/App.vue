@@ -23,7 +23,7 @@ onMounted(() => {
   setupCacheEventListeners()
   
   // Set initial body class for RTL/LTR
-  const savedLanguage = localStorage.getItem('selectedLanguage') || 'ar'
+  const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('locale') || 'ar'
   document.body.classList.add(savedLanguage === 'ar' ? 'rtl' : 'ltr')
   
   // Make performance monitoring available globally

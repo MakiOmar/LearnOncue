@@ -57,6 +57,21 @@ Self-hosted lesson videos use the private `lesson_videos` disk.
 
 Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a browser client is not same-origin. The live public site needs `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com`.
 
+`CORS_MAX_AGE` (default `3600`) is how long browsers may cache a preflight. Leave it at an hour or more so mutating calls from the dashboard do not pay a fresh OPTIONS round-trip every time. Set `0` only when debugging CORS.
+
+## Rate limits
+
+Named limiters live in `config/http-rate-limits.php`.
+
+| Limiter | Env | Default | Key |
+|---|---|---|---|
+| `auth` | `HTTP_RATE_LIMIT_AUTH_PER_MINUTE` | 5 | email + client IP, on login / register / forgot-password / reset-password |
+| `api` | `HTTP_RATE_LIMIT_API_PER_MINUTE` | 60 | authenticated user id, or IP for guests |
+
+A exceeded limit returns `429` with `Retry-After`. Client IP is only correct when reverse proxies are listed in `TRUSTED_PROXIES` (comma-separated, or `*` when the API is reachable solely through that proxy).
+
+List pages accept `per_page` from `{10, 15, 20, 30, 50, 100}` with a hard maximum of 100. Values above the max are clamped; other values fall back to the endpoint default.
+
 ## Agent and cloud setup
 
 Agents follow `AGENTS.md` plus the committed `.cursor/rules` and `.cursor/skills` trees. Cloud Agents also read `.cursor/environment.json`, which installs PHP, Composer, and the frontend dependencies.

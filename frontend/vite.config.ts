@@ -9,7 +9,7 @@ export default defineConfig({
   base: '/dashboard/',
   plugins: [
     vue(),
-    vueDevTools(),
+    ...(process.env.NODE_ENV === 'development' ? [vueDevTools()] : []),
   ],
   resolve: {
     alias: {

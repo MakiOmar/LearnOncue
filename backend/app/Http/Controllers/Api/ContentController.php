@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Content;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -47,7 +48,7 @@ class ContentController extends Controller
             $query->where('status', $request->status);
         }
 
-        $content = $query->orderBy('created_at', 'desc')->paginate(15);
+        $content = $query->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request));
         return $this->successResponse($content, 'Content retrieved successfully');
     }
 
@@ -207,7 +208,7 @@ class ContentController extends Controller
             })
             ->with(['subject', 'educationalStage', 'teacher'])
             ->orderBy('created_at', 'desc')
-            ->paginate(15);
+            ->paginate(Pagination::perPage($request));
 
         return $this->successResponse($content, 'Search results retrieved successfully');
     }

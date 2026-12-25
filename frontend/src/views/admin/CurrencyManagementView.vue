@@ -83,10 +83,12 @@
         <p class="text-red-700">{{ $t('currency.load_error') }}</p>
         <button type="button" class="btn-primary" @click="loadCurrencies">{{ $t('common.retry') }}</button>
       </div>
-      <div v-else-if="currencies.length === 0" class="p-8 text-center space-y-3">
-        <p class="text-slate-700">{{ $t('currency.no_currencies_found') }}</p>
-        <p class="text-sm text-slate-500">{{ $t('currency.empty_action') }}</p>
-        <button type="button" class="btn-primary" @click="openCreateModal">{{ $t('currency.add_currency') }}</button>
+      <div v-else-if="currencies.length === 0">
+        <EmptyState :title="$t('currency.no_currencies_found')" :description="$t('currency.empty_action')">
+          <template #action>
+            <button type="button" class="btn-primary" @click="openCreateModal">{{ $t('currency.add_currency') }}</button>
+          </template>
+        </EmptyState>
       </div>
       <div v-else class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
@@ -252,6 +254,7 @@ import { currenciesAPI } from '@/services/api'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsField from '@/components/settings/SettingsField.vue'
 import SettingsToggle from '@/components/settings/SettingsToggle.vue'
+import EmptyState from '@/components/EmptyState.vue'
 
 const { t } = useI18n()
 const { showToast } = useToast()
