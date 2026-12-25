@@ -8,7 +8,7 @@
       </div>
       <div class="flex gap-3">
         <button
-          v-if="!courseBasePath.startsWith('/teacher')"
+          v-if="showDemoSeed && !courseBasePath.startsWith('/teacher')"
           @click="generateDemoCourses"
           :disabled="generatingDemo"
           class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center"
@@ -204,11 +204,14 @@
         </div>
       </div>
 
-      <div v-else-if="courses.length === 0" class="p-8 text-center text-gray-500">
-        <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-        </svg>
-        <p>{{ $t('courses.no_courses_found') }}</p>
+      <div v-else-if="courses.length === 0">
+        <EmptyState :title="$t('courses.no_courses_found')">
+          <template #action>
+            <router-link :to="courseBasePath + '/create'" class="btn-primary inline-flex">
+              {{ $t('courses.add_course') }}
+            </router-link>
+          </template>
+        </EmptyState>
       </div>
 
       <div v-else class="overflow-x-auto">
@@ -851,11 +854,13 @@ import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getLocalizedSubjectName } from '@/utils/subjectUtils'
 import { getLocalizedEducationalPathName } from '@/utils/educationalPathUtils'
+import EmptyState from '@/components/EmptyState.vue'
 
 const { t } = useI18n()
 const { showToast } = useToast()
 const route = useRoute()
 const courseBasePath = computed(() => route.path.startsWith('/teacher') ? '/teacher/courses' : '/admin/courses')
+const showDemoSeed = !import.meta.env.PROD
 
 // Cache tester visibility
 

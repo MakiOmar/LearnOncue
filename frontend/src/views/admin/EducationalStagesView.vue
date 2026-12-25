@@ -55,8 +55,8 @@
       </div>
       
       <div v-else-if="filteredStages.length === 0" class="col-span-full">
-        <div class="card text-center py-8">
-          <p class="text-gray-500">{{ $t('educational_stages.no_stages_found') }}</p>
+        <div class="card">
+          <EmptyState :title="$t('educational_stages.no_stages_found')" />
         </div>
       </div>
       
@@ -372,6 +372,7 @@ import { useToast } from '@/composables/useToast'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
 import api from '@/services/api'
+import EmptyState from '@/components/EmptyState.vue'
 
 const { t } = useI18n()
 

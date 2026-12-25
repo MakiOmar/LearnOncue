@@ -1,6 +1,28 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type NavigationGuardNext } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { i18n } from '@/i18n'
 import LoginView from '@/views/LoginView.vue'
+
+const brandTitle = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem('site_brand') || 'null')
+    return stored?.site_name_ar || stored?.site_name || 'LearnOnCue'
+  } catch {
+    return 'LearnOnCue'
+  }
+}
+
+const redirectHome = (authStore: ReturnType<typeof useAuthStore>, next: NavigationGuardNext) => {
+  if (authStore.isAdmin) {
+    next('/admin/dashboard')
+  } else if (authStore.isTeacher) {
+    next(authStore.user?.approval_status === 'pending' ? '/teacher/pending' : '/teacher/dashboard')
+  } else if (authStore.isStudent) {
+    window.location.href = '/'
+  } else {
+    next('/login')
+  }
+}
 
 const router = createRouter({
   history: createWebHistory('/dashboard/'),
@@ -13,7 +35,7 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: LoginView,
-      meta: { requiresGuest: true }
+      meta: { requiresGuest: true, titleKey: 'auth.sign_in' }
     },
     {
       path: '/register',
@@ -46,92 +68,116 @@ const router = createRouter({
         {
           path: 'dashboard',
           name: 'admin-dashboard',
-          component: () => import('@/views/admin/DashboardView.vue')
+          component: () => import('@/views/admin/DashboardView.vue'),
+          meta: { titleKey: 'navigation.dashboard' }
         },
         {
           path: 'users',
           name: 'admin-users',
-          component: () => import('@/views/admin/UsersView.vue')
+          component: () => import('@/views/admin/UsersView.vue'),
+          meta: { titleKey: 'navigation.users' }
         },
         {
           path: 'educational-stages',
           name: 'admin-educational-stages',
-          component: () => import('@/views/admin/EducationalStagesView.vue')
+          component: () => import('@/views/admin/EducationalStagesView.vue'),
+          meta: { titleKey: 'navigation.educational_stages' }
         },
         {
           path: 'educational-paths',
           name: 'admin-educational-paths',
-          component: () => import('@/views/admin/EducationalPathsView.vue')
+          component: () => import('@/views/admin/EducationalPathsView.vue'),
+          meta: { titleKey: 'navigation.educational_paths' }
         },
         {
           path: 'school-types',
           name: 'admin-school-types',
-          component: () => import('@/views/admin/SchoolTypesView.vue')
+          component: () => import('@/views/admin/SchoolTypesView.vue'),
+          meta: { titleKey: 'navigation.school_types' }
         },
         {
           path: 'subjects',
           name: 'admin-subjects',
-          component: () => import('@/views/admin/SubjectsView.vue')
+          component: () => import('@/views/admin/SubjectsView.vue'),
+          meta: { titleKey: 'navigation.subjects' }
         },
         {
           path: 'content',
           name: 'admin-content',
-          component: () => import('@/views/admin/ContentView.vue')
+          component: () => import('@/views/admin/ContentView.vue'),
+          meta: { titleKey: 'navigation.content' }
         },
         {
           path: 'levels',
           name: 'admin-levels',
-          component: () => import('@/views/admin/LevelsManagementView.vue')
+          component: () => import('@/views/admin/LevelsManagementView.vue'),
+          meta: { titleKey: 'navigation.levels_management' }
         },
         {
           path: 'courses',
           name: 'admin-courses',
-          component: () => import('@/views/admin/CoursesManagementView.vue')
+          component: () => import('@/views/admin/CoursesManagementView.vue'),
+          meta: { titleKey: 'navigation.courses_management' }
         },
         {
           path: 'courses/create',
           name: 'admin-course-create',
-          component: () => import('@/views/admin/CourseCreateView.vue')
+          component: () => import('@/views/admin/CourseCreateView.vue'),
+          meta: { titleKey: 'courses.add_course' }
         },
         {
           path: 'courses/:id/edit',
           name: 'admin-course-edit',
-          component: () => import('@/views/admin/CourseEditView.vue')
+          component: () => import('@/views/admin/CourseEditView.vue'),
+          meta: { titleKey: 'courses.edit_course' }
         },
         {
           path: 'currencies',
           name: 'admin-currencies',
-          component: () => import('@/views/admin/CurrencyManagementView.vue')
+          component: () => import('@/views/admin/CurrencyManagementView.vue'),
+          meta: { titleKey: 'navigation.currencies_management' }
         },
         {
           path: 'media',
           name: 'admin-media',
-          component: () => import('@/views/admin/MediaLibraryView.vue')
+          component: () => import('@/views/admin/MediaLibraryView.vue'),
+          meta: { titleKey: 'navigation.media_library' }
         },
         {
           path: 'language-settings',
           name: 'admin-language-settings',
-          component: () => import('@/views/admin/LanguageSettingsView.vue')
+          component: () => import('@/views/admin/LanguageSettingsView.vue'),
+          meta: { titleKey: 'navigation.language_settings' }
         },
         {
           path: 'essay-grading',
           name: 'admin-essay-grading',
-          component: () => import('@/views/admin/EssayGradingQueue.vue')
+          component: () => import('@/views/admin/EssayGradingQueue.vue'),
+          meta: { titleKey: 'navigation.dashboard' }
         },
         {
           path: 'teachers',
           name: 'admin-teachers',
-          component: () => import('@/views/admin/TeacherApprovalsView.vue')
+          component: () => import('@/views/admin/TeacherApprovalsView.vue'),
+          meta: { titleKey: 'users.teacher' }
         },
         {
           path: 'settings',
           name: 'admin-settings',
-          component: () => import('@/views/admin/SiteSettingsView.vue')
+          component: () => import('@/views/admin/SiteSettingsView.vue'),
+          meta: { titleKey: 'navigation.site_settings' }
         },
         {
           path: 'payment-requests',
           name: 'admin-payment-requests',
-          component: () => import('@/views/PaymentRequestsView.vue')
+          component: () => import('@/views/PaymentRequestsView.vue'),
+          meta: { titleKey: 'navigation.dashboard' }
+        },
+        {
+          path: ':pathMatch(.*)*',
+          name: 'admin-not-found',
+          component: () => import('@/views/admin/AdminNotFoundView.vue'),
+          meta: { titleKey: 'errors.page_not_found' }
         }
       ]
     },
@@ -326,15 +372,13 @@ router.beforeEach((to, from, next) => {
     return
   }
 
-  // Routes that require admin role
   if (to.meta.requiresAdmin && !authStore.isAdmin) {
-    next('/dashboard')
+    redirectHome(authStore, next)
     return
   }
 
-  // Routes that require teacher role
   if (to.meta.requiresTeacher && !authStore.isTeacher) {
-    next('/dashboard')
+    redirectHome(authStore, next)
     return
   }
 
@@ -345,26 +389,24 @@ router.beforeEach((to, from, next) => {
 
   // Routes that require student role
   if (to.meta.requiresStudent && !authStore.isStudent) {
-    next('/dashboard')
+    redirectHome(authStore, next)
     return
   }
 
   // Routes that require guest (not authenticated)
   if (to.meta.requiresGuest && authStore.isAuthenticated) {
-    // Redirect based on user role
-    if (authStore.isAdmin) {
-      next('/admin/dashboard')
-    } else if (authStore.isTeacher) {
-      next(authStore.user?.approval_status === 'pending' ? '/teacher/pending' : '/teacher/dashboard')
-    } else if (authStore.isStudent) {
-      window.location.href = '/'
-    } else {
-      next('/dashboard')
-    }
+    redirectHome(authStore, next)
     return
   }
 
   next()
+})
+
+router.afterEach((to) => {
+  const titleKey = [...to.matched].reverse().find((record) => record.meta.titleKey)?.meta.titleKey as string | undefined
+  const site = brandTitle()
+  const page = titleKey ? String(i18n.global.t(titleKey)) : ''
+  document.title = page ? `${page} · ${site}` : site
 })
 
 export default router

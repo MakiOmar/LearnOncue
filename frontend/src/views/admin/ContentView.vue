@@ -66,8 +66,14 @@
       </div>
       
       <div v-else-if="filteredContent.length === 0" class="col-span-full">
-        <div class="card text-center py-8">
-          <p class="text-gray-500">{{ $t('content.no_content_found') }}</p>
+        <div class="card">
+          <EmptyState :title="$t('empty.content')" :description="$t('content.no_content_found')">
+            <template #action>
+              <button type="button" class="btn-primary" @click="showCreateModal = true">
+                {{ $t('empty.create_content') }}
+              </button>
+            </template>
+          </EmptyState>
         </div>
       </div>
       
@@ -295,6 +301,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { contentAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import EmptyState from '@/components/EmptyState.vue'
 
 const { showToast } = useToast()
 

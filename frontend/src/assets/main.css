@@ -1,3 +1,9 @@
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/cairo/arabic-400.css';
+@import '@fontsource/cairo/arabic-700.css';
+@import '@fontsource/cairo/latin-400.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,14 +14,13 @@
   }
   
   html[dir="rtl"] {
-    font-family: 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif;
+    font-family: 'Cairo', system-ui, sans-serif;
     direction: rtl;
   }
 
   body {
     margin: 0;
     padding: 0;
-    transition: visibility 0.1s ease-in-out;
   }
   
   body.rtl {
@@ -26,11 +31,6 @@
   body.ltr {
     direction: ltr;
     text-align: left;
-  }
-  
-  /* Ensure smooth loading transition */
-  body.styles-loaded {
-    transition: visibility 0.1s ease-in-out;
   }
   
   /* RTL-specific adjustments */

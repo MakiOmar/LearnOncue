@@ -71,9 +71,9 @@
                 {{ $t('school_types.loading_school_types') }}
               </td>
             </tr>
-            <tr v-else-if="filteredSchoolTypes.length === 0" class="hover:bg-secondary-50">
-              <td colspan="5" class="px-6 py-4 text-center text-secondary-500">
-                {{ $t('school_types.no_school_types_found') }}
+            <tr v-else-if="filteredSchoolTypes.length === 0">
+              <td colspan="5">
+                <EmptyState :title="$t('school_types.no_school_types_found')" />
               </td>
             </tr>
             <tr
@@ -311,6 +311,7 @@ import { useLanguage } from '@/composables/useLanguage'
 import { schoolTypesAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedSchoolTypeName, getAlternateSchoolTypeName } from '@/utils/schoolTypeUtils'
+import EmptyState from '@/components/EmptyState.vue'
 
 const { t } = useI18n()
 const { isRTL } = useLanguage()

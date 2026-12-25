@@ -21,12 +21,13 @@
     <div class="bg-white p-6 rounded-lg shadow-sm border border-secondary-200">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div>
-          <label class="block text-sm font-medium text-secondary-700 mb-2">
+          <label for="users-search" class="block text-sm font-medium text-secondary-700 mb-2">
             {{ $t('users.search_users') }}
           </label>
           <input
+            id="users-search"
             v-model="searchQuery"
-            type="text"
+            type="search"
             :placeholder="$t('users.search_users_placeholder')"
             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
             @input="debounceSearch"
@@ -34,32 +35,27 @@
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-secondary-700 mb-2">
+          <label for="users-role" class="block text-sm font-medium text-secondary-700 mb-2">
             {{ $t('users.filter_by_role') }}
           </label>
           <select
+            id="users-role"
             v-model="roleFilter"
             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
           >
             <option value="">{{ $t('users.all_roles') }}</option>
-            <option value="admin">{{ $t('users.admin') }}</option>
-            <option value="instructor">{{ $t('users.instructor') }}</option>
-            <option value="student">{{ $t('users.student') }}</option>
-            <option value="platform_admin">{{ $t('users.platform_admin') }}</option>
-            <option value="school_admin">{{ $t('users.school_admin') }}</option>
-            <option value="school_teacher">{{ $t('users.school_teacher') }}</option>
-            <option value="school_student">{{ $t('users.school_student') }}</option>
-            <option value="parent">{{ $t('users.parent') }}</option>
-            <option value="content_moderator">{{ $t('users.content_moderator') }}</option>
-            <option value="support_staff">{{ $t('users.support_staff') }}</option>
+            <option v-for="role in assignableRoles" :key="role" :value="role">
+              {{ getRoleDisplayName(role) }}
+            </option>
           </select>
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-secondary-700 mb-2">
+          <label for="users-status" class="block text-sm font-medium text-secondary-700 mb-2">
             {{ $t('users.filter_by_status') }}
           </label>
           <select
+            id="users-status"
             v-model="statusFilter"
             class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
           >
@@ -98,7 +94,7 @@
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-sm text-gray-500">{{ $t('users.total_users') }}: {{ filteredUsers.length }}</span>
+            <span class="text-sm text-gray-500">{{ $t('users.total_users') }}: {{ totalUsers }}</span>
             
             <!-- Bulk Actions Dropdown -->
             <div v-if="selectedUsers.length > 0" class="relative bulk-actions-dropdown">
@@ -214,6 +210,7 @@
                   type="checkbox"
                   :checked="selectedUsers.length === filteredUsers.length && filteredUsers.length > 0"
                   :indeterminate="selectedUsers.length > 0 && selectedUsers.length < filteredUsers.length"
+                  :aria-label="$t('common.select_all')"
                   @change="toggleSelectAll"
                   class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                 />
@@ -234,7 +231,7 @@
                 {{ $t('common.status') }}
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('users.joined') }}
+                {{ $t('users.joined_date') }}
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {{ $t('common.actions') }}
@@ -255,16 +252,18 @@
               </td>
             </tr>
 
-                   <!-- Empty State -->
                    <tr v-else-if="filteredUsers.length === 0">
                      <td colspan="8" class="px-6 py-12 text-center">
-                <div class="flex flex-col items-center justify-center">
-                  <svg class="h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
-                  </svg>
-                  <p class="text-gray-500 text-lg font-medium mb-2">{{ $t('users.no_users_found') }}</p>
-                  <p class="text-gray-400 text-sm">{{ $t('users.no_users_description') }}</p>
-                </div>
+                <EmptyState
+                  :title="$t('users.no_users_found')"
+                  :description="$t('users.no_users_description')"
+                >
+                  <template #action>
+                    <button type="button" class="btn-primary" @click="openCreateModal">
+                      {{ $t('users.add_user') }}
+                    </button>
+                  </template>
+                </EmptyState>
               </td>
             </tr>
 
@@ -280,6 +279,7 @@
                          type="checkbox"
                          :value="user?.id"
                          v-model="selectedUsers"
+                         :aria-label="user?.name || $t('users.no_name')"
                          class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                        />
                      </td>
@@ -303,7 +303,7 @@
               <!-- Contact Info -->
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm text-gray-900">{{ user?.email || $t('users.no_email') }}</div>
-                <div class="text-sm text-gray-500">{{ user?.phone || $t('users.no_phone') }}</div>
+                <div v-if="user?.phone" class="text-sm text-gray-500">{{ user.phone }}</div>
               </td>
 
               <!-- Role -->
@@ -338,23 +338,27 @@
 
                      <!-- Actions -->
                      <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                       <div class="flex items-center gap-2">
+                       <div class="flex items-center gap-1">
                          <button
+                           type="button"
                            @click="viewUser(user)"
-                           class="text-primary-600 hover:text-primary-900 p-1 rounded hover:bg-primary-50 transition-colors"
+                           class="inline-flex h-11 w-11 items-center justify-center text-primary-600 hover:text-primary-900 rounded-lg hover:bg-primary-50 transition-colors"
+                           :aria-label="$t('users.view_user')"
                            :title="$t('users.view_user')"
                          >
-                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                            </svg>
                          </button>
                          <button
+                           type="button"
                            @click="editUser(user)"
-                           class="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50 transition-colors"
+                           class="inline-flex h-11 w-11 items-center justify-center text-blue-600 hover:text-blue-900 rounded-lg hover:bg-blue-50 transition-colors"
+                           :aria-label="$t('users.edit_user')"
                            :title="$t('users.edit_user')"
                          >
-                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                            </svg>
                          </button>
@@ -362,41 +366,49 @@
                          <!-- Verify/Unverify Button -->
                          <button
                            v-if="!user?.email_verified_at"
+                           type="button"
                            @click="verifyUser(user)"
-                           class="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50 transition-colors"
+                           class="inline-flex h-11 w-11 items-center justify-center text-green-600 hover:text-green-900 rounded-lg hover:bg-green-50 transition-colors"
+                           :aria-label="$t('users.verify_user')"
                            :title="$t('users.verify_user')"
                          >
-                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                            </svg>
                          </button>
                          <button
                            v-else
+                           type="button"
                            @click="unverifyUser(user)"
-                           class="text-yellow-600 hover:text-yellow-900 p-1 rounded hover:bg-yellow-50 transition-colors"
+                           class="inline-flex h-11 w-11 items-center justify-center text-yellow-600 hover:text-yellow-900 rounded-lg hover:bg-yellow-50 transition-colors"
+                           :aria-label="$t('users.unverify_user')"
                            :title="$t('users.unverify_user')"
                          >
-                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                            </svg>
                          </button>
                          
                          <button
+                           type="button"
                            @click="notifyUser(user)"
-                           class="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50 transition-colors"
+                           class="inline-flex h-11 w-11 items-center justify-center text-indigo-600 hover:text-indigo-900 rounded-lg hover:bg-indigo-50 transition-colors"
+                           :aria-label="$t('users.notify_user')"
                            :title="$t('users.notify_user')"
                          >
-                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM4 19h6v-6H4v6zM4 5h6V1H4v4zM4 12h6V6H4v6z"></path>
                            </svg>
                          </button>
                          
                          <button
+                           type="button"
                            @click="deleteUser(user)"
-                           class="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 transition-colors"
+                           class="inline-flex h-11 w-11 items-center justify-center text-red-600 hover:text-red-900 rounded-lg hover:bg-red-50 transition-colors"
+                           :aria-label="$t('users.delete_user')"
                            :title="$t('users.delete_user')"
                          >
-                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                            </svg>
                          </button>
@@ -405,6 +417,25 @@
             </tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="lastPage > 1" class="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+        <button
+          type="button"
+          class="px-3 py-2 text-sm border rounded-lg disabled:opacity-50"
+          :disabled="currentPage <= 1 || loading"
+          @click="currentPage -= 1"
+        >
+          {{ $t('common.previous') }}
+        </button>
+        <span class="text-sm text-gray-500">{{ currentPage }} / {{ lastPage }}</span>
+        <button
+          type="button"
+          class="px-3 py-2 text-sm border rounded-lg disabled:opacity-50"
+          :disabled="currentPage >= lastPage || loading"
+          @click="currentPage += 1"
+        >
+          {{ $t('common.next') }}
+        </button>
       </div>
     </div>
 
@@ -500,16 +531,9 @@
                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
                   >
                     <option value="">{{ $t('users.select_role') }}</option>
-                    <option value="admin">{{ $t('users.admin') }}</option>
-                    <option value="instructor">{{ $t('users.instructor') }}</option>
-                    <option value="student">{{ $t('users.student') }}</option>
-                    <option value="platform_admin">{{ $t('users.platform_admin') }}</option>
-                    <option value="school_admin">{{ $t('users.school_admin') }}</option>
-                    <option value="school_teacher">{{ $t('users.school_teacher') }}</option>
-                    <option value="school_student">{{ $t('users.school_student') }}</option>
-                    <option value="parent">{{ $t('users.parent') }}</option>
-                    <option value="content_moderator">{{ $t('users.content_moderator') }}</option>
-                    <option value="support_staff">{{ $t('users.support_staff') }}</option>
+                    <option v-for="role in assignableRoles" :key="role" :value="role">
+                      {{ getRoleDisplayName(role) }}
+                    </option>
                   </select>
                 </div>
               </div>
@@ -683,14 +707,17 @@
    </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { optimizedApiService } from '@/services/optimizedApi'
+import { usersAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { ASSIGNABLE_ROLES } from '@/constants/roles'
+import EmptyState from '@/components/EmptyState.vue'
 import Swal from 'sweetalert2'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { isRTL } = useLanguage()
 
 const { showToast } = useToast()
@@ -702,6 +729,11 @@ const submitting = ref(false)
 const searchQuery = ref('')
 const roleFilter = ref('')
 const statusFilter = ref('')
+const currentPage = ref(1)
+const lastPage = ref(1)
+const totalUsers = ref(0)
+const assignableRoles = ASSIGNABLE_ROLES
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
 const editingUser = ref<any>(null)
@@ -733,42 +765,9 @@ const userForm = ref({
   phone: ''
 })
 
-// Computed
-const filteredUsers = computed(() => {
-  let filtered = users.value || []
-  
-  // Filter out null users
-  filtered = filtered.filter(user => user !== null && user !== undefined)
-
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(user => 
-      user?.name?.toLowerCase().includes(query) ||
-      user?.email?.toLowerCase().includes(query) ||
-      user?.role?.toLowerCase().includes(query) ||
-      user?.phone?.toLowerCase().includes(query)
-    )
-  }
-
-  if (roleFilter.value) {
-    filtered = filtered.filter(user => user?.role === roleFilter.value)
-  }
-
-  if (statusFilter.value) {
-    filtered = filtered.filter(user => {
-      if (statusFilter.value === 'active') {
-        return user?.email_verified_at
-      } else if (statusFilter.value === 'inactive') {
-        return !user?.email_verified_at
-      } else if (statusFilter.value === 'pending') {
-        return !user?.email_verified_at
-      }
-      return true
-    })
-  }
-
-  return filtered
-})
+const filteredUsers = computed(() =>
+  (users.value || []).filter((user) => user !== null && user !== undefined)
+)
 
 // Methods
 const getRoleDisplayName = (role: string) => {
@@ -822,7 +821,8 @@ const getUserStatus = (user: any) => {
 const formatDate = (dateString: string) => {
   if (!dateString) return t('users.no_date')
   const date = new Date(dateString)
-  return date.toLocaleDateString()
+  const dateLocale = locale.value === 'ar' ? 'ar-EG' : 'en-GB'
+  return date.toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 const openCreateModal = () => {
@@ -833,30 +833,55 @@ const clearFilters = () => {
   searchQuery.value = ''
   roleFilter.value = ''
   statusFilter.value = ''
+  currentPage.value = 1
 }
 
 const loadUsers = async () => {
   loading.value = true
   try {
-    const response = await optimizedApiService.users.getAll()
-    
-    // Handle paginated response structure
-    const usersData = response.data?.data || response.data || []
-    users.value = Array.isArray(usersData) ? usersData.filter((user: any) => user !== null && user !== undefined) : []
+    const response = await usersAPI.getAll({
+      search: searchQuery.value || undefined,
+      role: roleFilter.value || undefined,
+      status: statusFilter.value || undefined,
+      page: currentPage.value,
+    })
+    const payload = response.data?.data
+    const list = payload?.data || payload || []
+    users.value = Array.isArray(list) ? list.filter((user: any) => user !== null && user !== undefined) : []
+    totalUsers.value = payload?.total ?? users.value.length
+    lastPage.value = payload?.last_page ?? 1
   } catch (error: any) {
     showToast(t('users.error_loading_users') + ': ' + (error.response?.data?.message || error.message), 'error')
     users.value = []
+    totalUsers.value = 0
+    lastPage.value = 1
   } finally {
     loading.value = false
   }
 }
 
 const debounceSearch = () => {
-  // Simple debounce - in production you might want a proper debounce utility
-  setTimeout(() => {
-    // Search is handled by computed property
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    if (currentPage.value !== 1) {
+      currentPage.value = 1
+      return
+    }
+    loadUsers()
   }, 300)
 }
+
+watch([roleFilter, statusFilter], () => {
+  if (currentPage.value === 1) {
+    loadUsers()
+  } else {
+    currentPage.value = 1
+  }
+})
+
+watch(currentPage, () => {
+  loadUsers()
+})
 
 const createUser = async () => {
   submitting.value = true

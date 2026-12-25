@@ -28,7 +28,7 @@
         </button>
       </nav>
 
-      <form class="space-y-6" @submit.prevent="save">
+      <form class="space-y-6 pb-24" @submit.prevent="save">
         <SettingsSection id="identity" :title="$t('site_settings.identity')" :description="$t('site_settings.identity_help')">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <SettingsField id="site_name" :label="$t('site_settings.site_name')" :error="errors.site_name" required>

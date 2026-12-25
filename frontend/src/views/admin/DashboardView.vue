@@ -5,15 +5,19 @@
       <p class="mt-2 text-secondary-600">{{ $t('dashboard.welcome') }} {{ authStore.user?.name || $t('roles.admin') }}!</p>
     </div>
 
-    <!-- Loading State -->
     <div v-if="loading" class="flex justify-center items-center py-12">
       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      <span class="ml-3 text-secondary-600">{{ $t('common.loading') }}...</span>
+      <span class="ml-3 text-secondary-600">{{ $t('common.loading') }}</span>
     </div>
 
-    <!-- Stats Grid -->
+    <div v-else-if="statsError" class="card text-center py-12">
+      <p class="text-secondary-900 font-medium">{{ $t('dashboard.stats_load_error') }}</p>
+      <button type="button" class="btn-primary mt-4" @click="loadStats">
+        {{ $t('common.retry') }}
+      </button>
+    </div>
+
     <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      <!-- Users -->
       <div class="card">
         <div class="flex items-center">
           <div class="flex-shrink-0">
@@ -31,7 +35,6 @@
         </div>
       </div>
 
-      <!-- Courses -->
       <div class="card">
         <div class="flex items-center">
           <div class="flex-shrink-0">
@@ -49,7 +52,6 @@
         </div>
       </div>
 
-      <!-- Media & Live Lessons -->
       <div class="card">
         <div class="flex items-center">
           <div class="flex-shrink-0">
@@ -67,7 +69,6 @@
         </div>
       </div>
 
-      <!-- Educational Data -->
       <div class="card">
         <div class="flex items-center">
           <div class="flex-shrink-0">
@@ -86,8 +87,7 @@
       </div>
     </div>
 
-    <!-- Quick Actions and Recent Activity -->
-    <div v-if="!loading" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div v-if="!loading && !statsError" class="grid grid-cols-1 gap-8">
       <div class="card">
         <h3 class="text-lg font-semibold text-secondary-900 mb-6">{{ $t('dashboard.quick_actions') }}</h3>
         <div class="space-y-3">
@@ -102,7 +102,7 @@
             </div>
             <div>
               <p class="font-medium text-secondary-900">{{ $t('users.user_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('users.user_management') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('dashboard.quick_users_hint') }}</p>
             </div>
           </router-link>
 
@@ -117,7 +117,7 @@
             </div>
             <div>
               <p class="font-medium text-secondary-900">{{ $t('educational_stages.stage_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('educational_stages.stage_management') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('dashboard.quick_stages_hint') }}</p>
             </div>
           </router-link>
 
@@ -132,7 +132,7 @@
             </div>
             <div>
               <p class="font-medium text-secondary-900">{{ $t('subjects.subject_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('subjects.subject_management') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('dashboard.quick_subjects_hint') }}</p>
             </div>
           </router-link>
 
@@ -147,7 +147,7 @@
             </div>
             <div>
               <p class="font-medium text-secondary-900">{{ $t('courses.course_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('courses.manage_courses') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('dashboard.quick_courses_hint') }}</p>
             </div>
           </router-link>
 
@@ -162,65 +162,26 @@
             </div>
             <div>
               <p class="font-medium text-secondary-900">{{ $t('media.media_library') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('media.manage_files') }}</p>
+              <p class="text-sm text-secondary-600">{{ $t('dashboard.quick_media_hint') }}</p>
             </div>
           </router-link>
-
-          <router-link
-            to="/admin/live-lessons"
-            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
-          >
-            <div class="h-10 w-10 bg-red-100 rounded-lg flex items-center justify-center group-hover:bg-red-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
-              <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-medium text-secondary-900">{{ $t('live_lessons.live_lessons') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('live_lessons.manage_sessions') }}</p>
-            </div>
-          </router-link>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="text-lg font-semibold text-secondary-900 mb-6">{{ $t('dashboard.recent_activity') }}</h3>
-        <div class="space-y-4">
-          <div v-for="activity in recentActivity" :key="activity.id" class="flex items-start" :class="{ 'space-x-reverse space-x-3': isRTL, 'space-x-3': !isRTL }">
-            <div class="flex-shrink-0">
-              <div class="h-8 w-8 bg-secondary-100 rounded-full flex items-center justify-center">
-                <svg class="h-4 w-4 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-sm text-secondary-900">{{ activity.message }}</p>
-              <p class="text-xs text-secondary-500 mt-1">{{ activity.time }}</p>
-            </div>
-          </div>
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLanguage } from '@/composables/useLanguage'
-import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
-import { useToast } from '@/composables/useToast'
+import { optimizedApiService } from '@/services/optimizedApi'
 
-const { t } = useI18n()
 const { isRTL } = useLanguage()
-
 const authStore = useAuthStore()
-const { showToast } = useToast()
 
 const loading = ref(false)
+const statsError = ref(false)
 const stats = ref({
   total_users: 0,
   total_students: 0,
@@ -236,65 +197,34 @@ const stats = ref({
   total_subjects: 0
 })
 
-const recentActivity = ref([
-  {
-    id: 1,
-    message: t('dashboard.recent_activity_new_user'),
-    time: '2 hours ago'
-  },
-  {
-    id: 2,
-    message: t('dashboard.recent_activity_content_published'),
-    time: '4 hours ago'
-  },
-  {
-    id: 3,
-    message: t('dashboard.recent_activity_new_subject'),
-    time: '1 day ago'
-  },
-  {
-    id: 4,
-    message: t('dashboard.recent_activity_stage_updated'),
-    time: '2 days ago'
-  }
-])
+const emptyStats = () => ({
+  total_users: 0,
+  total_students: 0,
+  total_teachers: 0,
+  total_admins: 0,
+  total_content: 0,
+  total_courses: 0,
+  total_lessons: 0,
+  total_quizzes: 0,
+  total_media: 0,
+  total_live_lessons: 0,
+  total_stages: 0,
+  total_subjects: 0
+})
 
 const loadStats = async () => {
   loading.value = true
+  statsError.value = false
   try {
-    // Load dashboard data with caching
-    const data = await parallelDataLoaders.loadDashboardData('admin')
-    
-    // Process stats data
-    const statsData = data.stats?.data || data.stats || {}
-    
-    // Update stats with received data
+    const data = await optimizedApiService.dashboard.getAdminStats()
+    const statsData = data?.data || data || {}
     stats.value = {
-      ...stats.value,
+      ...emptyStats(),
       ...statsData
     }
-    
-  } catch (error: any) {
-    console.error('Error loading stats:', error)
-    console.error('Error details:', error.response?.data || error.message)
-    
-    // Set some default values for demo purposes
-    stats.value = {
-      total_users: 25,
-      total_students: 20,
-      total_teachers: 4,
-      total_admins: 1,
-      total_content: 15,
-      total_courses: 8,
-      total_lessons: 45,
-      total_quizzes: 12,
-      total_media: 0,
-      total_live_lessons: 0,
-      total_stages: 4,
-      total_subjects: 6
-    }
-    
-    showToast('Using demo data - API connection failed', 'warning')
+  } catch {
+    stats.value = emptyStats()
+    statsError.value = true
   } finally {
     loading.value = false
   }
@@ -303,4 +233,4 @@ const loadStats = async () => {
 onMounted(() => {
   loadStats()
 })
-</script> 
+</script>

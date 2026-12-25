@@ -22,30 +22,28 @@ api.interceptors.request.use(
     }
     return config
   },
-  (error) => {
-    console.error('API Request Error:', error)
-    return Promise.reject(error)
-  }
+  (error) => Promise.reject(error)
 )
 
-// Response interceptor to handle errors
 api.interceptors.response.use(
   (response) => {
     return response
   },
   (error) => {
-    console.error('API Response Error:', error.response?.status, error.response?.data, error.message)
-    
+    if (import.meta.env.DEV) {
+      console.warn('API error', error.response?.status, error.config?.url)
+    }
+
     if (error.response?.status === 401) {
       localStorage.removeItem('auth_token')
       localStorage.removeItem('user')
-      window.location.href = '/login'
+      const base = import.meta.env.BASE_URL || '/dashboard/'
+      const loginUrl = `${base}login`.replace(/([^:]\/)\/+/g, '$1')
+      if (!window.location.pathname.endsWith('/login')) {
+        window.location.assign(loginUrl)
+      }
     }
-    
-    if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
-      console.error('Backend server is not running or not accessible')
-    }
-    
+
     return Promise.reject(error)
   }
 )
@@ -248,22 +246,9 @@ export const parallelDataLoaders = {
     paths: { key: 'paths', endpoint: '/educational-paths', cacheKey: CACHE_KEYS.EDUCATIONAL_PATHS, options: { ttl: 30 * 60 * 1000 } }
   }),
 
-  // Load dashboard data
-  loadDashboardData: (userRole: string) => {
-    const requests = {
-      stats: { key: 'stats', endpoint: `/dashboard/${userRole}-stats`, cacheKey: `${userRole}_stats`, options: { ttl: 1 * 60 * 1000 } }
-    }
-    
-    if (userRole === 'admin') {
-      return optimizedApi.getParallel({
-        ...requests,
-        users: { key: 'users', endpoint: '/users', cacheKey: CACHE_KEYS.USERS, options: { ttl: 2 * 60 * 1000 } },
-        courses: { key: 'courses', endpoint: '/courses', cacheKey: CACHE_KEYS.COURSES, options: { ttl: 2 * 60 * 1000 } }
-      })
-    }
-    
-    return optimizedApi.getParallel(requests)
-  }
+  loadDashboardData: (userRole: string) => optimizedApi.getParallel({
+    stats: { key: 'stats', endpoint: `/dashboard/${userRole}-stats`, cacheKey: `${userRole}_stats`, options: { ttl: 1 * 60 * 1000 } }
+  })
 }
 
 export default optimizedApi

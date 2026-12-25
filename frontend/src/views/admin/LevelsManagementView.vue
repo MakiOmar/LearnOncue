@@ -84,8 +84,8 @@
         </div>
       </div>
 
-      <div v-else-if="levels.length === 0" class="p-6 text-center text-secondary-500">
-        {{ $t('levels.no_levels_found') }}
+      <div v-else-if="levels.length === 0">
+        <EmptyState :title="$t('levels.no_levels_found')" />
       </div>
 
       <div v-else class="overflow-x-auto">
@@ -322,6 +322,7 @@ import { useToast } from '@/composables/useToast'
 import { apiService } from '@/services/api'
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 import { getCurrentLocale } from '@/i18n'
+import EmptyState from '@/components/EmptyState.vue'
 
 const { t } = useI18n()
 const { showToast } = useToast()

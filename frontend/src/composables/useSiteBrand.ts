@@ -1,13 +1,26 @@
 import { computed, ref } from 'vue'
 import api from '@/services/api'
 
-const brand = ref({
+const defaultBrand = {
   site_name: 'LearnOnCue',
   site_name_ar: 'LearnOnCue',
   logo_url: '',
   primary_color: '#1E1B4B',
   accent_color: '#0D9488'
-})
+}
+
+const readStoredBrand = () => {
+  try {
+    const fromWindow = (window as any).__SITE_BRAND__
+    if (fromWindow) return { ...defaultBrand, ...fromWindow }
+    const stored = localStorage.getItem('site_brand')
+    return stored ? { ...defaultBrand, ...JSON.parse(stored) } : defaultBrand
+  } catch {
+    return defaultBrand
+  }
+}
+
+const brand = ref(readStoredBrand())
 
 let loading: Promise<void> | null = null
 
@@ -16,9 +29,20 @@ const applyColors = () => {
   document.documentElement.style.setProperty('--brand-accent', brand.value.accent_color || '#0D9488')
 }
 
+applyColors()
+
+const persistBrand = () => {
+  try {
+    localStorage.setItem('site_brand', JSON.stringify(brand.value))
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
 const fetchBrand = () => {
   loading = api.get('/settings').then((response) => {
     brand.value = { ...brand.value, ...(response.data?.data || {}) }
+    persistBrand()
     applyColors()
   }).catch(() => {
     applyColors()
