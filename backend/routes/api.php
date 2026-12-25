@@ -46,14 +46,14 @@ Route::get('/test', function () {
     ]);
 });
 
-// Public routes
-Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
-
-// Password reset routes
-Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendResetLink']);
-Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
-Route::post('/auth/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
+// Auth routes: throttle per email+IP instead of the general API limiter.
+Route::middleware(['throttle:auth'])->withoutMiddleware('throttle:api')->group(function () {
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendResetLink']);
+    Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
+    Route::post('/auth/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
+});
 
 Route::get('/setup/status', [SetupController::class, 'status']);
 Route::post('/setup', [SetupController::class, 'store']);

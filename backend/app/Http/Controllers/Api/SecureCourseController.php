@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use App\Rules\EducationalStageBelongsToSchoolType;
 use Illuminate\Http\Request;
@@ -58,7 +59,7 @@ class SecureCourseController extends Controller
         }
 
         // Pagination with limits
-        $perPage = min($request->get('per_page', 15), 100); // Max 100 per page
+        $perPage = Pagination::perPage($request);
         $courses = $query->paginate($perPage);
 
         return $this->successResponse($courses, 'Courses retrieved successfully');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\PaymentRequest;
 use App\Services\LessonAccessService;
+use App\Support\Pagination;
 use App\Support\PaymentReference;
 use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
@@ -38,7 +39,7 @@ class PaymentRequestController extends Controller
             $query->where('status', $request->status);
         }
 
-        return $this->successResponse($query->latest()->paginate(20), 'Payment requests retrieved successfully');
+        return $this->successResponse($query->latest()->paginate(Pagination::perPage($request, 20)), 'Payment requests retrieved successfully');
     }
 
     public function store(Request $request, Course $course)

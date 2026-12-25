@@ -7,6 +7,7 @@ use App\Models\Media;
 use App\Models\MediaFolder;
 use App\Models\MediaTag;
 use App\Services\MediaService;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -77,9 +78,7 @@ class MediaController extends Controller
         $sortOrder = $request->get('sort_order', 'desc');
         $query->orderBy($sortBy, $sortOrder);
 
-        // Pagination
-        $perPage = $request->get('per_page', 20);
-        $media = $query->paginate($perPage);
+        $media = $query->paginate(Pagination::perPage($request, 20));
 
         return $this->successResponse($media, 'Media retrieved successfully');
     }

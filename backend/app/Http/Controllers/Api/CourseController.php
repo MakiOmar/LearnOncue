@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Traits\ApiResponse;
 use App\Rules\EducationalStageBelongsToSchoolType;
 use App\Services\LessonAccessService;
+use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Support\Slug;
 use Illuminate\Http\Request;
@@ -109,9 +110,7 @@ class CourseController extends Controller
             $query->orderBy($sortBy, $sortOrder);
         }
 
-        // Pagination
-        $perPage = $request->get('per_page', 15);
-        $courses = $query->paginate($perPage);
+        $courses = $query->paginate(Pagination::perPage($request));
 
         // For public listings, exclude description fields to reduce payload
         if ($request->get('exclude_description', false)) {
@@ -632,7 +631,7 @@ class CourseController extends Controller
         $enrollments = $course->enrollments()
             ->with(['user:id,name,email,profile_image'])
             ->orderBy('enrolled_at', 'desc')
-            ->paginate(15);
+            ->paginate(Pagination::perPage($request));
 
         return $this->successResponse($enrollments, 'Enrolled users retrieved successfully');
     }

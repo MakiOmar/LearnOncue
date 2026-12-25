@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CoursePurchase;
 use App\Models\Lesson;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -231,7 +232,7 @@ class PaymentController extends Controller
         $purchases = CoursePurchase::where('user_id', $user->id)
             ->with(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en'])
             ->orderBy('purchased_at', 'desc')
-            ->paginate(15);
+            ->paginate(Pagination::perPage($request));
 
         return $this->successResponse($purchases, 'Purchase history retrieved successfully');
     }

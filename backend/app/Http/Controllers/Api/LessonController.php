@@ -7,6 +7,7 @@ use App\Models\Lesson;
 use App\Models\Course;
 use App\Models\Quiz;
 use App\Services\LessonAccessService;
+use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Support\Slug;
 use App\Traits\ApiResponse;
@@ -68,9 +69,7 @@ class LessonController extends Controller
             $query->orderBy($sortBy, $sortOrder);
         }
 
-        // Pagination
-        $perPage = $request->get('per_page', 15);
-        $lessons = $query->paginate($perPage);
+        $lessons = $query->paginate(Pagination::perPage($request));
 
         return $this->successResponse($lessons, 'Lessons retrieved successfully');
     }

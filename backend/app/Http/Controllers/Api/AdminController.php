@@ -11,6 +11,7 @@ use App\Models\CourseEnrollment;
 use App\Models\CoursePurchase;
 use App\Models\QuizAttempt;
 use App\Models\LessonProgress;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -169,7 +170,7 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $courses = $query->paginate($perPage);
 
         return $this->successResponse($courses, 'All courses retrieved successfully');
@@ -224,7 +225,7 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $users = $query->paginate($perPage);
 
         return $this->successResponse($users, 'All users retrieved successfully');
@@ -271,7 +272,7 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $enrollments = $query->paginate($perPage);
 
         return $this->successResponse($enrollments, 'All enrollments retrieved successfully');
@@ -318,7 +319,7 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $purchases = $query->paginate($perPage);
 
         return $this->successResponse($purchases, 'All purchases retrieved successfully');
@@ -366,7 +367,7 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $attempts = $query->paginate($perPage);
 
         return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
