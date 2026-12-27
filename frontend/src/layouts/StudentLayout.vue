@@ -7,12 +7,20 @@
           <!-- Logo and Brand -->
           <div class="flex items-center">
             <div class="flex-shrink-0 flex items-center">
-              <div class="h-8 w-8 bg-primary-600 rounded-lg flex items-center justify-center">
-                <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                </svg>
+              <img
+                v-if="brand.logo_url"
+                :src="brand.logo_url"
+                :alt="brandName"
+                class="h-8 w-8 shrink-0 rounded-lg object-cover"
+              />
+              <div
+                v-else
+                class="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold text-white shrink-0"
+                :style="{ background: tileColor }"
+              >
+                {{ brandInitial }}
               </div>
-              <span :class="{ 'mr-3 ml-0': isRTL, 'ml-3': !isRTL }" class="text-xl font-bold text-secondary-900">LearnOnCue</span>
+              <span :class="{ 'mr-3 ml-0': isRTL, 'ml-3': !isRTL }" class="text-xl font-bold text-secondary-900">{{ brandName }}</span>
               <span :class="{ 'mr-2 ml-0': isRTL, 'ml-2': !isRTL }" class="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full font-medium">{{ $t('roles.student') }}</span>
             </div>
           </div>
@@ -128,11 +136,16 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
+import { useSiteBrand } from '@/composables/useSiteBrand'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+
+const { brand, brandName, tileColor } = useSiteBrand()
+const brandInitial = computed(() => (brandName.value || '?').trim().charAt(0))
 
 const authStore = useAuthStore()
 const router = useRouter()

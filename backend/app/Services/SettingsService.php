@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Cache;
 class SettingsService
 {
     public const DEFAULTS = [
-        'site_name' => 'LearnOnCue',
-        'site_name_ar' => 'LearnOnCue',
+        'site_name' => '',
+        'site_name_ar' => '',
         'site_tagline' => 'منصة التعلم متعددة المعلمين',
         'site_tagline_ar' => 'منصة التعلم متعددة المعلمين',
         'logo_url' => '',
-        'primary_color' => '#1E1B4B',
-        'accent_color' => '#0D9488',
+        'primary_color' => '#0C2C58',
+        'accent_color' => '#34841C',
         'hero_title' => 'تعلم تفاعلي يجمع نخبة المعلمين',
         'hero_title_ar' => 'تعلم تفاعلي يجمع نخبة المعلمين',
         'hero_subtitle' => 'دورات منشورة من معلمين معتمدين، مع دروس واختبارات ومتابعة للتقدم.',

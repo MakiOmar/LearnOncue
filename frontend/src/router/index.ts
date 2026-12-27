@@ -4,12 +4,17 @@ import { i18n } from '@/i18n'
 import { openStudentArea } from '@/utils/publicSite'
 import LoginView from '@/views/LoginView.vue'
 
+import { PLATFORM_NAME_FALLBACK } from '@/lib/brandColors'
+
 const brandTitle = () => {
   try {
     const stored = JSON.parse(localStorage.getItem('site_brand') || 'null')
-    return stored?.site_name_ar || stored?.site_name || 'LearnOnCue'
+    const name = stored?.site_name_ar || stored?.site_name
+    if (name) return name
+    const lang = document.documentElement.lang || 'ar'
+    return lang === 'ar' ? PLATFORM_NAME_FALLBACK.ar : PLATFORM_NAME_FALLBACK.en
   } catch {
-    return 'LearnOnCue'
+    return PLATFORM_NAME_FALLBACK.ar
   }
 }
 

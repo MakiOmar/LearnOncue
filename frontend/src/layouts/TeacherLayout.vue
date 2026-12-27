@@ -1,6 +1,9 @@
 <template>
   <div class="min-h-screen bg-slate-50">
-    <nav class="sticky top-0 z-50 text-white" :style="{ background: brand.primary_color || '#1E1B4B' }">
+    <nav
+      class="sticky top-0 z-50"
+      :style="{ background: brand.primary_color || 'var(--brand-primary)', color: headerForeground }"
+    >
       <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
           <div class="flex items-center gap-3">
@@ -23,7 +26,10 @@
     </nav>
 
     <div class="flex">
-      <aside class="w-64 min-h-screen text-slate-100" :style="{ background: brand.primary_color || '#0F172A' }">
+      <aside
+        class="w-64 min-h-screen"
+        :style="{ background: brand.primary_color || 'var(--brand-primary)', color: headerForeground }"
+      >
         <nav class="mt-5 px-3 space-y-1">
           <router-link
             v-if="authStore.user?.approval_status === 'pending'"
@@ -79,7 +85,7 @@ import { useSiteBrand } from '@/composables/useSiteBrand'
 
 const authStore = useAuthStore()
 const router = useRouter()
-const { brand, brandName, tileColor, load } = useSiteBrand()
+const { brand, brandName, tileColor, headerForeground, load } = useSiteBrand()
 
 const logout = async () => {
   await authStore.logout()
