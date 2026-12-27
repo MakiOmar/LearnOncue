@@ -111,3 +111,13 @@ export function quizQuestionTranslationsPayload(input: {
     en: { question: input.question_en, explanation: input.explanation_en },
   })
 }
+
+export function quizOptionTranslationsPayload(input: {
+  option_text?: string
+  option_text_en?: string
+}): NestedTranslationsPayload | undefined {
+  return buildNestedTranslations({
+    ar: { option_text: input.option_text },
+    en: { option_text: input.option_text_en },
+  })
+}

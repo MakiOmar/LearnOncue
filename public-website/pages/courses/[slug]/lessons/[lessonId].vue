@@ -17,7 +17,7 @@
           <button @click="loadLesson" class="btn-primary px-6 py-2">
             {{ $t('common.retry') }}
           </button>
-          <NuxtLink :to="`/courses/${slug}`" class="btn-outline px-6 py-2 text-center">
+          <NuxtLink :to="localePath(`/courses/${slug}`)" class="btn-outline px-6 py-2 text-center">
             {{ $t('courses.back_to_course') }}
           </NuxtLink>
         </div>
@@ -32,19 +32,19 @@
           <nav class="flex mb-4 text-sm" :aria-label="$t('common.breadcrumb')">
             <ol class="flex items-center flex-wrap gap-x-2 gap-y-1">
               <li>
-                <NuxtLink to="/" class="text-gray-400 hover:text-gray-600">{{ $t('common.home') }}</NuxtLink>
+                <NuxtLink :to="localePath('/')" class="text-gray-400 hover:text-gray-600">{{ $t('common.home') }}</NuxtLink>
               </li>
               <li class="flex items-center text-gray-300">
                 <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                 </svg>
-                <NuxtLink to="/courses" class="text-gray-400 hover:text-gray-600">{{ $t('navigation.courses') }}</NuxtLink>
+                <NuxtLink :to="localePath('/courses')" class="text-gray-400 hover:text-gray-600">{{ $t('navigation.courses') }}</NuxtLink>
               </li>
               <li class="flex items-center text-gray-300">
                 <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                 </svg>
-                <NuxtLink :to="`/courses/${slug}`" class="text-gray-400 hover:text-gray-600 line-clamp-1">
+                <NuxtLink :to="localePath(`/courses/${slug}`)" class="text-gray-400 hover:text-gray-600 line-clamp-1">
                   {{ lesson.course?.title || slug }}
                 </NuxtLink>
               </li>
@@ -79,7 +79,7 @@
         <!-- Navigation -->
         <div class="flex justify-between items-center mt-6 gap-4">
           <NuxtLink
-            :to="`/courses/${slug}`"
+            :to="localePath(`/courses/${slug}`)"
             class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
           >
             <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -95,6 +95,7 @@
 
 <script setup lang="ts">
 const route = useRoute()
+const { localePath } = useLocalizedRoute()
 const { t } = useLocale()
 const slug = route.params.slug as string
 const lessonId = route.params.lessonId as string

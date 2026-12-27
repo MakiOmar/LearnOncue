@@ -65,7 +65,7 @@
               </button>
               <NuxtLink
                 v-if="isStudent"
-                to="/student"
+                :to="localePath('/student')"
                 class="btn-outline px-6 py-2 text-center"
               >
                 {{ $t('profile.back_to_dashboard') }}
@@ -140,6 +140,8 @@
 definePageMeta({
   layout: 'default'
 })
+
+const { localePath } = useLocalizedRoute()
 
 useHead({
   title: 'Profile - LearnOnCue',
