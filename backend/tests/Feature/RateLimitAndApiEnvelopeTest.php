@@ -74,6 +74,16 @@ class RateLimitAndApiEnvelopeTest extends TestCase
             ->assertJsonPath('message', 'Route not found');
     }
 
+    public function test_api_responses_include_security_headers(): void
+    {
+        $response = $this->getJson('/api/test');
+
+        $response->assertOk();
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->assertHeader('X-Frame-Options', 'DENY');
+    }
+
     public function test_per_page_is_capped(): void
     {
         $admin = $this->makeUser('admin');

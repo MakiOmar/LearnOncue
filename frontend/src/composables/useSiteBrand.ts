@@ -39,6 +39,14 @@ const persistBrand = () => {
   }
 }
 
+const hasStoredBrand = () => {
+  try {
+    return Boolean(localStorage.getItem('site_brand'))
+  } catch {
+    return false
+  }
+}
+
 const fetchBrand = () => {
   loading = api.get('/settings').then((response) => {
     brand.value = { ...brand.value, ...(response.data?.data || {}) }
@@ -53,7 +61,11 @@ const fetchBrand = () => {
 export function useSiteBrand() {
   const load = async () => {
     if (!loading) {
+      const hadCache = hasStoredBrand()
       fetchBrand()
+      if (hadCache) {
+        return
+      }
     }
     await loading
   }

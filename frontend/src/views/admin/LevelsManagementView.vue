@@ -57,8 +57,10 @@
 
         <div class="flex items-end">
           <button
+            type="button"
+            :disabled="!hasActiveFilters"
             @click="clearFilters"
-            class="btn-outline w-full"
+            class="btn-outline w-full disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ $t('common.clear_filters') }}
           </button>
@@ -355,6 +357,10 @@ const filters = ref({
   educational_stage_id: '',
   is_active: ''
 })
+
+const hasActiveFilters = computed(
+  () => Boolean(filters.value.educational_stage_id || filters.value.is_active !== '')
+)
 
 // Form data
 const form = ref({

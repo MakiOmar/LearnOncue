@@ -67,6 +67,9 @@ Named limiters live in `config/http-rate-limits.php`.
 |---|---|---|---|
 | `auth` | `HTTP_RATE_LIMIT_AUTH_PER_MINUTE` | 5 | email + client IP, on login / register / forgot-password / reset-password |
 | `api` | `HTTP_RATE_LIMIT_API_PER_MINUTE` | 60 | authenticated user id, or IP for guests |
+| `public` | `HTTP_RATE_LIMIT_PUBLIC_PER_MINUTE` | 60 | client IP on public catalogue reads (courses, lessons, quizzes, home, etc.) |
+
+Sanctum bearer tokens expire after `SANCTUM_EXPIRATION_MINUTES` (default **720**). Logout still revokes the current token immediately.
 
 A exceeded limit returns `429` with `Retry-After`. Client IP is only correct when reverse proxies are listed in `TRUSTED_PROXIES` (comma-separated, or `*` when the API is reachable solely through that proxy).
 

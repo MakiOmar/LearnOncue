@@ -1,5 +1,12 @@
 <template>
   <div class="min-h-screen bg-slate-50">
+    <a
+      href="#admin-main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:z-[60] focus:top-2 focus:start-2 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-white focus:text-slate-900 focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
+    >
+      {{ $t('navigation.skip_to_content') }}
+    </a>
+    <div id="admin-live-region" class="sr-only" aria-live="polite" aria-atomic="true" />
     <nav class="sticky top-0 z-50 text-white" :style="{ background: brand.primary_color || '#1E1B4B' }">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
@@ -26,7 +33,7 @@
           <div class="flex items-center gap-4">
             <LanguageSwitcher />
             <span class="hidden sm:inline text-sm font-medium">{{ authStore.user?.name || $t('roles.admin') }}</span>
-            <button type="button" @click="logout" class="text-sm border border-white/30 rounded-xl px-3 py-2">
+            <button type="button" @click="logout" class="text-sm border border-white/30 rounded-xl px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent">
               {{ $t('auth.logout') }}
             </button>
           </div>
@@ -41,8 +48,16 @@
     />
 
     <div class="flex">
+      <div class="flex-1 min-w-0 order-2 lg:order-2">
+        <main id="admin-main-content" tabindex="-1" class="py-8 outline-none">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <router-view />
+          </div>
+        </main>
+      </div>
+
       <aside
-        class="w-64 bg-white shadow-sm h-[calc(100vh-4rem)] overflow-y-auto transition-transform duration-200 start-0 max-lg:fixed max-lg:top-16 max-lg:z-50 lg:sticky lg:top-16 lg:translate-x-0 lg:rtl:translate-x-0"
+        class="order-1 lg:order-1 w-64 shrink-0 bg-white shadow-sm h-[calc(100vh-4rem)] overflow-y-auto transition-transform duration-200 start-0 max-lg:fixed max-lg:top-16 max-lg:z-50 lg:sticky lg:top-16 lg:translate-x-0 lg:rtl:translate-x-0"
         :class="sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full max-lg:rtl:translate-x-full'"
       >
         <div class="flex items-center justify-between px-3 pt-4 lg:hidden">
@@ -169,8 +184,27 @@
             </svg>
             {{ $t('navigation.media_library') }}
           </router-link>
-          <router-link to="/admin/teachers" class="sidebar-link group mb-1" :class="[$route.name === 'admin-teachers' ? 'sidebar-link-active' : 'sidebar-link-inactive']">اعتماد المعلمين</router-link>
-          <router-link to="/admin/payment-requests" class="sidebar-link group mb-1" :class="[$route.name === 'admin-payment-requests' ? 'sidebar-link-active' : 'sidebar-link-inactive']">طلبات الدفع</router-link>
+          <router-link
+            to="/admin/teachers"
+            class="sidebar-link group mb-1"
+            :class="[$route.name === 'admin-teachers' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
+          >
+            {{ $t('navigation.teacher_approvals') }}
+          </router-link>
+          <router-link
+            to="/admin/payment-requests"
+            class="sidebar-link group mb-1"
+            :class="[$route.name === 'admin-payment-requests' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
+          >
+            {{ $t('navigation.payment_requests') }}
+          </router-link>
+          <router-link
+            to="/admin/essay-grading"
+            class="sidebar-link group mb-1"
+            :class="[$route.name === 'admin-essay-grading' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
+          >
+            {{ $t('navigation.essay_grading') }}
+          </router-link>
           <router-link
             to="/admin/settings"
             class="sidebar-link group mb-1"
@@ -206,14 +240,6 @@
           </router-link>
         </nav>
       </aside>
-
-      <div class="flex-1 min-w-0">
-        <main class="py-8">
-          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <router-view />
-          </div>
-        </main>
-      </div>
     </div>
   </div>
 </template>
@@ -248,9 +274,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-:deep(.card),
-:deep(.bg-white.rounded-lg),
-:deep(.bg-white.rounded-xl) {
+:deep(main .card),
+:deep(main .bg-white.rounded-lg.shadow-sm),
+:deep(main .bg-white.rounded-lg.border) {
   max-width: 100%;
   overflow-x: auto;
 }

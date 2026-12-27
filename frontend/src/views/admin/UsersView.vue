@@ -68,8 +68,10 @@
 
         <div class="flex items-end">
           <button
+            type="button"
+            :disabled="!hasActiveFilters"
             @click="clearFilters"
-            class="w-full px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors font-medium"
+            class="w-full px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ $t('common.clear_filters') }}
           </button>
@@ -202,7 +204,7 @@
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full">
+        <table class="w-full" :aria-busy="loading">
           <thead class="bg-gray-50">
             <tr>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -255,11 +257,19 @@
                    <tr v-else-if="filteredUsers.length === 0">
                      <td colspan="8" class="px-6 py-12 text-center">
                 <EmptyState
-                  :title="$t('users.no_users_found')"
-                  :description="$t('users.no_users_description')"
+                  :title="hasActiveFilters ? $t('users.no_users_matching_filters') : $t('users.no_users_yet')"
+                  :description="hasActiveFilters ? $t('users.no_users_matching_filters_description') : $t('users.no_users_yet_description')"
                 >
                   <template #action>
-                    <button type="button" class="btn-primary" @click="openCreateModal">
+                    <button
+                      v-if="hasActiveFilters"
+                      type="button"
+                      class="btn-secondary"
+                      @click="clearFilters"
+                    >
+                      {{ $t('common.clear_filters') }}
+                    </button>
+                    <button v-else type="button" class="btn-primary" @click="openCreateModal">
                       {{ $t('users.add_user') }}
                     </button>
                   </template>
@@ -439,9 +449,10 @@
       </div>
     </div>
 
+    <Teleport to="body">
     <!-- Create/Edit User Modal -->
     <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
-      <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="admin-dialog-panel relative bg-white rounded-xl shadow-2xl w-full max-w-2xl shrink-0 max-h-[90vh] overflow-y-auto">
         <!-- Modal Header -->
         <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl">
           <div class="flex items-center justify-between">
@@ -481,10 +492,11 @@
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Name -->
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="user-form-name" class="block text-sm font-medium text-gray-700 mb-2">
                     {{ $t('common.name') }} <span class="text-red-500">*</span>
                   </label>
                   <input
+                    id="user-form-name"
                     v-model="userForm.name"
                     type="text"
                     required
@@ -495,10 +507,11 @@
 
                 <!-- Email -->
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="user-form-email" class="block text-sm font-medium text-gray-700 mb-2">
                     {{ $t('common.email') }} <span class="text-red-500">*</span>
                   </label>
                   <input
+                    id="user-form-email"
                     v-model="userForm.email"
                     type="email"
                     required
@@ -509,10 +522,11 @@
 
                 <!-- Phone -->
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="user-form-phone" class="block text-sm font-medium text-gray-700 mb-2">
                     {{ $t('users.phone') }}
                   </label>
                   <input
+                    id="user-form-phone"
                     v-model="userForm.phone"
                     type="tel"
                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
@@ -522,10 +536,11 @@
 
                 <!-- Role -->
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="user-form-role" class="block text-sm font-medium text-gray-700 mb-2">
                     {{ $t('common.role') }} <span class="text-red-500">*</span>
                   </label>
                   <select
+                    id="user-form-role"
                     v-model="userForm.role"
                     required
                     class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
@@ -551,10 +566,11 @@
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="user-form-password" class="block text-sm font-medium text-gray-700 mb-2">
                   {{ $t('common.password') }} <span class="text-red-500">*</span>
                 </label>
                 <input
+                  id="user-form-password"
                   v-model="userForm.password"
                   type="password"
                   required
@@ -587,9 +603,8 @@
             </div>
           </form>
         </div>
-         </div>
-       </div>
-     </div>
+      </div>
+    </div>
 
      <!-- Bulk Notification Modal -->
      <div v-if="showBulkNotifyModal" class="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center p-4">
@@ -704,7 +719,9 @@
          </form>
        </div>
      </div>
-   </template>
+    </Teleport>
+  </div>
+</template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
@@ -769,6 +786,10 @@ const filteredUsers = computed(() =>
   (users.value || []).filter((user) => user !== null && user !== undefined)
 )
 
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim() || roleFilter.value || statusFilter.value)
+)
+
 // Methods
 const getRoleDisplayName = (role: string) => {
   const roleMap: { [key: string]: string } = {
@@ -777,9 +798,9 @@ const getRoleDisplayName = (role: string) => {
     'admin': t('users.admin'),
     'instructor': t('users.instructor'),
     'school_teacher': t('users.school_teacher'),
-    'teacher': t('roles.teacher'),
+    'teacher': t('users.platform_teacher'),
     'school_student': t('users.school_student'),
-    'student': t('users.student'),
+    'student': t('users.platform_student'),
     'parent': t('users.parent'),
     'content_moderator': t('users.content_moderator'),
     'support_staff': t('users.support_staff')

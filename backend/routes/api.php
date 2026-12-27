@@ -58,34 +58,37 @@ Route::middleware(['throttle:auth'])->withoutMiddleware('throttle:api')->group(f
 Route::get('/setup/status', [SetupController::class, 'status']);
 Route::post('/setup', [SetupController::class, 'store']);
 Route::get('/settings', [SettingsController::class, 'show']);
-Route::get('/public/home', [PublicCatalogController::class, 'home']);
-Route::get('/teachers', [PublicCatalogController::class, 'teachers']);
+Route::middleware(['throttle:public'])->withoutMiddleware('throttle:api')->group(function () {
+    Route::get('/public/home', [PublicCatalogController::class, 'home']);
+    Route::get('/teachers', [PublicCatalogController::class, 'teachers']);
 
-// Public course catalog routes
-Route::get('/courses', [CourseController::class, 'index']);
-Route::get('/courses/featured', [CourseController::class, 'featured']);
-Route::get('/courses/related', [CourseController::class, 'related']);
+    // Public course catalog routes
+    Route::get('/courses', [CourseController::class, 'index']);
+    Route::get('/courses/featured', [CourseController::class, 'featured']);
+    Route::get('/courses/related', [CourseController::class, 'related']);
+    Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
+    Route::get('/courses/{course}', [CourseController::class, 'show']);
+    Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
+    Route::get('/lessons/{lesson}/playback', [VideoController::class, 'playback']);
+    Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
+    Route::get('/quizzes/{quiz}/take', [QuizController::class, 'take']);
+    Route::get('/quizzes/{quiz}/questions', [QuizController::class, 'questions']);
+    Route::get('/video/self-hosted/{lesson}/{assetId}', [VideoController::class, 'streamSelfHosted']);
+
+    // Public educational data routes
+    Route::get('/school-types', [SchoolTypeController::class, 'index']);
+    Route::get('/educational-stages', [EducationalStageController::class, 'index']);
+    Route::get('/educational-paths', [EducationalPathController::class, 'index']);
+    Route::get('/subjects', [SubjectController::class, 'index']);
+    Route::get('/levels', [LevelController::class, 'index']);
+    Route::get('/levels/by-stage/{stageId}', [LevelController::class, 'byStage']);
+
+    // Public currency routes
+    Route::get('/currencies', [CurrencyController::class, 'index']);
+    Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
+});
+
 Route::get('/courses/enrolled', [CourseController::class, 'enrolledIndex'])->middleware('auth:sanctum');
-Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
-Route::get('/courses/{course}', [CourseController::class, 'show']);
-Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
-Route::get('/lessons/{lesson}/playback', [VideoController::class, 'playback']);
-Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
-Route::get('/quizzes/{quiz}/take', [QuizController::class, 'take']);
-Route::get('/quizzes/{quiz}/questions', [QuizController::class, 'questions']);
-Route::get('/video/self-hosted/{lesson}/{assetId}', [VideoController::class, 'streamSelfHosted']);
-
-// Public educational data routes
-Route::get('/school-types', [SchoolTypeController::class, 'index']);
-Route::get('/educational-stages', [EducationalStageController::class, 'index']);
-Route::get('/educational-paths', [EducationalPathController::class, 'index']);
-Route::get('/subjects', [SubjectController::class, 'index']);
-Route::get('/levels', [LevelController::class, 'index']);
-Route::get('/levels/by-stage/{stageId}', [LevelController::class, 'byStage']);
-
-// Public currency routes
-Route::get('/currencies', [CurrencyController::class, 'index']);
-Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
 
 // Public language routes
 Route::get('/languages', [SiteLanguageController::class, 'index']);

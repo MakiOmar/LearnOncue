@@ -26,6 +26,11 @@ class MediaService
      */
     public function upload(UploadedFile $file, array $data = []): Media
     {
+        $mimeType = $file->getMimeType() ?: '';
+        if (! in_array($mimeType, $this->getAllowedMimeTypes(), true)) {
+            throw new \InvalidArgumentException('File type not allowed.');
+        }
+
         // Generate unique filename
         $originalName = $file->getClientOriginalName();
         $extension = $file->getClientOriginalExtension();
