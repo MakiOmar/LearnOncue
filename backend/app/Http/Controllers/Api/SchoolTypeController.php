@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SchoolType;
+use App\Support\BilingualName;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
@@ -25,10 +26,11 @@ class SchoolTypeController extends Controller
                 'data' => $schoolTypes
             ]);
         } catch (\Exception $e) {
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error retrieving school types',
-                'error' => $e->getMessage()
+                'message' => 'Error retrieving school types'
             ], 500);
         }
     }
@@ -38,19 +40,24 @@ class SchoolTypeController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        try {
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'name_ar' => 'nullable|string|max:255',
-                'name_en' => 'nullable|string|max:255',
-                'category' => 'nullable|string|max:255',
-                'teaching_language' => 'nullable|string|max:255',
-                'description_ar' => 'nullable|string',
-                'description_en' => 'nullable|string',
-                'is_active' => 'boolean',
-                'sort_order' => 'nullable|integer|min:0'
-            ]);
+        BilingualName::fill($request);
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'name_ar' => 'nullable|string|max:255',
+            'name_en' => 'nullable|string|max:255',
+            'category' => 'nullable|string|max:255',
+            'teaching_language' => 'nullable|string|max:255',
+            'description_ar' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'is_active' => 'boolean',
+            'sort_order' => 'nullable|integer|min:0'
+        ]);
 
+        if (array_key_exists('sort_order', $validated) && $validated['sort_order'] === null) {
+            $validated['sort_order'] = 0;
+        }
+
+        try {
             $schoolType = SchoolType::create($validated);
 
             return response()->json([
@@ -59,10 +66,11 @@ class SchoolTypeController extends Controller
                 'data' => $schoolType
             ], 201);
         } catch (\Exception $e) {
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error creating school type',
-                'error' => $e->getMessage()
+                'message' => 'Error creating school type'
             ], 500);
         }
     }
@@ -79,10 +87,11 @@ class SchoolTypeController extends Controller
                 'data' => $schoolType
             ]);
         } catch (\Exception $e) {
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error retrieving school type',
-                'error' => $e->getMessage()
+                'message' => 'Error retrieving school type'
             ], 500);
         }
     }
@@ -92,19 +101,24 @@ class SchoolTypeController extends Controller
      */
     public function update(Request $request, SchoolType $schoolType): JsonResponse
     {
-        try {
-            $validated = $request->validate([
-                'name' => 'sometimes|required|string|max:255',
-                'name_ar' => 'nullable|string|max:255',
-                'name_en' => 'nullable|string|max:255',
-                'category' => 'nullable|string|max:255',
-                'teaching_language' => 'nullable|string|max:255',
-                'description_ar' => 'nullable|string',
-                'description_en' => 'nullable|string',
-                'is_active' => 'boolean',
-                'sort_order' => 'nullable|integer|min:0'
-            ]);
+        BilingualName::fill($request);
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'name_ar' => 'nullable|string|max:255',
+            'name_en' => 'nullable|string|max:255',
+            'category' => 'nullable|string|max:255',
+            'teaching_language' => 'nullable|string|max:255',
+            'description_ar' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'is_active' => 'boolean',
+            'sort_order' => 'nullable|integer|min:0'
+        ]);
 
+        if (array_key_exists('sort_order', $validated) && $validated['sort_order'] === null) {
+            $validated['sort_order'] = 0;
+        }
+
+        try {
             $schoolType->update($validated);
 
             return response()->json([
@@ -113,10 +127,11 @@ class SchoolTypeController extends Controller
                 'data' => $schoolType
             ]);
         } catch (\Exception $e) {
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error updating school type',
-                'error' => $e->getMessage()
+                'message' => 'Error updating school type'
             ], 500);
         }
     }
@@ -142,10 +157,11 @@ class SchoolTypeController extends Controller
                 'message' => 'School type deleted successfully'
             ]);
         } catch (\Exception $e) {
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error deleting school type',
-                'error' => $e->getMessage()
+                'message' => 'Error deleting school type'
             ], 500);
         }
     }

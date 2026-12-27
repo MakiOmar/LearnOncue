@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\EducationalStage;
+use App\Models\Subject;
 use App\Traits\ApiResponse;
+use App\Support\BilingualName;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +20,7 @@ class EducationalStageController extends Controller
     public function index()
     {
         $stages = EducationalStage::with(['schoolTypes', 'semesters', 'subjects'])
-            ->withCount(['subjects'])
+            ->addSelect(['subjects_count' => Subject::countForStageSubquery()])
             ->withCount(['userEducationalStages as students_count' => function($query) {
                 $query->whereHas('user', function($q) {
                     $q->whereIn('role', ['student', 'school_student']);
@@ -33,9 +35,11 @@ class EducationalStageController extends Controller
      */
     public function store(Request $request)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'name_ar' => 'required|string|max:255',
+            'name_en' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'school_type_ids' => 'nullable|array',
@@ -45,6 +49,8 @@ class EducationalStageController extends Controller
             'order' => 'required|integer|min:1',
             'is_active' => 'boolean'
         ]);
+
+        $validated['sort_order'] = $validated['order'];
 
         $stage = EducationalStage::create($validated);
 
@@ -97,9 +103,11 @@ class EducationalStageController extends Controller
      */
     public function update(Request $request, EducationalStage $educationalStage)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'name_ar' => 'sometimes|required|string|max:255',
+            'name_en' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'description_ar' => 'nullable|string',
             'school_type_ids' => 'nullable|array',
@@ -109,6 +117,10 @@ class EducationalStageController extends Controller
             'order' => 'sometimes|required|integer|min:1',
             'is_active' => 'boolean'
         ]);
+
+        if (isset($validated['order'])) {
+            $validated['sort_order'] = $validated['order'];
+        }
 
         $educationalStage->update($validated);
 
@@ -212,9 +224,10 @@ class EducationalStageController extends Controller
         } catch (\Exception $e) {
             // Rollback the transaction on any error
             \DB::rollBack();
+            report($e);
             
             return $this->errorResponse(
-                'Failed to delete educational stage: ' . $e->getMessage(),
+                'Failed to delete educational stage',
                 500
             );
         }
@@ -229,7 +242,7 @@ class EducationalStageController extends Controller
                 $query->where('school_types.id', $schoolTypeId);
             })
             ->with(['schoolTypes', 'semesters', 'subjects'])
-            ->withCount(['subjects'])
+            ->addSelect(['subjects_count' => Subject::countForStageSubquery()])
             ->withCount(['userEducationalStages as students_count' => function($query) {
                 $query->whereHas('user', function($q) {
                     $q->whereIn('role', ['student', 'school_student']);

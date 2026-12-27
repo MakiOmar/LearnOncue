@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Level;
 use App\Models\EducationalStage;
 use App\Traits\ApiResponse;
+use App\Http\Middleware\SetValidationLocale;
+use App\Support\BilingualName;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -45,6 +48,7 @@ class LevelController extends Controller
      */
     public function store(Request $request)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'name_ar' => 'nullable|string|max:255',
@@ -61,7 +65,7 @@ class LevelController extends Controller
             ->first();
 
         if ($existing) {
-            return $this->errorResponse('Level number already exists for this educational stage', 422);
+            throw ValidationException::withMessages(['level_number' => SetValidationLocale::message('level_number_taken')]);
         }
 
         $level = Level::create($validated);
@@ -89,6 +93,7 @@ class LevelController extends Controller
      */
     public function update(Request $request, Level $level)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'name_ar' => 'nullable|string|max:255',
@@ -107,7 +112,7 @@ class LevelController extends Controller
                 ->first();
 
             if ($existing) {
-                return $this->errorResponse('Level number already exists for this educational stage', 422);
+                throw ValidationException::withMessages(['level_number' => SetValidationLocale::message('level_number_taken')]);
             }
         }
 
@@ -124,9 +129,9 @@ class LevelController extends Controller
      */
     public function destroy(Level $level)
     {
-        // Check if level has associated subjects or content
-        if ($level->subjects()->count() > 0 || $level->content()->count() > 0) {
-            return $this->errorResponse('Cannot delete level with associated subjects or content', 422);
+        // Check if level has associated subjects or courses
+        if ($level->subjects()->count() > 0 || $level->courses()->count() > 0) {
+            return $this->errorResponse('Cannot delete level with associated subjects or courses', 422);
         }
 
         $level->delete();
@@ -174,12 +179,12 @@ class LevelController extends Controller
         $levelsWithData = Level::whereIn('id', $validated['ids'])
             ->where(function ($query) {
                 $query->whereHas('subjects')
-                    ->orWhereHas('content');
+                    ->orWhereHas('courses');
             })
             ->count();
 
         if ($levelsWithData > 0) {
-            return $this->errorResponse('Cannot delete levels with associated subjects or content', 422);
+            return $this->errorResponse('Cannot delete levels with associated subjects or courses', 422);
         }
 
         $deletedCount = Level::whereIn('id', $validated['ids'])->delete();
