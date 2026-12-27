@@ -15,7 +15,7 @@ export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
 
   const alternateLinks = computed(() => {
     const base = canonicalPath.value
-    const arHref = `${siteOrigin.value}${base === '/' ? '' : base}`
+    const arHref = `${siteOrigin.value}${base === '/' ? '/' : base}`
     const enHref = `${siteOrigin.value}${localizedPath(base, 'en')}`
 
     return [

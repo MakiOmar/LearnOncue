@@ -3,7 +3,7 @@
     <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 gap-4">
-          <NuxtLink to="/" class="flex items-center gap-3 min-w-0">
+          <NuxtLink :to="localePath('/')" class="flex items-center gap-3 min-w-0">
             <img
               v-if="settings.logo_url"
               :src="settings.logo_url"
@@ -29,16 +29,16 @@
           </form>
 
           <nav class="hidden md:flex items-center gap-1">
-            <NuxtLink to="/courses" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.courses') }}</NuxtLink>
-            <NuxtLink to="/teachers" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.teachers') }}</NuxtLink>
-            <NuxtLink to="/contact" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.contact') }}</NuxtLink>
+            <NuxtLink :to="localePath('/courses')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.courses') }}</NuxtLink>
+            <NuxtLink :to="localePath('/teachers')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.teachers') }}</NuxtLink>
+            <NuxtLink :to="localePath('/contact')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.contact') }}</NuxtLink>
           </nav>
 
           <div class="flex items-center gap-2">
-            <LanguageSwitcher @language-changed="onLanguageChanged" />
+            <LanguageSwitcher />
             <div v-if="!isAuthenticated" class="hidden sm:flex items-center gap-2">
-              <NuxtLink to="/login" class="px-3 py-2 text-sm font-medium text-slate-700">{{ $t('auth.login') }}</NuxtLink>
-              <NuxtLink to="/register" class="btn-primary text-sm">{{ $t('auth.register') }}</NuxtLink>
+              <NuxtLink :to="localePath('/login')" class="px-3 py-2 text-sm font-medium text-slate-700">{{ $t('auth.login') }}</NuxtLink>
+              <NuxtLink :to="localePath('/register')" class="btn-primary text-sm">{{ $t('auth.register') }}</NuxtLink>
             </div>
             <div v-else class="relative">
               <button @click="showUserMenu = !showUserMenu" class="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-slate-50">
@@ -48,8 +48,8 @@
                 <span class="hidden sm:inline text-sm font-medium">{{ user?.name }}</span>
               </button>
               <div v-show="showUserMenu" class="absolute left-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 z-50 border border-slate-100">
-                <NuxtLink to="/profile" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.profile') }}</NuxtLink>
-                <NuxtLink v-if="isStudent" to="/student" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.student_panel') }}</NuxtLink>
+                <NuxtLink :to="localePath('/profile')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.profile') }}</NuxtLink>
+                <NuxtLink v-if="isStudent" :to="localePath('/student')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.student_panel') }}</NuxtLink>
                 <a v-if="isTeacher || isAdmin" href="/dashboard" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">لوحة التحكم</a>
                 <hr class="my-1">
                 <button @click="handleLogout" class="block w-full text-start px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('auth.logout') }}</button>
@@ -68,12 +68,12 @@
         <form @submit.prevent="goSearch">
           <input v-model="search" type="search" class="form-input" placeholder="ابحث عن دورة" />
         </form>
-        <NuxtLink to="/courses" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.courses') }}</NuxtLink>
-        <NuxtLink to="/teachers" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.teachers') }}</NuxtLink>
-        <NuxtLink to="/contact" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.contact') }}</NuxtLink>
-        <NuxtLink v-if="!isAuthenticated" to="/login" class="block py-2" @click="showMobileMenu = false">{{ $t('auth.login') }}</NuxtLink>
-        <NuxtLink v-if="!isAuthenticated" to="/register" class="block py-2" @click="showMobileMenu = false">{{ $t('auth.register') }}</NuxtLink>
-        <NuxtLink v-if="isStudent" to="/student" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.student_panel') }}</NuxtLink>
+        <NuxtLink :to="localePath('/courses')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.courses') }}</NuxtLink>
+        <NuxtLink :to="localePath('/teachers')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.teachers') }}</NuxtLink>
+        <NuxtLink :to="localePath('/contact')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.contact') }}</NuxtLink>
+        <NuxtLink v-if="!isAuthenticated" :to="localePath('/login')" class="block py-2" @click="showMobileMenu = false">{{ $t('auth.login') }}</NuxtLink>
+        <NuxtLink v-if="!isAuthenticated" :to="localePath('/register')" class="block py-2" @click="showMobileMenu = false">{{ $t('auth.register') }}</NuxtLink>
+        <NuxtLink v-if="isStudent" :to="localePath('/student')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.student_panel') }}</NuxtLink>
       </div>
     </header>
 
@@ -88,28 +88,28 @@
             <div class="text-xl font-extrabold text-white mb-3">{{ brandName }}</div>
             <p class="text-slate-300 mb-4">{{ footerText }}</p>
             <p v-if="settings.contact_phone" class="text-slate-300">{{ settings.contact_phone }}</p>
-            <NuxtLink to="/contact" class="inline-block mt-3 text-teal-300 hover:text-teal-200">تواصل معنا</NuxtLink>
+            <NuxtLink :to="localePath('/contact')" class="inline-block mt-3 text-teal-300 hover:text-teal-200">تواصل معنا</NuxtLink>
           </div>
           <div>
             <h3 class="text-lg font-semibold mb-4 text-white">المراحل</h3>
             <ul class="space-y-2">
               <li v-for="stage in stages" :key="stage.id">
-                <NuxtLink :to="`/courses?educational_stage_id=${stage.id}`" class="text-slate-300 hover:text-white">
-                  {{ stage.name_ar || stage.name }}
+                <NuxtLink :to="{ path: localePath('/courses'), query: { educational_stage_id: stage.id } }" class="text-slate-300 hover:text-white">
+                  {{ stage.name || stage.name_ar }}
                 </NuxtLink>
               </li>
               <li v-if="stages.length === 0">
-                <NuxtLink to="/courses" class="text-slate-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink>
+                <NuxtLink :to="localePath('/courses')" class="text-slate-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink>
               </li>
             </ul>
           </div>
           <div>
             <h3 class="text-lg font-semibold mb-4 text-white">روابط</h3>
             <ul class="space-y-2">
-              <li><NuxtLink to="/courses" class="text-slate-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink></li>
-              <li><NuxtLink to="/teachers" class="text-slate-300 hover:text-white">{{ $t('navigation.teachers') }}</NuxtLink></li>
-              <li><NuxtLink to="/privacy" class="text-slate-300 hover:text-white">{{ $t('footer.privacy_policy') }}</NuxtLink></li>
-              <li><NuxtLink to="/terms" class="text-slate-300 hover:text-white">{{ $t('footer.terms_of_service') }}</NuxtLink></li>
+              <li><NuxtLink :to="localePath('/courses')" class="text-slate-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink></li>
+              <li><NuxtLink :to="localePath('/teachers')" class="text-slate-300 hover:text-white">{{ $t('navigation.teachers') }}</NuxtLink></li>
+              <li><NuxtLink :to="localePath('/privacy')" class="text-slate-300 hover:text-white">{{ $t('footer.privacy_policy') }}</NuxtLink></li>
+              <li><NuxtLink :to="localePath('/terms')" class="text-slate-300 hover:text-white">{{ $t('footer.terms_of_service') }}</NuxtLink></li>
             </ul>
             <div class="flex gap-3 mt-4">
               <a v-if="settings.social_facebook" :href="settings.social_facebook" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">فيسبوك</a>
@@ -130,6 +130,7 @@
 <script setup lang="ts">
 const { user, isAuthenticated, isAdmin, isTeacher, isStudent, logout } = useAuth()
 const { settings, brandName, tagline, footerText, applyColors } = useSiteSettings()
+const { localePath } = useLocalizedRoute()
 
 const showMobileMenu = ref(false)
 const showUserMenu = ref(false)
@@ -138,11 +139,10 @@ const stages = ref<any[]>([])
 
 const goSearch = async () => {
   showMobileMenu.value = false
-  await navigateTo({ path: '/courses', query: search.value ? { search: search.value } : {} })
-}
-
-const onLanguageChanged = () => {
-  window.location.reload()
+  await navigateTo({
+    path: localePath('/courses'),
+    query: search.value ? { search: search.value } : {},
+  })
 }
 
 const handleLogout = async () => {

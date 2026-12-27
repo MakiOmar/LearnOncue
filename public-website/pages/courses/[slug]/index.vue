@@ -392,8 +392,6 @@
 <script setup lang="ts">
 const route = useRoute()
 const { locale: contentLocale } = useContentLocale()
-const { applyAlternates } = usePublicSeoAlternates(`/courses/${route.params.slug}`)
-applyAlternates()
 
 const course = ref(null)
 const relatedCourses = ref([])

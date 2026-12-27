@@ -86,9 +86,17 @@ const closeDropdown = () => {
   isOpen.value = false
 }
 
+const route = useRoute()
+const router = useRouter()
+const { locale: contentLocale } = useContentLocale()
+const { switchLocaleTo } = useLocalizedRoute()
 const { setLocale } = useLocale()
 
 const selectLanguage = async (language: Language) => {
+  if (language.code !== contentLocale.value) {
+    await router.push(switchLocaleTo(language.code))
+  }
+
   currentLanguageCode.value = language.code
   setLocale(language.code, language.is_rtl)
   closeDropdown()
@@ -101,24 +109,17 @@ const loadLanguages = async () => {
     const response = await api.get('/languages')
     languages.value = response.data.data
     
-    // Load saved language or use default
-    const savedLanguage = localStorage.getItem('selectedLanguage')
-    const defaultLanguage = languages.value.find(lang => lang.is_default)
-    
-    let selectedLanguage = null
-    
-    if (savedLanguage && languages.value.find(lang => lang.code === savedLanguage)) {
-      selectedLanguage = languages.value.find(lang => lang.code === savedLanguage)
-      currentLanguageCode.value = savedLanguage
-    } else if (defaultLanguage) {
-      selectedLanguage = defaultLanguage
-      currentLanguageCode.value = defaultLanguage.code
-      // Save default language to localStorage
-      localStorage.setItem('selectedLanguage', defaultLanguage.code)
-    }
-    
+    const fromRoute = contentLocale.value
+    const matched = languages.value.find((lang) => lang.code === fromRoute)
+    const defaultLanguage = languages.value.find((lang) => lang.is_default)
+    const selectedLanguage = matched || defaultLanguage
+
     if (selectedLanguage) {
+      currentLanguageCode.value = selectedLanguage.code
       setLocale(selectedLanguage.code, selectedLanguage.is_rtl)
+      if (import.meta.client) {
+        localStorage.setItem('selectedLanguage', selectedLanguage.code)
+      }
     }
   } catch (error) {
     console.error('Failed to load languages:', error)

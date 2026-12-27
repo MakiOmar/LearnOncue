@@ -104,7 +104,7 @@
                   :key="level.id"
                   :value="level.id"
                 >
-                  {{ getLocalizedLevelName(level) }}
+                  {{ levelLabel(level) }}
                 </option>
               </select>
             </div>
@@ -405,8 +405,8 @@
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 
 const { locale: contentLocale } = useContentLocale()
-const { applyAlternates } = usePublicSeoAlternates('/courses')
-applyAlternates()
+
+const levelLabel = (level: any) => getLocalizedLevelName(level, contentLocale.value)
 
 // SEO Meta
 useHead({
