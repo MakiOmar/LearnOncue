@@ -135,10 +135,6 @@ const generateDemoFAQs = () => {
     icon: 'success',
     title: t('courses.demo_data_generated'),
     text: t('courses.demo_faqs_generated', { count: demoFAQs.length }),
-    customClass: {
-      confirmButton: 'swal2-confirm-custom'
-    },
-    buttonsStyling: false
   })
 }
 </script>

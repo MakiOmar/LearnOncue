@@ -64,7 +64,10 @@
     "all_saved": "All changes are saved",
     "discard": "Discard",
     "open_menu": "Open menu",
-    "close_menu": "Close menu"
+    "close_menu": "Close menu",
+    "delete_named": "Delete \"{name}\"?",
+    "delete_irreversible": "This cannot be undone.",
+    "leave_page": "Leave page"
   },
   "auth": {
     "login": "Login",
@@ -413,7 +416,8 @@
     "school_types_help_text": "Select which school types this educational stage applies to. All types are selected by default.",
     "mark_required": "Mark as required",
     "required": "Required",
-    "no_school_types": "No school types assigned"
+    "no_school_types": "No school types assigned",
+    "delete_warning": "This also deletes the subjects, content and other data linked to this stage. This cannot be undone."
   },
   "school_types": {
     "title": "School Types",
@@ -456,7 +460,8 @@
     "error_deleting_school_type": "Error deleting school type",
     "delete_school_type_confirm": "Are you sure you want to delete {name}?",
     "name_placeholder": "Enter school type name",
-    "description_placeholder": "Enter description"
+    "description_placeholder": "Enter description",
+    "in_use": "This school type is linked to educational stages and cannot be deleted."
   },
   "subjects": {
     "title": "Subjects",
@@ -541,7 +546,8 @@
     "delete_selected_warning": "This action cannot be undone. Subjects with associated content cannot be deleted.",
     "name_ar_exists": "A subject with this Arabic name already exists",
     "name_en_exists": "A subject with this English name already exists",
-    "error_checking_duplicate": "Failed to check for duplicate subject names"
+    "error_checking_duplicate": "Failed to check for duplicate subject names",
+    "in_use": "A subject with linked content cannot be deleted."
   },
   "educational_paths": {
     "title": "Educational Paths",
@@ -589,7 +595,8 @@
     "error_loading_levels": "Error loading levels",
     "error_creating_path": "Error creating educational path",
     "error_updating_path": "Error updating educational path",
-    "error_deleting_path": "Error deleting educational path"
+    "error_deleting_path": "Error deleting educational path",
+    "in_use": "An educational path with linked content cannot be deleted."
   },
   "content": {
     "title": "Content",
@@ -711,7 +718,8 @@
     "error_saving_data": "Error saving data",
     "error_deleting_data": "Error deleting data",
     "saving": "Saving...",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "in_use": "A level linked to subjects or courses cannot be deleted."
   },
   "students": {
     "title": "Students",
@@ -900,7 +908,13 @@
     "url_format": "Please enter a valid URL",
     "numeric": "This field must be a number",
     "positive": "This field must be a positive number",
-    "integer": "This field must be an integer"
+    "integer": "This field must be an integer",
+    "password_min": "Password must be at least {min} characters",
+    "email_taken": "This email is already in use",
+    "min_value": "Enter a value of at least {min}",
+    "max_value": "Enter a value of at most {max}",
+    "invalid": "This value is not valid",
+    "summary": "Please fix {count} field(s)"
   },
   "messages": {
     "welcome_message": "Welcome to LearnOnCue",
@@ -1731,6 +1745,56 @@
     "teachers": "No teachers waiting for approval.",
     "payment_requests": "No payment requests.",
     "content": "No content yet.",
-    "create_content": "Add content"
+    "create_content": "Add content",
+    "records": "records",
+    "empty_title": "No {entity} yet",
+    "no_results_title": "No {entity} match these filters",
+    "no_results_body": "Try changing the search or clearing the filters",
+    "clear_title": "No {entity} waiting",
+    "clear_body": "New requests will appear here automatically"
+  },
+  "ui": {
+    "breadcrumbs": "Breadcrumbs",
+    "generic_error": "Something went wrong. Please try again.",
+    "network_error": "Could not reach the server. Check your connection and try again.",
+    "too_many_requests": "Too many requests. Wait a moment and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "not_found": "This record no longer exists.",
+    "load_error": "Could not load the data",
+    "actions_for": "Actions: {name}",
+    "clear_all": "Clear all",
+    "loading": "Loading",
+    "updating": "Updating",
+    "name_ar": "Name (Arabic)",
+    "name_en": "Name (English)",
+    "description_ar": "Description (Arabic)",
+    "description_en": "Description (English)",
+    "saved": "Saved {name}",
+    "deleted": "Deleted {name}",
+    "selected_count": "{count} of {total} selected",
+    "and_more": "and {count} more",
+    "clear_selection": "Clear selection",
+    "select_all": "Select all",
+    "select_row": "Select {name}",
+    "results": "Results: {count}",
+    "remove_filter": "Remove filter {name}",
+    "previous": "Previous",
+    "next": "Next",
+    "page_of": "Page {page} of {pages}",
+    "pagination": "Pagination",
+    "per_page": "Rows per page",
+    "sort_by": "Sort by {name}",
+    "all": "All",
+    "no_options": "No options available yet",
+    "in_use": "This record is linked to other data and cannot be deleted.",
+    "mark_required": "Required",
+    "select_stage_first": "Select an educational stage first",
+    "entities": {
+      "school_types": "school types",
+      "stages": "educational stages",
+      "levels": "levels",
+      "paths": "educational paths",
+      "subjects": "subjects"
+    }
   }
 }

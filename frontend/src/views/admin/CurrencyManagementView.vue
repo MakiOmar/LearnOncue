@@ -246,6 +246,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/utils/format'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
@@ -479,7 +480,7 @@ const saveCurrency = async () => {
 
 const deleteCurrency = async (currency: any) => {
   const result = await showConfirm({
-    title: t('currency.delete_currency'),
+    title: t('common.delete_named', { name: currency.code }),
     text: t('currency.delete_confirm', { code: currency.code }),
     confirmColor: 'red'
   })
@@ -551,7 +552,6 @@ const formatRate = (rate: any) => {
   return `1 ${rate.from_currency?.code} = ${rate.rate} ${selectedCurrency.value?.code}`
 }
 
-const formatDate = (date: string) => new Date(date).toLocaleDateString()
 
 onMounted(() => {
   loadCurrencies()

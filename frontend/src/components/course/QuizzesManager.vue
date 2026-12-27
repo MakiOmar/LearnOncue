@@ -881,10 +881,6 @@ const editQuiz = async (quiz: any) => {
       icon: 'error',
       title: t('common.error'),
       text: t('quizzes.error_loading'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   }
 }
@@ -961,10 +957,6 @@ const saveQuiz = async () => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.error_saving'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   } finally {
     saving.value = false
@@ -979,11 +971,6 @@ const generateDemoQuizzes = async () => {
     showCancelButton: true,
     confirmButtonText: t('quizzes.generate_demo_confirm'),
     cancelButtonText: t('common.cancel'),
-    customClass: {
-      confirmButton: 'swal2-confirm-custom',
-      cancelButton: 'swal2-cancel-custom'
-    },
-    buttonsStyling: false
   })
 
   if (!result.isConfirmed) return
@@ -1213,10 +1200,6 @@ const generateDemoQuizzes = async () => {
       icon: 'success',
       title: t('quizzes.demo_generated_title'),
       text: t('quizzes.demo_generated_text', { count: successCount }),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   } catch (error: any) {
     console.error('Failed to generate demo quizzes:', error)
@@ -1224,10 +1207,6 @@ const generateDemoQuizzes = async () => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.demo_generation_failed'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   } finally {
     generatingDemo.value = false
@@ -1236,17 +1215,14 @@ const generateDemoQuizzes = async () => {
 
 const confirmDeleteQuiz = async (quiz: any) => {
   const result = await Swal.fire({
-    title: t('common.confirm'),
+    title: t('common.delete_named', { name: quiz.title }),
     text: t('quizzes.delete_confirm', { title: quiz.title }),
+    focusCancel: true,
+    customClass: { confirmButton: 'swal-confirm-delete' },
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: t('common.delete'),
     cancelButtonText: t('common.cancel'),
-    customClass: {
-      confirmButton: 'swal2-confirm-custom',
-      cancelButton: 'swal2-cancel-custom'
-    },
-    buttonsStyling: false
   })
 
   if (!result.isConfirmed) return
@@ -1271,10 +1247,6 @@ const confirmDeleteQuiz = async (quiz: any) => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.error_deleting'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   }
 }

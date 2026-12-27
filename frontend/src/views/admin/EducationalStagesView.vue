@@ -1,620 +1,262 @@
 <template>
   <div>
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('educational_stages.title') }}</h1>
-      <p class="mt-2 text-secondary-600">{{ $t('educational_stages.manage_stages_levels') }}</p>
-    </div>
+    <PageHeader :title="$t('educational_stages.title')" :subtitle="$t('educational_stages.manage_stages_levels')">
+      <template #actions>
+        <button type="button" class="btn-primary" @click="createStage">
+          <PlusIcon class="h-5 w-5" aria-hidden="true" />{{ $t('educational_stages.add_stage') }}
+        </button>
+      </template>
+    </PageHeader>
 
-    <!-- Search and Filters -->
-    <div class="card mb-6">
-      <div class="flex flex-col md:flex-row gap-4">
-        <div class="flex-1">
-          <input
-            v-model="searchQuery"
-            type="text"
-            :placeholder="$t('educational_stages.search_stages_placeholder')"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            @input="debounceSearch"
-          />
-        </div>
-        <div class="flex gap-2">
-          <select
-            v-model="schoolTypeFilter"
-            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-          >
-            <option value="">{{ $t('educational_stages.all_school_types') }}</option>
-            <option v-for="type in schoolTypes" :key="type.id" :value="type.id">
-              {{ type.name }}
-            </option>
-          </select>
-          <button
-            @click="showCreateModal = true"
-            class="btn btn-primary"
-          >
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            {{ $t('educational_stages.add_stage') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <FilterBar
+      v-model:search="search"
+      :search-label="$t('educational_stages.search_stages_placeholder')"
+      :chips="chips"
+      :count="count === null ? null : filtered.length"
+      @clear="clearFilters"
+      @remove="schoolTypeFilter = ''"
+    >
+      <FilterSelect v-model="schoolTypeFilter" :label="$t('school_types.title')" :options="schoolTypeOptions" :all-label="$t('educational_stages.all_school_types')" />
+    </FilterBar>
 
-    <!-- Stages Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-if="loading" class="col-span-full">
-        <div class="card text-center py-8">
-          <div class="flex items-center justify-center">
-            <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            {{ $t('educational_stages.loading_stages') }}
-          </div>
-        </div>
+    <DataTable :columns="columns" :rows="filtered" :loading="loading" :error="loadError" @retry="load">
+      <template #empty>
+        <EmptyState :variant="filtering ? 'no-results' : 'empty'" :entity="$t('ui.entities.stages')" @clear="clearFilters">
+          <template v-if="!filtering" #action>
+            <button type="button" class="btn-secondary" @click="createStage">{{ $t('educational_stages.add_stage') }}</button>
+          </template>
+        </EmptyState>
+      </template>
+      <template #cell-name="{ row }"><BilingualName :record="row" /></template>
+      <template #cell-school_types="{ row }">
+        <span class="text-slate-700">{{ (row.school_types || []).map((type: any) => localizedName(type)).join(', ') || '—' }}</span>
+      </template>
+      <template #cell-status="{ row }"><StatusChip :active="row.is_active" /></template>
+      <template #actions="{ row }">
+        <RowActions :label="localizedName(row)" :actions="actionsFor(row)" />
+      </template>
+    </DataTable>
+
+    <FormDialog
+      v-model="open"
+      :title="editing ? $t('educational_stages.edit_educational_stage') : $t('educational_stages.create_new_stage')"
+      :saving="saving"
+      :errors="errors"
+      @clear="clearError"
+      @submit="save"
+    >
+      <div class="form-grid">
+        <FormField v-slot="{ attrs }" name="name_ar" :label="$t('educational_stages.stage_name_ar')" required :error="errors.name_ar || errors.name">
+          <input v-model="form.name_ar" v-bind="attrs" class="input-field" dir="rtl" lang="ar" />
+        </FormField>
+        <FormField v-slot="{ attrs }" name="name_en" :label="$t('educational_stages.stage_name_en')" :error="errors.name_en">
+          <input v-model="form.name_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
+        </FormField>
+        <FormField v-slot="{ attrs }" name="description_ar" :label="$t('ui.description_ar')" :error="errors.description_ar">
+          <textarea v-model="form.description_ar" v-bind="attrs" class="form-textarea" rows="3" dir="rtl" lang="ar" />
+        </FormField>
+        <FormField v-slot="{ attrs }" name="description" :label="$t('ui.description_en')" :error="errors.description">
+          <textarea v-model="form.description" v-bind="attrs" class="form-textarea" rows="3" dir="ltr" lang="en" />
+        </FormField>
+        <FormField v-slot="{ attrs }" name="order" :label="$t('educational_stages.order')" required :error="errors.order">
+          <input v-model.number="form.order" v-bind="attrs" type="number" min="1" class="input-field" />
+        </FormField>
       </div>
-      
-      <div v-else-if="filteredStages.length === 0" class="col-span-full">
-        <div class="card">
-          <EmptyState :title="$t('educational_stages.no_stages_found')" />
-        </div>
-      </div>
-      
-      <div
-        v-for="stage in filteredStages"
-        :key="stage.id"
-        class="card hover:shadow-lg transition-shadow"
+      <RelationPicker
+        v-model="form.school_type_ids"
+        v-model:required="form.required_school_types"
+        name="school_type_ids"
+        :label="$t('educational_stages.available_school_types')"
+        :hint="$t('educational_stages.school_types_help_text')"
+        :options="schoolTypeOptions"
+        :error="errors.school_type_ids"
+      />
+      <CheckboxField v-model="form.is_active" name="is_active" :label="$t('common.active')" />
+    </FormDialog>
+
+    <BaseDialog v-model="subjectsOpen" :title="`${$t('educational_stages.subjects')}: ${localizedName(subjectsStage)}`" size="lg">
+      <input v-model="subjectSearch" type="search" class="input-field mb-4" :placeholder="$t('subjects.search_subjects_placeholder')" :aria-label="$t('subjects.search_subjects_placeholder')" />
+      <DataTable
+        v-model:selected="selectedSubjects"
+        :columns="subjectColumns"
+        :rows="visibleSubjects"
+        :loading="subjectsLoading"
+        :error="subjectsError"
+        selectable
+        :row-label="(row: any) => localizedName(row)"
+        @retry="loadSubjects"
       >
-        <div class="flex justify-between items-start mb-4">
-          <div class="flex-1">
-            <h3 class="text-lg font-semibold text-gray-900">{{ getLocalizedEducationalStageName(stage) }}</h3>
-            <div class="flex flex-wrap gap-1 mt-1">
-              <span
-                v-for="schoolType in stage.school_types"
-                :key="schoolType.id"
-                class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full"
-              >
-                {{ getLocalizedSchoolTypeName(schoolType) }}
-              </span>
-              <span v-if="!stage.school_types || stage.school_types.length === 0" class="text-xs text-gray-400">
-                {{ $t('educational_stages.no_school_types') }}
-              </span>
-            </div>
-          </div>
-          <div class="flex space-x-2">
-            <button
-              @click="listSubjects(stage)"
-              class="text-green-600 hover:text-green-800 p-1"
-              :title="$t('educational_stages.list_subjects')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </button>
-            <button
-              @click="editStage(stage)"
-              class="text-blue-600 hover:text-blue-800 p-1"
-              :title="$t('educational_stages.edit_stage_title')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
-            <button
-              @click="deleteStage(stage)"
-              class="text-red-600 hover:text-red-800 p-1"
-              :title="$t('educational_stages.delete_stage_title')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        
-        <div class="space-y-2">
-          <div class="flex justify-between text-sm">
-            <span class="text-gray-600">{{ $t('educational_stages.description') }}:</span>
-            <span class="text-gray-900">{{ stage.description || $t('educational_stages.no_description') }}</span>
-          </div>
-          <div class="flex justify-between text-sm">
-            <span class="text-gray-600">{{ $t('educational_stages.order') }}:</span>
-            <span class="text-gray-900">{{ stage.order }}</span>
-          </div>
-          <div class="flex justify-between text-sm">
-            <span class="text-gray-600">{{ $t('educational_stages.status') }}:</span>
-            <span
-              :class="stage.is_active ? 'text-green-600' : 'text-red-600'"
-              class="font-medium"
-            >
-              {{ stage.is_active ? $t('educational_stages.active') : $t('educational_stages.inactive') }}
-            </span>
-          </div>
-        </div>
-        
-        <div class="mt-4 pt-4 border-t border-gray-200">
-          <div class="flex justify-between text-sm text-gray-600">
-            <span>{{ $t('educational_stages.subjects') }}: {{ stage.subjects_count || 0 }}</span>
-            <span>{{ $t('educational_stages.students') }}: {{ stage.students_count || 0 }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Create/Edit Stage Modal -->
-    <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-        <h3 class="text-lg font-semibold mb-4">
-          {{ showEditModal ? $t('educational_stages.edit_educational_stage') : $t('educational_stages.create_new_stage') }}
-        </h3>
-        
-        <form @submit.prevent="showEditModal ? updateStage() : createStage()">
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('educational_stages.stage_name') }}</label>
-              <input
-                v-model="stageForm.name"
-                type="text"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('educational_stages.description') }}</label>
-              <textarea
-                v-model="stageForm.description"
-                rows="3"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              ></textarea>
-            </div>
-            
-            <!-- School Types Checklist -->
-            <div v-if="schoolTypes.length > 0" class="col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-2">{{ $t('educational_stages.available_school_types') }}</label>
-              <div class="max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
-                <div class="space-y-3">
-                  <div 
-                    v-for="schoolType in schoolTypes" 
-                    :key="schoolType.id" 
-                    class="flex items-center justify-between p-2 hover:bg-gray-100 rounded transition-colors"
-                  >
-                    <div class="flex items-center flex-1">
-                      <input
-                        :id="`school_type_${schoolType.id}`"
-                        v-model="stageForm.school_type_ids"
-                        :value="schoolType.id"
-                        type="checkbox"
-                        class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                      />
-                      <label :for="`school_type_${schoolType.id}`" class="ml-3 flex-1 text-sm font-medium text-gray-900 cursor-pointer">
-                        {{ getLocalizedSchoolTypeName(schoolType) }}
-                      </label>
-                    </div>
-                    <div v-if="stageForm.school_type_ids.includes(schoolType.id)" class="flex items-center space-x-2">
-                      <input
-                        :id="`required_school_type_${schoolType.id}`"
-                        v-model="stageForm.required_school_types"
-                        :value="schoolType.id"
-                        type="checkbox"
-                        class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
-                        :title="$t('educational_stages.mark_required')"
-                      />
-                      <label :for="`required_school_type_${schoolType.id}`" class="text-xs text-green-600 font-medium cursor-pointer">
-                        {{ $t('educational_stages.required') }}
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p class="mt-1 text-xs text-gray-500">{{ $t('educational_stages.school_types_help_text') }}</p>
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('educational_stages.order') }}</label>
-              <input
-                v-model="stageForm.order"
-                type="number"
-                min="1"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
-            
-            <div class="flex items-center">
-              <input
-                v-model="stageForm.is_active"
-                type="checkbox"
-                id="is_active"
-                class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-              />
-              <label for="is_active" class="ml-2 block text-sm text-gray-900">
-                {{ $t('educational_stages.active') }}
-              </label>
-            </div>
-          </div>
-          
-          <div class="flex justify-end space-x-3 mt-6">
-            <button
-              @click="closeModal"
-              class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              :disabled="submitting"
-              class="btn btn-primary"
-            >
-              {{ submitting ? $t('common.loading') : (showEditModal ? $t('common.update') : $t('common.create')) }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Subjects Management Modal -->
-    <div v-if="showSubjectsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="text-lg font-semibold">
-            Subjects for {{ selectedStage?.name }}
-          </h3>
-          <button
-            @click="closeSubjectsModal"
-            class="text-gray-500 hover:text-gray-700"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Subjects Search and Actions -->
-        <div class="flex flex-col md:flex-row gap-4 mb-4">
-          <div class="flex-1">
-            <input
-              v-model="subjectsSearchQuery"
-              type="text"
-                              :placeholder="$t('subjects.search_subjects_placeholder')"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-          <div class="flex gap-2">
-            <button
-              @click="selectAllSubjects"
-              class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              {{ $t('common.select_all') }}
-            </button>
-            <button
-              @click="deselectAllSubjects"
-              class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              {{ $t('common.deselect_all') }}
-            </button>
-            <button
-              @click="deleteSelectedSubjects"
-              :disabled="selectedSubjects.length === 0"
-              class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {{ $t('common.delete_selected') }} ({{ selectedSubjects.length }})
-            </button>
-          </div>
-        </div>
-
-        <!-- Subjects List -->
-        <div v-if="subjectsLoading" class="text-center py-8">
-          <div class="flex items-center justify-center">
-            <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            {{ $t('subjects.loading_subjects') }}
-          </div>
-        </div>
-
-        <div v-else-if="filteredSubjects.length === 0" class="text-center py-8">
-          <p class="text-gray-500">No subjects found for this stage</p>
-        </div>
-
-        <div v-else class="space-y-2 max-h-96 overflow-y-auto">
-          <div
-            v-for="subject in filteredSubjects"
-            :key="subject.id"
-            class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50"
-          >
-            <input
-              :id="'subject-' + subject.id"
-              v-model="selectedSubjects"
-              :value="subject.id"
-              type="checkbox"
-              class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded mr-3"
-            />
-            <div class="flex-1">
-              <div class="flex justify-between items-start">
-                <div>
-                  <h4 class="font-medium text-gray-900">{{ subject.name }}</h4>
-                  <p class="text-sm text-gray-600">{{ subject.code }}</p>
-                  <p v-if="subject.description" class="text-sm text-gray-500 mt-1">{{ subject.description }}</p>
-                </div>
-                <div class="text-right">
-                  <span
-                    :class="subject.is_active ? 'text-green-600' : 'text-red-600'"
-                    class="text-sm font-medium"
-                  >
-                    {{ subject.is_active ? 'Active' : 'Inactive' }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex justify-end mt-6">
-          <button
-            @click="closeSubjectsModal"
-            class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
-          >
-            {{ $t('common.close') }}
-          </button>
-        </div>
-      </div>
-    </div>
+        <template v-if="selectedSubjects.length" #toolbar>
+          <BulkBar :names="selectedNames" :total="visibleSubjects.length" @clear="selectedSubjects = []">
+            <button type="button" class="btn-danger" :disabled="deletingSubjects" @click="deleteSubjects">{{ $t('common.delete_selected') }}</button>
+          </BulkBar>
+        </template>
+        <template #empty>
+          <EmptyState :variant="subjectSearch ? 'no-results' : 'empty'" :entity="$t('ui.entities.subjects')" @clear="subjectSearch = ''" />
+        </template>
+        <template #cell-name="{ row }"><BilingualName :record="row" /></template>
+      </DataTable>
+    </BaseDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { educationalStagesAPI, subjectsAPI } from '@/services/api'
-import { useToast } from '@/composables/useToast'
-import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
-import { getLocalizedSchoolTypeName } from '@/utils/schoolTypeUtils'
-import api from '@/services/api'
+import { BookOpenIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import EmptyState from '@/components/EmptyState.vue'
+import BaseDialog from '@/components/base/BaseDialog.vue'
+import BilingualName from '@/components/base/BilingualName.vue'
+import BulkBar from '@/components/base/BulkBar.vue'
+import CheckboxField from '@/components/base/CheckboxField.vue'
+import DataTable from '@/components/base/DataTable.vue'
+import FilterBar from '@/components/base/FilterBar.vue'
+import FilterSelect from '@/components/base/FilterSelect.vue'
+import FormDialog from '@/components/base/FormDialog.vue'
+import FormField from '@/components/base/FormField.vue'
+import PageHeader from '@/components/base/PageHeader.vue'
+import RelationPicker from '@/components/base/RelationPicker.vue'
+import RowActions, { type RowAction } from '@/components/base/RowActions.vue'
+import StatusChip from '@/components/base/StatusChip.vue'
+import { apiErrorMessage, rules } from '@/composables/useFormErrors'
+import { listFrom, matchesSearch, relationIds, requiredIds, toOptions, useLookup, useReferenceCrud } from '@/composables/useReferenceCrud'
+import { confirmAction } from '@/composables/useSwal'
+import { useToast } from '@/composables/useToast'
+import { educationalStagesAPI, schoolTypesAPI, subjectsAPI } from '@/services/api'
+import { localizedName } from '@/utils/format'
 
 const { t } = useI18n()
-
 const { showToast } = useToast()
-
-// Reactive data
-const stages = ref<any[]>([])
-const schoolTypes = ref<any[]>([])
-const loading = ref(false)
-const submitting = ref(false)
-const searchQuery = ref('')
+const { items: schoolTypes } = useLookup(schoolTypesAPI.getAll)
+const schoolTypeOptions = computed(() => toOptions(schoolTypes.value))
 const schoolTypeFilter = ref('')
-const showCreateModal = ref(false)
-const showEditModal = ref(false)
-const editingStage = ref<any>(null)
 
-// Subjects management
-const showSubjectsModal = ref(false)
-const selectedStage = ref<any>(null)
+const blank = () => ({
+  name_ar: '',
+  name_en: '',
+  description_ar: '',
+  description: '',
+  order: 1 as number | '',
+  school_type_ids: relationIds(schoolTypes.value) as number[],
+  required_school_types: [] as number[],
+  is_active: true,
+})
+
+const { rows, loading, loadError, search, open, saving, editing, form, load, startCreate, startEdit, save, remove, count, errors, clearError } =
+  useReferenceCrud({
+    api: educationalStagesAPI,
+    blank,
+    toForm: (row) => ({
+      name_ar: row.name_ar || row.name || '',
+      name_en: row.name_en || '',
+      description_ar: row.description_ar || '',
+      description: row.description || '',
+      order: row.sort_order || 1,
+      school_type_ids: relationIds(row.school_types),
+      required_school_types: requiredIds(row.school_types),
+      is_active: !!row.is_active,
+    }),
+    schema: {
+      name_ar: [rules.required, rules.maxLength(255)],
+      name_en: [rules.maxLength(255)],
+      order: [rules.required, rules.integer, rules.min(1)],
+    },
+    toPayload: (values) => ({ ...values, name: values.name_en || values.name_ar }),
+    deleteText: t('educational_stages.delete_warning'),
+  })
+
+const createStage = () => {
+  startCreate()
+  form.value.order = rows.value.reduce((max, row) => Math.max(max, row.sort_order || 0), 0) + 1
+}
+
+const filtering = computed(() => !!search.value || !!schoolTypeFilter.value)
+const chips = computed(() => {
+  const option = schoolTypeOptions.value.find((item) => String(item.value) === schoolTypeFilter.value)
+  return option ? [{ key: 'school_type', label: option.label }] : []
+})
+const clearFilters = () => {
+  search.value = ''
+  schoolTypeFilter.value = ''
+}
+
+const filtered = computed(() =>
+  rows.value
+    .filter((row) => matchesSearch(row, search.value))
+    .filter((row) => !schoolTypeFilter.value || relationIds(row.school_types).includes(Number(schoolTypeFilter.value)))
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)),
+)
+
+const columns = computed(() => [
+  { key: 'name', label: t('common.name') },
+  { key: 'sort_order', label: t('educational_stages.order') },
+  { key: 'school_types', label: t('school_types.title') },
+  { key: 'subjects_count', label: t('educational_stages.subjects') },
+  { key: 'students_count', label: t('educational_stages.students') },
+  { key: 'status', label: t('common.status') },
+])
+
+const subjectsOpen = ref(false)
+const subjectsStage = ref<any>(null)
 const subjects = ref<any[]>([])
 const subjectsLoading = ref(false)
-const subjectsSearchQuery = ref('')
+const subjectsError = ref(false)
+const subjectSearch = ref('')
 const selectedSubjects = ref<number[]>([])
+const deletingSubjects = ref(false)
 
-// Form data
-const stageForm = ref({
-  name: '',
-  description: '',
-  school_type_ids: [],
-  required_school_types: [],
-  order: 1,
-  is_active: true
-})
-
-// Computed
-const filteredStages = computed(() => {
-  let filtered = stages.value
-
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(stage => 
-      stage.name.toLowerCase().includes(query) ||
-      stage.description?.toLowerCase().includes(query)
-    )
-  }
-
-  if (schoolTypeFilter.value) {
-    filtered = filtered.filter(stage => 
-      stage.school_types?.some((st: any) => st.id == schoolTypeFilter.value)
-    )
-  }
-
-  return filtered.sort((a, b) => a.order - b.order)
-})
-
-const filteredSubjects = computed(() => {
-  let filtered = subjects.value
-
-  if (subjectsSearchQuery.value) {
-    const query = subjectsSearchQuery.value.toLowerCase()
-    filtered = filtered.filter(subject => 
-      subject.name.toLowerCase().includes(query) ||
-      subject.code.toLowerCase().includes(query) ||
-      subject.description?.toLowerCase().includes(query)
-    )
-  }
-
-  return filtered
-})
-
-// Methods
-const loadStages = async () => {
-  loading.value = true
-  try {
-    const response = await educationalStagesAPI.getAll()
-    // Handle paginated response structure
-    const stagesData = response.data?.data?.data || response.data?.data || []
-    stages.value = Array.isArray(stagesData) ? stagesData : []
-  } catch (error: any) {
-    showToast(t('educational_stages.error_loading_stages'), 'error')
-  } finally {
-    loading.value = false
-  }
-}
-
-const loadSchoolTypes = async () => {
-  try {
-    // This would need to be added to the API service
-    const response = await api.get('/school-types')
-    // Handle paginated response structure
-    const typesData = response.data?.data?.data || response.data?.data || []
-    schoolTypes.value = Array.isArray(typesData) ? typesData : []
-  } catch (error: any) {
-    // Fallback to hardcoded types for now
-    schoolTypes.value = [
-      { id: 1, name: 'Primary School' },
-      { id: 2, name: 'Secondary School' },
-      { id: 3, name: 'High School' }
-    ]
-  }
-}
-
-const debounceSearch = () => {
-  setTimeout(() => {
-    // Search is handled by computed property
-  }, 300)
-}
-
-const createStage = async () => {
-  submitting.value = true
-  try {
-    await educationalStagesAPI.create(stageForm.value)
-    showToast('Educational stage created successfully', 'success')
-    closeModal()
-    loadStages()
-  } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error creating stage', 'error')
-  } finally {
-    submitting.value = false
-  }
-}
-
-const editStage = (stage: any) => {
-  editingStage.value = stage
-  // Extract school type IDs from the stage's schoolTypes relationship
-  const schoolTypeIds = stage.school_types?.map((st: any) => st.id) || []
-  const requiredSchoolTypes = stage.school_types?.filter((st: any) => st.pivot?.is_required).map((st: any) => st.id) || []
-  
-  stageForm.value = {
-    name: stage.name,
-    description: stage.description || '',
-    school_type_ids: schoolTypeIds,
-    required_school_types: requiredSchoolTypes,
-    order: stage.order,
-    is_active: stage.is_active
-  }
-  showEditModal.value = true
-}
-
-const updateStage = async () => {
-  submitting.value = true
-  try {
-    if (editingStage.value) {
-      await educationalStagesAPI.update(editingStage.value.id, stageForm.value)
-      showToast('Educational stage updated successfully', 'success')
-      closeModal()
-      loadStages()
-    }
-  } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error updating stage', 'error')
-  } finally {
-    submitting.value = false
-  }
-}
-
-const deleteStage = async (stage: any) => {
-  if (!confirm(`Are you sure you want to delete "${stage.name}"? This will also delete all associated subjects, content, and other related data.`)) return
-  
-  try {
-    const response = await educationalStagesAPI.delete(stage.id)
-    const responseData = response.data?.data
-    
-    // Show detailed success message
-    let message = `Educational stage "${stage.name}" deleted successfully`
-    if (responseData?.deleted_related_data && responseData.deleted_related_data.length > 0) {
-      message += `. Also deleted: ${responseData.deleted_related_data.join(', ')}`
-    }
-    
-    showToast(message, 'success')
-    loadStages()
-  } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error deleting stage', 'error')
-  }
-}
-
-const closeModal = () => {
-  showCreateModal.value = false
-  showEditModal.value = false
-  editingStage.value = null
-  // Reset form and check all school types by default
-  stageForm.value = {
-    name: '',
-    description: '',
-    school_type_ids: schoolTypes.value.map(st => st.id),
-    required_school_types: [],
-    order: 1,
-    is_active: true
-  }
-}
-
-const listSubjects = async (stage: any) => {
-  selectedStage.value = stage
-  showSubjectsModal.value = true
-  await loadSubjects()
-}
+const subjectColumns = computed(() => [
+  { key: 'name', label: t('common.name') },
+  { key: 'code', label: t('subjects.subject_code') },
+])
+const visibleSubjects = computed(() => subjects.value.filter((row) => matchesSearch(row, subjectSearch.value)))
+const selectedNames = computed(() => subjects.value.filter((row) => selectedSubjects.value.includes(row.id)).map((row) => localizedName(row)))
+watch(subjectSearch, () => (selectedSubjects.value = []))
 
 const loadSubjects = async () => {
   subjectsLoading.value = true
+  subjectsError.value = false
+  selectedSubjects.value = []
   try {
-    const response = await subjectsAPI.getByStage(selectedStage.value.id)
-    // Handle paginated response structure
-    const subjectsData = response.data?.data?.data || response.data?.data || []
-    subjects.value = Array.isArray(subjectsData) ? subjectsData : []
-  } catch (error: any) {
-    showToast('Error loading subjects', 'error')
+    subjects.value = listFrom(await subjectsAPI.getByStage(subjectsStage.value.id))
+  } catch {
+    subjectsError.value = true
   } finally {
     subjectsLoading.value = false
   }
 }
 
-const selectAllSubjects = () => {
-  selectedSubjects.value = filteredSubjects.value.map(subject => subject.id)
+const showSubjects = (stage: any) => {
+  subjectsStage.value = stage
+  subjects.value = []
+  subjectSearch.value = ''
+  subjectsOpen.value = true
+  loadSubjects()
 }
 
-const deselectAllSubjects = () => {
-  selectedSubjects.value = []
-}
-
-const deleteSelectedSubjects = async () => {
-  if (!confirm(`Are you sure you want to delete ${selectedSubjects.value.length} selected subjects?`)) return
-  
+const deleteSubjects = async () => {
+  const total = selectedSubjects.value.length
+  const result = await confirmAction({
+    title: t('subjects.delete_selected_confirm', { count: total }),
+    text: t('subjects.delete_selected_warning'),
+    confirmColor: 'red',
+  })
+  if (!result.isConfirmed) return
+  deletingSubjects.value = true
   try {
     await subjectsAPI.deleteMultiple(selectedSubjects.value)
-    showToast('Subjects deleted successfully', 'success')
-    loadSubjects()
-    selectedSubjects.value = []
+    showToast(t('subjects.bulk_delete_success', { count: total }), 'success')
+    await Promise.all([loadSubjects(), load()])
   } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error deleting subjects', 'error')
+    showToast(error?.response?.status === 422 ? t('subjects.in_use') : apiErrorMessage(error), 'error')
+  } finally {
+    deletingSubjects.value = false
   }
 }
 
-const closeSubjectsModal = () => {
-  showSubjectsModal.value = false
-  selectedStage.value = null
-  subjects.value = []
-  subjectsSearchQuery.value = ''
-  selectedSubjects.value = []
-}
-
-// Lifecycle
-onMounted(() => {
-  loadStages()
-  loadSchoolTypes()
-})
-</script> 
+const actionsFor = (row: any): RowAction[] => [
+  { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => startEdit(row) },
+  { key: 'subjects', label: t('educational_stages.list_subjects'), icon: BookOpenIcon, onSelect: () => showSubjects(row) },
+  { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => remove(row) },
+]
+</script>

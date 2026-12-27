@@ -221,7 +221,7 @@
                 {{ $t('common.user') }}
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                {{ $t('common.contact') }}
+                {{ $t('common.email') }}
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {{ $t('common.role') }}
@@ -724,6 +724,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/utils/format'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
@@ -734,7 +735,7 @@ import { ASSIGNABLE_ROLES } from '@/constants/roles'
 import EmptyState from '@/components/EmptyState.vue'
 import Swal from 'sweetalert2'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { isRTL } = useLanguage()
 
 const { showToast } = useToast()
@@ -839,12 +840,6 @@ const getUserStatus = (user: any) => {
   return t('users.pending_verification')
 }
 
-const formatDate = (dateString: string) => {
-  if (!dateString) return t('users.no_date')
-  const date = new Date(dateString)
-  const dateLocale = locale.value === 'ar' ? 'ar-EG' : 'en-GB'
-  return date.toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })
-}
 
 const openCreateModal = () => {
   showCreateModal.value = true
@@ -957,12 +952,11 @@ const updateUser = async () => {
 
 const deleteUser = async (user: any) => {
   const result = await Swal.fire({
-    title: t('users.delete_user_confirm'),
+    title: t('common.delete_named', { name: user.name }),
     text: t('users.delete_user_warning'),
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#6b7280',
+    focusCancel: true,
     confirmButtonText: t('common.yes_delete'),
     cancelButtonText: t('common.cancel'),
     background: '#ffffff',
@@ -1039,8 +1033,6 @@ const notifyUser = async (user: any) => {
     showCancelButton: true,
     confirmButtonText: t('common.next'),
     cancelButtonText: t('common.cancel'),
-    confirmButtonColor: '#4f46e5',
-    cancelButtonColor: '#6b7280',
     background: '#ffffff',
     customClass: {
       confirmButton: 'swal-confirm-primary',
@@ -1062,8 +1054,6 @@ const notifyUser = async (user: any) => {
     showCancelButton: true,
     confirmButtonText: t('users.send_notification'),
     cancelButtonText: t('common.cancel'),
-    confirmButtonColor: '#4f46e5',
-    cancelButtonColor: '#6b7280',
     background: '#ffffff',
     customClass: {
       confirmButton: 'swal-confirm-primary',
@@ -1097,8 +1087,6 @@ const bulkVerify = async () => {
     text: t('users.verify_selected_warning'),
     icon: 'question',
     showCancelButton: true,
-    confirmButtonColor: '#10b981',
-    cancelButtonColor: '#6b7280',
     confirmButtonText: t('users.verify_selected'),
     cancelButtonText: t('common.cancel'),
     background: '#ffffff',
@@ -1129,8 +1117,6 @@ const bulkUnverify = async () => {
     text: t('users.unverify_selected_warning'),
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#f59e0b',
-    cancelButtonColor: '#6b7280',
     confirmButtonText: t('users.unverify_selected'),
     cancelButtonText: t('common.cancel'),
     background: '#ffffff',
@@ -1161,8 +1147,7 @@ const bulkDelete = async () => {
     text: t('users.delete_selected_warning'),
     icon: 'error',
     showCancelButton: true,
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#6b7280',
+    focusCancel: true,
     confirmButtonText: t('common.yes_delete'),
     cancelButtonText: t('common.cancel'),
     background: '#ffffff',
@@ -1312,138 +1297,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* SweetAlert2 Custom Button Styling */
-:deep(.swal-confirm-primary) {
-  background-color: #4f46e5 !important;
-  border-color: #4f46e5 !important;
-  color: white !important;
-  font-weight: 500 !important;
-  padding: 0.75rem 1.5rem !important;
-  border-radius: 0.5rem !important;
-  transition: all 0.2s ease-in-out !important;
-}
-
-:deep(.swal-confirm-primary:hover) {
-  background-color: #4338ca !important;
-  border-color: #4338ca !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4) !important;
-}
-
-:deep(.swal-confirm-success) {
-  background-color: #10b981 !important;
-  border-color: #10b981 !important;
-  color: white !important;
-  font-weight: 500 !important;
-  padding: 0.75rem 1.5rem !important;
-  border-radius: 0.5rem !important;
-  transition: all 0.2s ease-in-out !important;
-}
-
-:deep(.swal-confirm-success:hover) {
-  background-color: #059669 !important;
-  border-color: #059669 !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4) !important;
-}
-
-:deep(.swal-confirm-warning) {
-  background-color: #f59e0b !important;
-  border-color: #f59e0b !important;
-  color: white !important;
-  font-weight: 500 !important;
-  padding: 0.75rem 1.5rem !important;
-  border-radius: 0.5rem !important;
-  transition: all 0.2s ease-in-out !important;
-}
-
-:deep(.swal-confirm-warning:hover) {
-  background-color: #d97706 !important;
-  border-color: #d97706 !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4) !important;
-}
-
-:deep(.swal-confirm-delete) {
-  background-color: #dc2626 !important;
-  border-color: #dc2626 !important;
-  color: white !important;
-  font-weight: 500 !important;
-  padding: 0.75rem 1.5rem !important;
-  border-radius: 0.5rem !important;
-  transition: all 0.2s ease-in-out !important;
-}
-
-:deep(.swal-confirm-delete:hover) {
-  background-color: #b91c1c !important;
-  border-color: #b91c1c !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
-}
-
-:deep(.swal-cancel) {
-  background-color: #6b7280 !important;
-  border-color: #6b7280 !important;
-  color: white !important;
-  font-weight: 500 !important;
-  padding: 0.75rem 1.5rem !important;
-  border-radius: 0.5rem !important;
-  transition: all 0.2s ease-in-out !important;
-}
-
-:deep(.swal-cancel:hover) {
-  background-color: #4b5563 !important;
-  border-color: #4b5563 !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(107, 114, 128, 0.4) !important;
-}
-
-/* SweetAlert2 Modal Styling */
-:deep(.swal2-popup) {
-  border-radius: 1rem !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
-  border: 1px solid #e5e7eb !important;
-}
-
-:deep(.swal2-title) {
-  color: #111827 !important;
-  font-weight: 600 !important;
-  font-size: 1.25rem !important;
-}
-
-:deep(.swal2-content) {
-  color: #6b7280 !important;
-  font-size: 0.875rem !important;
-}
-
-:deep(.swal2-input) {
-  border: 1px solid #d1d5db !important;
-  border-radius: 0.5rem !important;
-  padding: 0.75rem !important;
-  font-size: 0.875rem !important;
-  transition: border-color 0.2s ease-in-out !important;
-}
-
-:deep(.swal2-input:focus) {
-  border-color: #4f46e5 !important;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1) !important;
-}
-
-:deep(.swal2-textarea) {
-  border: 1px solid #d1d5db !important;
-  border-radius: 0.5rem !important;
-  padding: 0.75rem !important;
-  font-size: 0.875rem !important;
-  resize: vertical !important;
-  min-height: 100px !important;
-  transition: border-color 0.2s ease-in-out !important;
-}
-
-:deep(.swal2-textarea:focus) {
-  border-color: #4f46e5 !important;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1) !important;
-}
-
 /* RTL Support for Select Elements */
 :deep(.rtl) select,
 :deep([dir="rtl"]) select {

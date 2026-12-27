@@ -149,10 +149,6 @@ const generateDemoData = () => {
       count: demoPrerequisites.length, 
       objectives: demoObjectives.length 
     }),
-    customClass: {
-      confirmButton: 'swal2-confirm-custom'
-    },
-    buttonsStyling: false
   })
 }
 </script>

@@ -236,6 +236,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
 import { usersAPI, educationalStagesAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
@@ -324,10 +325,6 @@ const debounceSearch = () => {
   }, 300)
 }
 
-const formatDate = (dateString: string) => {
-  if (!dateString) return 'N/A'
-  return new Date(dateString).toLocaleDateString()
-}
 
 const viewProgress = async (student: any) => {
   selectedStudent.value = student

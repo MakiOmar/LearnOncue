@@ -88,3 +88,9 @@ php artisan learnoncue:confirm-admin admin@example.com
 ```
 
 This keeps the chosen admin, demotes other privileged accounts, maps legacy teacher roles, and leaves courses and enrollments in place.
+
+## Dashboard API
+
+API validation messages follow the `Accept-Language` request header (`ar` or `en`). The dashboard sends its current interface language. Content localization keeps using `APP_LOCALE`.
+
+School types, educational stages, levels, educational paths, and subjects derive `name` from `name_en` or `name_ar` when `name` is omitted. Educational stages store `order` as `sort_order` and accept `description` and `description_ar`; subjects accept `description`. Invalid input returns `422` with an `errors` object.

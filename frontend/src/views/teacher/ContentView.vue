@@ -286,6 +286,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDelete } from '@/composables/useSwal'
 import { ref, computed, onMounted } from 'vue'
 import { contentAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
@@ -425,7 +426,7 @@ const updateContent = async () => {
 }
 
 const deleteContent = async (item: any) => {
-  if (!confirm(`Are you sure you want to delete "${item.title}"?`)) return
+  if (!(await confirmDelete(item.title_ar || item.title))) return
   
   try {
     await contentAPI.delete(item.id)

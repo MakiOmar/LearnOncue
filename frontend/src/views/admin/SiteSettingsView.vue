@@ -373,6 +373,7 @@ onBeforeRouteLeave(async () => {
   const result = await showConfirm({
     title: t('common.unsaved_changes'),
     text: t('site_settings.leave_unsaved'),
+    confirmText: t('common.leave_page'),
     confirmColor: 'red'
   })
   return result.isConfirmed

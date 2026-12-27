@@ -760,7 +760,7 @@ const saveCourse = async () => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('courses.error_updating_course'),
-      confirmButtonColor: '#dc2626'
+      confirmButtonText: t('common.ok')
     })
   } finally {
     saving.value = false
