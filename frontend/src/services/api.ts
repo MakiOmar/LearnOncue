@@ -219,6 +219,7 @@ export const coursesAPI = {
   getEnrolledUsers: (id: number) => api.get(`/courses/${id}/enrolled-users`),
   enroll: (id: number, userId: number) => api.post(`/courses/${id}/enroll`, { user_id: userId }),
   create: (data: any) => api.post('/courses', data),
+  bulkOperations: (data: { action: string; course_ids: number[] }) => api.post('/courses/bulk-operations', data),
   update: (id: number, data: any) => api.put(`/courses/${id}`, data),
   delete: (id: number) => api.delete(`/courses/${id}`),
 }
@@ -305,19 +306,22 @@ export const dashboardAPI = {
 export const mediaAPI = {
   getMedia: (params?: any) => api.get('/media', { params }),
   getMediaById: (id: number) => api.get(`/media/${id}`),
-  uploadMedia: (formData: FormData) => {
+  uploadMedia: (formData: FormData, onProgress?: (percent: number) => void) => {
     return api.post('/media/upload', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
-      timeout: 60000, // 60 seconds for file uploads
+      timeout: 300000,
+      onUploadProgress: onProgress
+        ? (event) => onProgress(event.total ? Math.round((event.loaded * 100) / event.total) : 0)
+        : undefined,
     })
   },
   updateMedia: (id: number, data: any) => api.put(`/media/${id}`, data),
   deleteMedia: (id: number) => api.delete(`/media/${id}`),
   bulkDelete: (ids: number[]) => api.post('/media/bulk-delete', { ids }),
   searchMedia: (params: any) => api.get('/media/search', { params }),
-  getFolders: () => api.get('/media/folders'),
+  getFolders: () => api.get('/media/folders/list'),
   createFolder: (data: any) => api.post('/media/folders', data),
   updateFolder: (id: number, data: any) => api.put(`/media/folders/${id}`, data),
   deleteFolder: (id: number) => api.delete(`/media/folders/${id}`),

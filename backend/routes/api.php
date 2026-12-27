@@ -58,6 +58,7 @@ Route::middleware(['throttle:auth'])->withoutMiddleware('throttle:api')->group(f
 Route::get('/setup/status', [SetupController::class, 'status']);
 Route::post('/setup', [SetupController::class, 'store']);
 Route::get('/settings', [SettingsController::class, 'show']);
+Route::get('/courses/enrolled', [CourseController::class, 'enrolledIndex'])->middleware('auth:sanctum');
 Route::middleware(['throttle:public'])->withoutMiddleware('throttle:api')->group(function () {
     Route::get('/public/home', [PublicCatalogController::class, 'home']);
     Route::get('/teachers', [PublicCatalogController::class, 'teachers']);
@@ -87,8 +88,6 @@ Route::middleware(['throttle:public'])->withoutMiddleware('throttle:api')->group
     Route::get('/currencies', [CurrencyController::class, 'index']);
     Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
 });
-
-Route::get('/courses/enrolled', [CourseController::class, 'enrolledIndex'])->middleware('auth:sanctum');
 
 // Public language routes
 Route::get('/languages', [SiteLanguageController::class, 'index']);
@@ -298,6 +297,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Admin and instructor routes
         Route::middleware('role:admin,teacher')->group(function () {
             Route::post('/', [CourseController::class, 'store']);
+            Route::post('/bulk-operations', [CourseController::class, 'bulkOperations']);
             Route::put('/{course}', [CourseController::class, 'update']);
             Route::delete('/{course}', [CourseController::class, 'destroy']);
         });
@@ -435,8 +435,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('media')->group(function () {
         // List and search media
         Route::get('/', [MediaController::class, 'index']);
-        Route::get('/{id}', [MediaController::class, 'show']);
         Route::get('/statistics', [MediaController::class, 'statistics']);
+        Route::get('/{id}', [MediaController::class, 'show']);
         
         // Upload media
         Route::post('/upload', [MediaController::class, 'upload'])->middleware('large.uploads');

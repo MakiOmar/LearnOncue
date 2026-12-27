@@ -34,7 +34,22 @@
       <FilterSelect v-model="filters.pricing_type" :label="$t('courses.pricing_type')" :options="pricingOptions" :all-label="$t('courses.all_pricing_types')" />
     </FilterBar>
 
-    <DataTable v-model:sort="sort" :columns="columns" :rows="rows" :loading="loading" :error="error" @retry="load">
+    <DataTable
+      v-model:selected="selected"
+      v-model:sort="sort"
+      :columns="columns"
+      :rows="rows"
+      :loading="loading"
+      :error="error"
+      selectable
+      :row-label="title"
+      @retry="load"
+    >
+      <template v-if="selectedRows.length" #toolbar>
+        <BulkBar :names="selectedRows.map(title)" :total="rows.length" @clear="selected = []">
+          <RowActions :label="$t('users.bulk_actions')" :trigger-label="$t('users.bulk_actions')" :disabled="busy" :actions="bulkActions" />
+        </BulkBar>
+      </template>
       <template #empty>
         <EmptyState :variant="filtered ? 'no-results' : 'empty'" :entity="$t('ui.entities.courses')" @clear="clear">
           <template v-if="!filtered" #action>
@@ -80,9 +95,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { BookOpenIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
+import { ArchiveBoxIcon, BookOpenIcon, CheckCircleIcon, EyeIcon, EyeSlashIcon, PencilSquareIcon, PlusIcon, StarIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import EmptyState from '@/components/EmptyState.vue'
 import BilingualName from '@/components/base/BilingualName.vue'
+import BulkBar from '@/components/base/BulkBar.vue'
 import DataTable, { type Column } from '@/components/base/DataTable.vue'
 import FilterBar from '@/components/base/FilterBar.vue'
 import FilterSelect from '@/components/base/FilterSelect.vue'
@@ -90,6 +106,7 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import Pagination from '@/components/base/Pagination.vue'
 import PublishChip from '@/components/base/PublishChip.vue'
 import RowActions, { type RowAction } from '@/components/base/RowActions.vue'
+import { CACHE_INVALIDATION_RULES } from '@/composables/useCache'
 import { apiErrorMessage } from '@/composables/useFormErrors'
 import { filterChips, useListQuery } from '@/composables/useListQuery'
 import { toOptions, useLookup } from '@/composables/useReferenceCrud'
@@ -98,6 +115,7 @@ import { useToast } from '@/composables/useToast'
 import { coursesAPI, educationalStagesAPI, subjectsAPI, usersAPI } from '@/services/api'
 import { optimizedApiService } from '@/services/optimizedApi'
 import { formatCurrency, formatDate, formatNumber, localizedName } from '@/utils/format'
+import { publicCourseUrl } from '@/utils/publicSite'
 
 const { t, locale } = useI18n()
 const { showToast } = useToast()
@@ -107,6 +125,7 @@ const isTeacherView = route.path.startsWith('/teacher')
 const courseBasePath = isTeacherView ? '/teacher/courses' : '/admin/courses'
 const showDemoSeed = !import.meta.env.PROD
 const generatingDemo = ref(false)
+const busy = ref(false)
 
 const { items: instructors } = useLookup(() =>
   isTeacherView ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher,school_teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
@@ -114,7 +133,7 @@ const { items: instructors } = useLookup(() =>
 const { items: stages } = useLookup(educationalStagesAPI.getAll)
 const { items: subjects } = useLookup(subjectsAPI.getAll)
 
-const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, filtered, load, clear, removeFilter } = useListQuery({
+const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, selected, selectedRows, filtered, load, clear, removeFilter } = useListQuery({
   filters: { instructor_id: '', educational_stage_id: '', subject_id: '', status: '', pricing_type: '' },
   fetch: (params) => coursesAPI.getAll({ ...params, mine: isTeacherView ? 1 : undefined, exclude_description: 1 }),
   sortable: ['title_ar', 'title_en', 'price', 'status', 'students_count', 'created_at'],
@@ -162,8 +181,43 @@ const deleteCourse = async (course: any) => {
 
 const actionsFor = (course: any): RowAction[] => [
   { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => router.push(`${courseBasePath}/${course.id}/edit`) },
+  { key: 'view', label: t('courses.view_course'), icon: EyeIcon, href: publicCourseUrl(course.slug), hidden: course.status !== 'published' || !course.slug },
   { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => deleteCourse(course) },
 ]
+
+const bulk = async (action: string) => {
+  const targets = selectedRows.value
+  if (!targets.length || busy.value) return
+  if (action === 'delete' || action === 'archive') {
+    const result = await confirmAction({
+      title: t(`courses.bulk_${action}_confirm`, { count: targets.length }),
+      text: targets.map(title).join(locale.value === 'ar' ? '، ' : ', '),
+      confirmText: action === 'delete' ? undefined : t('courses.bulk_archive'),
+      confirmColor: action === 'delete' ? 'red' : 'warning',
+    })
+    if (!result.isConfirmed) return
+  }
+  busy.value = true
+  try {
+    const response = await coursesAPI.bulkOperations({ action, course_ids: targets.map((row) => row.id) })
+    optimizedApiService.invalidateCache([...CACHE_INVALIDATION_RULES.COURSE_UPDATED])
+    showToast(t('courses.bulk_done', { count: response.data.data.affected_count }), 'success')
+    await load()
+  } catch (err) {
+    showToast(apiErrorMessage(err, t('courses.bulk_action_error')), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+const bulkActions = computed<RowAction[]>(() => [
+  { key: 'publish', label: t('courses.bulk_publish'), icon: CheckCircleIcon, onSelect: () => bulk('publish') },
+  { key: 'unpublish', label: t('courses.bulk_unpublish'), icon: EyeSlashIcon, onSelect: () => bulk('unpublish') },
+  { key: 'archive', label: t('courses.bulk_archive'), icon: ArchiveBoxIcon, onSelect: () => bulk('archive') },
+  { key: 'feature', label: t('courses.bulk_feature'), icon: StarIcon, hidden: isTeacherView, onSelect: () => bulk('feature') },
+  { key: 'unfeature', label: t('courses.bulk_unfeature'), icon: StarIcon, hidden: isTeacherView, onSelect: () => bulk('unfeature') },
+  { key: 'delete', label: t('courses.bulk_delete'), icon: TrashIcon, danger: true, onSelect: () => bulk('delete') },
+])
 
 const generateDemoCourses = async () => {
   const result = await confirmAction({

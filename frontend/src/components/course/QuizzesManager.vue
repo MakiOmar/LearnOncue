@@ -1,24 +1,24 @@
 <template>
   <div class="space-y-6">
-    <div class="flex justify-between items-center">
+    <div class="flex flex-wrap justify-between items-center gap-3">
       <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.quizzes') }}</h3>
-      <div class="flex space-x-3">
+      <div class="flex flex-wrap gap-2">
         <button
           @click="generateDemoQuizzes"
           :disabled="generatingDemo"
-          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+          type="button" class="btn-ghost"
           :title="$t('quizzes.generate_demo_tooltip')"
         >
-          <svg class="h-4 w-4 mr-2" :class="{ 'animate-spin': generatingDemo }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="h-4 w-4" :class="{ 'animate-spin': generatingDemo }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
           </svg>
           {{ generatingDemo ? $t('quizzes.generating') : $t('quizzes.generate_demo') }}
         </button>
         <button
           @click="openCreateModal"
-          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
+          type="button" class="btn-secondary"
         >
-          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
           </svg>
           {{ $t('courses.add_quiz') }}
@@ -40,7 +40,7 @@
       <p class="mt-2 text-sm text-gray-500">{{ $t('quizzes.no_quizzes_yet') }}</p>
       <button
         @click="openCreateModal"
-        class="mt-4 text-primary-600 hover:text-primary-700 text-sm font-medium"
+        type="button" class="btn-secondary mt-4"
       >
         {{ $t('quizzes.add_first_quiz') }}
       </button>

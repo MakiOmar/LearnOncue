@@ -1,23 +1,23 @@
 <template>
   <div class="space-y-6">
-    <div class="flex justify-between items-center">
+    <div class="flex flex-wrap justify-between items-center gap-3">
       <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.faqs') }}</h3>
-      <div class="flex gap-3">
+      <div class="flex flex-wrap gap-2">
         <button
           @click="generateDemoFAQs"
           type="button"
-          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center text-sm"
+          class="btn-ghost"
         >
-          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
           </svg>
           {{ $t('courses.generate_demo_faqs') }}
         </button>
         <button
           @click="addFAQ"
-          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
+          type="button" class="btn-secondary"
         >
-          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
           </svg>
           {{ $t('courses.add_faq') }}
@@ -26,10 +26,10 @@
     </div>
 
     <div v-if="!faqs || faqs.length === 0" class="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-      <p class="text-gray-500">{{ $t('courses.no_faqs_yet') }}</p>
+      <p class="text-slate-600">{{ $t('courses.no_faqs_yet') }}</p>
       <button
         @click="addFAQ"
-        class="mt-4 text-primary-600 hover:text-primary-700 text-sm font-medium"
+        type="button" class="btn-secondary mt-4"
       >
         {{ $t('courses.add_first_faq') }}
       </button>
@@ -45,20 +45,20 @@
           <input
             v-model="faq.question"
             type="text"
-            :placeholder="$t('courses.faq_question')"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg font-medium"
+            :placeholder="$t('courses.faq_question')" :aria-label="$t('courses.faq_question')"
+            class="input-field font-medium"
           />
           <textarea
             v-model="faq.answer"
             rows="3"
-            :placeholder="$t('courses.faq_answer')"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg"
+            :placeholder="$t('courses.faq_answer')" :aria-label="$t('courses.faq_answer')"
+            class="form-textarea"
           ></textarea>
           <div class="flex justify-end">
             <button
               @click.prevent="removeFAQ(index)"
               type="button"
-              class="px-3 py-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded text-sm font-medium transition-colors"
+              class="btn-ghost text-red-700"
             >
               <svg class="h-4 w-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>

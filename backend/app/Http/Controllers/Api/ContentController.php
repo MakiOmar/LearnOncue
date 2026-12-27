@@ -45,28 +45,8 @@ class ContentController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'content' => 'required|string',
-            'content_ar' => 'nullable|string',
-            'subject_id' => 'required|exists:subjects,id',
-            'educational_stage_id' => 'required|exists:educational_stages,id',
-            'content_type' => 'required|in:lesson,exercise,quiz,exam,resource',
-            'language' => 'required|in:arabic,english,french',
-            'difficulty_level' => 'required|in:beginner,intermediate,advanced',
-            'estimated_duration' => 'nullable|integer|min:1',
-            'tags' => 'nullable|array',
-            'tags.*' => 'string',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'status' => 'required|in:draft,published,archived'
-        ]);
-
-        $validated['teacher_id'] = auth()->id();
-        $validated['tags'] = $validated['tags'] ?? [];
+        $validated = $request->validate($this->rules());
+        $validated['teacher_id'] = $this->ownerId($request, $validated) ?? $request->user()->id;
 
         $content = Content::create($validated);
         return $this->successResponse(
@@ -97,28 +77,11 @@ class ContentController extends Controller
      */
     public function update(Request $request, Content $content)
     {
-        $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'sometimes|required|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'content' => 'sometimes|required|string',
-            'content_ar' => 'nullable|string',
-            'subject_id' => 'sometimes|required|exists:subjects,id',
-            'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
-            'content_type' => 'sometimes|required|in:lesson,exercise,quiz,exam,resource',
-            'language' => 'sometimes|required|in:arabic,english,french',
-            'difficulty_level' => 'sometimes|required|in:beginner,intermediate,advanced',
-            'estimated_duration' => 'nullable|integer|min:1',
-            'tags' => 'nullable|array',
-            'tags.*' => 'string',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'status' => 'sometimes|required|in:draft,published,archived'
-        ]);
-
-        if (isset($validated['tags'])) {
-            $validated['tags'] = $validated['tags'] ?? [];
+        $validated = $request->validate($this->rules(true));
+        $owner = $this->ownerId($request, $validated);
+        unset($validated['teacher_id']);
+        if ($owner) {
+            $validated['teacher_id'] = $owner;
         }
 
         $user = $request->user();
@@ -188,11 +151,11 @@ class ContentController extends Controller
 
         $content = Content::where('status', 'published')
             ->where(function($q) use ($query) {
-                $q->where('title', 'like', "%{$query}%")
-                  ->orWhere('title_ar', 'like', "%{$query}%")
-                  ->orWhere('description', 'like', "%{$query}%")
-                  ->orWhere('description_ar', 'like', "%{$query}%")
-                  ->orWhere('tags', 'like', "%{$query}%");
+                $like = Pagination::like(is_string($query) ? $query : null) ?? '%';
+                $q->where('title_ar', 'like', $like)
+                  ->orWhere('title_en', 'like', $like)
+                  ->orWhere('description_ar', 'like', $like)
+                  ->orWhere('description_en', 'like', $like);
             })
             ->with(['subject', 'educationalStage', 'teacher'])
             ->orderBy('created_at', 'desc')
@@ -200,4 +163,37 @@ class ContentController extends Controller
 
         return $this->successResponse($content, 'Search results retrieved successfully');
     }
-} 
+
+    private function rules(bool $partial = false): array
+    {
+        $required = $partial ? 'sometimes|required' : 'required';
+
+        return [
+            'title_ar' => $required.'|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'description_ar' => 'nullable|string|max:5000',
+            'description_en' => 'nullable|string|max:5000',
+            'video_url' => 'nullable|url:http,https|max:255',
+            'thumbnail_url' => 'nullable|url:http,https|max:255',
+            'hosting_type' => 'nullable|string|max:255',
+            'hosting_provider' => 'nullable|string|max:255',
+            'subject_id' => $required.'|exists:subjects,id',
+            'educational_stage_id' => $required.'|exists:educational_stages,id',
+            'semester_id' => 'nullable|exists:semesters,id',
+            'path_id' => 'nullable|exists:educational_paths,id',
+            'teacher_id' => 'nullable|exists:users,id',
+            'school_id' => 'nullable|exists:schools,id',
+            'teaching_language' => 'sometimes|required|string|max:255',
+            'status' => 'sometimes|required|in:draft,published,archived',
+            'duration' => 'nullable|integer|min:0|max:86400',
+            'education_type' => 'sometimes|required|in:k12,university',
+        ];
+    }
+
+    private function ownerId(Request $request, array $validated): ?int
+    {
+        return \App\Support\RoleHelper::isAdmin($request->user()) && ! empty($validated['teacher_id'])
+            ? (int) $validated['teacher_id']
+            : null;
+    }
+}

@@ -1,21 +1,19 @@
 <template>
   <div>
-    <div class="flex justify-between items-center mb-2">
-      <label class="block text-sm font-medium text-gray-700">
-        {{ label }}
-      </label>
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <span :id="labelId" class="form-label !mb-0">{{ label }}</span>
       <div class="flex gap-2">
         <button
           type="button"
           @click="mode = 'visual'"
           :class="[
-            'px-3 py-1 text-xs font-medium rounded transition-colors',
+            'min-h-10 px-3 py-1 text-xs font-medium rounded-control transition-colors',
             mode === 'visual'
               ? 'bg-primary-600 text-white'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           ]"
         >
-          <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 inline me-1" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
           </svg>
           {{ $t('courses.visual_editor') }}
@@ -24,13 +22,13 @@
           type="button"
           @click="mode = 'code'"
           :class="[
-            'px-3 py-1 text-xs font-medium rounded transition-colors',
+            'min-h-10 px-3 py-1 text-xs font-medium rounded-control transition-colors',
             mode === 'code'
               ? 'bg-primary-600 text-white'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           ]"
         >
-          <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 inline me-1" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
           </svg>
           {{ $t('courses.code_editor') }}
@@ -39,13 +37,13 @@
           type="button"
           @click="mode = 'preview'"
           :class="[
-            'px-3 py-1 text-xs font-medium rounded transition-colors',
+            'min-h-10 px-3 py-1 text-xs font-medium rounded-control transition-colors',
             mode === 'preview'
               ? 'bg-primary-600 text-white'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           ]"
         >
-          <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 inline me-1" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
           </svg>
@@ -57,14 +55,16 @@
     <!-- Visual Editor Mode with Enhanced Toolbar -->
     <div v-if="mode === 'visual'" class="border border-gray-300 rounded-lg overflow-hidden">
       <!-- Enhanced Formatting Toolbar -->
-      <div class="bg-gray-50 border-b border-gray-300 p-3">
+      <div class="flex flex-wrap gap-y-1 border-b border-slate-200 bg-slate-50 px-2 py-1" role="toolbar" :aria-label="$t('editor.toolbar')">
         <!-- Text Formatting Row -->
-        <div class="flex gap-2 flex-wrap mb-2 pb-2 border-b border-gray-200">
+        <div class="me-2 flex flex-wrap items-center border-e border-slate-200 pe-2">
           <button
             type="button"
             @click="execCommand('bold')"
             class="toolbar-btn"
-            title="Bold (Ctrl+B)"
+            @mousedown.prevent
+            :title="$t('editor.bold')"
+            :aria-label="$t('editor.bold')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M5 3v14h5.5c2.5 0 4.5-2 4.5-4.5 0-1.5-.8-2.8-2-3.5.8-.7 1.3-1.7 1.3-2.8C14.3 4.5 12.8 3 11 3H5zm2 2h3.5c1.4 0 2.5 1.1 2.5 2.5S11.9 10 10.5 10H7V5zm0 7h4c1.7 0 3 1.3 3 3s-1.3 3-3 3H7v-6z"/>
@@ -74,7 +74,9 @@
             type="button"
             @click="execCommand('italic')"
             class="toolbar-btn"
-            title="Italic (Ctrl+I)"
+            @mousedown.prevent
+            :title="$t('editor.italic')"
+            :aria-label="$t('editor.italic')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M9 3h8v2h-3l-4 10h3v2H5v-2h3l4-10H9V3z"/>
@@ -84,7 +86,9 @@
             type="button"
             @click="execCommand('underline')"
             class="toolbar-btn"
-            title="Underline (Ctrl+U)"
+            @mousedown.prevent
+            :title="$t('editor.underline')"
+            :aria-label="$t('editor.underline')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M5 2h2v7c0 2.2 1.8 4 4 4s4-1.8 4-4V2h2v7c0 3.3-2.7 6-6 6s-6-2.7-6-6V2zm-1 16h12v2H4v-2z"/>
@@ -94,22 +98,26 @@
             type="button"
             @click="execCommand('strikeThrough')"
             class="toolbar-btn"
-            title="Strikethrough"
+            @mousedown.prevent
+            :title="$t('editor.strike')"
+            :aria-label="$t('editor.strike')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 9h14v2H3V9zm4-4h6v2H7V5zm0 8h6v2H7v-2z"/>
             </svg>
           </button>
           
-          <div class="w-px bg-gray-300 mx-1"></div>
+          <div class="mx-1 h-6 w-px bg-slate-200"></div>
           
           <button
             type="button"
             @click="execCommand('insertUnorderedList')"
             class="toolbar-btn"
-            title="Bullet List"
+            @mousedown.prevent
+            :title="$t('editor.bullets')"
+            :aria-label="$t('editor.bullets')"
           >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <svg class="w-4 h-4 rtl:-scale-x-100" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 5h2v2H3V5zm0 4h2v2H3V9zm0 4h2v2H3v-2zm4-8h10v2H7V5zm0 4h10v2H7V9zm0 4h10v2H7v-2z"/>
             </svg>
           </button>
@@ -117,20 +125,24 @@
             type="button"
             @click="execCommand('insertOrderedList')"
             class="toolbar-btn"
-            title="Numbered List"
+            @mousedown.prevent
+            :title="$t('editor.numbered')"
+            :aria-label="$t('editor.numbered')"
           >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <svg class="w-4 h-4 rtl:-scale-x-100" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 3h1v4H3V3zm0 6h1v4H3V9zm0 6h1v2H3v-2zm4-10h10v2H7V5zm0 4h10v2H7V9zm0 4h10v2H7v-2z"/>
             </svg>
           </button>
           
-          <div class="w-px bg-gray-300 mx-1"></div>
+          <div class="mx-1 h-6 w-px bg-slate-200"></div>
           
           <button
             type="button"
             @click="execCommand('justifyLeft')"
             class="toolbar-btn"
-            title="Align Left"
+            @mousedown.prevent
+            :title="$t('editor.align_left')"
+            :aria-label="$t('editor.align_left')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 5h14v2H3V5zm0 4h10v2H3V9zm0 4h14v2H3v-2zm0 4h10v2H3v-2z"/>
@@ -140,7 +152,9 @@
             type="button"
             @click="execCommand('justifyCenter')"
             class="toolbar-btn"
-            title="Align Center"
+            @mousedown.prevent
+            :title="$t('editor.align_center')"
+            :aria-label="$t('editor.align_center')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 5h14v2H3V5zm2 4h10v2H5V9zm-2 4h14v2H3v-2zm2 4h10v2H5v-2z"/>
@@ -150,7 +164,9 @@
             type="button"
             @click="execCommand('justifyRight')"
             class="toolbar-btn"
-            title="Align Right"
+            @mousedown.prevent
+            :title="$t('editor.align_right')"
+            :aria-label="$t('editor.align_right')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 5h14v2H3V5zm4 4h10v2H7V9zm-4 4h14v2H3v-2zm4 4h10v2H7v-2z"/>
@@ -159,12 +175,14 @@
         </div>
         
         <!-- Headings and Blocks Row -->
-        <div class="flex gap-2 flex-wrap mb-2 pb-2 border-b border-gray-200">
+        <div class="me-2 flex flex-wrap items-center border-e border-slate-200 pe-2">
           <button
             type="button"
             @click="formatBlock('h1')"
             class="toolbar-btn"
-            title="Heading 1"
+            @mousedown.prevent
+            :title="$t('editor.h1')"
+            :aria-label="$t('editor.h1')"
           >
             H1
           </button>
@@ -172,7 +190,9 @@
             type="button"
             @click="formatBlock('h2')"
             class="toolbar-btn"
-            title="Heading 2"
+            @mousedown.prevent
+            :title="$t('editor.h2')"
+            :aria-label="$t('editor.h2')"
           >
             H2
           </button>
@@ -180,7 +200,9 @@
             type="button"
             @click="formatBlock('h3')"
             class="toolbar-btn"
-            title="Heading 3"
+            @mousedown.prevent
+            :title="$t('editor.h3')"
+            :aria-label="$t('editor.h3')"
           >
             H3
           </button>
@@ -188,7 +210,9 @@
             type="button"
             @click="formatBlock('h4')"
             class="toolbar-btn"
-            title="Heading 4"
+            @mousedown.prevent
+            :title="$t('editor.h4')"
+            :aria-label="$t('editor.h4')"
           >
             H4
           </button>
@@ -196,7 +220,9 @@
             type="button"
             @click="formatBlock('p')"
             class="toolbar-btn"
-            title="Paragraph"
+            @mousedown.prevent
+            :title="$t('editor.paragraph')"
+            :aria-label="$t('editor.paragraph')"
           >
             P
           </button>
@@ -204,32 +230,38 @@
             type="button"
             @click="execCommand('formatBlock', '<blockquote>')"
             class="toolbar-btn"
-            title="Quote"
+            @mousedown.prevent
+            :title="$t('editor.quote')"
+            :aria-label="$t('editor.quote')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M6 11c0-1.1.9-2 2-2V6c-2.2 0-4 1.8-4 4v4h4v-3H6zm8 0c0-1.1.9-2 2-2V6c-2.2 0-4 1.8-4 4v4h4v-3h-2z"/>
             </svg>
           </button>
           
-          <div class="w-px bg-gray-300 mx-1"></div>
+          <div class="mx-1 h-6 w-px bg-slate-200"></div>
           
           <button
             type="button"
             @click="insertRTLDiv"
             class="toolbar-btn"
-            title="Insert RTL Container"
+            @mousedown.prevent
+            :title="$t('editor.direction')"
+            :aria-label="$t('editor.direction')"
           >
             RTL
           </button>
         </div>
         
         <!-- Media Row -->
-        <div class="flex gap-2 flex-wrap mb-2 pb-2 border-b border-gray-200">
+        <div class="me-2 flex flex-wrap items-center border-e border-slate-200 pe-2">
           <button
             type="button"
             @click="insertImage"
             class="toolbar-btn"
-            title="Insert Image"
+            @mousedown.prevent
+            :title="$t('editor.image')"
+            :aria-label="$t('editor.image')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M4 3c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2H4zm0 12V5h12v10H4zm2-7l2.5 3.01L11 7.5l3 4.5H4l2-4z"/>
@@ -239,7 +271,9 @@
             type="button"
             @click="insertVideo"
             class="toolbar-btn"
-            title="Insert Video"
+            @mousedown.prevent
+            :title="$t('editor.video')"
+            :aria-label="$t('editor.video')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M2 4c0-1.1.9-2 2-2h12c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V4zm2 0v12h12V4H4zm4 4l6 4-6 4V8z"/>
@@ -249,20 +283,24 @@
             type="button"
             @click="insertEmbed"
             class="toolbar-btn"
-            title="Insert Embed Code"
+            @mousedown.prevent
+            :title="$t('editor.embed')"
+            :aria-label="$t('editor.embed')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd"/>
             </svg>
           </button>
           
-          <div class="w-px bg-gray-300 mx-1"></div>
+          <div class="mx-1 h-6 w-px bg-slate-200"></div>
           
           <button
             type="button"
             @click="insertLink"
             class="toolbar-btn"
-            title="Insert Link"
+            @mousedown.prevent
+            :title="$t('editor.link')"
+            :aria-label="$t('editor.link')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd"/>
@@ -272,7 +310,9 @@
             type="button"
             @click="insertTable"
             class="toolbar-btn"
-            title="Insert Table"
+            @mousedown.prevent
+            :title="$t('editor.table')"
+            :aria-label="$t('editor.table')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M3 3h14c.6 0 1 .4 1 1v12c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V4c0-.6.4-1 1-1zm1 2v3h5V5H4zm7 0v3h5V5h-5zM4 10v3h5v-3H4zm7 0v3h5v-3h-5zM4 15v1h5v-1H4zm7 0v1h5v-1h-5z"/>
@@ -281,12 +321,14 @@
         </div>
         
         <!-- Actions Row -->
-        <div class="flex gap-2 flex-wrap">
+        <div class="flex flex-wrap items-center">
           <button
             type="button"
             @click="insertHR"
             class="toolbar-btn"
-            title="Horizontal Line"
+            @mousedown.prevent
+            :title="$t('editor.rule')"
+            :aria-label="$t('editor.rule')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M2 10h16v2H2v-2z"/>
@@ -296,7 +338,9 @@
             type="button"
             @click="execCommand('removeFormat')"
             class="toolbar-btn"
-            title="Clear Formatting"
+            @mousedown.prevent
+            :title="$t('editor.clear')"
+            :aria-label="$t('editor.clear')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M8 3h8v2h-2.8l-1.6 5h1.4v2h-2l-1 3h-2l1-3H7l-1 3H4l1-3H3v-2h2.4l1.6-5H5V3h3zm2 2l-1.6 5h2.2l1.6-5h-2.2z"/>
@@ -306,7 +350,9 @@
             type="button"
             @click="execCommand('undo')"
             class="toolbar-btn"
-            title="Undo (Ctrl+Z)"
+            @mousedown.prevent
+            :title="$t('editor.undo')"
+            :aria-label="$t('editor.undo')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M8 3v2H4.5C3.1 5 2 6.1 2 7.5S3.1 10 4.5 10H13v2H4.5C2 12 0 10 0 7.5S2 3 4.5 3H8z"/>
@@ -317,7 +363,9 @@
             type="button"
             @click="execCommand('redo')"
             class="toolbar-btn"
-            title="Redo (Ctrl+Y)"
+            @mousedown.prevent
+            :title="$t('editor.redo')"
+            :aria-label="$t('editor.redo')"
           >
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
               <path d="M12 3v2h3.5C16.9 5 18 6.1 18 7.5S16.9 10 15.5 10H7v2h8.5c2.5 0 4.5-2 4.5-4.5S17.5 3 15.5 3H12z"/>
@@ -331,10 +379,12 @@
       <div
         ref="editableDiv"
         contenteditable="true"
+        role="textbox"
+        aria-multiline="true"
+        :aria-labelledby="labelId"
         @input="onVisualInput"
         @paste="onPaste"
-        class="w-full min-h-[300px] p-4 focus:outline-none prose max-w-none"
-        v-html="modelValue"
+        class="w-full min-h-[240px] p-4 focus:outline-none prose max-w-none"
       ></div>
       
       <div class="px-4 py-2 bg-gray-100 border-t border-gray-300 text-xs text-gray-600">
@@ -346,6 +396,8 @@
     <div v-else-if="mode === 'code'" class="border border-gray-300 rounded-lg overflow-hidden">
       <textarea
         :value="modelValue"
+        :aria-labelledby="labelId"
+        dir="ltr"
         @input="onInput"
         class="w-full min-h-[300px] p-4 font-mono text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
         placeholder="<div dir='rtl'>&#10;  <h1>العنوان</h1>&#10;  <p>النص هنا...</p>&#10;</div>"
@@ -367,23 +419,34 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 interface Props {
   modelValue: string
   label?: string
 }
 
-withDefaults(defineProps<Props>(), {
-  label: 'Description'
+const props = withDefaults(defineProps<Props>(), {
+  label: ''
 })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
+const { t } = useI18n()
+const labelId = useId()
 const mode = ref<'visual' | 'code' | 'preview'>('visual')
 const editableDiv = ref<HTMLDivElement | null>(null)
+
+watch(
+  [editableDiv, () => props.modelValue],
+  ([el, value]) => {
+    if (el && el.innerHTML !== (value || '')) el.innerHTML = value || ''
+  },
+  { flush: 'post' },
+)
 
 const execCommand = (command: string, value: string | null = null) => {
   document.execCommand(command, false, value || undefined)
@@ -400,9 +463,9 @@ const formatBlock = (tag: string) => {
 }
 
 const insertLink = () => {
-  const url = prompt('Enter URL:')
+  const url = prompt(t('editor.prompt_url'))
   if (url) {
-    const text = prompt('Link text (leave empty to use URL):', url)
+    const text = prompt(t('editor.prompt_link_text'), url)
     if (text !== null) {
       const selection = window.getSelection()
       if (selection && selection.rangeCount > 0) {
@@ -423,9 +486,9 @@ const insertLink = () => {
 }
 
 const insertImage = () => {
-  const url = prompt('Enter image URL:')
+  const url = prompt(t('editor.prompt_image'))
   if (url) {
-    const alt = prompt('Enter image description (alt text):', '')
+    const alt = prompt(t('editor.prompt_alt'), '')
     const img = document.createElement('img')
     img.src = url
     img.alt = alt || ''
@@ -445,7 +508,7 @@ const insertImage = () => {
 }
 
 const insertVideo = () => {
-  const url = prompt('Enter video URL (YouTube, Vimeo, or direct link):')
+  const url = prompt(t('editor.prompt_video'))
   if (!url) return
   
   let embedCode = ''
@@ -500,7 +563,7 @@ const insertVideo = () => {
 }
 
 const insertEmbed = () => {
-  const code = prompt('Paste embed code (iframe, script, etc.):')
+  const code = prompt(t('editor.prompt_embed'))
   if (code && editableDiv.value) {
     const selection = window.getSelection()
     if (selection && selection.rangeCount > 0) {
@@ -514,8 +577,8 @@ const insertEmbed = () => {
 }
 
 const insertTable = () => {
-  const rows = prompt('Number of rows:', '3')
-  const cols = prompt('Number of columns:', '3')
+  const rows = prompt(t('editor.prompt_rows'), '3')
+  const cols = prompt(t('editor.prompt_cols'), '3')
   
   if (rows && cols) {
     const rowCount = parseInt(rows)
@@ -634,12 +697,13 @@ textarea::-webkit-scrollbar-thumb:hover,
 }
 
 [contenteditable]:focus {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* Toolbar button styling */
 .toolbar-btn {
-  @apply px-3 py-1.5 text-xs font-semibold bg-white border border-gray-300 rounded hover:bg-gray-100 hover:border-gray-400 transition-colors flex items-center justify-center min-w-[36px];
+  @apply px-1 text-xs font-semibold text-slate-700 rounded-control hover:bg-slate-200 transition-colors flex items-center justify-center min-w-10 h-10;
 }
 
 .toolbar-btn:active {
