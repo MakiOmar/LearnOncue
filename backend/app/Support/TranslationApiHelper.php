@@ -9,6 +9,7 @@ use App\Models\EducationalStage;
 use App\Models\Lesson;
 use App\Models\Level;
 use App\Models\Quiz;
+use Illuminate\Database\Eloquent\Model;
 use App\Services\EntityTranslationPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -239,5 +240,56 @@ class TranslationApiHelper
         }
         $adminExact = self::adminExactReference($request);
         $levels->transform(fn (Level $level) => $presenter->attachLevel($level, $adminExact, $forPublic));
+    }
+
+    public static function presentCourseNestedRelations(
+        Course $course,
+        Request $request,
+        bool $adminExact,
+        bool $forPublic,
+    ): void {
+        $presenter = app(EntityTranslationPresenter::class);
+        $refLocales = $presenter->localesToEagerLoadForReference();
+
+        if ($course->relationLoaded('educationalStage') && $course->educationalStage) {
+            $stage = $course->educationalStage;
+            if ($refLocales !== []) {
+                $stage->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
+            }
+            $presenter->attachEducationalStage($stage, $adminExact, $forPublic);
+        }
+
+        if ($course->relationLoaded('level') && $course->level) {
+            $level = $course->level;
+            if ($refLocales !== []) {
+                $level->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
+            }
+            $presenter->attachLevel($level, $adminExact, $forPublic);
+        }
+
+        if ($course->relationLoaded('educationalPaths')) {
+            foreach ($course->educationalPaths as $path) {
+                if ($refLocales !== []) {
+                    $path->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
+                }
+                $presenter->attachEducationalPath($path, $adminExact, $forPublic);
+            }
+        }
+
+        foreach (['subject', 'schoolType'] as $relation) {
+            if ($course->relationLoaded($relation) && $course->{$relation} instanceof Model) {
+                $presenter->attachLegacyReferenceName($course->{$relation}, $adminExact, $forPublic);
+            }
+        }
+
+        if ($course->relationLoaded('quizzes')) {
+            $locales = $presenter->localesForLearning($course->language_code);
+            if ($locales !== []) {
+                $course->quizzes->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
+            }
+            $course->setRelation('quizzes', $course->quizzes->map(
+                fn (Quiz $quiz) => $presenter->attachQuizTranslation($quiz, $course->language_code, $adminExact, $forPublic)
+            ));
+        }
     }
 }

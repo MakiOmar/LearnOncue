@@ -295,6 +295,21 @@ class EntityTranslationPresenter
         return $level;
     }
 
+    public function attachLegacyReferenceName(Model $model, bool $adminExactLocale, bool $forPublic = true): Model
+    {
+        $rows = LegacyTranslationMapper::legacyReferenceName($model);
+        $resolved = $this->resolveReference(
+            $rows,
+            TranslationCompleteness::ENTITY_LEVEL,
+            ['name'],
+            $adminExactLocale,
+            $forPublic,
+        );
+        $this->applyResolvedToModel($model, $resolved, ['name']);
+
+        return $model;
+    }
+
     public function attachQuizWithNested(
         Quiz $quiz,
         ?string $courseLanguageCode,

@@ -3,17 +3,27 @@
 namespace App\Services;
 
 use App\Models\Content;
+use App\Models\ContentTopic;
+use App\Models\ContentTopicTranslation;
 use App\Models\ContentTranslation;
 use App\Models\Course;
 use App\Models\CourseTranslation;
+use App\Models\EducationalPath;
+use App\Models\EducationalPathTranslation;
+use App\Models\EducationalStage;
+use App\Models\EducationalStageTranslation;
 use App\Models\Lesson;
 use App\Models\LessonTranslation;
+use App\Models\Level;
+use App\Models\LevelTranslation;
 use App\Models\Quiz;
 use App\Models\QuizOption;
 use App\Models\QuizOptionTranslation;
 use App\Models\QuizQuestion;
 use App\Models\QuizQuestionTranslation;
 use App\Models\QuizTranslation;
+use App\Models\School;
+use App\Models\SchoolTranslation;
 use App\Support\ActiveSiteLocales;
 use Illuminate\Validation\ValidationException;
 use Closure;
@@ -238,6 +248,126 @@ class TranslationWriteService
         $legacy = $this->mirrorContentLegacy($byLocale);
         if ($legacy !== []) {
             $content->update($legacy);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>|null  $nested
+     */
+    public function syncContentTopic(ContentTopic $topic, array $validated, ?array $nested = null): void
+    {
+        $this->assertActiveLocales($nested);
+        $byLocale = $this->mergeLocales($nested, $this->legacyContentTopicLocales($validated));
+
+        foreach ($byLocale as $locale => $fields) {
+            if ($fields === []) {
+                continue;
+            }
+            ContentTopicTranslation::updateOrCreate(
+                ['content_topic_id' => $topic->id, 'locale' => $locale],
+                $fields,
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>|null  $nested
+     */
+    public function syncEducationalStage(EducationalStage $stage, array $validated, ?array $nested = null): void
+    {
+        $this->assertActiveLocales($nested);
+        $byLocale = $this->mergeLocales($nested, $this->legacyEducationalStageLocales($validated));
+
+        foreach ($byLocale as $locale => $fields) {
+            if ($fields === []) {
+                continue;
+            }
+            EducationalStageTranslation::updateOrCreate(
+                ['educational_stage_id' => $stage->id, 'locale' => $locale],
+                $fields,
+            );
+        }
+
+        $legacy = $this->mirrorEducationalStageLegacy($byLocale);
+        if ($legacy !== []) {
+            $stage->update($legacy);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>|null  $nested
+     */
+    public function syncEducationalPath(EducationalPath $path, array $validated, ?array $nested = null): void
+    {
+        $this->assertActiveLocales($nested);
+        $byLocale = $this->mergeLocales($nested, $this->legacyEducationalPathLocales($validated));
+
+        foreach ($byLocale as $locale => $fields) {
+            if ($fields === []) {
+                continue;
+            }
+            EducationalPathTranslation::updateOrCreate(
+                ['educational_path_id' => $path->id, 'locale' => $locale],
+                $fields,
+            );
+        }
+
+        $legacy = $this->mirrorEducationalPathLegacy($byLocale);
+        if ($legacy !== []) {
+            $path->update($legacy);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>|null  $nested
+     */
+    public function syncLevel(Level $level, array $validated, ?array $nested = null): void
+    {
+        $this->assertActiveLocales($nested);
+        $byLocale = $this->mergeLocales($nested, $this->legacyLevelLocales($validated));
+
+        foreach ($byLocale as $locale => $fields) {
+            if ($fields === []) {
+                continue;
+            }
+            LevelTranslation::updateOrCreate(
+                ['level_id' => $level->id, 'locale' => $locale],
+                $fields,
+            );
+        }
+
+        $legacy = $this->mirrorLevelLegacy($byLocale);
+        if ($legacy !== []) {
+            $level->update($legacy);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>|null  $nested
+     */
+    public function syncSchool(School $school, array $validated, ?array $nested = null): void
+    {
+        $this->assertActiveLocales($nested);
+        $byLocale = $this->mergeLocales($nested, $this->legacySchoolLocales($validated));
+
+        foreach ($byLocale as $locale => $fields) {
+            if ($fields === []) {
+                continue;
+            }
+            SchoolTranslation::updateOrCreate(
+                ['school_id' => $school->id, 'locale' => $locale],
+                $fields,
+            );
+        }
+
+        $legacy = $this->mirrorSchoolLegacy($byLocale);
+        if ($legacy !== []) {
+            $school->update($legacy);
         }
     }
 
@@ -517,5 +647,147 @@ class TranslationWriteService
         }
 
         return $legacy;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function legacyContentTopicLocales(array $validated): array
+    {
+        $out = [];
+        if (array_key_exists('topic_name_ar', $validated)) {
+            $out['ar'] = array_filter(['name' => $validated['topic_name_ar']], fn ($v) => $v !== null);
+        }
+        if (array_key_exists('topic_name_en', $validated)) {
+            $out['en'] = array_filter(['name' => $validated['topic_name_en']], fn ($v) => $v !== null);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function legacyEducationalStageLocales(array $validated): array
+    {
+        $out = [];
+        if (array_key_exists('name_ar', $validated) || array_key_exists('description_ar', $validated)) {
+            $out['ar'] = array_filter([
+                'name' => $validated['name_ar'] ?? null,
+                'description' => $validated['description_ar'] ?? null,
+            ], fn ($v) => $v !== null);
+        }
+        if (array_key_exists('name_en', $validated)) {
+            $out['en'] = array_filter(['name' => $validated['name_en'] ?? null], fn ($v) => $v !== null);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $byLocale
+     * @return array<string, mixed>
+     */
+    private function mirrorEducationalStageLegacy(array $byLocale): array
+    {
+        $legacy = [];
+        if (isset($byLocale['ar']['name'])) {
+            $legacy['name_ar'] = $byLocale['ar']['name'];
+        }
+        if (isset($byLocale['ar']['description'])) {
+            $legacy['description_ar'] = $byLocale['ar']['description'];
+        }
+        if (isset($byLocale['en']['name'])) {
+            $legacy['name_en'] = $byLocale['en']['name'];
+        }
+
+        return $legacy;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function legacyEducationalPathLocales(array $validated): array
+    {
+        $out = [];
+        foreach (['ar', 'en'] as $locale) {
+            $key = 'name_'.$locale;
+            if (array_key_exists($key, $validated)) {
+                $fields = array_filter(['name' => $validated[$key]], fn ($v) => $v !== null);
+                if ($fields !== []) {
+                    $out[$locale] = $fields;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $byLocale
+     * @return array<string, mixed>
+     */
+    private function mirrorEducationalPathLegacy(array $byLocale): array
+    {
+        $legacy = [];
+        foreach (['ar', 'en'] as $locale) {
+            if (isset($byLocale[$locale]['name'])) {
+                $legacy['name_'.$locale] = $byLocale[$locale]['name'];
+            }
+        }
+
+        return $legacy;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function legacyLevelLocales(array $validated): array
+    {
+        $out = [];
+        foreach (['ar', 'en'] as $locale) {
+            $key = 'name_'.$locale;
+            if (array_key_exists($key, $validated)) {
+                $fields = array_filter(['name' => $validated[$key]], fn ($v) => $v !== null);
+                if ($fields !== []) {
+                    $out[$locale] = $fields;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $byLocale
+     * @return array<string, mixed>
+     */
+    private function mirrorLevelLegacy(array $byLocale): array
+    {
+        $legacy = [];
+        foreach (['ar', 'en'] as $locale) {
+            if (isset($byLocale[$locale]['name'])) {
+                $legacy['name_'.$locale] = $byLocale[$locale]['name'];
+            }
+        }
+
+        return $legacy;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function legacySchoolLocales(array $validated): array
+    {
+        return $this->legacyLevelLocales($validated);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $byLocale
+     * @return array<string, mixed>
+     */
+    private function mirrorSchoolLegacy(array $byLocale): array
+    {
+        return $this->mirrorLevelLegacy($byLocale);
     }
 }

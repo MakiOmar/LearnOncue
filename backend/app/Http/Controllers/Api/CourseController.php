@@ -338,6 +338,8 @@ class CourseController extends Controller
                 fn ($lesson) => $presenter->attachLessonTranslation($lesson, $course->language_code, $adminExact, $forPublic)
             ));
         }
+
+        TranslationApiHelper::presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
     }
 
     /**
@@ -383,6 +385,8 @@ class CourseController extends Controller
         }
 
         $relatedCourses = $query->limit($limit)->get();
+        TranslationApiHelper::eagerLoadCourseTranslations($relatedCourses);
+        $relatedCourses = TranslationApiHelper::presentCourses($relatedCourses, $request, true);
 
         return $this->successResponse($relatedCourses, 'Related courses retrieved successfully');
     }

@@ -82,6 +82,21 @@ class TranslationApiReadTest extends TestCase
             ]);
     }
 
+    public function test_course_show_resolves_nested_taxonomy_for_content_locale(): void
+    {
+        $teacher = $this->makeUser('teacher');
+        $tax = $this->taxonomy();
+        $tax['stage']->update(['name_ar' => 'مرحلة عربية', 'name_en' => 'Stage EN']);
+        $tax['subject']->update(['name_ar' => 'مادة عربية', 'name_en' => 'Subject EN']);
+        $course = $this->makeCourse($teacher, ['status' => 'published', 'published_at' => now()]);
+
+        $this->getJson("/api/courses/{$course->id}", ['X-Content-Locale' => 'en'])
+            ->assertOk()
+            ->assertJsonPath('data.educational_stage.translation.resolved_locale', 'en')
+            ->assertJsonPath('data.educational_stage.name', 'Stage EN')
+            ->assertJsonPath('data.subject.name', 'Subject EN');
+    }
+
     public function test_quiz_show_includes_question_translation_block(): void
     {
         $teacher = $this->makeUser('teacher');

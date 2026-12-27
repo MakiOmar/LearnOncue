@@ -162,6 +162,19 @@ class LegacyTranslationMapper
     }
 
     /**
+     * Bilingual taxonomy rows without a translation table (e.g. subjects, school types).
+     *
+     * @return Collection<int, Model>
+     */
+    public static function legacyReferenceName(Model $model): Collection
+    {
+        return self::mergeLocales([
+            'ar' => ['name' => $model->getAttribute('name_ar') ?: $model->getAttribute('name')],
+            'en' => ['name' => $model->getAttribute('name_en')],
+        ], LevelTranslation::class, ['name']);
+    }
+
+    /**
      * @param  array<string, array<string, mixed>>  $byLocale
      * @param  class-string<Model>  $translationClass
      * @param  list<string>  $fields
