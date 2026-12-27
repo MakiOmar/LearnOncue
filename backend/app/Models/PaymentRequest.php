@@ -17,6 +17,7 @@ class PaymentRequest extends Model
         'normalized_reference',
         'amount',
         'notes',
+        'rejection_reason',
         'reviewed_at',
     ];
 

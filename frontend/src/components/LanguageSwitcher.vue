@@ -1,61 +1,46 @@
 <template>
-  <div class="relative">
-    <!-- Language Switcher Button -->
+  <div ref="root" class="relative" @keydown.esc="closeDropdown(true)">
     <button
+      ref="trigger"
+      type="button"
+      class="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-control px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 sm:px-3"
+      :class="inverse ? 'border border-white/30 text-white hover:bg-white/10 focus-visible:ring-white/80' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-primary-500'"
+      :aria-label="`${$t('navigation.change_language')}: ${currentLanguage?.native_name || currentLanguage?.name || ''}`"
+      aria-haspopup="menu"
+      :aria-expanded="isOpen"
       @click="toggleDropdown"
-      class="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-      :class="{ 'rtl:space-x-reverse': currentLanguage?.is_rtl }"
     >
-      <span class="text-lg">{{ currentLanguage?.flag }}</span>
-      <span>{{ currentLanguage?.native_name || currentLanguage?.name }}</span>
-      <svg
-        class="w-4 h-4 transition-transform duration-200"
-        :class="{ 'rotate-180': isOpen }"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-      </svg>
+      <span class="text-base leading-none" aria-hidden="true">{{ currentLanguage?.flag }}</span>
+      <span class="hidden sm:inline">{{ currentLanguage?.native_name || currentLanguage?.name }}</span>
+      <ChevronDownIcon class="hidden h-4 w-4 transition-transform sm:block" :class="{ 'rotate-180': isOpen }" aria-hidden="true" />
     </button>
 
-    <!-- Dropdown Menu -->
-    <div
-      v-if="isOpen"
-      class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-50"
-      :class="{ 'rtl:right-auto rtl:left-0': currentLanguage?.is_rtl }"
-    >
-      <div class="py-1">
-        <button
-          v-for="language in availableLanguages"
-          :key="language.code"
-          @click="selectLanguage(language)"
-          class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100"
-          :class="{ 'rtl:flex-row-reverse': language.is_rtl }"
-        >
-          <span class="text-lg mr-3" :class="{ 'rtl:mr-0 rtl:ml-3': language.is_rtl }">
-            {{ language.flag }}
-          </span>
-          <div class="flex flex-col">
-            <span class="font-medium">{{ language.native_name }}</span>
-            <span class="text-xs text-gray-500">{{ language.name }}</span>
-          </div>
-        </button>
-      </div>
+    <div v-if="isOpen" role="menu" class="absolute end-0 z-50 mt-2 w-44 rounded-control border border-slate-200 bg-white py-1 shadow-overlay">
+      <button
+        v-for="language in availableLanguages"
+        :key="language.code"
+        type="button"
+        role="menuitemradio"
+        :aria-checked="language.code === currentLanguageCode"
+        :lang="language.code"
+        class="flex min-h-10 w-full items-center gap-3 px-3 text-start text-sm hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+        :class="language.code === currentLanguageCode ? 'bg-primary-50 font-semibold text-primary-800' : 'text-slate-700'"
+        @click="selectLanguage(language)"
+      >
+        <span class="text-base leading-none" aria-hidden="true">{{ language.flag }}</span>
+        <span class="flex-1">{{ language.native_name || language.name }}</span>
+        <CheckIcon v-if="language.code === currentLanguageCode" class="h-4 w-4" aria-hidden="true" />
+      </button>
     </div>
-
-    <!-- Backdrop -->
-    <div
-      v-if="isOpen"
-      @click="closeDropdown"
-      class="fixed inset-0 z-40"
-    ></div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import axios from 'axios'
+import { CheckIcon, ChevronDownIcon } from '@heroicons/vue/24/outline'
+
+defineProps<{ inverse?: boolean }>()
 import { useLanguage } from '@/composables/useLanguage'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
@@ -75,7 +60,6 @@ interface Language {
 const { 
   currentLanguage, 
   currentLanguageCode, 
-  availableLanguages: activeLanguages,
   setLanguage,
   setLanguages,
   initializeLanguage 
@@ -87,6 +71,8 @@ const FALLBACK_LANGUAGES: Language[] = [
 ]
 
 const isOpen = ref(false)
+const root = ref<HTMLElement | null>(null)
+const trigger = ref<HTMLButtonElement | null>(null)
 const languages = ref<Language[]>(FALLBACK_LANGUAGES)
 setLanguages(FALLBACK_LANGUAGES)
 initializeLanguage()
@@ -99,13 +85,15 @@ const toggleDropdown = () => {
   isOpen.value = !isOpen.value
 }
 
-const closeDropdown = () => {
+const closeDropdown = (restore = false) => {
+  if (!isOpen.value) return
   isOpen.value = false
+  if (restore) trigger.value?.focus()
 }
 
 const selectLanguage = async (language: Language) => {
   setLanguage(language.code)
-  closeDropdown()
+  closeDropdown(true)
   
   // Emit event for parent components
   emit('languageChanged', language)
@@ -160,10 +148,7 @@ const loadLanguages = async () => {
 }
 
 const handleClickOutside = (event: Event) => {
-  const target = event.target as HTMLElement
-  if (!target.closest('.relative')) {
-    closeDropdown()
-  }
+  if (!root.value?.contains(event.target as Node)) closeDropdown()
 }
 
 onMounted(() => {

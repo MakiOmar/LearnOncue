@@ -196,7 +196,6 @@ export const optimizedApiService = {
 
   // Dashboard API
   dashboard: {
-    getAdminStats: () => optimizedApi.getCached('/dashboard/admin-stats', CACHE_KEYS.ADMIN_STATS, { ttl: 1 * 60 * 1000 }),
     getTeacherStats: () => optimizedApi.getCached('/dashboard/teacher-stats', CACHE_KEYS.TEACHER_STATS, { ttl: 1 * 60 * 1000 }),
     getStudentStats: () => optimizedApi.getCached('/dashboard/student-stats', CACHE_KEYS.STUDENT_STATS, { ttl: 1 * 60 * 1000 }),
   },

@@ -3,7 +3,7 @@
     <nav v-if="breadcrumbs?.length" :aria-label="$t('ui.breadcrumbs')" class="mb-2 text-sm text-slate-600">
       <ol class="flex flex-wrap items-center gap-2">
         <li v-for="(crumb, index) in breadcrumbs" :key="index" class="flex items-center gap-2">
-          <router-link v-if="crumb.to" :to="crumb.to" class="btn-link font-medium">{{ crumb.label }}</router-link>
+          <router-link v-if="crumb.to" :to="crumb.to" class="btn-link inline-flex min-h-10 items-center font-medium">{{ crumb.label }}</router-link>
           <span v-else aria-current="page">{{ crumb.label }}</span>
           <span v-if="index < breadcrumbs.length - 1" aria-hidden="true">/</span>
         </li>

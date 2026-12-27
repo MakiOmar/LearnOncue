@@ -109,5 +109,12 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 - `GET /api/courses/{course}` includes `educational_paths`. An empty `duration_hours` is stored as `0`.
 - `POST /api/content` and `PUT /api/content/{content}` use the `content` table columns. `title_ar`, `subject_id`, and `educational_stage_id` are required, `duration` is in seconds, and only admins can set `teacher_id`.
 - `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` only deletes files the caller can manage.
+- `GET /api/users` also filters by `approval_status` (`pending`, `approved`, `rejected`). `sort_by=pending` lists pending teachers first.
+- `POST /api/users/{user}/reject-teacher` and `POST /api/payment-requests/{id}/reject` require `rejection_reason` (up to 500 characters). The student's payment `notes` are kept.
+- `POST /api/users/bulk-review-teachers` accepts `action` (`approve` or `reject`), up to 100 `user_ids`, and `rejection_reason` when rejecting.
+- `GET /api/payment-requests` filters by `status`, `search`, `date_from`, and `date_to` (`Y-m-d`), sorts by `created_at`, `amount`, `status`, or `pending`, and returns `currency_code` from the course or the default currency.
+- `POST /api/payment-requests/bulk-review` accepts `action`, up to 100 `ids`, and `rejection_reason` when rejecting. Only pending requests are changed.
+- `GET /api/essay-queue` lists completed quiz attempts that include essay questions. It filters by `status` (`ungraded` or `graded`), `search`, and `quiz_id`, and sorts oldest first by default. `POST /api/quiz-attempts/{attempt}/grade-essay` rejects scores above the question's points.
+- `GET /api/dashboard/admin-stats` includes `pending_teacher_approvals`, `pending_payment_requests`, `ungraded_essays`, `draft_courses`, and `media_storage_bytes`. With `period=7d`, `30d`, or `90d` it also returns `deltas`, `currency`, and daily `series.enrollments` and `series.revenue`. Revenue combines approved payment requests and completed course purchases. `GET /api/dashboard/queue-counts` returns only the four queue counts.
 
 Set `VITE_PUBLIC_SITE_URL` in `frontend/.env` when the public site runs on a different origin from the dashboard. Course view links use it. When it is empty, production builds use the dashboard origin and local development uses `http://localhost:3000`.

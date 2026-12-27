@@ -1,6 +1,6 @@
 <template>
   <div>
-    <PageHeader :title="$t('courses.edit_course')" :subtitle="course ? localizedName(course, 'title') : undefined">
+    <PageHeader :breadcrumbs="[{ label: $t('navigation.courses_management'), to: courseBasePath }, { label: $t('courses.edit_course') }]" :title="$t('courses.edit_course')" :subtitle="course ? localizedName(course, 'title') : undefined">
       <template #actions>
         <router-link :to="courseBasePath" class="btn-ghost">{{ $t('common.back') }}</router-link>
         <a

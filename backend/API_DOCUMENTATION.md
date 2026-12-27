@@ -254,7 +254,14 @@ GET /users/students/by-subject/{subjectId}
 
 ### Admin Statistics
 ```
-GET /dashboard/admin-stats
+GET /dashboard/admin-stats?period=30d
+```
+
+`period` is optional (`7d`, `30d`, `90d`) and adds `deltas` and daily `series` for enrollments and revenue.
+
+### Queue Counts
+```
+GET /dashboard/queue-counts
 ```
 
 ### Teacher Statistics

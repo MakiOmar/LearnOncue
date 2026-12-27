@@ -27,6 +27,7 @@ class User extends Authenticatable
         'password',
         'role',
         'approval_status',
+        'rejection_reason',
         'language_preference',
         'educational_stage_id',
         'school_id',
