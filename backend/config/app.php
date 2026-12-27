@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'dashboard_url' => rtrim(env('DASHBOARD_URL', rtrim(env('APP_URL', 'http://localhost'), '/').'/dashboard'), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -142,6 +142,9 @@ export const usersAPI = {
   // User verification
   verify: (id: number) => api.post(`/users/${id}/verify`),
   unverify: (id: number) => api.post(`/users/${id}/unverify`),
+  activate: (id: number) => api.post(`/users/${id}/activate`),
+  deactivate: (id: number) => api.post(`/users/${id}/deactivate`),
+  sendPasswordReset: (id: number) => api.post(`/users/${id}/send-password-reset`),
   
   // User notification
   notify: (id: number, data: any) => api.post(`/users/${id}/notify`, data),

@@ -3,22 +3,24 @@
     <button
       ref="trigger"
       type="button"
-      class="btn-icon"
-      :aria-label="$t('ui.actions_for', { name: label })"
-      :title="$t('common.actions')"
+      :class="triggerLabel ? 'btn-secondary' : 'btn-icon'"
+      :aria-label="triggerLabel || $t('ui.actions_for', { name: label })"
+      :title="triggerLabel || $t('common.actions')"
+      :disabled="disabled"
       aria-haspopup="menu"
       :aria-expanded="open"
       @click="toggle"
       @keydown.down.prevent="show"
     >
-      <EllipsisHorizontalIcon class="h-5 w-5" aria-hidden="true" />
+      <component :is="triggerIcon || EllipsisHorizontalIcon" class="h-5 w-5" aria-hidden="true" />
+      <span v-if="triggerLabel" class="max-sm:sr-only">{{ triggerLabel }}</span>
     </button>
     <Teleport to="body">
       <div
         v-if="open"
         ref="menu"
         role="menu"
-        :aria-label="$t('ui.actions_for', { name: label })"
+        :aria-label="triggerLabel || $t('ui.actions_for', { name: label })"
         class="fixed z-[70] min-w-48 rounded-control border border-slate-200 bg-white py-1 shadow-overlay"
         :style="position"
         @keydown="onKeydown"
@@ -72,7 +74,7 @@ export type RowAction = {
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { EllipsisHorizontalIcon } from '@heroicons/vue/24/outline'
 
-const props = defineProps<{ label: string; actions: RowAction[] }>()
+const props = defineProps<{ label: string; actions: RowAction[]; triggerLabel?: string; triggerIcon?: Component; disabled?: boolean }>()
 
 const open = ref(false)
 const trigger = ref<HTMLButtonElement | null>(null)

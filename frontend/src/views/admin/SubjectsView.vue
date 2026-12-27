@@ -126,6 +126,7 @@ import BulkBar from '@/components/base/BulkBar.vue'
 import CheckboxField from '@/components/base/CheckboxField.vue'
 import DataTable from '@/components/base/DataTable.vue'
 import FilterBar from '@/components/base/FilterBar.vue'
+import { useUrlFilters } from '@/composables/useListQuery'
 import FilterSelect from '@/components/base/FilterSelect.vue'
 import FormDialog from '@/components/base/FormDialog.vue'
 import FormField from '@/components/base/FormField.vue'
@@ -306,4 +307,6 @@ const actionsFor = (row: any): RowAction[] => [
   },
   { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => remove(row) },
 ]
+
+useUrlFilters({ search, stage: stageFilter })
 </script>

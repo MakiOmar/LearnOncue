@@ -1,151 +1,44 @@
 <template>
   <div>
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('content.content_management') }}</h1>
-      <p class="mt-2 text-secondary-600">{{ $t('content.manage_educational_content') }}</p>
-    </div>
+    <PageHeader :title="$t('content.title')" :subtitle="$t('content.manage_educational_content')">
+      <template #actions>
+        <button type="button" class="btn-primary" @click="showCreateModal = true">
+          <PlusIcon class="h-5 w-5" aria-hidden="true" />{{ $t('content.add_content') }}
+        </button>
+      </template>
+    </PageHeader>
 
-    <!-- Search and Filters -->
-    <div class="card mb-6">
-      <div class="flex flex-col md:flex-row gap-4">
-        <div class="flex-1">
-          <input
-            v-model="searchQuery"
-            type="text"
-            :placeholder="$t('content.search_content_placeholder')"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            @input="debounceSearch"
-          />
-        </div>
-        <div class="flex gap-2">
-          <select
-            v-model="subjectFilter"
-            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-          >
-            <option value="">{{ $t('content.all_subjects') }}</option>
-            <option v-for="subject in subjects" :key="subject.id" :value="subject.id">
-              {{ subject.name }}
-            </option>
-          </select>
-          <select
-            v-model="typeFilter"
-            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-          >
-            <option value="">{{ $t('content.all_types') }}</option>
-            <option value="lesson">{{ $t('content.lesson') }}</option>
-            <option value="quiz">{{ $t('content.quiz') }}</option>
-            <option value="assignment">{{ $t('content.assignment') }}</option>
-            <option value="video">{{ $t('content.video') }}</option>
-            <option value="document">{{ $t('content.document') }}</option>
-          </select>
-          <button
-            @click="showCreateModal = true"
-            class="btn btn-primary"
-          >
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            {{ $t('content.add_content') }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <FilterBar
+      v-model:search="search"
+      :search-label="$t('content.search_content_placeholder')"
+      :searching="loading"
+      :chips="chips"
+      :count="total"
+      @clear="clear"
+      @remove="removeFilter"
+    >
+      <FilterSelect v-model="filters.subject_id" :label="$t('content.subject')" :options="subjectOptions" :all-label="$t('content.all_subjects')" />
+      <FilterSelect v-model="filters.educational_stage_id" :label="$t('content.educational_stage')" :options="stageOptions" />
+      <FilterSelect v-model="filters.status" :label="$t('common.status')" :options="statusOptions" />
+    </FilterBar>
 
-    <!-- Content Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-if="loading" class="col-span-full">
-        <div class="card text-center py-8">
-          <div class="flex items-center justify-center">
-            <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            {{ $t('content.loading_content') }}
-          </div>
-        </div>
-      </div>
-      
-      <div v-else-if="filteredContent.length === 0" class="col-span-full">
-        <div class="card">
-          <EmptyState :title="$t('empty.content')" :description="$t('content.no_content_found')">
-            <template #action>
-              <button type="button" class="btn-primary" @click="showCreateModal = true">
-                {{ $t('empty.create_content') }}
-              </button>
-            </template>
-          </EmptyState>
-        </div>
-      </div>
-      
-      <div
-        v-for="content in filteredContent"
-        :key="content.id"
-        class="card hover:shadow-lg transition-shadow"
-      >
-        <div class="flex justify-between items-start mb-4">
-          <div class="flex-1">
-            <h3 class="text-lg font-semibold text-gray-900 mb-1">{{ content.title }}</h3>
-            <p class="text-sm text-gray-600">{{ content.subject?.name }}</p>
-          </div>
-          <div class="flex space-x-2">
-            <button
-              @click="editContent(content)"
-              class="text-blue-600 hover:text-blue-800 p-1"
-              :title="$t('content.edit_content_title_alt')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
-            <button
-              @click="deleteContent(content)"
-              class="text-red-600 hover:text-red-800 p-1"
-              :title="$t('content.delete_content_title')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        
-        <div class="space-y-2 mb-4">
-          <div class="flex items-center justify-between">
-            <span
-              :class="{
-                'bg-blue-100 text-blue-800': content.type === 'lesson',
-                'bg-green-100 text-green-800': content.type === 'quiz',
-                'bg-yellow-100 text-yellow-800': content.type === 'assignment',
-                'bg-purple-100 text-purple-800': content.type === 'video',
-                'bg-gray-100 text-gray-800': content.type === 'document'
-              }"
-              class="px-2 py-1 rounded-full text-xs font-medium capitalize"
-            >
-              {{ content.type }}
-            </span>
-            <span
-              :class="content.is_published ? 'text-green-600' : 'text-yellow-600'"
-              class="text-sm font-medium"
-            >
-              {{ content.is_published ? $t('content.published') : $t('content.draft') }}
-            </span>
-          </div>
-          
-          <p class="text-sm text-gray-600 line-clamp-2">{{ content.description || $t('content.no_description') }}</p>
-        </div>
-        
-        <div class="border-t border-gray-200 pt-4">
-          <div class="flex justify-between text-sm text-gray-600 mb-2">
-            <span>{{ $t('content.duration') }}: {{ content.duration || 'N/A' }}</span>
-            <span>{{ $t('content.difficulty') }}: {{ content.difficulty || 'N/A' }}</span>
-          </div>
-          <div class="flex justify-between text-sm text-gray-600">
-            <span>{{ $t('content.views') }}: {{ content.views_count || 0 }}</span>
-            <span>{{ $t('content.created') }}: {{ formatDate(content.created_at) }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <DataTable v-model:sort="sort" :columns="columns" :rows="rows" :loading="loading" :error="error" @retry="load">
+      <template #empty>
+        <EmptyState :variant="filtered ? 'no-results' : 'empty'" :entity="$t('ui.entities.content')" @clear="clear">
+          <template v-if="!filtered" #action>
+            <button type="button" class="btn-secondary" @click="showCreateModal = true">{{ $t('content.add_content') }}</button>
+          </template>
+        </EmptyState>
+      </template>
+      <template #[`cell-${titleKey}`]="{ row }"><BilingualName :record="row" field="title" /></template>
+      <template #cell-subject="{ row }">{{ localizedName(row.subject) || '—' }}</template>
+      <template #cell-stage="{ row }">{{ localizedName(row.educational_stage) || '—' }}</template>
+      <template #cell-teacher="{ row }">{{ row.teacher?.name || '—' }}</template>
+      <template #cell-status="{ row }"><PublishChip :status="row.status" /></template>
+      <template #cell-created_at="{ row }">{{ formatDate(row.created_at) }}</template>
+      <template #actions="{ row }"><RowActions :label="localizedName(row, 'title')" :actions="actionsFor(row)" /></template>
+      <template #footer><Pagination v-model:page="page" v-model:per-page="perPage" :last-page="lastPage" /></template>
+    </DataTable>
 
     <!-- Create/Edit Content Modal -->
     <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -298,24 +191,59 @@
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
-import { formatDate } from '@/utils/format'
-import { confirmDelete } from '@/composables/useSwal'
-import { ref, computed, onMounted } from 'vue'
-import { contentAPI, subjectsAPI } from '@/services/api'
-import { useToast } from '@/composables/useToast'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import EmptyState from '@/components/EmptyState.vue'
+import BilingualName from '@/components/base/BilingualName.vue'
+import DataTable, { type Column } from '@/components/base/DataTable.vue'
+import FilterBar from '@/components/base/FilterBar.vue'
+import FilterSelect from '@/components/base/FilterSelect.vue'
+import PageHeader from '@/components/base/PageHeader.vue'
+import Pagination from '@/components/base/Pagination.vue'
+import PublishChip from '@/components/base/PublishChip.vue'
+import RowActions, { type RowAction } from '@/components/base/RowActions.vue'
+import { apiErrorMessage } from '@/composables/useFormErrors'
+import { filterChips, useListQuery } from '@/composables/useListQuery'
+import { toOptions, useLookup } from '@/composables/useReferenceCrud'
+import { confirmDelete } from '@/composables/useSwal'
+import { useToast } from '@/composables/useToast'
+import { contentAPI, educationalStagesAPI, subjectsAPI } from '@/services/api'
+import { formatDate, localizedName } from '@/utils/format'
 
+const { t, locale } = useI18n()
 const { showToast } = useToast()
+const { items: subjects } = useLookup(subjectsAPI.getAll)
+const { items: stages } = useLookup(educationalStagesAPI.getAll)
 
-// Reactive data
-const content = ref<any[]>([])
-const subjects = ref<any[]>([])
-const loading = ref(false)
+const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, filtered, load, clear, removeFilter } = useListQuery({
+  filters: { subject_id: '', educational_stage_id: '', status: '' },
+  fetch: contentAPI.getAll,
+  sortable: ['title_ar', 'title_en', 'status', 'created_at'],
+})
+
+const titleKey = computed(() => (locale.value === 'ar' ? 'title_ar' : 'title_en'))
+const subjectOptions = computed(() => toOptions(subjects.value))
+const stageOptions = computed(() => toOptions(stages.value))
+const statusOptions = computed(() => ['draft', 'published', 'archived'].map((value) => ({ value, label: t(`common.${value}`) })))
+const chips = computed(() =>
+  filterChips(filters, {
+    subject_id: [t('content.subject'), subjectOptions.value],
+    educational_stage_id: [t('content.educational_stage'), stageOptions.value],
+    status: [t('common.status'), statusOptions.value],
+  }),
+)
+
+const columns = computed<Column[]>(() => [
+  { key: titleKey.value, label: t('content.content_title'), sortable: true },
+  { key: 'subject', label: t('content.subject') },
+  { key: 'stage', label: t('content.educational_stage'), hideBelowLg: true },
+  { key: 'teacher', label: t('content.teacher'), hideBelowLg: true },
+  { key: 'status', label: t('common.status'), sortable: true },
+  { key: 'created_at', label: t('common.created_at'), sortable: true, hideBelowLg: true },
+])
+
 const submitting = ref(false)
-const searchQuery = ref('')
-const subjectFilter = ref<string | number>(useRoute().query.subject_id ? Number(useRoute().query.subject_id) : '')
-const typeFilter = ref('')
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
 const editingContent = ref<any>(null)
@@ -334,71 +262,13 @@ const contentForm = ref({
   is_featured: false
 })
 
-// Computed
-const filteredContent = computed(() => {
-  let filtered = content.value || []
-
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(item => 
-      item?.title?.toLowerCase().includes(query) ||
-      item?.description?.toLowerCase().includes(query)
-    )
-  }
-
-  if (subjectFilter.value) {
-    filtered = filtered.filter(item => item?.subject_id == subjectFilter.value)
-  }
-
-  if (typeFilter.value) {
-    filtered = filtered.filter(item => item?.type === typeFilter.value)
-  }
-
-  return filtered
-})
-
-// Methods
-const loadContent = async () => {
-  loading.value = true
-  try {
-    const response = await contentAPI.getAll()
-    // Handle paginated response structure
-    const contentData = response.data?.data?.data || response.data?.data || []
-    content.value = Array.isArray(contentData) ? contentData : []
-  } catch (error: any) {
-    console.error('Error loading content:', error)
-    showToast('Error loading content: ' + (error.response?.data?.message || error.message), 'error')
-    content.value = []
-  } finally {
-    loading.value = false
-  }
-}
-
-const loadSubjects = async () => {
-  try {
-    const response = await subjectsAPI.getAll()
-    // Handle paginated response structure
-    const subjectsData = response.data?.data?.data || response.data?.data || []
-    subjects.value = Array.isArray(subjectsData) ? subjectsData : []
-  } catch (error: any) {
-    showToast('Error loading subjects', 'error')
-  }
-}
-
-const debounceSearch = () => {
-  setTimeout(() => {
-    // Search is handled by computed property
-  }, 300)
-}
-
-
 const createContent = async () => {
   submitting.value = true
   try {
     await contentAPI.create(contentForm.value)
     showToast('Content created successfully', 'success')
     closeModal()
-    loadContent()
+    load()
   } catch (error: any) {
     showToast(error.response?.data?.message || 'Error creating content', 'error')
   } finally {
@@ -430,7 +300,7 @@ const updateContent = async () => {
       await contentAPI.update(editingContent.value.id, contentForm.value)
       showToast('Content updated successfully', 'success')
       closeModal()
-      loadContent()
+      load()
     }
   } catch (error: any) {
     showToast(error.response?.data?.message || 'Error updating content', 'error')
@@ -440,14 +310,14 @@ const updateContent = async () => {
 }
 
 const deleteContent = async (item: any) => {
-  if (!(await confirmDelete(item.title_ar || item.title))) return
+  if (!(await confirmDelete(localizedName(item, 'title')))) return
   
   try {
     await contentAPI.delete(item.id)
-    showToast('Content deleted successfully', 'success')
-    loadContent()
+    showToast(t('content.content_deleted'), 'success')
+    load()
   } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error deleting content', 'error')
+    showToast(apiErrorMessage(error), 'error')
   }
 }
 
@@ -469,18 +339,8 @@ const closeModal = () => {
   }
 }
 
-// Lifecycle
-onMounted(() => {
-  loadContent()
-  loadSubjects()
-})
+const actionsFor = (row: any): RowAction[] => [
+  { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => editContent(row) },
+  { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => deleteContent(row) },
+]
 </script>
-
-<style scoped>
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-</style> 

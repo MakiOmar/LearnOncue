@@ -16,7 +16,8 @@
 
     <template v-else>
       <p v-if="loading" role="status" class="border-b border-slate-200 bg-slate-50 px-4 py-1 text-xs text-slate-600">{{ $t('ui.updating') }}</p>
-      <div class="hidden overflow-x-auto md:block">
+      <div class="relative hidden md:block">
+      <div ref="scroller" class="overflow-x-auto" @scroll.passive="measure">
         <table class="data-table">
           <thead>
             <tr>
@@ -36,7 +37,7 @@
                 v-for="column in columns"
                 :key="column.key"
                 scope="col"
-                :class="column.align === 'end' ? '!text-end' : ''"
+                :class="[column.align === 'end' ? '!text-end' : '', column.hideBelowLg ? 'max-lg:hidden' : '']"
                 :aria-sort="sortState(column)"
               >
                 <button
@@ -66,7 +67,7 @@
                   />
                 </label>
               </td>
-              <td v-for="column in columns" :key="column.key" :class="column.align === 'end' ? 'text-end tabular-nums' : ''">
+              <td v-for="column in columns" :key="column.key" :class="[column.align === 'end' ? 'text-end tabular-nums' : '', column.hideBelowLg ? 'max-lg:hidden' : '']">
                 <slot :name="`cell-${column.key}`" :row="row">{{ row[column.key] ?? '—' }}</slot>
               </td>
               <td v-if="$slots.actions" class="text-end">
@@ -75,6 +76,42 @@
             </tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="shadow.start" class="pointer-events-none absolute inset-y-0 start-0 w-4 from-slate-900/15 to-transparent ltr:bg-gradient-to-r rtl:bg-gradient-to-l" aria-hidden="true" />
+      <div v-if="shadow.end" class="pointer-events-none absolute inset-y-0 end-0 w-4 from-slate-900/15 to-transparent ltr:bg-gradient-to-l rtl:bg-gradient-to-r" aria-hidden="true" />
+      </div>
+
+      <div v-if="selectable || sortableColumns.length" class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-2 py-2 md:hidden">
+        <label v-if="selectable" class="check-hit">
+          <input
+            type="checkbox"
+            class="form-checkbox"
+            :checked="allSelected"
+            :indeterminate.prop="selected.length > 0 && !allSelected"
+            :aria-label="$t('ui.select_all')"
+            @change="toggleAll"
+          />
+        </label>
+        <template v-if="sortableColumns.length">
+          <select
+            class="form-select min-w-0 flex-1"
+            :value="sort?.key || ''"
+            :aria-label="$t('ui.sort')"
+            @change="$emit('update:sort', { key: ($event.target as HTMLSelectElement).value, dir: sort?.dir || 'asc' })"
+          >
+            <option v-if="!sort" value="" disabled>{{ $t('ui.sort') }}</option>
+            <option v-for="column in sortableColumns" :key="column.key" :value="column.key">{{ column.label }}</option>
+          </select>
+          <button
+            type="button"
+            class="btn-icon"
+            :disabled="!sort"
+            :aria-label="sort?.dir === 'asc' ? $t('ui.sort_desc') : $t('ui.sort_asc')"
+            @click="sort && $emit('update:sort', { key: sort.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' })"
+          >
+            <component :is="sort?.dir === 'asc' ? ChevronUpIcon : ChevronDownIcon" class="h-5 w-5" aria-hidden="true" />
+          </button>
+        </template>
       </div>
 
       <ul class="divide-y divide-slate-200 md:hidden">
@@ -115,12 +152,12 @@
 </template>
 
 <script lang="ts">
-export type Column = { key: string; label: string; sortable?: boolean; align?: 'start' | 'end' }
+export type Column = { key: string; label: string; sortable?: boolean; align?: 'start' | 'end'; hideBelowLg?: boolean }
 export type Sort = { key: string; dir: 'asc' | 'desc' }
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ChevronDownIcon, ChevronUpDownIcon, ChevronUpIcon } from '@heroicons/vue/24/outline'
 import ErrorState from './ErrorState.vue'
 import Skeleton from './Skeleton.vue'
@@ -141,6 +178,24 @@ const props = withDefaults(
 
 const emit = defineEmits<{ retry: []; 'update:selected': [ids: number[]]; 'update:sort': [sort: Sort] }>()
 
+const scroller = ref<HTMLElement | null>(null)
+const shadow = reactive({ start: false, end: false })
+const measure = () => {
+  const el = scroller.value
+  if (!el) return
+  const offset = Math.abs(el.scrollLeft)
+  shadow.start = offset > 1
+  shadow.end = offset + el.clientWidth < el.scrollWidth - 1
+}
+const observer = new ResizeObserver(measure)
+watch(scroller, (el, previous) => {
+  if (previous) observer.unobserve(previous)
+  if (el) observer.observe(el)
+}, { flush: 'post' })
+watch(() => [props.rows, props.columns], measure, { flush: 'post' })
+onBeforeUnmount(() => observer.disconnect())
+
+const sortableColumns = computed(() => props.columns.filter((column) => column.sortable))
 const isSelected = (row: any) => props.selected.includes(row.id)
 const allSelected = computed(() => props.rows.length > 0 && props.rows.every(isSelected))
 const toggle = (row: any) =>

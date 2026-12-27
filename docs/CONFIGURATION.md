@@ -94,3 +94,14 @@ This keeps the chosen admin, demotes other privileged accounts, maps legacy teac
 API validation messages follow the `Accept-Language` request header (`ar` or `en`). The dashboard sends its current interface language. Content localization keeps using `APP_LOCALE`.
 
 School types, educational stages, levels, educational paths, and subjects derive `name` from `name_en` or `name_ar` when `name` is omitted. Educational stages store `order` as `sort_order` and accept `description` and `description_ar`; subjects accept `description`. Invalid input returns `422` with an `errors` object.
+
+Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including `/dashboard`. Password reset emails link to `{DASHBOARD_URL}/reset-password`. When it is unset, the API falls back to `{APP_URL}/dashboard`. Delivery requires a configured mailer.
+
+`GET /api/users`, `GET /api/courses`, and `GET /api/content` accept `sort_by` and `sort_order` (`asc` or `desc`). Unknown columns fall back to newest first.
+
+- `GET /api/users` filters `status` by `active` or `inactive` (`is_active`) and `verified` or `unverified` (`email_verified_at`). `role` accepts a comma-separated list.
+- `POST /api/users/{user}/deactivate` and `POST /api/users/{user}/activate` change account access. Deactivation revokes the user's tokens.
+- `POST /api/users/{user}/send-password-reset` emails a reset link.
+- `GET /api/users/export` returns CSV using the list filters in `filters[role]`, `filters[search]`, and `filters[status]`, or a list of `ids[]`.
+- `POST /api/users/import` accepts a CSV `file` of up to 500 rows and 2 MB, plus `update_existing`. The response lists per-row `errors` as `{row, field, message, data}`.
+- `GET /api/content` filters by `search`, `subject_id`, `educational_stage_id`, `status`, and `teaching_language`.
