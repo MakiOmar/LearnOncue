@@ -21,7 +21,7 @@ import api from '@/services/api'
 const router = useRouter()
 const error = ref('')
 const form = reactive({
-  site_name: 'LearnOnCue',
+  site_name: '',
   admin_name: '',
   admin_email: '',
   admin_password: '',

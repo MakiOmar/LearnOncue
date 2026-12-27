@@ -53,9 +53,14 @@
 
 @layer base {
   :root {
-    --accent: #0f766e;
-    --accent-hover: #115e59;
-    --accent-active: #134e4a;
+    --brand-primary: #0c2c58;
+    --brand-accent: #34841c;
+    --accent: #34841c;
+    --accent-hover: #2f7619;
+    --accent-active: #296816;
+    --accent-muted-bg: #f3f9f0;
+    --accent-muted-fg: #225611;
+    --accent-focus-ring: #c8e4b8;
     --danger: #dc2626;
     --danger-hover: #b91c1c;
     --text: #0f172a;
@@ -124,7 +129,7 @@
   .form-number:focus,
   .form-textarea:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
+    box-shadow: 0 0 0 2px var(--accent-focus-ring);
   }
 
   .input-field::placeholder,
@@ -140,7 +145,8 @@
   }
 
   .form-checkbox {
-    @apply h-5 w-5 rounded border-slate-400 text-primary-600;
+    @apply h-5 w-5 rounded border-slate-400;
+    color: var(--accent);
   }
 
   .form-label,
@@ -378,7 +384,9 @@
   }
 
   .sidebar-link-active {
-    @apply bg-primary-50 text-primary-800 font-semibold;
+  @apply font-semibold;
+    background: var(--accent-muted-bg);
+    color: var(--accent-muted-fg);
     box-shadow: inset 3px 0 0 var(--accent);
   }
 

@@ -6,7 +6,10 @@
     >
       {{ $t('navigation.skip_to_content') }}
     </a>
-    <header class="sticky top-0 z-50 text-white" :style="{ background: brand.primary_color || '#1E1B4B' }">
+    <header
+      class="sticky top-0 z-50"
+      :style="{ background: brand.primary_color || 'var(--brand-primary)', color: headerForeground }"
+    >
       <div class="flex h-16 items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <div class="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
@@ -169,7 +172,7 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const { brand, brandName, tileColor, load } = useSiteBrand()
+const { brand, brandName, tileColor, headerForeground, load } = useSiteBrand()
 const { counts, refresh } = useQueueCounts()
 const sidebarOpen = ref(false)
 const menuFilter = ref('')

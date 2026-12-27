@@ -1,12 +1,20 @@
 import { computed, ref } from 'vue'
 import api from '@/services/api'
+import {
+  PLATFORM_COLOR_DEFAULTS,
+  PLATFORM_NAME_FALLBACK,
+  applyBrandTokensToElement,
+  computeBrandTokens,
+  contrastWithWhite,
+  foregroundOnBackground,
+} from '@/lib/brandColors'
 
 const defaultBrand = {
-  site_name: 'LearnOnCue',
-  site_name_ar: 'LearnOnCue',
+  site_name: '',
+  site_name_ar: '',
   logo_url: '',
-  primary_color: '#1E1B4B',
-  accent_color: '#0D9488'
+  primary_color: PLATFORM_COLOR_DEFAULTS.primary,
+  accent_color: PLATFORM_COLOR_DEFAULTS.accent,
 }
 
 const readStoredBrand = () => {
@@ -25,8 +33,8 @@ const brand = ref(readStoredBrand())
 let loading: Promise<void> | null = null
 
 const applyColors = () => {
-  document.documentElement.style.setProperty('--brand-primary', brand.value.primary_color || '#1E1B4B')
-  document.documentElement.style.setProperty('--brand-accent', brand.value.accent_color || '#0D9488')
+  const tokens = computeBrandTokens(brand.value.primary_color, brand.value.accent_color)
+  applyBrandTokensToElement(document.documentElement, tokens)
 }
 
 applyColors()
@@ -58,20 +66,7 @@ const fetchBrand = () => {
   return loading
 }
 
-const luminance = (rgb: number[]) => {
-  const [r, g, b] = rgb.map((value) => {
-    const c = value / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-export function contrastWithWhite(color: string | null | undefined, fallback = '#0F766E') {
-  const hex = /^#[0-9a-f]{6}$/i.test(color || '') ? color! : fallback
-  let rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  while (1.05 / (luminance(rgb) + 0.05) < 4.6) rgb = rgb.map((value) => Math.floor(value * 0.95))
-  return `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`
-}
+export { contrastWithWhite } from '@/lib/brandColors'
 
 export function useSiteBrand() {
   const load = async () => {
@@ -89,9 +84,16 @@ export function useSiteBrand() {
     await fetchBrand()
   }
 
-  const brandName = computed(() => brand.value.site_name_ar || brand.value.site_name || 'LearnOnCue')
+  const brandName = computed(() => {
+    const name = brand.value.site_name_ar || brand.value.site_name
+    if (name) return name
+    const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'ar'
+    return lang === 'ar' ? PLATFORM_NAME_FALLBACK.ar : PLATFORM_NAME_FALLBACK.en
+  })
 
   const tileColor = computed(() => contrastWithWhite(brand.value.accent_color))
 
-  return { brand, brandName, tileColor, load, reload, applyColors }
+  const headerForeground = computed(() => foregroundOnBackground(brand.value.primary_color))
+
+  return { brand, brandName, tileColor, headerForeground, load, reload, applyColors }
 }

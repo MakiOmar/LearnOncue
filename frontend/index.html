@@ -5,7 +5,8 @@
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>LearnOnCue</title>
+    <title>منصة تعليمية</title>
+    <script src="/brand-paint.js"></script>
     <script>
       (function () {
         try {
@@ -17,8 +18,7 @@
           var brand = JSON.parse(localStorage.getItem('site_brand') || 'null')
           if (brand) {
             window.__SITE_BRAND__ = brand
-            if (brand.primary_color) document.documentElement.style.setProperty('--brand-primary', brand.primary_color)
-            if (brand.accent_color) document.documentElement.style.setProperty('--brand-accent', brand.accent_color)
+            if (window.__applyBrandPaint) window.__applyBrandPaint(brand)
             if (brand.site_name_ar || brand.site_name) {
               document.title = brand.site_name_ar || brand.site_name
             }

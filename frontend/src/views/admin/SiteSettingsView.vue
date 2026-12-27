@@ -185,6 +185,7 @@ import SettingsSection from '@/components/settings/SettingsSection.vue'
 import SettingsToggle from '@/components/settings/SettingsToggle.vue'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { apiErrorMessage, rules, useFormErrors, type Rule } from '@/composables/useFormErrors'
+import { PLATFORM_COLOR_DEFAULTS, PLATFORM_NAME_FALLBACK } from '@/lib/brandColors'
 import { contrastWithWhite, useSiteBrand } from '@/composables/useSiteBrand'
 import { useToast } from '@/composables/useToast'
 import { formatNumber } from '@/utils/format'
@@ -221,8 +222,8 @@ const emptyForm = (): SiteSettingsForm => ({
   site_tagline: '',
   site_tagline_ar: '',
   logo_url: '',
-  primary_color: '#1E1B4B',
-  accent_color: '#0D9488',
+  primary_color: PLATFORM_COLOR_DEFAULTS.primary,
+  accent_color: PLATFORM_COLOR_DEFAULTS.accent,
   hero_title: '',
   hero_title_ar: '',
   hero_subtitle: '',
@@ -282,11 +283,11 @@ const dirtySections = computed(() => new Set(Object.keys(SECTION_FIELDS).filter(
 useDirtyGuard(dirty)
 
 const hexPattern = /^#[0-9A-Fa-f]{6}$/
-const previewPrimary = computed(() => hexPattern.test(form.primary_color) ? form.primary_color : '#1E1B4B')
-const previewAccent = computed(() => hexPattern.test(form.accent_color) ? form.accent_color : '#0D9488')
+const previewPrimary = computed(() => (hexPattern.test(form.primary_color) ? form.primary_color : PLATFORM_COLOR_DEFAULTS.primary))
+const previewAccent = computed(() => (hexPattern.test(form.accent_color) ? form.accent_color : PLATFORM_COLOR_DEFAULTS.accent))
 const previewName = computed(() => {
-  if (locale.value === 'ar') return form.site_name_ar || form.site_name || 'LearnOnCue'
-  return form.site_name || form.site_name_ar || 'LearnOnCue'
+  if (locale.value === 'ar') return form.site_name_ar || form.site_name || PLATFORM_NAME_FALLBACK.ar
+  return form.site_name || form.site_name_ar || PLATFORM_NAME_FALLBACK.en
 })
 const previewInitial = computed(() => previewName.value.charAt(0))
 
@@ -301,8 +302,8 @@ const applyData = (data: Record<string, any>) => {
     site_tagline: data.site_tagline || '',
     site_tagline_ar: data.site_tagline_ar || '',
     logo_url: data.logo_url || '',
-    primary_color: data.primary_color || '#1E1B4B',
-    accent_color: data.accent_color || '#0D9488',
+    primary_color: data.primary_color || PLATFORM_COLOR_DEFAULTS.primary,
+    accent_color: data.accent_color || PLATFORM_COLOR_DEFAULTS.accent,
     hero_title: data.hero_title || '',
     hero_title_ar: data.hero_title_ar || '',
     hero_subtitle: data.hero_subtitle || '',
