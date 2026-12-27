@@ -20,7 +20,7 @@
             <Bars3Icon class="h-5 w-5" aria-hidden="true" />
           </button>
           <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brandName" class="h-9 w-9 shrink-0 rounded-xl object-cover" />
-          <div v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold" :style="{ background: brand.accent_color || '#0D9488' }" aria-hidden="true">
+          <div v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold" :style="{ background: tileColor }" aria-hidden="true">
             {{ brandName.charAt(0) }}
           </div>
           <span class="truncate text-lg font-extrabold max-sm:sr-only sm:text-xl">{{ brandName }}</span>
@@ -169,7 +169,7 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const { brand, brandName, load } = useSiteBrand()
+const { brand, brandName, tileColor, load } = useSiteBrand()
 const { counts, refresh } = useQueueCounts()
 const sidebarOpen = ref(false)
 const menuFilter = ref('')

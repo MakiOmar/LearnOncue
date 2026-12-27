@@ -11,4 +11,5 @@ return [
     'media_type_not_allowed' => 'This file type is not allowed.',
     'media_invalid_svg' => 'The SVG file is invalid or contains unsafe content.',
     'essay_points_invalid' => 'Enter a score between 0 and :max.',
+    'default_language_locked' => 'The default language cannot be removed or deactivated.',
 ];

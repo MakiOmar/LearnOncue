@@ -5,7 +5,7 @@
         <div class="flex justify-between h-16">
           <div class="flex items-center gap-3">
             <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brandName" class="h-9 w-9 rounded-xl object-cover" />
-            <div v-else class="h-9 w-9 rounded-xl flex items-center justify-center font-bold" :style="{ background: brand.accent_color || '#0D9488' }">
+            <div v-else class="h-9 w-9 rounded-xl flex items-center justify-center font-bold" :style="{ background: tileColor }">
               {{ brandName.charAt(0) }}
             </div>
             <span class="text-xl font-extrabold">{{ brandName }}</span>
@@ -79,7 +79,7 @@ import { useSiteBrand } from '@/composables/useSiteBrand'
 
 const authStore = useAuthStore()
 const router = useRouter()
-const { brand, brandName, load } = useSiteBrand()
+const { brand, brandName, tileColor, load } = useSiteBrand()
 
 const logout = async () => {
   await authStore.logout()

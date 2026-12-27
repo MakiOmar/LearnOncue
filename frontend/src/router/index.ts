@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type NavigationGuardNext } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { i18n } from '@/i18n'
+import { openStudentArea } from '@/utils/publicSite'
 import LoginView from '@/views/LoginView.vue'
 
 const brandTitle = () => {
@@ -18,7 +19,7 @@ const redirectHome = (authStore: ReturnType<typeof useAuthStore>, next: Navigati
   } else if (authStore.isTeacher) {
     next(authStore.user?.approval_status === 'pending' ? '/teacher/pending' : '/teacher/dashboard')
   } else if (authStore.isStudent) {
-    window.location.href = '/'
+    openStudentArea()
   } else {
     next('/login')
   }
