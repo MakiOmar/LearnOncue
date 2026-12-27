@@ -44,7 +44,7 @@
           </router-link>
           <p class="mt-2 flex items-center gap-1 text-xs" :class="card.delta ? 'text-emerald-700' : 'text-slate-600'">
             <ArrowTrendingUpIcon v-if="card.delta" class="h-4 w-4" aria-hidden="true" />
-            {{ card.delta ? $t('dashboard.delta', { count: formatNumber(card.delta) }) : $t('dashboard.no_delta') }}
+            {{ card.delta ? $t('dashboard.delta', { count: `\u2066+${formatNumber(card.delta)}\u2069` }) : $t('dashboard.no_delta') }}
           </p>
           <div class="mt-auto flex flex-wrap gap-x-3 pt-2 text-xs text-slate-600">
             <template v-for="detail in card.details" :key="detail.label">

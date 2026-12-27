@@ -244,7 +244,7 @@
     "attention": "يحتاج إلى انتباهك",
     "all_clear": "لا شيء بانتظارك اليوم",
     "draft_courses": "دورات غير منشورة",
-    "delta": "+{count} خلال 30 يومًا",
+    "delta": "{count} خلال 30 يومًا",
     "no_delta": "لا تغيير خلال 30 يومًا",
     "files_count": "{count} ملفًا",
     "storage_used": "{size} مستخدمة",

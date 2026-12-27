@@ -244,7 +244,7 @@
     "attention": "Needs your attention",
     "all_clear": "Nothing is waiting for you today",
     "draft_courses": "Unpublished courses",
-    "delta": "+{count} in the last 30 days",
+    "delta": "{count} in the last 30 days",
     "no_delta": "No change in the last 30 days",
     "files_count": "{count} files",
     "storage_used": "{size} used",

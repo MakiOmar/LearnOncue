@@ -11,7 +11,7 @@
         <div class="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
-            class="header-control w-10 lg:hidden"
+            class="header-control w-10 lg:!hidden"
             :aria-label="$t('navigation.open_menu')"
             :aria-expanded="sidebarOpen"
             aria-controls="admin-sidebar"
