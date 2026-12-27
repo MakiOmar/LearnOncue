@@ -13,6 +13,11 @@
             :placeholder="searchLabel || $t('common.search')"
             @input="$emit('update:search', ($event.target as HTMLInputElement).value)"
           />
+          <span
+            v-if="searching && search"
+            class="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-slate-300 border-t-primary-600"
+            aria-hidden="true"
+          />
         </div>
       </div>
       <slot />
@@ -49,6 +54,7 @@ const props = withDefaults(
     searchLabel?: string
     chips?: { key: string; label: string }[]
     count?: number | null
+    searching?: boolean
   }>(),
   { chips: () => [] },
 )

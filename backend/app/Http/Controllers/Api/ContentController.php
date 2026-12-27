@@ -23,32 +23,20 @@ class ContentController extends Controller
             $query->where('teacher_id', $user->id);
         }
 
-        // Filter by subject
-        if ($request->has('subject_id')) {
-            $query->where('subject_id', $request->subject_id);
+        foreach (['subject_id', 'educational_stage_id', 'status', 'teaching_language'] as $filter) {
+            if ($request->filled($filter) && is_scalar($request->input($filter))) {
+                $query->where($filter, $request->input($filter));
+            }
         }
 
-        // Filter by educational stage
-        if ($request->has('educational_stage_id')) {
-            $query->where('educational_stage_id', $request->educational_stage_id);
+        $like = Pagination::like(is_string($request->input('search')) ? $request->input('search') : null);
+        if ($like) {
+            $query->where(fn ($q) => $q->where('title_ar', 'like', $like)->orWhere('title_en', 'like', $like));
         }
 
-        // Filter by content type
-        if ($request->has('content_type')) {
-            $query->where('content_type', $request->content_type);
-        }
+        Pagination::sort($query, $request, ['title_ar', 'title_en', 'status', 'duration', 'created_at']);
 
-        // Filter by language
-        if ($request->has('language')) {
-            $query->where('language', $request->language);
-        }
-
-        // Filter by status
-        if ($request->has('status')) {
-            $query->where('status', $request->status);
-        }
-
-        $content = $query->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request));
+        $content = $query->paginate(Pagination::perPage($request));
         return $this->successResponse($content, 'Content retrieved successfully');
     }
 

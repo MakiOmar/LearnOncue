@@ -2,4 +2,10 @@
 
 return [
     'level_number_taken' => 'Level number already exists for this educational stage',
+    'import_duplicate_email' => 'This email appears more than once in the file.',
+    'import_email_taken' => 'A user with this email already exists.',
+    'import_missing_columns' => 'The CSV file must have name and email columns.',
+    'import_too_many_rows' => 'The file can contain at most :max rows.',
+    'cannot_change_own_account' => 'You cannot deactivate or change the role of your own account.',
+    'cannot_delete_admins' => 'Admin users cannot be deleted in bulk.',
 ];

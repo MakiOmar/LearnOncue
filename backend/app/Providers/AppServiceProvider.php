@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Middleware\SetValidationLocale;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        ResetPassword::createUrlUsing(fn ($notifiable, string $token) => config('app.dashboard_url').'/reset-password?'.http_build_query([
+            'token' => $token,
+            'email' => $notifiable->getEmailForPasswordReset(),
+        ]));
+
         Validator::resolver(function ($translator, $data, $rules, $messages, $attributes) {
             $locale = SetValidationLocale::locale();
             if ($locale && $locale !== $translator->getLocale()) {

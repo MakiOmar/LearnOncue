@@ -72,6 +72,7 @@ import BilingualName from '@/components/base/BilingualName.vue'
 import CheckboxField from '@/components/base/CheckboxField.vue'
 import DataTable from '@/components/base/DataTable.vue'
 import FilterBar from '@/components/base/FilterBar.vue'
+import { useUrlFilters } from '@/composables/useListQuery'
 import FormDialog from '@/components/base/FormDialog.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
@@ -120,4 +121,6 @@ const actionsFor = (row: any): RowAction[] => [
   { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => startEdit(row) },
   { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => remove(row) },
 ]
+
+useUrlFilters({ search })
 </script>

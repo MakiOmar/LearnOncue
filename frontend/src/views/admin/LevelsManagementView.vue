@@ -70,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import EmptyState from '@/components/EmptyState.vue'
@@ -78,6 +78,7 @@ import BilingualName from '@/components/base/BilingualName.vue'
 import CheckboxField from '@/components/base/CheckboxField.vue'
 import DataTable from '@/components/base/DataTable.vue'
 import FilterBar from '@/components/base/FilterBar.vue'
+import { useUrlFilters } from '@/composables/useListQuery'
 import FilterSelect from '@/components/base/FilterSelect.vue'
 import FormDialog from '@/components/base/FormDialog.vue'
 import FormField from '@/components/base/FormField.vue'
@@ -164,4 +165,6 @@ const actionsFor = (row: any): RowAction[] => [
   { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => startEdit(row) },
   { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => remove(row) },
 ]
+
+useUrlFilters({ search, stage: toRef(filters, 'stage'), status: toRef(filters, 'status') })
 </script>

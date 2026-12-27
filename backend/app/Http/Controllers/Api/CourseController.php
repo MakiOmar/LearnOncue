@@ -29,7 +29,8 @@ class CourseController extends Controller
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en',
-            'language:code,name,native_name,is_rtl'
+            'language:code,name,native_name,is_rtl',
+            'currency:id,code,symbol,symbol_ar',
         ]);
 
         $user = $request->user('sanctum');
@@ -102,13 +103,7 @@ class CourseController extends Controller
             });
         }
 
-        // Sorting
-        $sortBy = $request->get('sort_by', 'created_at');
-        $sortOrder = $request->get('sort_order', 'desc');
-        
-        if (in_array($sortBy, ['title', 'price', 'rating', 'students_count', 'created_at'])) {
-            $query->orderBy($sortBy, $sortOrder);
-        }
+        Pagination::sort($query, $request, ['title', 'title_ar', 'title_en', 'price', 'rating', 'students_count', 'status', 'created_at']);
 
         $courses = $query->paginate(Pagination::perPage($request));
 

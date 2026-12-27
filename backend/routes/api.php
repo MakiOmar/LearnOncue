@@ -211,6 +211,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin')->prefix('users')->group(function () {
         Route::get('/', [UserController::class, 'index']);
         Route::post('/', [UserController::class, 'store']);
+        Route::get('/export', [UserController::class, 'export']);
         Route::get('/{user}', [UserController::class, 'show']);
         Route::put('/{user}', [UserController::class, 'update']);
         Route::delete('/{user}', [UserController::class, 'destroy']);
@@ -226,6 +227,8 @@ Route::middleware('auth:sanctum')->group(function () {
         // User notification
         Route::post('/{user}/notify', [UserController::class, 'notify']);
         Route::post('/{user}/deactivate', [UserController::class, 'deactivate']);
+        Route::post('/{user}/activate', [UserController::class, 'activate']);
+        Route::post('/{user}/send-password-reset', [UserController::class, 'sendPasswordReset']);
         Route::post('/{user}/approve-teacher', [UserController::class, 'approveTeacher']);
         Route::post('/{user}/reject-teacher', [UserController::class, 'rejectTeacher']);
         
@@ -233,7 +236,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bulk-operations', [UserController::class, 'bulkOperations']);
         
         // Export/Import
-        Route::get('/export', [UserController::class, 'export']);
         Route::post('/import', [UserController::class, 'import']);
     });
 
