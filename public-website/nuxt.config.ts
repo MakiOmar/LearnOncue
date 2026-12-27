@@ -35,10 +35,6 @@ export default defineNuxtConfig({
   // App Configuration
   app: {
     head: {
-      htmlAttrs: {
-        dir: 'rtl',
-        lang: 'ar'
-      },
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -107,5 +103,19 @@ export default defineNuxtConfig({
   },
 
   // Compatibility settings
-  compatibilityDate: '2024-11-01'
+  compatibilityDate: '2024-11-01',
+
+  hooks: {
+    'pages:extend'(pages) {
+      const englishMirrors = pages
+        .filter((page) => page.path && !page.path.startsWith('/en'))
+        .map((page) => ({
+          ...page,
+          path: page.path === '/' ? '/en' : `/en${page.path}`,
+          name: page.name ? `${String(page.name)}___en` : undefined,
+        }))
+
+      pages.push(...englishMirrors)
+    },
+  },
 })

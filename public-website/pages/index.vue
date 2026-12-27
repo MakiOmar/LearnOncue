@@ -125,7 +125,6 @@
 
 <script setup lang="ts">
 const { settings, brandName, tagline, heroTitle, heroSubtitle } = useSiteSettings()
-
 useHead({
   title: `${brandName.value} - منصة تعليمية`,
   meta: [

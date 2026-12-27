@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\EducationalPath;
 use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
+use App\Services\TranslationWriteService;
 use App\Support\BilingualName;
+use App\Support\NestedTranslations;
 use Illuminate\Http\Request;
 
 class EducationalPathController extends Controller
@@ -56,10 +58,12 @@ class EducationalPathController extends Controller
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
             'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id'
-        ]);
+            'required_levels.*' => 'exists:levels,id',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255));
+        $translations = NestedTranslations::pull($validated);
 
         $path = EducationalPath::create($validated);
+        app(TranslationWriteService::class)->syncEducationalPath($path, $validated, $translations);
 
         // Attach school types if provided
         if (isset($validated['school_type_ids']) && is_array($validated['school_type_ids'])) {
@@ -136,10 +140,12 @@ class EducationalPathController extends Controller
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
             'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id'
-        ]);
+            'required_levels.*' => 'exists:levels,id',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255));
+        $translations = NestedTranslations::pull($validated);
 
         $educationalPath->update($validated);
+        app(TranslationWriteService::class)->syncEducationalPath($educationalPath, $validated, $translations);
 
         // Update school types if provided
         if (isset($validated['school_type_ids'])) {

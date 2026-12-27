@@ -391,7 +391,8 @@
 
 <script setup lang="ts">
 const route = useRoute()
-const { getCurrentLocale } = useLocale()
+const { locale: contentLocale } = useContentLocale()
+
 const course = ref(null)
 const relatedCourses = ref([])
 const loading = ref(true)
@@ -412,7 +413,7 @@ useHead(() => ({
 }))
 
 // Methods
-const getLanguageCode = () => getCurrentLocale()
+const getLanguageCode = () => contentLocale.value
 
 const loadCourse = async () => {
   try {
@@ -437,14 +438,11 @@ const loadRelatedCourses = async () => {
   try {
     const api = useApi()
     
-    // Get current language from localStorage or default to Arabic
-    const currentLanguage = localStorage.getItem('selectedLanguage') || 'ar'
-    
     const response = await api.get('/courses/related', {
       params: {
         course_id: course.value.id,
         limit: 5,
-        language_code: currentLanguage,
+        language_code: contentLocale.value,
         include: 'instructor,currency,language'
       }
     })

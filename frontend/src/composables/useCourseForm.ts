@@ -1,7 +1,10 @@
 import { rules, type Rule } from '@/composables/useFormErrors'
+import { courseTranslationsPayload } from '@/utils/translationPayload'
 
 export type CourseFields = {
   title: string
+  title_en: string
+  description_en: string
   slug: string
   description: string
   instructor_id: number | ''
@@ -20,6 +23,8 @@ export type CourseFields = {
 
 export const blankCourse = (language = 'ar'): CourseFields => ({
   title: '',
+  title_en: '',
+  description_en: '',
   slug: '',
   description: '',
   instructor_id: '',
@@ -37,9 +42,11 @@ export const blankCourse = (language = 'ar'): CourseFields => ({
 })
 
 export const courseFields = (course: any): CourseFields => ({
-  title: course.title || course.title_ar || '',
+  title: course.title_ar || course.title || '',
+  title_en: course.title_en || '',
   slug: course.slug || '',
-  description: course.description || '',
+  description: course.description_ar || course.description || '',
+  description_en: course.description_en || '',
   instructor_id: course.instructor_id || '',
   school_type_id: course.school_type_id || '',
   educational_stage_id: course.educational_stage_id || '',
@@ -69,11 +76,29 @@ export const courseSchema = (form: CourseFields, isTeacher: boolean): Record<str
   status: [rules.required],
 })
 
-export const coursePayload = <T extends CourseFields>(form: T) => ({
-  ...form,
-  title: form.title.trim(),
-  slug: form.slug || null,
-  price: form.pricing_type === 'free' ? 0 : Number(form.price),
-  duration_hours: Number(form.duration_hours) || 0,
-  description: (form.description || '').replace(/ class="ql-[^"]*"/g, ''),
-})
+export const coursePayload = <T extends CourseFields>(form: T) => {
+  const title = form.title.trim()
+  const description = (form.description || '').replace(/ class="ql-[^"]*"/g, '')
+  const title_en = form.title_en?.trim() || ''
+  const description_en = (form.description_en || '').replace(/ class="ql-[^"]*"/g, '')
+  const translations = courseTranslationsPayload({
+    title,
+    description,
+    title_en,
+    description_en,
+  })
+
+  return {
+    ...form,
+    title,
+    title_ar: title,
+    title_en: title_en || null,
+    slug: form.slug || null,
+    price: form.pricing_type === 'free' ? 0 : Number(form.price),
+    duration_hours: Number(form.duration_hours) || 0,
+    description,
+    description_ar: description,
+    description_en: description_en || null,
+    ...(translations ? { translations } : {}),
+  }
+}

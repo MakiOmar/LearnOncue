@@ -7,7 +7,9 @@ use App\Models\Level;
 use App\Models\EducationalStage;
 use App\Traits\ApiResponse;
 use App\Http\Middleware\SetValidationLocale;
+use App\Services\TranslationWriteService;
 use App\Support\BilingualName;
+use App\Support\NestedTranslations;
 use App\Support\TranslationApiHelper;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
@@ -58,8 +60,9 @@ class LevelController extends Controller
             'educational_stage_id' => 'required|exists:educational_stages,id',
             'level_number' => 'required|integer|min:1',
             'sort_order' => 'integer|min:0',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255));
+        $translations = NestedTranslations::pull($validated);
 
         // Check if level number already exists for this educational stage
         $existing = Level::where('educational_stage_id', $validated['educational_stage_id'])
@@ -71,6 +74,7 @@ class LevelController extends Controller
         }
 
         $level = Level::create($validated);
+        app(TranslationWriteService::class)->syncLevel($level, $validated, $translations);
 
         return $this->successResponse(
             $level->load('educationalStage'),
@@ -106,8 +110,9 @@ class LevelController extends Controller
             'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
             'level_number' => 'sometimes|required|integer|min:1',
             'sort_order' => 'integer|min:0',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255));
+        $translations = NestedTranslations::pull($validated);
 
         // Check if level number already exists for this educational stage (excluding current record)
         if (isset($validated['level_number']) || isset($validated['educational_stage_id'])) {
@@ -122,6 +127,7 @@ class LevelController extends Controller
         }
 
         $level->update($validated);
+        app(TranslationWriteService::class)->syncLevel($level, $validated, $translations);
 
         return $this->successResponse(
             $level->load('educationalStage'),

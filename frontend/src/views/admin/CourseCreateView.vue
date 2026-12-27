@@ -61,7 +61,7 @@ const save = async (status?: string) => {
   saving.value = true
   try {
     const payload = coursePayload({ ...form.value, status: status || form.value.status })
-    const response: any = await optimizedApiService.courses.create({ ...payload, title_ar: payload.title, description_ar: payload.description })
+    const response: any = await optimizedApiService.courses.create(payload)
     snapshot.value = JSON.stringify(form.value)
     showToast(t('courses.course_created_successfully'), 'success')
     await router.push(`${courseBasePath}/${response.data.id}/edit`)

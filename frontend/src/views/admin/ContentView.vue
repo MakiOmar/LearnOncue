@@ -131,6 +131,7 @@ import { useToast } from '@/composables/useToast'
 import { contentAPI, educationalStagesAPI, subjectsAPI, usersAPI } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate, localizedName } from '@/utils/format'
+import { contentTranslationsPayload } from '@/utils/translationPayload'
 
 const { t, locale } = useI18n()
 const { showToast } = useToast()
@@ -244,6 +245,7 @@ const save = async () => {
   if (!valid) return
   submitting.value = true
   const { teacher_id, duration, ...rest } = form.value
+  const translations = contentTranslationsPayload(form.value)
   const payload = {
     ...rest,
     video_url: rest.video_url.trim() || null,
@@ -255,6 +257,7 @@ const save = async () => {
           ? editing.value.duration
           : Number(duration) * 60,
     ...(isTeacher ? {} : { teacher_id: teacher_id || auth.user?.id }),
+    ...(translations ? { translations } : {}),
   }
   try {
     if (editing.value) await contentAPI.update(editing.value.id, payload)

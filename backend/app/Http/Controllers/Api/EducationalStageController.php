@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\EducationalStage;
 use App\Models\Subject;
 use App\Traits\ApiResponse;
+use App\Services\TranslationWriteService;
 use App\Support\BilingualName;
+use App\Support\NestedTranslations;
 use App\Support\TranslationApiHelper;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,12 +52,14 @@ class EducationalStageController extends Controller
             'required_school_types' => 'nullable|array',
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'required|integer|min:1',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535));
 
+        $translations = NestedTranslations::pull($validated);
         $validated['sort_order'] = $validated['order'];
 
         $stage = EducationalStage::create($validated);
+        app(TranslationWriteService::class)->syncEducationalStage($stage, $validated, $translations);
 
         // Attach school types if provided, otherwise attach all school types by default
         if (isset($validated['school_type_ids']) && is_array($validated['school_type_ids'])) {
@@ -121,14 +125,17 @@ class EducationalStageController extends Controller
             'required_school_types' => 'nullable|array',
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'sometimes|required|integer|min:1',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535));
+
+        $translations = NestedTranslations::pull($validated);
 
         if (isset($validated['order'])) {
             $validated['sort_order'] = $validated['order'];
         }
 
         $educationalStage->update($validated);
+        app(TranslationWriteService::class)->syncEducationalStage($educationalStage, $validated, $translations);
 
         // Update school types if provided
         if (isset($validated['school_type_ids'])) {
