@@ -111,20 +111,51 @@ const selectLanguage = async (language: Language) => {
   emit('languageChanged', language)
 }
 
-const loadLanguages = async () => {
+const LANGUAGES_CACHE_KEY = 'cached_languages_list'
+
+const applyLanguages = (list: Language[]) => {
+  languages.value = list.length ? list : FALLBACK_LANGUAGES
+  setLanguages(languages.value)
+  initializeLanguage()
+}
+
+const readLanguagesCache = (): Language[] | null => {
   try {
-    // Create axios instance with auth token
+    const raw = sessionStorage.getItem(LANGUAGES_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Language[]
+    return Array.isArray(parsed) && parsed.length ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+const writeLanguagesCache = (list: Language[]) => {
+  try {
+    sessionStorage.setItem(LANGUAGES_CACHE_KEY, JSON.stringify(list))
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
+const loadLanguages = async () => {
+  const cached = readLanguagesCache()
+  if (cached) {
+    applyLanguages(cached)
+  }
+
+  try {
     const token = localStorage.getItem('auth_token')
     const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {}
-    
+
     const response = await axios.get(`${API_BASE_URL}/languages`, config)
-    languages.value = response.data.data?.length ? response.data.data : FALLBACK_LANGUAGES
-    setLanguages(languages.value)
-    initializeLanguage()
+    const list = response.data.data?.length ? response.data.data : FALLBACK_LANGUAGES
+    writeLanguagesCache(list)
+    applyLanguages(list)
   } catch {
-    languages.value = FALLBACK_LANGUAGES
-    setLanguages(FALLBACK_LANGUAGES)
-    initializeLanguage()
+    if (!cached) {
+      applyLanguages(FALLBACK_LANGUAGES)
+    }
   }
 }
 

@@ -153,13 +153,13 @@ const router = createRouter({
           path: 'essay-grading',
           name: 'admin-essay-grading',
           component: () => import('@/views/admin/EssayGradingQueue.vue'),
-          meta: { titleKey: 'navigation.dashboard' }
+          meta: { titleKey: 'navigation.essay_grading' }
         },
         {
           path: 'teachers',
           name: 'admin-teachers',
           component: () => import('@/views/admin/TeacherApprovalsView.vue'),
-          meta: { titleKey: 'users.teacher' }
+          meta: { titleKey: 'navigation.teacher_approvals' }
         },
         {
           path: 'settings',
@@ -171,7 +171,7 @@ const router = createRouter({
           path: 'payment-requests',
           name: 'admin-payment-requests',
           component: () => import('@/views/PaymentRequestsView.vue'),
-          meta: { titleKey: 'navigation.dashboard' }
+          meta: { titleKey: 'navigation.payment_requests' }
         },
         {
           path: ':pathMatch(.*)*',

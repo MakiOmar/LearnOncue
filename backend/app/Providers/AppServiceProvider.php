@@ -37,5 +37,11 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute($limit)->by($key);
         });
+
+        RateLimiter::for('public', function (Request $request) {
+            $limit = max(1, (int) config('http-rate-limits.public_per_minute', 60));
+
+            return Limit::perMinute($limit)->by('ip:'.$request->ip());
+        });
     }
 }

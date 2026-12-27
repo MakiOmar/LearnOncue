@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         }
 
+        $middleware->append([\App\Http\Middleware\SetSecurityHeaders::class]);
         $middleware->throttleApi();
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
