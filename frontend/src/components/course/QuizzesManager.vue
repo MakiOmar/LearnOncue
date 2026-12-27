@@ -189,8 +189,23 @@
                 v-model="quizForm.title"
                 type="text"
                 required
+                dir="rtl"
+                lang="ar"
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 :placeholder="$t('quizzes.title_placeholder')"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('courses.title_en', 'Title (English)') }}
+              </label>
+              <input
+                v-model="quizForm.title_en"
+                type="text"
+                dir="ltr"
+                lang="en"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -201,8 +216,23 @@
               <textarea
                 v-model="quizForm.description"
                 rows="3"
+                dir="rtl"
+                lang="ar"
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 :placeholder="$t('quizzes.description_placeholder')"
+              ></textarea>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('courses.description_en', 'Description (English)') }}
+              </label>
+              <textarea
+                v-model="quizForm.description_en"
+                rows="2"
+                dir="ltr"
+                lang="en"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               ></textarea>
             </div>
 
@@ -420,8 +450,22 @@
                     <textarea
                       v-model="question.question"
                       rows="2"
+                      dir="rtl"
+                      lang="ar"
                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                       :placeholder="$t('quizzes.question_text_placeholder')"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                      {{ $t('quizzes.question_text') }} (EN)
+                    </label>
+                    <textarea
+                      v-model="question.question_en"
+                      rows="2"
+                      dir="ltr"
+                      lang="en"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     ></textarea>
                   </div>
 
@@ -655,6 +699,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { quizzesAPI } from '@/services/api'
+import { quizQuestionTranslationsPayload, quizTranslationsPayload } from '@/utils/translationPayload'
 import Swal from 'sweetalert2'
 import QuizMarksSummary from '@/components/quiz/QuizMarksSummary.vue'
 import QuizPreview from '@/components/quiz/QuizPreview.vue'
@@ -674,7 +719,9 @@ const generatingDemo = ref(false)
 
 const quizForm = ref({
   title: '',
+  title_en: '',
   description: '',
+  description_en: '',
   type: 'practice',
   time_limit_minutes: null,
   max_attempts: -1,
@@ -765,7 +812,9 @@ const openCreateModal = () => {
   activeModalTab.value = 'info'
   quizForm.value = {
     title: '',
+    title_en: '',
     description: '',
+    description_en: '',
     type: 'practice',
     time_limit_minutes: null,
     max_attempts: -1,
@@ -786,9 +835,11 @@ const openCreateModal = () => {
 const addQuestion = () => {
   quizForm.value.questions.push({
     question: '',
+    question_en: '',
     type: 'multiple_choice',
     points: 10,
     explanation: '',
+    explanation_en: '',
     settings: {},
     options: [
       { option_text: '', is_correct: true, order_index: 1 },
@@ -851,8 +902,10 @@ const editQuiz = async (quiz: any) => {
     const questions = questionsResponse.data?.data || questionsResponse.data || []
     
     quizForm.value = {
-      title: quizData.title || '',
-      description: quizData.description || '',
+      title: quizData.title_ar || quizData.title || '',
+      title_en: quizData.title_en || '',
+      description: quizData.description_ar || quizData.description || '',
+      description_en: quizData.description_en || '',
       type: quizData.type || 'practice',
       time_limit_minutes: quizData.time_limit_minutes,
       max_attempts: quizData.max_attempts ?? -1,
@@ -865,10 +918,12 @@ const editQuiz = async (quiz: any) => {
       status: quizData.status || 'draft',
       settings: quizData.settings || {},
       questions: questions.map((q: any) => ({
-        question: q.question || '',
+        question: q.question_ar || q.question || '',
+        question_en: q.question_en || '',
         type: q.type || 'multiple_choice',
         points: q.points || 10,
-        explanation: q.explanation || '',
+        explanation: q.explanation_ar || q.explanation || '',
+        explanation_en: q.explanation_en || '',
         options: q.options || [],
         order_index: q.order_index || 0
       }))
@@ -894,10 +949,12 @@ const closeModal = () => {
 const saveQuiz = async () => {
   saving.value = true
   try {
-    const { questions, ...quizData } = quizForm.value
+    const { questions, title_en, description_en, ...quizData } = quizForm.value
+    const translations = quizTranslationsPayload(quizForm.value)
     const data = {
       ...quizData,
-      course_id: props.courseId
+      course_id: props.courseId,
+      ...(translations ? { translations } : {}),
     }
 
     let quizId: number
@@ -915,10 +972,12 @@ const saveQuiz = async () => {
     if (questions.length > 0 && quizId) {
       for (let i = 0; i < questions.length; i++) {
         const questionData = questions[i]
-        const { options, id: questionId, ...qData } = questionData
+        const { options, id: questionId, question_en, explanation_en, ...qData } = questionData
+        const questionTranslations = quizQuestionTranslationsPayload(questionData)
         const payload = {
           ...qData,
           order_index: i + 1,
+          ...(questionTranslations ? { translations: questionTranslations } : {}),
           options: (options || []).map((o: any, j: number) => ({
             ...o,
             order_index: j + 1,

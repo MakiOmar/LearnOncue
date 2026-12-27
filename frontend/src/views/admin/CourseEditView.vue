@@ -185,13 +185,6 @@ const reset = () => {
 
 const filled = (items: string[]) => (items || []).filter((item) => item?.trim())
 
-const syncedLocale = (previous: any, payload: any, field: string) => {
-  const next: Record<string, string> = {}
-  if (!previous[`${field}_ar`] || previous[`${field}_ar`] === previous[field]) next[`${field}_ar`] = payload[field]
-  if (previous[`${field}_en`] && previous[`${field}_en`] === previous[field]) next[`${field}_en`] = payload[field]
-  return next
-}
-
 const save = async () => {
   if (saving.value) return
   const schema = courseSchema(form.value as CourseFields, isTeacher)
@@ -203,8 +196,6 @@ const save = async () => {
     const previous = course.value
     await optimizedApiService.courses.update(courseId, {
       ...payload,
-      ...syncedLocale(previous, payload, 'title'),
-      ...syncedLocale(previous, payload, 'description'),
       faqs: payload.faqs.filter((faq) => faq.question?.trim() || faq.answer?.trim()),
       prerequisites: filled(payload.prerequisites),
       learning_objectives: filled(payload.learning_objectives),

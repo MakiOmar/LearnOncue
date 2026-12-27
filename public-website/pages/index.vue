@@ -125,6 +125,8 @@
 
 <script setup lang="ts">
 const { settings, brandName, tagline, heroTitle, heroSubtitle } = useSiteSettings()
+const { applyAlternates } = usePublicSeoAlternates('/')
+applyAlternates()
 
 useHead({
   title: `${brandName.value} - منصة تعليمية`,

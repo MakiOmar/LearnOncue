@@ -25,6 +25,14 @@
         </FormField>
         <HtmlEditor v-if="editing" v-model="form.description" :label="$t('courses.description')" />
         <RichTextEditor v-else v-model="form.description" :label="$t('courses.description')" />
+        <div class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
+          <FormField v-slot="{ attrs }" name="title_en" :label="$t('content.content_title_en')" :error="errors.title_en">
+            <input v-model="form.title_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
+          </FormField>
+          <FormField v-slot="{ attrs }" name="description_en" :label="$t('content.description_en')" :error="errors.description_en">
+            <textarea v-model="form.description_en" v-bind="attrs" class="form-textarea min-h-24" dir="ltr" lang="en" />
+          </FormField>
+        </div>
       </section>
 
       <section class="card space-y-4">

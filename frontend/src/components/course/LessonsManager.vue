@@ -47,9 +47,13 @@
       @clear="clearError"
     >
       <FormField v-slot="{ attrs }" name="title" :label="$t('lessons.lesson_title')" required :error="errors.title">
-        <input v-model="lessonForm.title" v-bind="attrs" class="input-field" :placeholder="$t('lessons.title_placeholder')" />
+        <input v-model="lessonForm.title" v-bind="attrs" class="input-field" dir="rtl" lang="ar" :placeholder="$t('lessons.title_placeholder')" />
+      </FormField>
+      <FormField v-slot="{ attrs }" name="title_en" :label="$t('courses.title_en', 'Title (English)')" :error="errors.title_en">
+        <input v-model="lessonForm.title_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
       </FormField>
       <RichTextEditor v-model="lessonForm.description" :label="$t('lessons.description')" :min-height="160" />
+      <RichTextEditor v-model="lessonForm.description_en" :label="$t('courses.description_en', 'Description (English)')" :min-height="120" />
       <div class="form-grid">
         <FormField v-slot="{ attrs }" name="type" :label="$t('lessons.type')" required :error="errors.type">
           <select v-model="lessonForm.type" v-bind="attrs" class="form-select">
@@ -110,6 +114,7 @@ import Skeleton from '@/components/base/Skeleton.vue'
 import { apiErrorMessage, rules, useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
 import api from '@/services/api'
+import { lessonTranslationsPayload } from '@/utils/translationPayload'
 import FileUpload from '@/components/shared/FileUpload.vue'
 import Swal from 'sweetalert2'
 
@@ -134,7 +139,9 @@ const { errors, validate, clearError, applyServerErrors } = useFormErrors()
 
 const lessonForm = ref<{
   title: string
+  title_en: string
   description: string
+  description_en: string
   content: string
   type: string
   video_url: string
@@ -147,7 +154,9 @@ const lessonForm = ref<{
   quiz_id: number | null
 }>({
   title: '',
+  title_en: '',
   description: '',
+  description_en: '',
   content: '',
   type: 'video',
   video_url: '',
@@ -304,7 +313,9 @@ const openCreateModal = () => {
   editingLesson.value = null
   lessonForm.value = {
     title: '',
+    title_en: '',
     description: '',
+    description_en: '',
     content: '',
     type: 'video',
     video_url: '',
@@ -337,8 +348,10 @@ const openEditModal = (lesson: any) => {
   }
   
   lessonForm.value = {
-    title: lesson.title || '',
-    description: lesson.description || '',
+    title: lesson.title_ar || lesson.title || '',
+    title_en: lesson.title_en || '',
+    description: lesson.description_ar || lesson.description || '',
+    description_en: lesson.description_en || '',
     content: lesson.content || '',
     type: lesson.type || 'video',
     video_url: lesson.video_url || '',
@@ -382,10 +395,13 @@ const saveLesson = async () => {
   if (!valid) return
   saving.value = true
   try {
+    const translations = lessonTranslationsPayload(lessonForm.value)
+    const { title_en, description_en, ...lessonFields } = lessonForm.value
     const payload = {
-      ...lessonForm.value,
+      ...lessonFields,
       file_url: normalizeFileUrl(lessonForm.value.file_url),
       order_index: Number(lessonForm.value.order_index) || 0,
+      ...(translations ? { translations } : {}),
     }
     
     if (isEditing.value && editingLesson.value) {

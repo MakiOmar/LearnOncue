@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { buildNestedTranslations, courseTranslationsPayload, contentTranslationsPayload } from './translationPayload'
+
+describe('translationPayload', () => {
+  it('omits empty locales from nested payload', () => {
+    const result = courseTranslationsPayload({
+      title: 'Arabic title',
+      description: 'Body',
+      title_en: '',
+      description_en: '',
+    })
+
+    expect(result).toEqual({
+      ar: { title: 'Arabic title', description: 'Body' },
+    })
+  })
+
+  it('includes both locales when english fields are set', () => {
+    const result = contentTranslationsPayload({
+      title_ar: 'عنوان',
+      title_en: 'Title EN',
+      description_en: 'Desc',
+    })
+
+    expect(result?.en?.title).toBe('Title EN')
+    expect(result?.ar?.title).toBe('عنوان')
+  })
+
+  it('returns undefined when all fields empty', () => {
+    expect(buildNestedTranslations({ ar: { title: '' }, en: { title: '  ' } })).toBeUndefined()
+  })
+})

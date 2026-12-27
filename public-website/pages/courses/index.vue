@@ -404,6 +404,10 @@
 <script setup lang="ts">
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 
+const { locale: contentLocale } = useContentLocale()
+const { applyAlternates } = usePublicSeoAlternates('/courses')
+applyAlternates()
+
 // SEO Meta
 useHead({
   title: 'All Courses - LearnOnCue',
@@ -515,13 +519,10 @@ const loadCourses = async () => {
   try {
     const api = useApi()
     
-    // Get current language from localStorage or default to Arabic
-    const currentLanguage = localStorage.getItem('selectedLanguage') || 'ar'
-    
     const response = await api.get('/courses', {
       params: {
         status: 'published',
-        language_code: currentLanguage,
+        language_code: contentLocale.value,
         include: 'instructor,subject,educationalStage,level,currency,language',
         exclude_description: true
       }
