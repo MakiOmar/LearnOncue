@@ -268,7 +268,7 @@ const cancelEdit = () => {
 
 const deleteLanguage = async (language: Language) => {
   const result = await showConfirm({
-    title: t('admin.delete_language'),
+    title: t('common.delete_named', { name: language.native_name }),
     text: t('admin.delete_language_confirmation', { name: language.native_name }),
     confirmColor: 'red'
   })

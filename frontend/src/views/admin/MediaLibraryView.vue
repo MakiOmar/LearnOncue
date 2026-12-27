@@ -428,6 +428,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/utils/format'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaAPI } from '@/services/api'
@@ -633,12 +634,12 @@ const viewMediaDetails = (media: any) => {
 // Delete
 const deleteMedia = async (media: any) => {
   const result = await Swal.fire({
-    title: t('common.confirm'),
+    title: t('common.delete_named', { name: media.title || media.original_filename }),
     text: t('media.delete_confirm'),
+    focusCancel: true,
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#6b7280',
+    customClass: { confirmButton: 'swal-confirm-delete' },
     confirmButtonText: t('common.delete'),
     cancelButtonText: t('common.cancel')
   })
@@ -657,12 +658,12 @@ const deleteMedia = async (media: any) => {
 
 const handleBulkDelete = async () => {
   const result = await Swal.fire({
-    title: t('common.confirm'),
-    text: t('media.delete_multiple_confirm', { count: selectedMedia.value.length }),
+    title: t('media.delete_multiple_confirm', { count: selectedMedia.value.length }),
+    text: t('common.delete_irreversible'),
+    focusCancel: true,
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#6b7280',
+    customClass: { confirmButton: 'swal-confirm-delete' },
     confirmButtonText: t('common.delete'),
     cancelButtonText: t('common.cancel')
   })
@@ -781,9 +782,6 @@ const formatFileSize = (bytes: number) => {
   return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
 }
 
-const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString()
-}
 
 const showToast = (message: string, type: 'success' | 'error' | 'warning' = 'success') => {
   const icon = type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'success'

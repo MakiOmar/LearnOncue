@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Subject;
 use App\Traits\ApiResponse;
+use App\Support\BilingualName;
 use Illuminate\Http\Request;
 
 class SubjectController extends Controller
@@ -42,6 +43,7 @@ class SubjectController extends Controller
      */
     public function store(Request $request)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
             'name_ar' => 'required|string|max:255',
@@ -160,6 +162,7 @@ class SubjectController extends Controller
      */
     public function update(Request $request, Subject $subject)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
             'name_ar' => 'sometimes|required|string|max:255',
@@ -184,6 +187,10 @@ class SubjectController extends Controller
             'required_paths' => 'nullable|array',
             'required_paths.*' => 'exists:educational_paths,id'
         ]);
+
+        if (empty($validated['name'])) {
+            unset($validated['name']);
+        }
 
         $subject->update($validated);
 
@@ -276,8 +283,9 @@ class SubjectController extends Controller
      */
     public function byStage($stageId)
     {
-        $subjects = Subject::whereHas('educationalStages', function ($query) use ($stageId) {
-            $query->where('educational_stages.id', $stageId);
+        $subjects = Subject::where(function ($query) use ($stageId) {
+            $query->where('educational_stage_id', $stageId)
+                ->orWhereHas('educationalStages', fn ($stages) => $stages->where('educational_stages.id', $stageId));
         })
             ->with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths'])
             ->get();

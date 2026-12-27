@@ -1,29 +1,38 @@
 <template>
-  <div class="fixed top-4 right-4 z-50 space-y-2">
-    <TransitionGroup name="toast" tag="div">
+  <div class="pointer-events-none fixed end-4 top-20 z-[80] flex w-[360px] max-w-[calc(100vw-2rem)] flex-col">
+    <button
+      v-if="toasts.length > 1"
+      type="button"
+      class="btn-secondary pointer-events-auto mb-2 self-end"
+      @click="clearToasts"
+    >
+      {{ $t('ui.clear_all') }}
+    </button>
+    <TransitionGroup
+      v-for="group in groups"
+      :key="group.role"
+      name="toast"
+      tag="div"
+      :role="group.role"
+      :aria-live="group.live"
+      aria-atomic="true"
+      class="flex flex-col gap-2"
+      :class="{ 'mb-2': group.role === 'alert' && group.items.length }"
+    >
       <div
-        v-for="toast in toasts"
+        v-for="toast in group.items"
         :key="toast.id"
-        :class="[
-          'flex items-center p-4 rounded-lg shadow-lg max-w-sm',
-          {
-            'bg-green-500 text-white': toast.type === 'success',
-            'bg-red-500 text-white': toast.type === 'error',
-            'bg-blue-500 text-white': toast.type === 'info',
-            'bg-yellow-500 text-white': toast.type === 'warning'
-          }
-        ]"
+        class="pointer-events-auto flex items-start gap-3 rounded-container border border-s-4 border-slate-200 bg-white p-3 text-slate-900 shadow-overlay"
+        :class="styles[toast.type].border"
+        @mouseenter="pauseToast(toast.id)"
+        @mouseleave="resumeToast(toast.id)"
+        @focusin="pauseToast(toast.id)"
+        @focusout="resumeToast(toast.id)"
       >
-        <div class="flex-1">
-          <p class="text-sm font-medium">{{ toast.message }}</p>
-        </div>
-        <button
-          @click="removeToast(toast.id)"
-          class="ml-4 text-white hover:text-gray-200 focus:outline-none"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+        <component :is="styles[toast.type].icon" class="mt-2 h-5 w-5 shrink-0" :class="styles[toast.type].color" aria-hidden="true" />
+        <p class="min-w-0 flex-1 break-words py-2 text-sm font-medium">{{ toast.message }}</p>
+        <button type="button" class="btn-icon -me-1" :aria-label="$t('common.close')" @click="removeToast(toast.id)">
+          <XMarkIcon class="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
     </TransitionGroup>
@@ -31,28 +40,39 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import {
+  CheckCircleIcon,
+  ExclamationCircleIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+  XMarkIcon,
+} from '@heroicons/vue/24/outline'
 import { useToast } from '@/composables/useToast'
 
-const { toasts, removeToast } = useToast()
+const { toasts, removeToast, clearToasts, pauseToast, resumeToast } = useToast()
+
+const groups = computed(() => [
+  { role: 'alert', live: 'assertive' as const, items: toasts.value.filter((toast) => toast.type === 'error') },
+  { role: 'status', live: 'polite' as const, items: toasts.value.filter((toast) => toast.type !== 'error') },
+])
+
+const styles = {
+  success: { icon: CheckCircleIcon, color: 'text-emerald-700', border: 'border-s-emerald-600' },
+  error: { icon: ExclamationCircleIcon, color: 'text-red-700', border: 'border-s-red-600' },
+  warning: { icon: ExclamationTriangleIcon, color: 'text-amber-700', border: 'border-s-amber-600' },
+  info: { icon: InformationCircleIcon, color: 'text-blue-700', border: 'border-s-blue-600' },
+}
 </script>
 
 <style scoped>
 .toast-enter-active,
 .toast-leave-active {
-  transition: all 0.3s ease;
+  transition: opacity 0.2s ease-out;
 }
 
-.toast-enter-from {
-  opacity: 0;
-  transform: translateX(100%);
-}
-
+.toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateX(100%);
 }
-
-.toast-move {
-  transition: transform 0.3s ease;
-}
-</style> 
+</style>

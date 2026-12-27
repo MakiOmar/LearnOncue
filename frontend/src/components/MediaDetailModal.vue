@@ -205,6 +205,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/utils/format'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaAPI } from '@/services/api'
@@ -261,12 +262,12 @@ const saveChanges = async () => {
 
 const deleteMedia = async () => {
   const result = await Swal.fire({
-    title: t('common.confirm'),
+    title: t('common.delete_named', { name: props.media.title || props.media.original_filename }),
     text: t('media.delete_confirm'),
+    focusCancel: true,
     icon: 'warning',
     showCancelButton: true,
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#6b7280',
+    customClass: { confirmButton: 'swal-confirm-delete' },
     confirmButtonText: t('common.delete'),
     cancelButtonText: t('common.cancel')
   })
@@ -304,9 +305,6 @@ const formatFileSize = (bytes: number) => {
   return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
 }
 
-const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString()
-}
 
 const showToast = (message: string, type: 'success' | 'error' | 'warning' = 'success') => {
   const icon = type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'success'

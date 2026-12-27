@@ -298,6 +298,9 @@
 </template>
 
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
+import { formatDate } from '@/utils/format'
+import { confirmDelete } from '@/composables/useSwal'
 import { ref, computed, onMounted } from 'vue'
 import { contentAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
@@ -311,7 +314,7 @@ const subjects = ref<any[]>([])
 const loading = ref(false)
 const submitting = ref(false)
 const searchQuery = ref('')
-const subjectFilter = ref('')
+const subjectFilter = ref<string | number>(useRoute().query.subject_id ? Number(useRoute().query.subject_id) : '')
 const typeFilter = ref('')
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
@@ -388,9 +391,6 @@ const debounceSearch = () => {
   }, 300)
 }
 
-const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString()
-}
 
 const createContent = async () => {
   submitting.value = true
@@ -440,7 +440,7 @@ const updateContent = async () => {
 }
 
 const deleteContent = async (item: any) => {
-  if (!confirm(`Are you sure you want to delete "${item.title}"?`)) return
+  if (!(await confirmDelete(item.title_ar || item.title))) return
   
   try {
     await contentAPI.delete(item.id)

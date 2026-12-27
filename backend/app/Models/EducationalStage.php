@@ -15,6 +15,8 @@ class EducationalStage extends Model
         'name',
         'name_ar',
         'name_en',
+        'description',
+        'description_ar',
         'age_min',
         'age_max',
         'sort_order',

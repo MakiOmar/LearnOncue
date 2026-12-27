@@ -6,7 +6,6 @@
     >
       {{ $t('navigation.skip_to_content') }}
     </a>
-    <div id="admin-live-region" class="sr-only" aria-live="polite" aria-atomic="true" />
     <nav class="sticky top-0 z-50 text-white" :style="{ background: brand.primary_color || '#1E1B4B' }">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">

@@ -64,7 +64,10 @@
     "sending": "جاري الإرسال...",
     "importing": "جاري الاستيراد...",
     "open_menu": "فتح القائمة",
-    "close_menu": "إغلاق القائمة"
+    "close_menu": "إغلاق القائمة",
+    "delete_named": "حذف \"{name}\"؟",
+    "delete_irreversible": "لا يمكن التراجع عن هذا الإجراء.",
+    "leave_page": "مغادرة الصفحة"
   },
   "auth": {
     "login": "تسجيل الدخول",
@@ -413,7 +416,8 @@
     "school_types_help_text": "حدد أنواع المدارس التي تنطبق عليها هذه المرحلة التعليمية. جميع الأنواع محددة بشكل افتراضي.",
     "mark_required": "وضع علامة كمطلوب",
     "required": "مطلوب",
-    "no_school_types": "لا توجد أنواع مدارس محددة"
+    "no_school_types": "لا توجد أنواع مدارس محددة",
+    "delete_warning": "سيؤدي هذا أيضًا إلى حذف المواد والمحتوى والبيانات المرتبطة بهذه المرحلة. لا يمكن التراجع عن هذا الإجراء."
   },
   "school_types": {
     "title": "أنواع المدارس",
@@ -456,7 +460,8 @@
     "error_updating_school_type": "خطأ في تحديث نوع المدرسة",
     "error_deleting_school_type": "خطأ في حذف نوع المدرسة",
     "name_placeholder": "أدخل اسم نوع المدرسة",
-    "description_placeholder": "أدخل الوصف"
+    "description_placeholder": "أدخل الوصف",
+    "in_use": "نوع المدرسة هذا مرتبط بمراحل تعليمية ولا يمكن حذفه."
   },
   "subjects": {
     "title": "المواد الدراسية",
@@ -541,7 +546,8 @@
     "name_ar_exists": "توجد مادة بهذا الاسم العربي بالفعل",
     "name_en_exists": "توجد مادة بهذا الاسم الإنجليزي بالفعل",
     "error_checking_duplicate": "فشل التحقق من تكرار أسماء المواد",
-    "subject_description_placeholder": "أدخل وصف المادة"
+    "subject_description_placeholder": "أدخل وصف المادة",
+    "in_use": "لا يمكن حذف مادة مرتبطة بمحتوى."
   },
   "educational_paths": {
     "title": "المسارات التعليمية",
@@ -589,7 +595,8 @@
     "error_loading_levels": "خطأ في تحميل المستويات",
     "error_creating_path": "خطأ في إنشاء المسار التعليمي",
     "error_updating_path": "خطأ في تحديث المسار التعليمي",
-    "error_deleting_path": "خطأ في حذف المسار التعليمي"
+    "error_deleting_path": "خطأ في حذف المسار التعليمي",
+    "in_use": "لا يمكن حذف مسار تعليمي مرتبط بمحتوى."
   },
   "content": {
     "title": "المحتوى",
@@ -711,7 +718,8 @@
     "error_saving_data": "خطأ في حفظ البيانات",
     "error_deleting_data": "خطأ في حذف البيانات",
     "saving": "جاري الحفظ...",
-    "loading": "جاري التحميل..."
+    "loading": "جاري التحميل...",
+    "in_use": "لا يمكن حذف مستوى مرتبط بمواد أو دورات."
   },
   "students": {
     "title": "الطلاب",
@@ -891,16 +899,22 @@
   },
   "validation": {
     "required": "هذا الحقل مطلوب",
-    "email": "يرجى إدخال عنوان بريد إلكتروني صحيح",
+    "email": "صيغة البريد الإلكتروني غير صحيحة",
     "min_length": "يجب أن يكون هذا الحقل على الأقل {min} أحرف",
     "max_length": "يجب ألا يتجاوز هذا الحقل {max} حرف",
-    "password_match": "كلمات المرور غير متطابقة",
+    "password_match": "كلمتا المرور غير متطابقتين",
     "password_strength": "يجب أن تكون كلمة المرور 8 أحرف على الأقل وتحتوي على أحرف كبيرة وصغيرة وأرقام ورمز خاص",
-    "phone_format": "يرجى إدخال رقم هاتف صحيح",
+    "phone_format": "رقم الهاتف غير صحيح",
     "url_format": "يرجى إدخال رابط صحيح",
     "numeric": "يجب أن يكون هذا الحقل رقماً",
     "positive": "يجب أن يكون هذا الحقل رقماً موجباً",
-    "integer": "يجب أن يكون هذا الحقل رقماً صحيحاً"
+    "integer": "يجب أن يكون هذا الحقل رقماً صحيحاً",
+    "password_min": "كلمة المرور يجب أن تكون {min} أحرف على الأقل",
+    "email_taken": "هذا البريد الإلكتروني مستخدم بالفعل",
+    "min_value": "أدخل قيمة لا تقل عن {min}",
+    "max_value": "أدخل قيمة لا تزيد عن {max}",
+    "invalid": "هذه القيمة غير صحيحة",
+    "summary": "يرجى تصحيح {count} حقول"
   },
   "messages": {
     "welcome_message": "مرحباً بك في LearnOnCue",
@@ -1717,7 +1731,13 @@
     "teachers": "لا يوجد معلمون بانتظار الاعتماد.",
     "payment_requests": "لا توجد طلبات دفع.",
     "content": "لا يوجد محتوى بعد.",
-    "create_content": "إضافة محتوى"
+    "create_content": "إضافة محتوى",
+    "records": "سجلات",
+    "empty_title": "لا يوجد {entity} بعد",
+    "no_results_title": "لا يوجد {entity} يطابق هذه المرشحات",
+    "no_results_body": "جرّب تغيير البحث أو مسح المرشحات",
+    "clear_title": "لا يوجد {entity} بانتظار المراجعة",
+    "clear_body": "ستظهر هنا الطلبات الجديدة تلقائيًا"
   },
   "student_dashboard": {
     "student_dashboard": "لوحة الطالب",
@@ -1732,5 +1752,49 @@
     "view_learning_content": "عرض المحتوى التعليمي",
     "view_my_progress": "عرض تقدمي",
     "recent_activity": "النشاط الأخير"
+  },
+  "ui": {
+    "breadcrumbs": "مسار التنقل",
+    "generic_error": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "network_error": "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.",
+    "too_many_requests": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+    "forbidden": "ليست لديك صلاحية لتنفيذ هذا الإجراء.",
+    "not_found": "هذا السجل لم يعد موجودًا.",
+    "load_error": "تعذر تحميل البيانات",
+    "actions_for": "إجراءات: {name}",
+    "clear_all": "مسح الكل",
+    "loading": "جارٍ التحميل",
+    "updating": "جارٍ التحديث",
+    "name_ar": "الاسم (بالعربية)",
+    "name_en": "الاسم (بالإنجليزية)",
+    "description_ar": "الوصف (بالعربية)",
+    "description_en": "الوصف (بالإنجليزية)",
+    "saved": "تم حفظ {name}",
+    "deleted": "تم حذف {name}",
+    "selected_count": "تم تحديد {count} من {total}",
+    "and_more": "و {count} آخرين",
+    "clear_selection": "إلغاء التحديد",
+    "select_all": "تحديد الكل",
+    "select_row": "تحديد {name}",
+    "results": "النتائج: {count}",
+    "remove_filter": "إزالة المرشح {name}",
+    "previous": "السابق",
+    "next": "التالي",
+    "page_of": "صفحة {page} من {pages}",
+    "pagination": "التنقل بين الصفحات",
+    "per_page": "عدد الصفوف في الصفحة",
+    "sort_by": "ترتيب حسب {name}",
+    "all": "الكل",
+    "no_options": "لا توجد خيارات متاحة بعد",
+    "in_use": "هذا السجل مرتبط ببيانات أخرى ولا يمكن حذفه.",
+    "mark_required": "مطلوب",
+    "select_stage_first": "اختر المرحلة التعليمية أولًا",
+    "entities": {
+      "school_types": "أنواع مدارس",
+      "stages": "مراحل تعليمية",
+      "levels": "مستويات",
+      "paths": "مسارات تعليمية",
+      "subjects": "مواد دراسية"
+    }
   }
 }

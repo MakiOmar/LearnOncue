@@ -343,6 +343,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDelete } from '@/composables/useSwal'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
@@ -438,8 +439,6 @@ const generateDemoLessons = async () => {
     text: t('lessons.generate_demo_confirm_text'),
     icon: 'question',
     showCancelButton: true,
-    confirmButtonColor: '#9333ea',
-    cancelButtonColor: '#6b7280',
     confirmButtonText: t('lessons.generate_demo_confirm'),
     cancelButtonText: t('common.cancel')
   })
@@ -525,7 +524,7 @@ const generateDemoLessons = async () => {
       icon: 'success',
       title: t('lessons.demo_generated_title'),
       text: t('lessons.demo_generated_text', { count: successCount }),
-      confirmButtonColor: '#9333ea'
+      confirmButtonText: t('common.ok')
     })
   } catch (error: any) {
     console.error('Failed to generate demo lessons:', error)
@@ -533,7 +532,7 @@ const generateDemoLessons = async () => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('lessons.demo_generation_failed'),
-      confirmButtonColor: '#dc2626'
+      confirmButtonText: t('common.ok')
     })
   } finally {
     generatingDemo.value = false
@@ -633,8 +632,8 @@ const saveLesson = async () => {
   }
 }
 
-const confirmDeleteLesson = (lesson: any) => {
-  if (confirm(t('lessons.confirm_delete', { title: lesson.title }))) {
+const confirmDeleteLesson = async (lesson: any) => {
+  if (await confirmDelete(lesson.title, t('lessons.confirm_delete', { title: lesson.title }))) {
     deleteLesson(lesson.id)
   }
 }

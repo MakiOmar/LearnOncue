@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\EducationalPath;
 use App\Traits\ApiResponse;
+use App\Support\BilingualName;
 use Illuminate\Http\Request;
 
 class EducationalPathController extends Controller
@@ -37,6 +38,7 @@ class EducationalPathController extends Controller
      */
     public function store(Request $request)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'name_ar' => 'required|string|max:255',
@@ -113,6 +115,7 @@ class EducationalPathController extends Controller
      */
     public function update(Request $request, EducationalPath $educationalPath)
     {
+        BilingualName::fill($request);
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'name_ar' => 'sometimes|required|string|max:255',

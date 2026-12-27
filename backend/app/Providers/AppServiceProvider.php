@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\SetValidationLocale;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Validator as ValidationValidator;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,6 +25,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Validator::resolver(function ($translator, $data, $rules, $messages, $attributes) {
+            $locale = SetValidationLocale::locale();
+            if ($locale && $locale !== $translator->getLocale()) {
+                $translator = clone $translator;
+                $translator->setLocale($locale);
+            }
+
+            return new ValidationValidator($translator, $data, $rules, $messages, $attributes);
+        });
+
         RateLimiter::for('auth', function (Request $request) {
             $limit = max(1, (int) config('http-rate-limits.auth_per_minute', 5));
             $email = strtolower(substr((string) $request->input('email', ''), 0, 255));

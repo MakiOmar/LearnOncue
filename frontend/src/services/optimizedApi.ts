@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import axios from 'axios'
 import { useCache, CACHE_KEYS, CACHE_INVALIDATION_RULES } from '@/composables/useCache'
 
@@ -16,6 +17,7 @@ const api = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
+    config.headers['Accept-Language'] = i18n.global.locale.value
     const token = localStorage.getItem('auth_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`

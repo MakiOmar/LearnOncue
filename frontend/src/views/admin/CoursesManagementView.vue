@@ -844,6 +844,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/utils/format'
+import { confirmDelete } from '@/composables/useSwal'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -1276,7 +1278,7 @@ const saveCourse = async () => {
 }
 
 const deleteCourse = async (course: any) => {
-  if (!confirm(t('courses.delete_confirm', { title: course?.title }))) {
+  if (!(await confirmDelete(course?.title, t('courses.delete_confirm', { title: course?.title })))) {
     return
   }
 
@@ -1297,11 +1299,6 @@ const generateDemoCourses = async () => {
     showCancelButton: true,
     confirmButtonText: t('common.yes'),
     cancelButtonText: t('common.no'),
-    customClass: {
-      confirmButton: 'swal2-confirm-custom',
-      cancelButton: 'swal2-cancel-custom'
-    },
-    buttonsStyling: false
   })
 
   if (!result.isConfirmed) return
@@ -1410,10 +1407,6 @@ const generateDemoCourses = async () => {
         icon: 'success',
         title: t('common.success'),
         text: t('courses.demo_courses_success', { count: successCount }),
-        customClass: {
-          confirmButton: 'swal2-confirm-custom'
-        },
-        buttonsStyling: false
       })
       loadCourses()
     } else {
@@ -1490,9 +1483,6 @@ const getStatusClass = (status: string) => {
   return classes[status] || 'bg-gray-100 text-gray-800'
 }
 
-const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString()
-}
 
 const getPageNumbers = () => {
   if (!pagination.value) return []

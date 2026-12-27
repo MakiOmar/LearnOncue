@@ -48,9 +48,9 @@ class Level extends Model
                     ->withTimestamps();
     }
 
-    public function content(): HasMany
+    public function courses(): HasMany
     {
-        return $this->hasMany(Content::class);
+        return $this->hasMany(Course::class);
     }
 
     public function users(): HasMany
