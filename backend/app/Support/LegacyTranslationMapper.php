@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Content;
+use App\Models\ContentTopic;
+use App\Models\ContentTopicTranslation;
 use App\Models\Course;
 use App\Models\CourseTranslation;
 use App\Models\EducationalPath;
@@ -99,6 +101,14 @@ class LegacyTranslationMapper
         ], QuizOptionTranslation::class, ['option_text', 'explanation']);
     }
 
+    public static function contentTopic(ContentTopic $topic): Collection
+    {
+        return self::mergeLocales([
+            'ar' => ['name' => $topic->topic_name_ar],
+            'en' => ['name' => $topic->topic_name_en],
+        ], ContentTopicTranslation::class, ['name']);
+    }
+
     public static function content(Content $content): Collection
     {
         return self::mergeLocales([
@@ -169,6 +179,7 @@ class LegacyTranslationMapper
                 QuizQuestionTranslation::class => TranslationCompleteness::ENTITY_QUIZ_QUESTION,
                 QuizOptionTranslation::class => TranslationCompleteness::ENTITY_QUIZ_OPTION,
                 ContentTranslation::class => TranslationCompleteness::ENTITY_CONTENT,
+                ContentTopicTranslation::class => TranslationCompleteness::ENTITY_CONTENT_TOPIC,
                 EducationalStageTranslation::class => TranslationCompleteness::ENTITY_EDUCATIONAL_STAGE,
                 EducationalPathTranslation::class => TranslationCompleteness::ENTITY_EDUCATIONAL_PATH,
                 LevelTranslation::class => TranslationCompleteness::ENTITY_LEVEL,

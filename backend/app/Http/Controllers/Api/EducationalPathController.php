@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\EducationalPath;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use App\Support\BilingualName;
 use Illuminate\Http\Request;
@@ -30,6 +31,8 @@ class EducationalPathController extends Controller
         }
 
         $paths = $query->get();
+        TranslationApiHelper::presentEducationalPaths($paths, $request);
+
         return $this->successResponse($paths, 'Educational paths retrieved successfully');
     }
 
@@ -102,10 +105,13 @@ class EducationalPathController extends Controller
     /**
      * Display the specified educational path.
      */
-    public function show(EducationalPath $educationalPath)
+    public function show(Request $request, EducationalPath $educationalPath)
     {
+        $educationalPath->load(['educationalStage', 'schoolTypes']);
+        TranslationApiHelper::presentEducationalPaths(collect([$educationalPath]), $request);
+
         return $this->successResponse(
-            $educationalPath->load(['educationalStage', 'schoolTypes']),
+            $educationalPath,
             'Educational path retrieved successfully'
         );
     }

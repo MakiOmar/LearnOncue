@@ -7,6 +7,7 @@ use App\Models\EducationalStage;
 use App\Models\Subject;
 use App\Traits\ApiResponse;
 use App\Support\BilingualName;
+use App\Support\TranslationApiHelper;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +18,7 @@ class EducationalStageController extends Controller
     /**
      * Display a listing of educational stages.
      */
-    public function index()
+    public function index(Request $request)
     {
         $stages = EducationalStage::with(['schoolTypes', 'semesters', 'subjects'])
             ->addSelect(['subjects_count' => Subject::countForStageSubquery()])
@@ -27,6 +28,8 @@ class EducationalStageController extends Controller
                 });
             }])
             ->get();
+        TranslationApiHelper::presentEducationalStages($stages, $request);
+
         return $this->successResponse($stages, 'Educational stages retrieved successfully');
     }
 
@@ -90,10 +93,13 @@ class EducationalStageController extends Controller
     /**
      * Display the specified educational stage.
      */
-    public function show(EducationalStage $educationalStage)
+    public function show(Request $request, EducationalStage $educationalStage)
     {
+        $educationalStage->load(['schoolTypes', 'semesters', 'subjects']);
+        TranslationApiHelper::presentEducationalStages(collect([$educationalStage]), $request);
+
         return $this->successResponse(
-            $educationalStage->load(['schoolTypes', 'semesters', 'subjects']),
+            $educationalStage,
             'Educational stage retrieved successfully'
         );
     }

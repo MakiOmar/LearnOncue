@@ -11,6 +11,7 @@ use App\Models\QuizOption;
 use App\Models\QuizQuestion;
 use App\Services\QuizGradingService;
 use App\Support\Pagination;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -31,7 +32,7 @@ class QuizController extends Controller
     public function index(Request $request)
     {
         $query = Quiz::with([
-            'course:id,title,title_ar,title_en,instructor_id',
+            'course:id,title,title_ar,title_en,instructor_id,language_code',
             'lesson:id,title,title_ar,title_en',
             'questions:id,quiz_id,question,type,points,order_index',
         ]);
@@ -78,6 +79,8 @@ class QuizController extends Controller
         }
 
         $quizzes = $query->paginate(Pagination::perPage($request));
+        $forPublic = ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user);
+        TranslationApiHelper::presentQuizzes($quizzes, $request, $forPublic);
 
         return $this->successResponse($quizzes, 'Quizzes retrieved successfully');
     }
@@ -144,11 +147,11 @@ class QuizController extends Controller
     /**
      * Display the specified quiz.
      */
-    public function show(Quiz $quiz)
+    public function show(Request $request, Quiz $quiz)
     {
         $this->ensureLessonQuizPublished($quiz);
 
-        $user = request()->user('sanctum') ?? auth()->user();
+        $user = $request->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
 
         if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
@@ -156,13 +159,15 @@ class QuizController extends Controller
         }
 
         $quiz->load([
-            'course:id,title,title_ar,title_en',
+            'course:id,title,title_ar,title_en,language_code,instructor_id',
             'lesson:id,title,title_ar,title_en',
             'questions' => function ($query) {
                 $query->with(['options' => fn ($q) => $q->orderBy('order_index')])
                     ->orderBy('order_index');
             },
         ]);
+
+        $quiz = TranslationApiHelper::presentQuizModel($quiz, $request, $isManager, ! $isManager);
 
         if (! $isManager) {
             $quizData = $quiz->toArray();
@@ -277,6 +282,13 @@ class QuizController extends Controller
         }
 
         $questions = $quiz->getQuestionsForAttempt();
+        $quiz->loadMissing(['course:id,language_code']);
+        $questions = TranslationApiHelper::presentQuizQuestions(
+            $questions,
+            $quiz->course?->language_code,
+            false,
+            true,
+        );
 
         return $this->successResponse(
             $this->gradingService->sanitizeQuestionsForStudent($questions),
@@ -287,9 +299,9 @@ class QuizController extends Controller
     /**
      * Get quiz questions (student-safe unless manager).
      */
-    public function questions(Quiz $quiz)
+    public function questions(Request $request, Quiz $quiz)
     {
-        $user = request()->user('sanctum') ?? auth()->user();
+        $user = $request->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
 
         if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
@@ -297,6 +309,13 @@ class QuizController extends Controller
         }
 
         $questions = $quiz->getQuestionsForAttempt();
+        $quiz->loadMissing(['course:id,language_code,instructor_id']);
+        $questions = TranslationApiHelper::presentQuizQuestions(
+            $questions,
+            $quiz->course?->language_code,
+            $isManager,
+            ! $isManager,
+        );
 
         if ($isManager) {
             return $this->successResponse($questions, 'Quiz questions retrieved successfully');
@@ -675,19 +694,28 @@ class QuizController extends Controller
         return $this->successResponse($stats, 'Quiz statistics retrieved successfully');
     }
 
-    public function byCourse($courseId)
+    public function byCourse(Request $request, $courseId)
     {
-        $quizzes = Quiz::with(['lesson:id,title,title_ar,title_en'])
+        $quizzes = Quiz::with(['lesson:id,title,title_ar,title_en', 'course:id,language_code,instructor_id'])
             ->where('course_id', $courseId)
             ->orderBy('created_at', 'desc')
             ->get();
 
+        $user = $request->user('sanctum') ?? $request->user();
+        TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
+
         return $this->successResponse($quizzes, 'Course quizzes retrieved successfully');
     }
 
-    public function byLesson($lessonId)
+    public function byLesson(Request $request, $lessonId)
     {
-        $quizzes = Quiz::where('lesson_id', $lessonId)->orderBy('created_at', 'desc')->get();
+        $quizzes = Quiz::with(['course:id,language_code,instructor_id'])
+            ->where('lesson_id', $lessonId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $user = $request->user('sanctum') ?? $request->user();
+        TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
 
         return $this->successResponse($quizzes, 'Lesson quizzes retrieved successfully');
     }

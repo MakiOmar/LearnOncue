@@ -10,6 +10,7 @@ use App\Services\LessonAccessService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Support\Slug;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ class LessonController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Lesson::with(['course:id,title,title_ar,title_en,instructor_id']);
+        $query = Lesson::with(['course:id,title,title_ar,title_en,instructor_id,language_code']);
 
         $user = $request->user();
         if (RoleHelper::isTeacher($user) && ! RoleHelper::isAdmin($user)) {
@@ -70,6 +71,9 @@ class LessonController extends Controller
         }
 
         $lessons = $query->paginate(Pagination::perPage($request));
+        $user = $request->user('sanctum') ?? $request->user();
+        $forPublic = ! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user);
+        TranslationApiHelper::presentLessons($lessons, $request, $forPublic);
 
         return $this->successResponse($lessons, 'Lessons retrieved successfully');
     }
@@ -178,7 +182,9 @@ class LessonController extends Controller
         $this->loadLessonQuiz($lesson);
         $lesson->setAttribute('quiz_id', $lesson->quiz?->id);
 
-        $lesson->load('course:id,title,title_ar,title_en,instructor_id');
+        $lesson->load('course:id,title,title_ar,title_en,instructor_id,language_code');
+        $forPublic = ! app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
+        $lesson = TranslationApiHelper::presentLessonModel($lesson, $request, $forPublic);
 
         return $this->successResponse($lesson, 'Lesson retrieved successfully');
     }
@@ -316,18 +322,23 @@ class LessonController extends Controller
                 return $lesson;
             });
 
+        TranslationApiHelper::presentLessons($lessons, $request, $user === null);
+
         return $this->successResponse($lessons, 'Course lessons retrieved successfully');
     }
 
     /**
      * Get lessons by type.
      */
-    public function byType($type)
+    public function byType(Request $request, $type)
     {
-        $lessons = Lesson::with(['course:id,title,title_ar,title_en'])
+        $lessons = Lesson::with(['course:id,title,title_ar,title_en,language_code,instructor_id'])
             ->where('type', $type)
             ->orderBy('created_at', 'desc')
             ->get();
+
+        $user = $request->user('sanctum') ?? $request->user();
+        TranslationApiHelper::presentLessons($lessons, $request, $user === null);
 
         return $this->successResponse($lessons, 'Lessons by type retrieved successfully');
     }

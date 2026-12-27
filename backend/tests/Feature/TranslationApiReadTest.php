@@ -70,4 +70,49 @@ class TranslationApiReadTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.data.0.title', 'Table English');
     }
+
+    public function test_educational_stages_include_translation_metadata(): void
+    {
+        $this->getJson('/api/educational-stages', ['X-Content-Locale' => 'en'])
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    ['translation' => ['requested_locale', 'resolved_locale', 'is_fallback', 'available_locales']],
+                ],
+            ]);
+    }
+
+    public function test_quiz_show_includes_question_translation_block(): void
+    {
+        $teacher = $this->makeUser('teacher');
+        $course = $this->makeCourse($teacher, ['language_code' => 'ar']);
+        $lesson = $this->makeLesson($course);
+        $quiz = $this->makeQuiz($course, $lesson, [
+            'title_ar' => 'اختبار',
+            'title_en' => 'Quiz EN',
+        ]);
+        $question = \App\Models\QuizQuestion::create([
+            'quiz_id' => $quiz->id,
+            'question' => 'Q',
+            'question_ar' => 'سؤال',
+            'question_en' => 'Question EN',
+            'type' => 'multiple_choice',
+            'points' => 1,
+            'order_index' => 1,
+        ]);
+        \App\Models\QuizOption::create([
+            'question_id' => $question->id,
+            'option_text' => 'A',
+            'option_text_en' => 'Option EN',
+            'order_index' => 1,
+        ]);
+
+        \Laravel\Sanctum\Sanctum::actingAs($teacher);
+
+        $this->getJson("/api/quizzes/{$quiz->id}", ['X-Content-Locale' => 'en'])
+            ->assertOk()
+            ->assertJsonPath('data.translation.resolved_locale', 'en')
+            ->assertJsonPath('data.questions.0.translation.resolved_locale', 'en')
+            ->assertJsonPath('data.questions.0.question', 'Question EN');
+    }
 }

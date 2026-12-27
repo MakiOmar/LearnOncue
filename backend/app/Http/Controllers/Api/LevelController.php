@@ -8,6 +8,7 @@ use App\Models\EducationalStage;
 use App\Traits\ApiResponse;
 use App\Http\Middleware\SetValidationLocale;
 use App\Support\BilingualName;
+use App\Support\TranslationApiHelper;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,6 +40,7 @@ class LevelController extends Controller
         }
 
         $levels = $query->ordered()->get();
+        TranslationApiHelper::presentLevels($levels, $request);
 
         return $this->successResponse($levels, 'Levels retrieved successfully');
     }
@@ -80,10 +82,13 @@ class LevelController extends Controller
     /**
      * Display the specified level.
      */
-    public function show(Level $level)
+    public function show(Request $request, Level $level)
     {
+        $level->load('educationalStage');
+        TranslationApiHelper::presentLevels(collect([$level]), $request);
+
         return $this->successResponse(
-            $level->load('educationalStage'),
+            $level,
             'Level retrieved successfully'
         );
     }

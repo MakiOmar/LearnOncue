@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Content;
 use App\Support\Pagination;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -37,6 +38,8 @@ class ContentController extends Controller
         Pagination::sort($query, $request, ['title_ar', 'title_en', 'status', 'duration', 'created_at']);
 
         $content = $query->paginate(Pagination::perPage($request));
+        TranslationApiHelper::presentContent($content, $request, ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user));
+
         return $this->successResponse($content, 'Content retrieved successfully');
     }
 
@@ -66,10 +69,11 @@ class ContentController extends Controller
             return $this->errorResponse('Content not found', 404);
         }
 
-        return $this->successResponse(
-            $content->load(['subject', 'educationalStage', 'teacher']),
-            'Content retrieved successfully'
-        );
+        $content->load(['subject', 'educationalStage', 'teacher']);
+        $adminExact = TranslationApiHelper::adminExactContent($request, $content);
+        TranslationApiHelper::presentContent(collect([$content]), $request, ! $adminExact);
+
+        return $this->successResponse($content, 'Content retrieved successfully');
     }
 
     /**
@@ -160,6 +164,8 @@ class ContentController extends Controller
             ->with(['subject', 'educationalStage', 'teacher'])
             ->orderBy('created_at', 'desc')
             ->paginate(Pagination::perPage($request));
+
+        TranslationApiHelper::presentContent($content, $request, true);
 
         return $this->successResponse($content, 'Search results retrieved successfully');
     }
