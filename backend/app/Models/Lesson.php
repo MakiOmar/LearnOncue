@@ -58,6 +58,11 @@ class Lesson extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(LessonTranslation::class);
+    }
+
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);

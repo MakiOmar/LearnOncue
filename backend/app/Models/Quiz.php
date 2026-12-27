@@ -50,6 +50,11 @@ class Quiz extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(QuizTranslation::class);
+    }
+
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);

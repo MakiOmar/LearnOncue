@@ -34,6 +34,11 @@ class School extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(SchoolTranslation::class);
+    }
+
     public function schoolType(): BelongsTo
     {
         return $this->belongsTo(SchoolType::class);

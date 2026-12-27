@@ -32,6 +32,11 @@ class EducationalStage extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(EducationalStageTranslation::class);
+    }
+
     public function schoolTypes(): BelongsToMany
     {
         return $this->belongsToMany(SchoolType::class, 'educational_stage_school_types')

@@ -105,6 +105,11 @@ class Course extends Model
         return $this->belongsTo(Currency::class);
     }
 
+    public function translations(): HasMany
+    {
+        return $this->hasMany(CourseTranslation::class);
+    }
+
     public function lessons(): HasMany
     {
         return $this->hasMany(Lesson::class)->orderBy('order_index');

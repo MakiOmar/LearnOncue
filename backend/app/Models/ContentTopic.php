@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ContentTopic extends Model
 {
@@ -22,6 +23,11 @@ class ContentTopic extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(ContentTopicTranslation::class);
+    }
+
     public function content(): BelongsTo
     {
         return $this->belongsTo(Content::class);

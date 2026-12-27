@@ -26,6 +26,11 @@ class EducationalPath extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(EducationalPathTranslation::class);
+    }
+
     public function educationalStage(): BelongsTo
     {
         return $this->belongsTo(EducationalStage::class);
