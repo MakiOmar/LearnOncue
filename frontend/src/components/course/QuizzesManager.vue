@@ -577,8 +577,18 @@
                         <input
                           v-model="option.option_text"
                           type="text"
+                          dir="rtl"
+                          lang="ar"
                           class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                           :placeholder="$t('quizzes.option_text_placeholder', { number: oIndex + 1 })"
+                        />
+                        <input
+                          v-model="option.option_text_en"
+                          type="text"
+                          dir="ltr"
+                          lang="en"
+                          class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          placeholder="EN"
                         />
                         <button
                           v-if="question.type === 'multiple_choice' && question.options.length > 2"
@@ -699,7 +709,11 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { quizzesAPI } from '@/services/api'
-import { quizQuestionTranslationsPayload, quizTranslationsPayload } from '@/utils/translationPayload'
+import {
+  quizOptionTranslationsPayload,
+  quizQuestionTranslationsPayload,
+  quizTranslationsPayload,
+} from '@/utils/translationPayload'
 import Swal from 'sweetalert2'
 import QuizMarksSummary from '@/components/quiz/QuizMarksSummary.vue'
 import QuizPreview from '@/components/quiz/QuizPreview.vue'
@@ -842,10 +856,10 @@ const addQuestion = () => {
     explanation_en: '',
     settings: {},
     options: [
-      { option_text: '', is_correct: true, order_index: 1 },
-      { option_text: '', is_correct: false, order_index: 2 },
-      { option_text: '', is_correct: false, order_index: 3 },
-      { option_text: '', is_correct: false, order_index: 4 }
+      { option_text: '', option_text_en: '', is_correct: true, order_index: 1 },
+      { option_text: '', option_text_en: '', is_correct: false, order_index: 2 },
+      { option_text: '', option_text_en: '', is_correct: false, order_index: 3 },
+      { option_text: '', option_text_en: '', is_correct: false, order_index: 4 }
     ],
     order_index: quizForm.value.questions.length + 1
   })
@@ -863,6 +877,7 @@ const addOption = (questionIndex: number) => {
   const question = quizForm.value.questions[questionIndex]
   question.options.push({
     option_text: '',
+    option_text_en: '',
     is_correct: false,
     order_index: question.options.length + 1
   })
@@ -924,7 +939,11 @@ const editQuiz = async (quiz: any) => {
         points: q.points || 10,
         explanation: q.explanation_ar || q.explanation || '',
         explanation_en: q.explanation_en || '',
-        options: q.options || [],
+        options: (q.options || []).map((o: any) => ({
+          ...o,
+          option_text: o.option_text_ar || o.option_text || '',
+          option_text_en: o.option_text_en || '',
+        })),
         order_index: q.order_index || 0
       }))
     }
@@ -978,11 +997,17 @@ const saveQuiz = async () => {
           ...qData,
           order_index: i + 1,
           ...(questionTranslations ? { translations: questionTranslations } : {}),
-          options: (options || []).map((o: any, j: number) => ({
-            ...o,
-            order_index: j + 1,
-            is_correct: questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
-          })),
+          options: (options || []).map((o: any, j: number) => {
+            const { option_text_en, ...optionRest } = o
+            const optionTranslations = quizOptionTranslationsPayload(o)
+            return {
+              ...optionRest,
+              order_index: j + 1,
+              is_correct:
+                questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
+              ...(optionTranslations ? { translations: optionTranslations } : {}),
+            }
+          }),
         }
 
         try {

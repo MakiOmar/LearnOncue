@@ -6,7 +6,7 @@
   <div v-else-if="!course" class="min-h-screen bg-gray-50 flex items-center justify-center">
     <div class="text-center">
       <h1 class="text-2xl font-bold text-gray-900 mb-4">{{ $t('courses.course_not_found') }}</h1>
-      <NuxtLink to="/courses" class="btn-primary">{{ $t('courses.browse_all_courses') }}</NuxtLink>
+      <NuxtLink :to="localePath('/courses')" class="btn-primary">{{ $t('courses.browse_all_courses') }}</NuxtLink>
     </div>
   </div>
 
@@ -29,7 +29,7 @@
         <nav class="flex mb-4" :aria-label="$t('common.breadcrumb')">
           <ol class="flex items-center flex-wrap gap-x-2 gap-y-1 text-sm">
             <li>
-              <NuxtLink to="/" class="text-white/70 hover:text-white transition-colors">
+              <NuxtLink :to="localePath('/')" class="text-white/70 hover:text-white transition-colors">
                 {{ $t('common.home') }}
               </NuxtLink>
             </li>
@@ -37,7 +37,7 @@
               <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
               </svg>
-              <NuxtLink to="/courses" class="text-white/70 hover:text-white transition-colors">
+              <NuxtLink :to="localePath('/courses')" class="text-white/70 hover:text-white transition-colors">
                 {{ $t('navigation.courses') }}
               </NuxtLink>
             </li>
@@ -363,7 +363,7 @@
                 
                 <div class="flex-1 min-w-0">
                   <NuxtLink 
-                    :to="`/courses/${relatedCourse.slug}`"
+                    :to="localePath(`/courses/${relatedCourse.slug}`)"
                     class="text-sm font-medium text-gray-900 hover:text-primary-600 line-clamp-2"
                   >
                     {{ relatedCourse.title }}
@@ -392,6 +392,7 @@
 <script setup lang="ts">
 const route = useRoute()
 const { locale: contentLocale } = useContentLocale()
+const { localePath } = useLocalizedRoute()
 
 const course = ref(null)
 const relatedCourses = ref([])

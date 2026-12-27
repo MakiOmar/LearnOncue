@@ -7,8 +7,8 @@
           <h1 class="text-4xl md:text-5xl font-extrabold leading-tight mb-5">{{ heroTitle }}</h1>
           <p class="text-lg text-slate-200 mb-8">{{ heroSubtitle }}</p>
           <div class="flex flex-col sm:flex-row gap-3">
-            <NuxtLink to="/courses" class="btn-primary text-center px-6 py-3">تصفح الدورات</NuxtLink>
-            <NuxtLink to="/register" class="border border-white/40 text-white px-6 py-3 rounded-xl text-center hover:bg-white/10">انضم كمعلم</NuxtLink>
+            <NuxtLink :to="localePath('/courses')" class="btn-primary text-center px-6 py-3">تصفح الدورات</NuxtLink>
+            <NuxtLink :to="localePath('/register')" class="border border-white/40 text-white px-6 py-3 rounded-xl text-center hover:bg-white/10">انضم كمعلم</NuxtLink>
           </div>
         </div>
         <div v-if="settings.hero_image_url" class="rounded-3xl overflow-hidden shadow-2xl">
@@ -40,13 +40,13 @@
           <NuxtLink
             v-for="stage in stages"
             :key="stage.id"
-            :to="`/courses?educational_stage_id=${stage.id}`"
+            :to="{ path: localePath('/courses'), query: { educational_stage_id: stage.id } }"
             class="bg-white rounded-2xl border border-slate-100 p-6 hover:shadow-md transition-shadow"
           >
             <div class="h-12 w-12 rounded-xl mb-4 flex items-center justify-center text-white" :style="{ background: settings.accent_color || '#0D9488' }">
               {{ (stage.name_ar || stage.name || '').charAt(0) }}
             </div>
-            <h3 class="font-bold text-lg">{{ stage.name_ar || stage.name }}</h3>
+            <h3 class="font-bold text-lg">{{ stage.name || stage.name_ar }}</h3>
           </NuxtLink>
         </div>
       </div>
@@ -56,7 +56,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between mb-8">
           <h2 class="text-3xl font-extrabold">دورات مميزة</h2>
-          <NuxtLink to="/courses" class="text-sm font-semibold" :style="{ color: settings.accent_color || '#0D9488' }">كل الدورات</NuxtLink>
+          <NuxtLink :to="localePath('/courses')" class="text-sm font-semibold" :style="{ color: settings.accent_color || '#0D9488' }">كل الدورات</NuxtLink>
         </div>
         <div v-if="loading" class="text-slate-500">جاري التحميل...</div>
         <div v-else-if="featuredCourses.length === 0" class="text-slate-500">لا توجد دورات منشورة حالياً.</div>
@@ -72,7 +72,7 @@
                   {{ course.pricing_type === 'free' ? 'مجاني' : `${course.price}` }}
                 </span>
               </div>
-              <NuxtLink :to="`/courses/${course.slug}`" class="btn-primary w-full text-center block">عرض الدورة</NuxtLink>
+              <NuxtLink :to="localePath(`/courses/${course.slug}`)" class="btn-primary w-full text-center block">عرض الدورة</NuxtLink>
             </div>
           </article>
         </div>
@@ -83,7 +83,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between mb-8">
           <h2 class="text-3xl font-extrabold">معلمون معتمدون</h2>
-          <NuxtLink to="/teachers" class="text-sm font-semibold" :style="{ color: settings.accent_color || '#0D9488' }">كل المعلمين</NuxtLink>
+          <NuxtLink :to="localePath('/teachers')" class="text-sm font-semibold" :style="{ color: settings.accent_color || '#0D9488' }">كل المعلمين</NuxtLink>
         </div>
         <div v-if="teachers.length === 0" class="text-slate-500">لا يوجد معلمون معتمدون حالياً.</div>
         <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -116,7 +116,7 @@
         <div class="rounded-3xl p-8 md:p-12 text-white" :style="{ background: settings.primary_color || '#1E1B4B' }">
           <h2 class="text-3xl font-extrabold mb-3">هل أنت معلم؟</h2>
           <p class="text-slate-200 mb-6">أنشئ حساب معلم، وبعد الاعتماد انشر دوراتك في الكتالوج الموحد.</p>
-          <NuxtLink to="/register" class="btn-primary inline-block px-6 py-3">سجّل كمعلم</NuxtLink>
+          <NuxtLink :to="localePath('/register')" class="btn-primary inline-block px-6 py-3">سجّل كمعلم</NuxtLink>
         </div>
       </div>
     </section>
@@ -125,6 +125,7 @@
 
 <script setup lang="ts">
 const { settings, brandName, tagline, heroTitle, heroSubtitle } = useSiteSettings()
+const { localePath } = useLocalizedRoute()
 useHead({
   title: `${brandName.value} - منصة تعليمية`,
   meta: [

@@ -47,7 +47,7 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
               <div class="flex items-center justify-between mb-6">
                 <h2 class="text-xl font-bold text-gray-900">{{ $t('dashboard.my_courses') }}</h2>
-                <NuxtLink to="/courses" class="text-sm font-medium text-primary-600 hover:text-primary-500">
+                <NuxtLink :to="localePath('/courses')" class="text-sm font-medium text-primary-600 hover:text-primary-500">
                   {{ $t('dashboard.browse_courses') }}
                 </NuxtLink>
               </div>
@@ -64,7 +64,7 @@
                 </div>
                 <p class="text-gray-900 font-medium mb-2">{{ $t('dashboard.no_enrolled_courses') }}</p>
                 <p class="text-gray-600 mb-6">{{ $t('dashboard.start_learning') }}</p>
-                <NuxtLink to="/courses" class="btn-primary inline-flex px-6 py-2">
+                <NuxtLink :to="localePath('/courses')" class="btn-primary inline-flex px-6 py-2">
                   {{ $t('dashboard.browse_courses') }}
                 </NuxtLink>
               </div>
@@ -108,7 +108,7 @@
               <h2 class="text-xl font-bold text-gray-900 mb-4">{{ $t('dashboard.continue_learning') }}</h2>
               <div class="space-y-3">
                 <NuxtLink
-                  to="/courses"
+                  :to="localePath('/courses')"
                   class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
                 >
                   <svg class="h-5 w-5 text-primary-600 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -117,7 +117,7 @@
                   <span class="text-gray-700">{{ $t('dashboard.browse_courses') }}</span>
                 </NuxtLink>
                 <NuxtLink
-                  to="/profile"
+                  :to="localePath('/profile')"
                   class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
                 >
                   <svg class="h-5 w-5 text-primary-600 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -138,6 +138,8 @@
 definePageMeta({
   layout: 'default'
 })
+
+const { localePath } = useLocalizedRoute()
 
 useHead({
   title: 'Student Dashboard - LearnOnCue',

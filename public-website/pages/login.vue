@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
       <div class="flex justify-center">
-        <NuxtLink to="/" class="flex items-center gap-2">
+        <NuxtLink :to="localePath('/')" class="flex items-center gap-2">
           <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold" :style="{ background: brandPrimary }">
             {{ brandName.charAt(0) }}
           </div>
@@ -14,7 +14,7 @@
       </h2>
       <p class="mt-2 text-center text-sm text-gray-600">
         {{ $t('auth.or') }}
-        <NuxtLink to="/register" class="font-medium text-primary-600 hover:text-primary-500">
+        <NuxtLink :to="localePath('/register')" class="font-medium text-primary-600 hover:text-primary-500">
           {{ $t('auth.create_new_account') }}
         </NuxtLink>
       </p>
@@ -110,7 +110,7 @@
             </div>
 
             <div class="text-sm">
-              <NuxtLink to="/forgot-password" class="font-medium text-primary-600 hover:text-primary-500">
+              <NuxtLink :to="localePath('/forgot-password')" class="font-medium text-primary-600 hover:text-primary-500">
                 {{ $t('auth.forgot_password') }}
               </NuxtLink>
             </div>
@@ -191,6 +191,7 @@ useHead({
 })
 
 const route = useRoute()
+const { localePath } = useLocalizedRoute()
 const { brandName, settings } = useSiteSettings()
 const brandPrimary = computed(() => settings.value.primary_color || '#1E1B4B')
 

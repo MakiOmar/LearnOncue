@@ -23,13 +23,15 @@
       </div>
 
       <div class="text-center mt-12">
-        <NuxtLink to="/register" class="btn-primary inline-block px-6 py-3">انضم كمعلم</NuxtLink>
+        <NuxtLink :to="localePath('/register')" class="btn-primary inline-block px-6 py-3">انضم كمعلم</NuxtLink>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+const { localePath } = useLocalizedRoute()
+
 const loading = ref(true)
 const teachers = ref<any[]>([])
 

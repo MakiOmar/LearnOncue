@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { buildNestedTranslations, courseTranslationsPayload, contentTranslationsPayload } from './translationPayload'
+import {
+  buildNestedTranslations,
+  contentTranslationsPayload,
+  courseTranslationsPayload,
+  quizOptionTranslationsPayload,
+} from './translationPayload'
 
 describe('translationPayload', () => {
   it('omits empty locales from nested payload', () => {
@@ -28,5 +33,11 @@ describe('translationPayload', () => {
 
   it('returns undefined when all fields empty', () => {
     expect(buildNestedTranslations({ ar: { title: '' }, en: { title: '  ' } })).toBeUndefined()
+  })
+
+  it('builds quiz option translations', () => {
+    const result = quizOptionTranslationsPayload({ option_text: 'نعم', option_text_en: 'Yes' })
+    expect(result?.en?.option_text).toBe('Yes')
+    expect(result?.ar?.option_text).toBe('نعم')
   })
 })
