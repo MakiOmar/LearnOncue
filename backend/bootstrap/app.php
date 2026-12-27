@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         }
 
         $middleware->append([\App\Http\Middleware\SetSecurityHeaders::class]);
+        $middleware->prependToGroup('api', [\App\Http\Middleware\SetContentLocaleFromRequest::class]);
         $middleware->appendToGroup('api', [\App\Http\Middleware\SetValidationLocale::class]);
         $middleware->throttleApi();
         $middleware->alias([
