@@ -938,7 +938,7 @@
     "site_name_required": "Enter a site name.",
     "email_invalid": "Enter a valid email address.",
     "leave_unsaved": "You have unsaved site settings. Leave this page and discard them?",
-    "unsaved_count": "{count} unsaved changes",
+    "unsaved_count": "Unsaved changes: {count}",
     "english_warning": "This English field contains Arabic text. Replace it with English so visitors see the right language.",
     "color_picker": "Pick {name}"
   },

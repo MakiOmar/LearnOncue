@@ -14,7 +14,7 @@
           >
             {{ section.label }}
             <template v-if="dirtySections.has(section.id)">
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-600" aria-hidden="true" />
+              <span class="forced-dot h-1.5 w-1.5 rounded-full bg-amber-600" aria-hidden="true" />
               <span class="sr-only">{{ $t('common.unsaved_changes') }}</span>
             </template>
           </a>

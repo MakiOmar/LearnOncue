@@ -220,4 +220,6 @@ const actionsFor = (language: Language): RowAction[] => [
   { key: 'default', label: t('admin.set_default'), icon: StarIcon, hidden: language.is_default, onSelect: () => setDefault(language) },
   { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, hidden: language.is_default || (language.courses_count || 0) > 0, onSelect: () => remove(language) },
 ]
+
+onMounted(loadLanguages)
 </script>
