@@ -11,4 +11,5 @@ return [
     'media_type_not_allowed' => 'نوع هذا الملف غير مسموح به.',
     'media_invalid_svg' => 'ملف SVG غير صالح أو يحتوي على محتوى غير آمن.',
     'essay_points_invalid' => 'أدخل درجة بين 0 و :max.',
+    'default_language_locked' => 'لا يمكن حذف اللغة الافتراضية أو تعطيلها.',
 ];

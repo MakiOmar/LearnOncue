@@ -118,7 +118,15 @@
     "password_reset_success_message": "تم إعادة تعيين كلمة المرور بنجاح! جاري التوجيه لتسجيل الدخول...",
     "passwords_dont_match": "كلمات المرور غير متطابقة",
     "failed_to_send_reset_link": "فشل إرسال رابط إعادة التعيين",
-    "failed_to_reset_password": "فشل إعادة تعيين كلمة المرور"
+    "failed_to_reset_password": "فشل إعادة تعيين كلمة المرور",
+    "create_account": "إنشاء حساب",
+    "create_account_subtitle": "انضم كطالب أو معلم.",
+    "account_type": "نوع الحساب",
+    "student_role_hint": "يمكن للطلاب بدء التعلم فورًا.",
+    "teacher_role_hint": "يراجع المسؤول حسابات المعلمين قبل أن تتمكن من نشر الدورات.",
+    "account_created": "تم إنشاء حسابك",
+    "account_created_body": "مرحبًا {name}. تم إنشاء حساب الطالب الخاص بك وتسجيل دخولك.",
+    "go_to_student_area": "الانتقال إلى مساحة التعلم"
   },
   "navigation": {
     "dashboard": "لوحة التحكم",
@@ -929,7 +937,10 @@
     "image_url_placeholder": "https://example.com/image.png",
     "site_name_required": "أدخل اسم الموقع.",
     "email_invalid": "أدخل بريداً إلكترونياً صالحاً.",
-    "leave_unsaved": "لديك إعدادات موقع غير محفوظة. هل تريد مغادرة الصفحة وتجاهلها؟"
+    "leave_unsaved": "لديك إعدادات موقع غير محفوظة. هل تريد مغادرة الصفحة وتجاهلها؟",
+    "unsaved_count": "{count} تغييرات غير محفوظة",
+    "english_warning": "يحتوي هذا الحقل الإنجليزي على نص عربي. استبدله بنص إنجليزي ليظهر للزوار باللغة الصحيحة.",
+    "color_picker": "اختيار {name}"
   },
   "language": {
     "title": "اللغة",
@@ -1704,7 +1715,11 @@
     "api_provider_required": "اختر مزود API قبل الحفظ.",
     "api_key_required": "أدخل مفتاح API قبل استخدام الأسعار التلقائية.",
     "save_settings": "حفظ إعدادات العملات",
-    "empty_action": "أضف أول عملة لبدء إدارة الأسعار."
+    "empty_action": "أضف أول عملة لبدء إدارة الأسعار.",
+    "saved_separately": "تُحفظ هذه الإعدادات بشكل منفصل عن قائمة العملات.",
+    "api_test_success": "تم الاتصال بمزود أسعار الصرف",
+    "rates_updated": "تم تحديث أسعار الصرف",
+    "no_exchange_rates": "لا توجد أسعار صرف لهذه العملة بعد."
   },
   "pages": {
     "about": {
@@ -1818,7 +1833,11 @@
     "languages_empty": "لا توجد لغات بعد.",
     "languages_empty_action": "أضف لغة لعرض الموقع بأكثر من لغة.",
     "close_add_language": "إغلاق إضافة لغة",
-    "flag_help": "رمز تعبيري اختياري يظهر بجانب اسم اللغة."
+    "flag_help": "رمز تعبيري اختياري يظهر بجانب اسم اللغة.",
+    "set_default": "تعيين كافتراضي",
+    "set_default_title": "تعيين {name} كلغة افتراضية؟",
+    "set_default_text": "تُستخدم اللغة الافتراضية عندما لا تكون هناك لغة أخرى محددة.",
+    "default_set": "أصبحت {name} اللغة الافتراضية"
   },
   "empty": {
     "default_title": "لا يوجد شيء هنا بعد",

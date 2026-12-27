@@ -118,7 +118,15 @@
     "password_reset_success_message": "Password reset successfully! Redirecting to login...",
     "passwords_dont_match": "Passwords do not match",
     "failed_to_send_reset_link": "Failed to send reset link",
-    "failed_to_reset_password": "Failed to reset password"
+    "failed_to_reset_password": "Failed to reset password",
+    "create_account": "Create account",
+    "create_account_subtitle": "Join as a student or a teacher.",
+    "account_type": "Account type",
+    "student_role_hint": "Students can start learning right away.",
+    "teacher_role_hint": "An admin reviews teacher accounts before you can publish courses.",
+    "account_created": "Your account is ready",
+    "account_created_body": "Welcome {name}. Your student account was created and you are signed in.",
+    "go_to_student_area": "Go to my learning area"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -929,7 +937,10 @@
     "image_url_placeholder": "https://example.com/image.png",
     "site_name_required": "Enter a site name.",
     "email_invalid": "Enter a valid email address.",
-    "leave_unsaved": "You have unsaved site settings. Leave this page and discard them?"
+    "leave_unsaved": "You have unsaved site settings. Leave this page and discard them?",
+    "unsaved_count": "{count} unsaved changes",
+    "english_warning": "This English field contains Arabic text. Replace it with English so visitors see the right language.",
+    "color_picker": "Pick {name}"
   },
   "language": {
     "title": "Language",
@@ -1561,7 +1572,11 @@
     "api_provider_required": "Select an API provider before saving.",
     "api_key_required": "Enter an API key before using automatic rates.",
     "save_settings": "Save currency settings",
-    "empty_action": "Add the first currency to start managing rates."
+    "empty_action": "Add the first currency to start managing rates.",
+    "saved_separately": "These settings are saved separately from the currency list.",
+    "api_test_success": "Connected to the exchange rate provider",
+    "rates_updated": "Exchange rates updated",
+    "no_exchange_rates": "No exchange rates for this currency yet."
   },
   "quizzes": {
     "generate_demo": "Generate Demo Quizzes",
@@ -1832,7 +1847,11 @@
     "languages_empty": "No languages yet.",
     "languages_empty_action": "Add a language to offer the site in more than one language.",
     "close_add_language": "Close add language",
-    "flag_help": "Optional emoji shown beside the language name."
+    "flag_help": "Optional emoji shown beside the language name.",
+    "set_default": "Set as default",
+    "set_default_title": "Set {name} as the default language?",
+    "set_default_text": "The default language is used when no other language is selected.",
+    "default_set": "{name} is now the default language"
   },
   "empty": {
     "default_title": "Nothing here yet",

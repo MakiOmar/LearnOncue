@@ -4,12 +4,12 @@
       :id="id"
       :checked="modelValue"
       type="checkbox"
-      class="mt-1 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+      class="form-checkbox mt-0.5 shrink-0"
       @change="onChange"
     />
     <span>
       <span class="block text-sm font-medium text-slate-900">{{ label }}</span>
-      <span v-if="help" class="block mt-0.5 text-xs text-slate-500">{{ help }}</span>
+      <span v-if="help" class="block mt-0.5 text-xs text-slate-600">{{ help }}</span>
     </span>
   </label>
 </template>

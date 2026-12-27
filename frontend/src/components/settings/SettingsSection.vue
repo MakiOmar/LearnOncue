@@ -1,8 +1,8 @@
 <template>
-  <section :id="id" class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-100">
+  <section :id="id" class="card scroll-mt-24" :aria-labelledby="`${id}-title`">
     <div class="mb-4">
-      <h2 class="text-lg font-bold text-slate-900">{{ title }}</h2>
-      <p v-if="description" class="mt-1 text-sm text-slate-500">{{ description }}</p>
+      <h2 :id="`${id}-title`" class="text-lg font-semibold text-slate-900">{{ title }}</h2>
+      <p v-if="description" class="mt-1 text-sm text-slate-600">{{ description }}</p>
     </div>
     <div class="space-y-4">
       <slot />

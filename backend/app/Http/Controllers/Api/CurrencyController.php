@@ -273,7 +273,7 @@ class CurrencyController extends Controller
         $exchangeRate->update([
             'rate' => $validated['rate'],
             'source' => $validated['source'],
-            'api_provider' => $validated['api_provider'],
+            'api_provider' => $validated['api_provider'] ?? null,
             'last_updated' => now(),
             'is_active' => true,
         ]);
