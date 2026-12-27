@@ -10,8 +10,10 @@ use App\Models\QuizAttempt;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
 use App\Services\QuizGradingService;
+use App\Support\NestedTranslations;
 use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
+use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -90,7 +92,7 @@ class QuizController extends Controller
      */
     public function store(Request $request, ?Course $course = null)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'title' => 'required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
@@ -111,7 +113,7 @@ class QuizController extends Controller
             'settings' => 'nullable|array',
             'available_from' => 'nullable|date',
             'available_until' => 'nullable|date|after:available_from',
-        ]);
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
 
         if ($course) {
             $validated['course_id'] = $course->id;
@@ -120,6 +122,8 @@ class QuizController extends Controller
         if (empty($validated['course_id']) && empty($validated['lesson_id'])) {
             return $this->errorResponse('Either course_id or lesson_id must be provided', 400);
         }
+
+        $translations = NestedTranslations::pull($validated);
 
         $courseModel = ! empty($validated['course_id'])
             ? Course::find($validated['course_id'])
@@ -132,11 +136,15 @@ class QuizController extends Controller
         DB::beginTransaction();
         try {
             $quiz = Quiz::create($validated);
+            app(TranslationWriteService::class)->syncQuiz($quiz, $validated, $translations);
             $quiz->load(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en']);
 
             DB::commit();
 
             return $this->successResponse($quiz, 'Quiz created successfully', 201);
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -192,7 +200,7 @@ class QuizController extends Controller
      */
     public function update(Request $request, Quiz $quiz)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'title' => 'sometimes|required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
@@ -213,11 +221,13 @@ class QuizController extends Controller
             'available_from' => 'nullable|date',
             'available_until' => 'nullable|date|after:available_from',
             'lesson_id' => 'nullable|exists:lessons,id',
-        ]);
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
 
         if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
+
+        $translations = NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
@@ -226,11 +236,15 @@ class QuizController extends Controller
             }
 
             $quiz->update($validated);
+            app(TranslationWriteService::class)->syncQuiz($quiz, $validated, $translations);
             $quiz->load(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en']);
 
             DB::commit();
 
             return $this->successResponse($quiz, 'Quiz updated successfully');
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -762,8 +776,10 @@ class QuizController extends Controller
         }
 
         $validated = $this->validateQuestionPayload($request);
+        $translations = NestedTranslations::pull($validated);
 
         $question = $quiz->questions()->create($validated);
+        app(TranslationWriteService::class)->syncQuizQuestion($question, $validated, $translations);
 
         if ($request->has('options') && is_array($request->options)) {
             foreach ($request->options as $index => $optionData) {
@@ -792,7 +808,9 @@ class QuizController extends Controller
         }
 
         $validated = $this->validateQuestionPayload($request, false);
+        $translations = NestedTranslations::pull($validated);
         $question->update($validated);
+        app(TranslationWriteService::class)->syncQuizQuestion($question, $validated, $translations);
 
         if ($request->has('options') && is_array($request->options)) {
             $question->options()->delete();
@@ -962,6 +980,9 @@ class QuizController extends Controller
             'is_required' => 'boolean',
         ];
 
-        return $request->validate($rules);
+        return $request->validate(array_merge(
+            $rules,
+            app(TranslationWriteService::class)->nestedTranslationRules(['question', 'explanation'], 2000),
+        ));
     }
 }

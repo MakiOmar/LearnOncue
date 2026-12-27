@@ -9,11 +9,14 @@ use App\Models\Quiz;
 use App\Services\LessonAccessService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
+use App\Support\NestedTranslations;
 use App\Support\Slug;
 use App\Support\TranslationApiHelper;
+use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class LessonController extends Controller
 {
@@ -83,7 +86,7 @@ class LessonController extends Controller
      */
     public function store(Request $request, $course = null)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'title' => 'required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
@@ -110,7 +113,9 @@ class LessonController extends Controller
             'resources' => 'nullable|array',
             'scheduled_at' => 'nullable|date|after:now',
             'quiz_id' => 'nullable|exists:quizzes,id',
-        ]);
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535)));
+
+        $translations = NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
@@ -137,6 +142,7 @@ class LessonController extends Controller
             }
 
             $lesson = Lesson::create($validated);
+            app(TranslationWriteService::class)->syncLesson($lesson, $validated, $translations);
             $lesson->load('course:id,title,title_ar,title_en');
 
             if ($lesson->type === 'quiz') {
@@ -153,6 +159,9 @@ class LessonController extends Controller
 
             DB::commit();
             return $this->successResponse($lesson, 'Lesson created successfully', 201);
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             return $this->errorResponse('Failed to create lesson: ' . $e->getMessage(), 500);
@@ -204,7 +213,7 @@ class LessonController extends Controller
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'title' => 'sometimes|required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
@@ -231,7 +240,9 @@ class LessonController extends Controller
             'resources' => 'nullable|array',
             'scheduled_at' => 'nullable|date',
             'quiz_id' => 'nullable|exists:quizzes,id',
-        ]);
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535)));
+
+        $translations = NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
@@ -250,6 +261,7 @@ class LessonController extends Controller
             }
 
             $lesson->update($validated);
+            app(TranslationWriteService::class)->syncLesson($lesson, $validated, $translations);
             $lesson->load('course:id,title,title_ar,title_en');
 
             if (($validated['type'] ?? $lesson->type) === 'quiz') {
@@ -260,6 +272,9 @@ class LessonController extends Controller
 
             DB::commit();
             return $this->successResponse($lesson, 'Lesson updated successfully');
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             return $this->errorResponse('Failed to update lesson: ' . $e->getMessage(), 500);

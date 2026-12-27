@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Content;
+use App\Services\TranslationWriteService;
+use App\Support\NestedTranslations;
 use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ContentController extends Controller
 {
@@ -49,9 +52,19 @@ class ContentController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules());
+        $translations = NestedTranslations::pull($validated);
         $validated['teacher_id'] = $this->ownerId($request, $validated) ?? $request->user()->id;
 
-        $content = Content::create($validated);
+        DB::beginTransaction();
+        try {
+            $content = Content::create($validated);
+            app(TranslationWriteService::class)->syncContent($content, $validated, $translations);
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
             'Content created successfully',
@@ -82,6 +95,7 @@ class ContentController extends Controller
     public function update(Request $request, Content $content)
     {
         $validated = $request->validate($this->rules(true));
+        $translations = NestedTranslations::pull($validated);
         $owner = $this->ownerId($request, $validated);
         unset($validated['teacher_id']);
         if ($owner) {
@@ -93,7 +107,16 @@ class ContentController extends Controller
             return $this->errorResponse('Access denied. You can only manage your own content.', 403);
         }
 
-        $content->update($validated);
+        DB::beginTransaction();
+        try {
+            $content->update($validated);
+            app(TranslationWriteService::class)->syncContent($content, $validated, $translations);
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
             'Content updated successfully'
@@ -174,7 +197,7 @@ class ContentController extends Controller
     {
         $required = $partial ? 'sometimes|required' : 'required';
 
-        return [
+        return array_merge([
             'title_ar' => $required.'|string|max:255',
             'title_en' => 'nullable|string|max:255',
             'description_ar' => 'nullable|string|max:5000',
@@ -193,7 +216,7 @@ class ContentController extends Controller
             'status' => 'sometimes|required|in:draft,published,archived',
             'duration' => 'nullable|integer|min:0|max:86400',
             'education_type' => 'sometimes|required|in:k12,university',
-        ];
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 5000));
     }
 
     private function ownerId(Request $request, array $validated): ?int

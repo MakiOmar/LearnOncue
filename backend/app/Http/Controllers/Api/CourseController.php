@@ -12,9 +12,12 @@ use App\Support\RoleHelper;
 use App\Support\Slug;
 use App\Support\TranslationApiHelper;
 use App\Services\EntityTranslationPresenter;
+use App\Services\TranslationWriteService;
+use App\Support\NestedTranslations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CourseController extends Controller
 {
@@ -146,7 +149,7 @@ class CourseController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'title' => 'required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
@@ -195,11 +198,13 @@ class CourseController extends Controller
             'settings.require_quiz_pass' => 'nullable|boolean',
             'educational_path_ids' => 'nullable|array',
             'educational_path_ids.*' => 'exists:educational_paths,id',
-        ]);
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
 
         if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
             $validated['duration_hours'] = 0;
         }
+
+        $translations = NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
@@ -231,6 +236,7 @@ class CourseController extends Controller
             $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
 
             $course = Course::create($validated);
+            app(TranslationWriteService::class)->syncCourse($course, $validated, $translations);
 
             // Attach educational paths if provided
             if (isset($validated['educational_path_ids']) && is_array($validated['educational_path_ids']) && count($validated['educational_path_ids']) > 0) {
@@ -257,6 +263,9 @@ class CourseController extends Controller
 
             DB::commit();
             return $this->successResponse($course, 'Course created successfully', 201);
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             return $this->errorResponse('Failed to create course: ' . $e->getMessage(), 500);
@@ -383,7 +392,7 @@ class CourseController extends Controller
      */
     public function update(Request $request, Course $course)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'title' => 'sometimes|required|string|max:255',
             'title_ar' => 'nullable|string|max:255',
             'title_en' => 'nullable|string|max:255',
@@ -432,11 +441,13 @@ class CourseController extends Controller
             'settings.require_quiz_pass' => 'nullable|boolean',
             'educational_path_ids' => 'nullable|array',
             'educational_path_ids.*' => 'exists:educational_paths,id',
-        ]);
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
 
         if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
             $validated['duration_hours'] = 0;
         }
+
+        $translations = NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
@@ -475,6 +486,7 @@ class CourseController extends Controller
             }
 
             $course->update($validated);
+            app(TranslationWriteService::class)->syncCourse($course, $validated, $translations);
             $course->updateStats();
 
             // Update educational paths if provided
@@ -506,6 +518,9 @@ class CourseController extends Controller
 
             DB::commit();
             return $this->successResponse($course, 'Course updated successfully');
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             return $this->errorResponse('Failed to update course: ' . $e->getMessage(), 500);
