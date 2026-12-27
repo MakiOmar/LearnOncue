@@ -259,7 +259,7 @@ export const quizzesAPI = {
   getAttempts: (id: number) => api.get(`/quizzes/${id}/attempts`),
   getResults: (id: number, attemptId?: number) =>
     api.get(`/quizzes/${id}/results`, { params: attemptId ? { attempt_id: attemptId } : {} }),
-  getGradeQueue: (id: number) => api.get(`/quizzes/${id}/grade-queue`),
+  getEssayQueue: (params?: any) => api.get('/essay-queue', { params }),
   gradeEssay: (attemptId: number, data: any) =>
     api.post(`/quiz-attempts/${attemptId}/grade-essay`, data),
   create: (data: any) => api.post('/quizzes', data),
@@ -295,7 +295,7 @@ export const currenciesAPI = {
 
 // Dashboard API
 export const dashboardAPI = {
-  getAdminStats: () => api.get('/dashboard/admin-stats'),
+  getAdminStats: (params?: any) => api.get('/dashboard/admin-stats', { params }),
   getTeacherStats: () => api.get('/dashboard/teacher-stats'),
   getStudentStats: () => api.get('/dashboard/student-stats'),
   getContentStats: () => api.get('/dashboard/content-stats'),

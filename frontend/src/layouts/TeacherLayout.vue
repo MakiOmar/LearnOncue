@@ -12,7 +12,7 @@
             <span class="px-2 py-1 text-xs bg-white/15 rounded-full font-medium">{{ $t('roles.teacher') }}</span>
           </div>
           <div class="flex items-center gap-4">
-            <LanguageSwitcher />
+            <LanguageSwitcher inverse />
             <span class="text-sm font-medium">{{ authStore.user?.name || $t('roles.teacher') }}</span>
             <button @click="logout" class="text-sm border border-white/30 rounded-xl px-3 py-2">
               {{ $t('auth.logout') }}

@@ -94,6 +94,12 @@ class Currency extends Model
     /**
      * Get the default currency.
      */
+    public static function defaultCode(): ?string
+    {
+        return CurrencySetting::query()->with('defaultCurrency:id,code')->first()?->defaultCurrency?->code
+            ?? static::where('is_default', true)->value('code');
+    }
+
     public static function getDefault()
     {
         return static::where('is_default', true)->first();

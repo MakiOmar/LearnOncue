@@ -40,6 +40,14 @@ class UserController extends Controller
             });
         }
 
+        if (in_array($request->input('approval_status'), ['pending', 'approved', 'rejected'], true)) {
+            $query->where('approval_status', $request->input('approval_status'));
+        }
+
+        if ($request->input('sort_by') === 'pending') {
+            $query->orderByRaw("CASE WHEN approval_status = 'pending' THEN 0 ELSE 1 END");
+        }
+
         Pagination::sort($query, $request, ['name', 'email', 'role', 'created_at']);
 
         $users = $query->paginate(Pagination::perPage($request));
@@ -207,20 +215,39 @@ class UserController extends Controller
             return $this->errorResponse('User is not a teacher', 422);
         }
 
-        $user->update(['role' => 'teacher', 'approval_status' => 'approved', 'is_active' => true]);
+        $user->update(['role' => 'teacher', 'approval_status' => 'approved', 'is_active' => true, 'rejection_reason' => null]);
 
         return $this->successResponse($user->fresh(), 'Teacher approved successfully');
     }
 
-    public function rejectTeacher(User $user)
+    public function rejectTeacher(Request $request, User $user)
     {
+        $validated = $request->validate(['rejection_reason' => 'required|string|max:500']);
+
         if (! in_array($user->role, ['teacher', 'school_teacher'], true)) {
             return $this->errorResponse('User is not a teacher', 422);
         }
 
-        $user->update(['approval_status' => 'rejected']);
+        $user->update(['approval_status' => 'rejected', 'rejection_reason' => trim($validated['rejection_reason'])]);
 
         return $this->successResponse($user->fresh(), 'Teacher rejected successfully');
+    }
+
+    public function bulkReviewTeachers(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:approve,reject',
+            'user_ids' => 'required|array|min:1|max:100',
+            'user_ids.*' => 'integer|distinct|exists:users,id',
+            'rejection_reason' => 'required_if:action,reject|nullable|string|max:500',
+        ]);
+
+        $teachers = User::whereIn('id', $validated['user_ids'])->whereIn('role', ['teacher', 'school_teacher']);
+        $affected = $validated['action'] === 'approve'
+            ? $teachers->update(['role' => 'teacher', 'approval_status' => 'approved', 'is_active' => true, 'rejection_reason' => null])
+            : $teachers->update(['approval_status' => 'rejected', 'rejection_reason' => trim($validated['rejection_reason'])]);
+
+        return $this->successResponse(['action' => $validated['action'], 'affected_count' => $affected], 'Teachers reviewed successfully');
     }
 
     public function teacherStudents(Request $request)

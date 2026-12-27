@@ -1,242 +1,105 @@
 <template>
-  <div class="min-h-screen bg-slate-50">
+  <div class="min-h-screen bg-slate-50" @keydown.esc="sidebarOpen = false">
     <a
       href="#admin-main-content"
       class="sr-only focus:not-sr-only focus:absolute focus:z-[60] focus:top-2 focus:start-2 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-white focus:text-slate-900 focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
     >
       {{ $t('navigation.skip_to_content') }}
     </a>
-    <nav class="sticky top-0 z-50 text-white" :style="{ background: brand.primary_color || '#1E1B4B' }">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-          <div class="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              class="lg:hidden inline-flex items-center justify-center h-10 w-10 rounded-xl border border-white/30"
-              :aria-label="$t('navigation.open_menu')"
-              :aria-expanded="sidebarOpen"
-              @click="sidebarOpen = true"
-            >
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brandName" class="h-9 w-9 rounded-xl object-cover" />
-            <div v-else class="h-9 w-9 rounded-xl flex items-center justify-center font-bold" :style="{ background: brand.accent_color || '#0D9488' }">
-              {{ brandName.charAt(0) }}
-            </div>
-            <span class="text-xl font-extrabold truncate">{{ brandName }}</span>
-            <span class="hidden sm:inline px-2 py-1 text-xs bg-white/15 rounded-full font-medium">{{ $t('roles.admin') }}</span>
+    <header class="sticky top-0 z-50 text-white" :style="{ background: brand.primary_color || '#1E1B4B' }">
+      <div class="flex h-16 items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+        <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            class="header-control w-10 lg:!hidden"
+            :aria-label="$t('navigation.open_menu')"
+            :aria-expanded="sidebarOpen"
+            aria-controls="admin-sidebar"
+            @click="sidebarOpen = true"
+          >
+            <Bars3Icon class="h-5 w-5" aria-hidden="true" />
+          </button>
+          <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brandName" class="h-9 w-9 shrink-0 rounded-xl object-cover" />
+          <div v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold" :style="{ background: brand.accent_color || '#0D9488' }" aria-hidden="true">
+            {{ brandName.charAt(0) }}
           </div>
+          <span class="truncate text-lg font-extrabold max-sm:sr-only sm:text-xl">{{ brandName }}</span>
+          <span class="hidden shrink-0 rounded-full bg-white/15 px-2 py-1 text-xs font-medium sm:inline">{{ $t('roles.admin') }}</span>
+        </div>
 
-          <div class="flex items-center gap-4">
-            <LanguageSwitcher />
-            <span class="hidden sm:inline text-sm font-medium">{{ authStore.user?.name || $t('roles.admin') }}</span>
-            <button type="button" @click="logout" class="text-sm border border-white/30 rounded-xl px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent">
-              {{ $t('auth.logout') }}
-            </button>
-          </div>
+        <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+          <LanguageSwitcher inverse />
+          <span class="hidden max-w-40 truncate text-sm font-medium md:inline">{{ authStore.user?.name || $t('roles.admin') }}</span>
+          <button type="button" class="header-control min-w-10 whitespace-nowrap px-2 sm:px-3" :aria-label="$t('auth.logout')" :title="$t('auth.logout')" @click="logout">
+            <ArrowRightStartOnRectangleIcon class="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+            <span class="hidden sm:inline">{{ $t('auth.logout') }}</span>
+          </button>
         </div>
       </div>
-    </nav>
+    </header>
 
-    <div
-      v-if="sidebarOpen"
-      class="fixed inset-0 z-40 bg-black/40 lg:hidden"
-      @click="sidebarOpen = false"
-    />
+    <div v-if="sidebarOpen" class="fixed inset-0 z-40 bg-black/40 lg:hidden" @click="sidebarOpen = false" />
 
     <div class="flex">
-      <div class="flex-1 min-w-0 order-2 lg:order-2">
-        <main id="admin-main-content" tabindex="-1" class="py-8 outline-none">
-          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="order-2 min-w-0 flex-1">
+        <main id="admin-main-content" tabindex="-1" class="py-6 outline-none md:py-8">
+          <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <router-view />
           </div>
         </main>
       </div>
 
       <aside
-        class="order-1 lg:order-1 w-64 shrink-0 bg-white shadow-sm h-[calc(100vh-4rem)] overflow-y-auto transition-transform duration-200 start-0 max-lg:fixed max-lg:top-16 max-lg:z-50 lg:sticky lg:top-16 lg:translate-x-0 lg:rtl:translate-x-0"
-        :class="sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full max-lg:rtl:translate-x-full'"
+        id="admin-sidebar"
+        class="order-1 start-0 h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-e border-slate-200 bg-white transition-transform duration-200 max-lg:fixed max-lg:top-16 max-lg:z-50 lg:sticky lg:top-16 lg:translate-x-0 lg:rtl:translate-x-0"
+        :class="sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:invisible max-lg:-translate-x-full max-lg:rtl:translate-x-full'"
       >
-        <div class="flex items-center justify-between px-3 pt-4 lg:hidden">
-          <span class="text-sm font-medium text-secondary-700">{{ $t('navigation.dashboard') }}</span>
-          <button
-            type="button"
-            class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-secondary-600"
-            :aria-label="$t('navigation.close_menu')"
-            @click="sidebarOpen = false"
-          >
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+        <div class="flex items-center justify-between px-4 pt-3 lg:hidden">
+          <span class="truncate text-sm font-semibold text-slate-900">{{ brandName }}</span>
+          <button type="button" class="btn-icon" :aria-label="$t('navigation.close_menu')" @click="sidebarOpen = false">
+            <XMarkIcon class="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <nav class="mt-4 lg:mt-6 px-3 pb-8">
-          <router-link
-            to="/admin/dashboard"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-dashboard' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z"></path>
-            </svg>
-            {{ $t('navigation.dashboard') }}
-          </router-link>
-
-          <router-link
-            to="/admin/users"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-users' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
-            </svg>
-            {{ $t('navigation.users') }}
-          </router-link>
-
-          <router-link
-            to="/admin/school-types"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-school-types' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-            </svg>
-            {{ $t('navigation.school_types') }}
-          </router-link>
-
-          <router-link
-            to="/admin/educational-stages"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-educational-stages' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-            </svg>
-            {{ $t('navigation.educational_stages') }}
-          </router-link>
-
-          <router-link
-            to="/admin/educational-paths"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-educational-paths' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
-            </svg>
-            {{ $t('navigation.educational_paths') }}
-          </router-link>
-
-          <router-link
-            to="/admin/levels"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-levels' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-            </svg>
-            {{ $t('navigation.levels_management') }}
-          </router-link>
-
-          <router-link
-            to="/admin/subjects"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-subjects' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-            </svg>
-            {{ $t('navigation.subjects') }}
-          </router-link>
-
-          <router-link
-            to="/admin/courses"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-courses' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-            </svg>
-            {{ $t('navigation.courses_management') }}
-          </router-link>
-
-          <router-link
-            to="/admin/currencies"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-currencies' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-            </svg>
-            {{ $t('navigation.currencies_management') }}
-          </router-link>
-
-          <router-link
-            to="/admin/media"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-media' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-            </svg>
-            {{ $t('navigation.media_library') }}
-          </router-link>
-          <router-link
-            to="/admin/teachers"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-teachers' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            {{ $t('navigation.teacher_approvals') }}
-          </router-link>
-          <router-link
-            to="/admin/payment-requests"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-payment-requests' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            {{ $t('navigation.payment_requests') }}
-          </router-link>
-          <router-link
-            to="/admin/essay-grading"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-essay-grading' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            {{ $t('navigation.essay_grading') }}
-          </router-link>
-          <router-link
-            to="/admin/settings"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-settings' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-            </svg>
-            {{ $t('navigation.site_settings') }}
-          </router-link>
-
-          <router-link
-            to="/admin/language-settings"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-language-settings' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
-            </svg>
-            {{ $t('navigation.language_settings') }}
-          </router-link>
-
-          <router-link
-            to="/admin/content"
-            class="sidebar-link group mb-1"
-            :class="[$route.name === 'admin-content' ? 'sidebar-link-active' : 'sidebar-link-inactive']"
-          >
-            <svg class="h-5 w-5" :class="{ 'ml-3 mr-0': isRTL, 'mr-3': !isRTL }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-            </svg>
-            {{ $t('navigation.content') }}
-          </router-link>
+        <div class="relative mx-3 mt-2 lg:mt-4">
+          <label for="admin-menu-filter" class="sr-only">{{ $t('navigation.filter_menu') }}</label>
+          <MagnifyingGlassIcon class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+          <input id="admin-menu-filter" v-model="menuFilter" type="search" class="input-field !ps-9" :placeholder="$t('navigation.filter_menu')" />
+        </div>
+        <nav class="mt-3 space-y-2 px-3 pb-8" :aria-label="$t('navigation.main_menu')">
+          <p v-if="!visibleGroups.length" class="px-3 py-2 text-sm text-slate-600">{{ $t('navigation.no_menu_results') }}</p>
+          <div v-for="group in visibleGroups" :key="group.key">
+            <button
+              type="button"
+              class="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-xs font-semibold uppercase tracking-wide text-slate-600 hover:text-slate-900"
+              :aria-expanded="isOpen(group.key)"
+              :aria-controls="`nav-${group.key}`"
+              @click="toggleGroup(group.key)"
+            >
+              <span>{{ $t(`navigation.group_${group.key}`) }}</span>
+              <span class="flex items-center gap-2">
+                <span v-if="!isOpen(group.key) && groupCount(group)" class="rounded-full bg-amber-100 px-2 text-xs font-semibold text-amber-900">{{ formatNumber(groupCount(group)) }}</span>
+                <ChevronDownIcon class="h-4 w-4 transition-transform" :class="{ '-rotate-90 rtl:rotate-90': !isOpen(group.key) }" aria-hidden="true" />
+              </span>
+            </button>
+            <ul v-show="isOpen(group.key)" :id="`nav-${group.key}`" class="space-y-0.5">
+              <li v-for="item in group.items" :key="item.to">
+                <router-link
+                  :to="item.to"
+                  class="sidebar-link"
+                  :class="isActive(item.to) ? 'sidebar-link-active' : 'sidebar-link-inactive'"
+                  :aria-current="isActive(item.to) ? 'page' : undefined"
+                >
+                  <component :is="item.icon" class="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span class="min-w-0 flex-1 truncate">{{ $t(`navigation.${item.label}`) }}</span>
+                  <span
+                    v-if="badge(item)"
+                    class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-900"
+                    :aria-label="$t('navigation.pending_count', { count: badge(item) })"
+                  >{{ formatNumber(badge(item)) }}</span>
+                </router-link>
+              </li>
+            </ul>
+          </div>
         </nav>
       </aside>
     </div>
@@ -244,21 +107,106 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { useAuthStore } from '@/stores/auth'
+import { computed, onMounted, ref, watch, type Component } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useLanguage } from '@/composables/useLanguage'
+import {
+  AcademicCapIcon, ArrowRightStartOnRectangleIcon, BanknotesIcon, Bars3Icon, BookOpenIcon, BuildingLibraryIcon, ChartBarIcon,
+  ChevronDownIcon, ClipboardDocumentCheckIcon, Cog6ToothIcon, CreditCardIcon, DocumentTextIcon, HomeIcon, LanguageIcon,
+  MagnifyingGlassIcon, MapIcon, PencilSquareIcon, PhotoIcon, RectangleStackIcon, UsersIcon, XMarkIcon,
+} from '@heroicons/vue/24/outline'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import { useQueueCounts, type QueueCounts } from '@/composables/useQueueReview'
 import { useSiteBrand } from '@/composables/useSiteBrand'
+import { useAuthStore } from '@/stores/auth'
+import { formatNumber } from '@/utils/format'
 
+type NavItem = { to: string; label: string; icon: Component; count?: keyof QueueCounts }
+type NavGroup = { key: string; items: NavItem[] }
+
+const STORAGE_KEY = 'admin_sidebar_collapsed'
+
+const groups: NavGroup[] = [
+  { key: 'overview', items: [{ to: '/admin/dashboard', label: 'dashboard', icon: HomeIcon }] },
+  {
+    key: 'users',
+    items: [
+      { to: '/admin/users', label: 'users', icon: UsersIcon },
+      { to: '/admin/teachers', label: 'teacher_approvals', icon: ClipboardDocumentCheckIcon, count: 'pending_teacher_approvals' },
+    ],
+  },
+  {
+    key: 'content',
+    items: [
+      { to: '/admin/courses', label: 'courses_management', icon: AcademicCapIcon },
+      { to: '/admin/content', label: 'content', icon: DocumentTextIcon },
+      { to: '/admin/subjects', label: 'subjects', icon: BookOpenIcon },
+      { to: '/admin/educational-stages', label: 'educational_stages', icon: RectangleStackIcon },
+      { to: '/admin/educational-paths', label: 'educational_paths', icon: MapIcon },
+      { to: '/admin/levels', label: 'levels_management', icon: ChartBarIcon },
+      { to: '/admin/school-types', label: 'school_types', icon: BuildingLibraryIcon },
+      { to: '/admin/media', label: 'media_library', icon: PhotoIcon },
+    ],
+  },
+  {
+    key: 'operations',
+    items: [
+      { to: '/admin/payment-requests', label: 'payment_requests', icon: CreditCardIcon, count: 'pending_payment_requests' },
+      { to: '/admin/essay-grading', label: 'essay_grading', icon: PencilSquareIcon, count: 'ungraded_essays' },
+      { to: '/admin/currencies', label: 'currencies_management', icon: BanknotesIcon },
+    ],
+  },
+  {
+    key: 'settings',
+    items: [
+      { to: '/admin/settings', label: 'site_settings', icon: Cog6ToothIcon },
+      { to: '/admin/language-settings', label: 'language_settings', icon: LanguageIcon },
+    ],
+  },
+]
+
+const { t } = useI18n()
 const authStore = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const { isRTL } = useLanguage()
 const { brand, brandName, load } = useSiteBrand()
+const { counts, refresh } = useQueueCounts()
 const sidebarOpen = ref(false)
+const menuFilter = ref('')
 
-watch(() => route.fullPath, () => {
+const readCollapsed = (): string[] => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+    return Array.isArray(stored) ? stored : []
+  } catch {
+    return []
+  }
+}
+const collapsed = ref<string[]>(readCollapsed())
+
+const isOpen = (key: string) => !!menuFilter.value.trim() || !collapsed.value.includes(key)
+const toggleGroup = (key: string) => {
+  collapsed.value = collapsed.value.includes(key) ? collapsed.value.filter((item) => item !== key) : [...collapsed.value, key]
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collapsed.value))
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+}
+
+const visibleGroups = computed(() => {
+  const term = menuFilter.value.trim().toLowerCase()
+  if (!term) return groups
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => t(`navigation.${item.label}`).toLowerCase().includes(term)) }))
+    .filter((group) => group.items.length)
+})
+
+const isActive = (to: string) => route.path === to || route.path.startsWith(`${to}/`)
+const badge = (item: NavItem) => (item.count ? counts.value[item.count] || 0 : 0)
+const groupCount = (group: NavGroup) => group.items.reduce((sum, item) => sum + badge(item), 0)
+
+watch(() => route.path, () => {
   sidebarOpen.value = false
 })
 
@@ -269,10 +217,15 @@ const logout = async () => {
 
 onMounted(() => {
   load()
+  if (route.name !== 'admin-dashboard') refresh()
 })
 </script>
 
 <style scoped>
+.header-control {
+  @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control border border-white/30 text-sm font-medium hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80;
+}
+
 :deep(main .card),
 :deep(main .bg-white.rounded-lg.shadow-sm),
 :deep(main .bg-white.rounded-lg.border) {

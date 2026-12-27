@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Currency;
 use App\Models\PaymentRequest;
 use App\Services\LessonAccessService;
 use App\Support\Pagination;
@@ -24,8 +25,19 @@ class PaymentRequestController extends Controller
 
     public function index(Request $request)
     {
+        $filters = $request->validate([
+            'status' => 'nullable|in:pending,approved,rejected',
+            'search' => 'nullable|string|max:100',
+            'date_from' => 'nullable|date_format:Y-m-d',
+            'date_to' => 'nullable|date_format:Y-m-d',
+        ]);
+
         $user = $request->user();
-        $query = PaymentRequest::with(['user:id,name,email', 'course:id,title,title_ar,instructor_id']);
+        $query = PaymentRequest::with([
+            'user:id,name,email',
+            'course:id,title,title_ar,title_en,instructor_id,currency_id',
+            'course.currency:id,code,symbol,symbol_ar',
+        ]);
 
         if (RoleHelper::isAdmin($user)) {
             // all
@@ -35,11 +47,32 @@ class PaymentRequestController extends Controller
             $query->where('user_id', $user->id);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+        if (! empty($filters['date_from'])) {
+            $query->where('created_at', '>=', $filters['date_from'].' 00:00:00');
+        }
+        if (! empty($filters['date_to'])) {
+            $query->where('created_at', '<=', $filters['date_to'].' 23:59:59');
+        }
+        if ($like = Pagination::like($filters['search'] ?? null)) {
+            $query->where(fn ($q) => $q->where('raw_reference', 'like', $like)
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
+                ->orWhereHas('course', fn ($c) => $c->where('title', 'like', $like)->orWhere('title_ar', 'like', $like)->orWhere('title_en', 'like', $like)));
         }
 
-        return $this->successResponse($query->latest()->paginate(Pagination::perPage($request, 20)), 'Payment requests retrieved successfully');
+        if ($request->input('sort_by') === 'pending') {
+            $query->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END");
+        }
+
+        Pagination::sort($query, $request, ['created_at', 'amount', 'status']);
+        $page = $query->paginate(Pagination::perPage($request, 20));
+
+        $default = Currency::defaultCode();
+        $page->getCollection()->each(fn (PaymentRequest $item) => $item->setAttribute('currency_code', $item->course?->currency?->code ?? $default));
+
+        return $this->successResponse($page, 'Payment requests retrieved successfully');
     }
 
     public function store(Request $request, Course $course)
@@ -110,7 +143,70 @@ class PaymentRequestController extends Controller
             return $this->errorResponse('Access denied', 403);
         }
 
-        $enrollment = DB::transaction(function () use ($request, $paymentRequest) {
+        $enrollment = $this->approveRequest($request->user()->id, $paymentRequest);
+
+        return $this->successResponse($enrollment, 'Payment request approved and student enrolled');
+    }
+
+    public function reject(Request $request, PaymentRequest $paymentRequest)
+    {
+        if (! $this->canReview($request->user(), $paymentRequest)) {
+            return $this->errorResponse('Access denied', 403);
+        }
+
+        $validated = $request->validate(['rejection_reason' => 'required|string|max:500']);
+
+        if ($paymentRequest->status === 'approved') {
+            return $this->errorResponse('Approved requests cannot be rejected', 422);
+        }
+
+        $paymentRequest->update([
+            'status' => 'rejected',
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+            'rejection_reason' => trim($validated['rejection_reason']),
+        ]);
+
+        return $this->successResponse($paymentRequest->fresh(), 'Payment request rejected');
+    }
+
+    public function bulkReview(Request $request)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:approve,reject',
+            'ids' => 'required|array|min:1|max:100',
+            'ids.*' => 'integer|distinct|exists:payment_requests,id',
+            'rejection_reason' => 'required_if:action,reject|nullable|string|max:500',
+        ]);
+
+        $user = $request->user();
+        $items = PaymentRequest::with('course')->whereIn('id', $validated['ids'])->get();
+        if ($items->contains(fn (PaymentRequest $item) => ! $this->canReview($user, $item))) {
+            return $this->errorResponse('Access denied', 403);
+        }
+
+        $pending = $items->where('status', 'pending');
+        DB::transaction(function () use ($pending, $validated, $user) {
+            foreach ($pending as $item) {
+                if ($validated['action'] === 'approve') {
+                    $this->approveRequest($user->id, $item);
+                } else {
+                    $item->update([
+                        'status' => 'rejected',
+                        'reviewed_by' => $user->id,
+                        'reviewed_at' => now(),
+                        'rejection_reason' => trim($validated['rejection_reason']),
+                    ]);
+                }
+            }
+        });
+
+        return $this->successResponse(['action' => $validated['action'], 'affected_count' => $pending->count()], 'Payment requests reviewed successfully');
+    }
+
+    private function approveRequest(int $reviewerId, PaymentRequest $paymentRequest)
+    {
+        return DB::transaction(function () use ($reviewerId, $paymentRequest) {
             $locked = PaymentRequest::whereKey($paymentRequest->id)->lockForUpdate()->first();
             if (! $locked) {
                 return null;
@@ -120,7 +216,8 @@ class PaymentRequestController extends Controller
             if ($locked->status !== 'approved') {
                 $locked->update([
                     'status' => 'approved',
-                    'reviewed_by' => $request->user()->id,
+                    'reviewed_by' => $reviewerId,
+                    'rejection_reason' => null,
                     'reviewed_at' => now(),
                 ]);
             }
@@ -143,28 +240,6 @@ class PaymentRequestController extends Controller
 
             return $created;
         });
-
-        return $this->successResponse($enrollment, 'Payment request approved and student enrolled');
-    }
-
-    public function reject(Request $request, PaymentRequest $paymentRequest)
-    {
-        if (! $this->canReview($request->user(), $paymentRequest)) {
-            return $this->errorResponse('Access denied', 403);
-        }
-
-        if ($paymentRequest->status === 'approved') {
-            return $this->errorResponse('Approved requests cannot be rejected', 422);
-        }
-
-        $paymentRequest->update([
-            'status' => 'rejected',
-            'reviewed_by' => $request->user()->id,
-            'reviewed_at' => now(),
-            'notes' => $request->input('notes', $paymentRequest->notes),
-        ]);
-
-        return $this->successResponse($paymentRequest->fresh(), 'Payment request rejected');
     }
 
     public function releaseReference(Request $request, PaymentRequest $paymentRequest)

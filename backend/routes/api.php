@@ -233,6 +233,7 @@ Route::middleware('auth:sanctum')->group(function () {
         
         // Bulk operations
         Route::post('/bulk-operations', [UserController::class, 'bulkOperations']);
+        Route::post('/bulk-review-teachers', [UserController::class, 'bulkReviewTeachers']);
         
         // Export/Import
         Route::post('/import', [UserController::class, 'import']);
@@ -241,6 +242,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Dashboard Routes
     Route::prefix('dashboard')->group(function () {
         Route::get('/admin-stats', [DashboardController::class, 'adminStats'])->middleware('role:admin');
+        Route::get('/queue-counts', [DashboardController::class, 'queueCounts'])->middleware('role:admin');
         Route::get('/teacher-stats', [DashboardController::class, 'teacherStats'])->middleware('role:teacher');
         Route::get('/teacher-students', [UserController::class, 'teacherStudents'])->middleware('role:teacher');
         Route::get('/student-stats', [DashboardController::class, 'studentStats'])->middleware('role:student');
@@ -383,12 +385,14 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
 
+    Route::get('/essay-queue', [QuizController::class, 'essayQueue'])->middleware('role:admin,teacher');
     Route::post('/quiz-attempts/{attempt}/grade-essay', [QuizController::class, 'gradeEssay'])->middleware('role:admin,teacher');
 
     Route::put('/settings', [SettingsController::class, 'update'])->middleware('role:admin');
 
     Route::prefix('payment-requests')->group(function () {
         Route::get('/', [PaymentRequestController::class, 'index']);
+        Route::post('/bulk-review', [PaymentRequestController::class, 'bulkReview'])->middleware('role:admin,teacher');
         Route::get('/{paymentRequest}', [PaymentRequestController::class, 'show']);
         Route::post('/{paymentRequest}/approve', [PaymentRequestController::class, 'approve'])->middleware('role:admin,teacher');
         Route::post('/{paymentRequest}/reject', [PaymentRequestController::class, 'reject'])->middleware('role:admin,teacher');

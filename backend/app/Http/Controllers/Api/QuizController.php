@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetValidationLocale;
 use App\Models\Course;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
@@ -14,6 +15,7 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class QuizController extends Controller
 {
@@ -563,6 +565,40 @@ class QuizController extends Controller
         return $this->successResponse($attempts, 'Essay grading queue retrieved');
     }
 
+    public function essayQueue(Request $request)
+    {
+        $filters = $request->validate([
+            'status' => 'nullable|in:ungraded,graded',
+            'search' => 'nullable|string|max:100',
+            'quiz_id' => 'nullable|integer',
+        ]);
+
+        $query = $this->gradingService->essayAttempts($request->user())->with([
+            'user:id,name,email',
+            'quiz:id,title,title_ar,title_en,course_id,lesson_id',
+            'quiz.course:id,title,title_ar,title_en',
+            'quiz.lesson:id,course_id',
+            'quiz.lesson.course:id,title,title_ar,title_en',
+            'quiz.questions' => fn ($q) => $q->where('type', 'essay')->select('id', 'quiz_id', 'question', 'question_ar', 'question_en', 'type', 'points', 'order_index'),
+        ]);
+
+        if (! empty($filters['status'])) {
+            $this->gradingService->whereNeedsReview($query, $filters['status'] === 'ungraded');
+        }
+        if (! empty($filters['quiz_id'])) {
+            $query->where('quiz_id', $filters['quiz_id']);
+        }
+        if ($like = Pagination::like($filters['search'] ?? null)) {
+            $query->where(fn ($q) => $q
+                ->whereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
+                ->orWhereHas('quiz', fn ($quiz) => $quiz->where('title', 'like', $like)->orWhere('title_ar', 'like', $like)));
+        }
+
+        Pagination::sort($query, $request, ['completed_at', 'created_at'], 'completed_at', 'asc');
+
+        return $this->successResponse($query->paginate(Pagination::perPage($request)), 'Essay grading queue retrieved');
+    }
+
     /**
      * Manually grade an essay question on an attempt.
      */
@@ -581,6 +617,12 @@ class QuizController extends Controller
 
         if (! $this->gradingService->userCanManageQuiz($attempt->quiz, (int) $request->user()->id)) {
             return $this->errorResponse('Access denied. You can only grade quizzes on your own courses.', 403);
+        }
+
+        if ($question->type !== 'essay' || $validated['points_earned'] > (float) $question->points) {
+            throw ValidationException::withMessages([
+                'points_earned' => SetValidationLocale::message('essay_points_invalid', ['max' => (float) $question->points]),
+            ]);
         }
 
         $results = $attempt->results ?? [];

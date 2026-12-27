@@ -1,6 +1,6 @@
 <template>
   <div>
-    <PageHeader :title="$t('courses.create_course')" :subtitle="$t('courses.create_course_description')">
+    <PageHeader :breadcrumbs="[{ label: $t('navigation.courses_management'), to: courseBasePath }, { label: $t('courses.create_course') }]" :title="$t('courses.create_course')" :subtitle="$t('courses.create_course_description')">
       <template #actions>
         <router-link :to="courseBasePath" class="btn-ghost">{{ $t('common.cancel') }}</router-link>
       </template>

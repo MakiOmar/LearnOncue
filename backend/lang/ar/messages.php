@@ -10,4 +10,5 @@ return [
     'cannot_delete_admins' => 'لا يمكن حذف حسابات المديرين بشكل جماعي.',
     'media_type_not_allowed' => 'نوع هذا الملف غير مسموح به.',
     'media_invalid_svg' => 'ملف SVG غير صالح أو يحتوي على محتوى غير آمن.',
+    'essay_points_invalid' => 'أدخل درجة بين 0 و :max.',
 ];

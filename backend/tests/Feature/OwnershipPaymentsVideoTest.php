@@ -84,7 +84,7 @@ class OwnershipPaymentsVideoTest extends TestCase
 
         $rejected = $this->makeUser('teacher', ['approval_status' => 'pending']);
         Sanctum::actingAs($admin);
-        $this->postJson('/api/users/'.$rejected->id.'/reject-teacher')->assertOk();
+        $this->postJson('/api/users/'.$rejected->id.'/reject-teacher', ['rejection_reason' => 'Incomplete profile'])->assertOk();
         Sanctum::actingAs($rejected->fresh());
         $rejectedCourse = $this->makeCourse($rejected, ['status' => 'draft', 'published_at' => null, 'slug' => 'rej']);
         $this->putJson('/api/courses/'.$rejectedCourse->id, ['status' => 'published'])->assertStatus(403);
@@ -123,7 +123,7 @@ class OwnershipPaymentsVideoTest extends TestCase
             'reference' => 'VF-999',
         ])->assertCreated();
         Sanctum::actingAs($admin);
-        $this->postJson('/api/payment-requests/'.$second->json('data.id').'/reject')->assertOk();
+        $this->postJson('/api/payment-requests/'.$second->json('data.id').'/reject', ['rejection_reason' => 'Reference not found'])->assertOk();
         Sanctum::actingAs($student2);
         $this->postJson('/api/courses/'.$course->id.'/payment-requests', [
             'payment_method' => 'vodafone_cash',
