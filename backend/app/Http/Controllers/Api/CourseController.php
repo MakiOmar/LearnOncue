@@ -10,6 +10,8 @@ use App\Services\LessonAccessService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Support\Slug;
+use App\Support\TranslationApiHelper;
+use App\Services\EntityTranslationPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -107,11 +109,21 @@ class CourseController extends Controller
 
         $courses = $query->paginate(Pagination::perPage($request));
 
+        $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && $request->boolean('mine'));
+        TranslationApiHelper::eagerLoadCourseTranslations($courses);
+        $courses->setCollection(
+            TranslationApiHelper::presentCourses($courses->getCollection(), $request, $forPublic)
+        );
+
         // For public listings, exclude description fields to reduce payload
         if ($request->get('exclude_description', false)) {
             $courses->getCollection()->transform(function ($course) {
                 unset($course->description);
                 unset($course->html_description);
+                if (is_array($course->translation ?? null)) {
+                    unset($course->translation['description']);
+                }
+
                 return $course;
             });
         }
@@ -260,21 +272,7 @@ class CourseController extends Controller
             return $this->errorResponse('Course not found', 404);
         }
 
-        $course->load([
-            'instructor:id,name,email,profile_image',
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en',
-            'educationalPaths:id,name,name_ar,name_en,educational_stage_id',
-            'lessons' => function ($query) {
-                $query->orderBy('order_index');
-            },
-            'quizzes',
-            'enrollments' => function ($query) {
-                $query->where('status', 'active')->count();
-            }
-        ]);
+        $this->loadAndPresentCourse($request, $course);
 
         return $this->successResponse($course, 'Course retrieved successfully');
     }
@@ -290,6 +288,13 @@ class CourseController extends Controller
             return $this->errorResponse('Course not found', 404);
         }
 
+        $this->loadAndPresentCourse($request, $course);
+
+        return $this->successResponse($course, 'Course retrieved successfully');
+    }
+
+    private function loadAndPresentCourse(Request $request, Course $course): void
+    {
         $course->load([
             'instructor:id,name,email,profile_image',
             'educationalStage:id,name,name_ar,name_en',
@@ -297,16 +302,33 @@ class CourseController extends Controller
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en',
             'language:code,name,native_name,is_rtl',
+            'educationalPaths:id,name,name_ar,name_en,educational_stage_id',
             'lessons' => function ($query) {
                 $query->orderBy('order_index');
             },
             'quizzes',
             'enrollments' => function ($query) {
                 $query->where('status', 'active')->count();
-            }
+            },
         ]);
 
-        return $this->successResponse($course, 'Course retrieved successfully');
+        $adminExact = TranslationApiHelper::canManageCourse($request, $course);
+        $forPublic = ! $adminExact;
+        $presenter = app(EntityTranslationPresenter::class);
+        $locales = $presenter->localesToEagerLoadForLearning(collect([$course]));
+        if ($locales !== []) {
+            $course->load(['translations' => fn ($query) => $query->whereIn('locale', $locales)]);
+            if ($course->relationLoaded('lessons')) {
+                $course->lessons->load(['translations' => fn ($query) => $query->whereIn('locale', $locales)]);
+            }
+        }
+
+        $presenter->attachCourseTranslation($course, $adminExact, $forPublic);
+        if ($course->relationLoaded('lessons')) {
+            $course->setRelation('lessons', $course->lessons->map(
+                fn ($lesson) => $presenter->attachLessonTranslation($lesson, $course->language_code, $adminExact, $forPublic)
+            ));
+        }
     }
 
     /**
