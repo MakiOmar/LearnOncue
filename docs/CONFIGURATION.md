@@ -105,3 +105,9 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 - `GET /api/users/export` returns CSV using the list filters in `filters[role]`, `filters[search]`, and `filters[status]`, or a list of `ids[]`.
 - `POST /api/users/import` accepts a CSV `file` of up to 500 rows and 2 MB, plus `update_existing`. The response lists per-row `errors` as `{row, field, message, data}`.
 - `GET /api/content` filters by `search`, `subject_id`, `educational_stage_id`, `status`, and `teaching_language`.
+- `POST /api/courses/bulk-operations` accepts `action` (`publish`, `unpublish`, `archive`, `feature`, `unfeature`, `delete`) and up to 100 `course_ids`. Teachers can act only on their own courses, and only admins can feature courses.
+- `GET /api/courses/{course}` includes `educational_paths`. An empty `duration_hours` is stored as `0`.
+- `POST /api/content` and `PUT /api/content/{content}` use the `content` table columns. `title_ar`, `subject_id`, and `educational_stage_id` are required, `duration` is in seconds, and only admins can set `teacher_id`.
+- `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` only deletes files the caller can manage.
+
+Set `VITE_PUBLIC_SITE_URL` in `frontend/.env` when the public site runs on a different origin from the dashboard. Course view links use it. When it is empty, production builds use the dashboard origin and local development uses `http://localhost:3000`.

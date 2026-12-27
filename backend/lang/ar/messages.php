@@ -8,4 +8,6 @@ return [
     'import_too_many_rows' => 'يمكن أن يحتوي الملف على :max صف كحد أقصى.',
     'cannot_change_own_account' => 'لا يمكنك إلغاء تفعيل حسابك أو تغيير دوره.',
     'cannot_delete_admins' => 'لا يمكن حذف حسابات المديرين بشكل جماعي.',
+    'media_type_not_allowed' => 'نوع هذا الملف غير مسموح به.',
+    'media_invalid_svg' => 'ملف SVG غير صالح أو يحتوي على محتوى غير آمن.',
 ];

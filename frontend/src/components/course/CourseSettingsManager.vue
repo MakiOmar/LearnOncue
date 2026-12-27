@@ -47,7 +47,7 @@
             class="input-field sm:w-40"
             :placeholder="$t('courses.unlimited')"
           />
-          <select v-model="settings.access_duration_unit" class="form-select sm:w-40">
+          <select v-model="settings.access_duration_unit" :aria-label="$t('courses.access_duration')" class="form-select sm:w-40">
             <option value="days">{{ $t('courses.days') }}</option>
             <option value="months">{{ $t('courses.months') }}</option>
             <option value="years">{{ $t('courses.years') }}</option>

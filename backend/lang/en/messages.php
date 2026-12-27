@@ -8,4 +8,6 @@ return [
     'import_too_many_rows' => 'The file can contain at most :max rows.',
     'cannot_change_own_account' => 'You cannot deactivate or change the role of your own account.',
     'cannot_delete_admins' => 'Admin users cannot be deleted in bulk.',
+    'media_type_not_allowed' => 'This file type is not allowed.',
+    'media_invalid_svg' => 'The SVG file is invalid or contains unsafe content.',
 ];

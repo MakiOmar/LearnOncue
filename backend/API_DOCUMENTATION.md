@@ -156,9 +156,10 @@ GET /content
 **Query Parameters:**
 - `subject_id` - Filter by subject
 - `educational_stage_id` - Filter by educational stage
-- `content_type` - Filter by type (lesson, exercise, quiz, exam, resource)
-- `language` - Filter by language
+- `teaching_language` - Filter by teaching language
 - `status` - Filter by status (draft, published, archived)
+- `search` - Search Arabic and English titles
+- `sort_by` / `sort_order` - Sort by title_ar, title_en, status, duration, or created_at
 
 ### Search Content
 ```
@@ -184,6 +185,8 @@ GET /content/by-stage/{stageId}
 ```
 POST /content
 ```
+
+Required: `title_ar`, `subject_id`, `educational_stage_id`. Optional: `title_en`, `description_ar`, `description_en`, `video_url`, `thumbnail_url`, `teaching_language`, `status`, `duration` (seconds), `education_type` (k12, university). Admins may set `teacher_id`.
 
 ### Update Content (Admin/Teacher Only)
 ```

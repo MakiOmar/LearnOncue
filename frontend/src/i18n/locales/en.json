@@ -67,7 +67,9 @@
     "close_menu": "Close menu",
     "delete_named": "Delete \"{name}\"?",
     "delete_irreversible": "This cannot be undone.",
-    "leave_page": "Leave page"
+    "leave_page": "Leave page",
+    "add": "Add",
+    "view": "View"
   },
   "auth": {
     "login": "Login",
@@ -715,7 +717,12 @@
     "error_loading_content": "Error loading content",
     "error_loading_subjects": "Error loading subjects",
     "video_url_placeholder": "https://example.com/content",
-    "content_text_placeholder": "Enter the main content text here..."
+    "content_text_placeholder": "Enter the main content text here...",
+    "current_user": "Me",
+    "duration_minutes": "Duration (minutes)",
+    "language_arabic": "Arabic",
+    "language_english": "English",
+    "language_french": "French"
   },
   "levels": {
     "title": "Levels Management",
@@ -1076,7 +1083,20 @@
       "max_files_per_upload": "Maximum files per upload: 10",
       "network_error": "Network error. Please check your connection and try again.",
       "php_limit_error": "File '{name}' ({size}) was rejected due to server configuration limits. Please contact your administrator to increase PHP upload limits."
-    }
+    },
+    "view_mode": "View mode",
+    "upload_queue": "Upload queue",
+    "clear_finished": "Clear finished",
+    "queue_queued": "Queued",
+    "queue_done": "Uploaded",
+    "queue_error": "Failed",
+    "too_many_files": "You can upload up to {max} files at a time.",
+    "type_image": "Image",
+    "type_video": "Video",
+    "type_audio": "Audio",
+    "type_document": "Document",
+    "type_archive": "Archive",
+    "type_other": "Other"
   },
   "courses": {
     "management": "Course Management",
@@ -1311,7 +1331,12 @@
     "certificate_settings_help": "Offer a completion certificate and choose its template.",
     "enrollment_settings_help": "Limit seats and decide whether enrollment is automatic or needs approval.",
     "access_settings_help": "Set how long access lasts and whether lessons unlock over time.",
-    "completion_settings_help": "Set the progress and quiz rules required to complete the course."
+    "completion_settings_help": "Set the progress and quiz rules required to complete the course.",
+    "bulk_delete_confirm": "Delete {count} courses?",
+    "bulk_archive_confirm": "Archive {count} courses?",
+    "bulk_done": "Updated {count} courses",
+    "edit_slug_button": "Edit link",
+    "save_as_draft": "Save as draft"
   },
   "live_lessons": {
     "live_lessons": "Live Lessons",
@@ -1410,7 +1435,8 @@
     "type": "Type",
     "duration": "Duration",
     "last_accessed": "Last Accessed",
-    "course_lessons": "Course Lessons"
+    "course_lessons": "Course Lessons",
+    "lesson_title": "Lesson title"
   },
   "upload": {
     "click_to_upload": "Click to upload",
@@ -1842,11 +1868,54 @@
       "subjects": "subjects",
       "users": "users",
       "courses": "courses",
-      "content": "content"
+      "content": "content",
+      "media": "files"
     },
     "sort": "Sort by",
     "sort_asc": "Sort ascending",
     "sort_desc": "Sort descending",
-    "view": "View"
+    "view": "View",
+    "leave_unsaved": "You have unsaved changes. Leave this page anyway?"
+  },
+  "editor": {
+    "toolbar": "Formatting",
+    "block": "Text style",
+    "paragraph": "Paragraph",
+    "h1": "Heading 1",
+    "h2": "Heading 2",
+    "h3": "Heading 3",
+    "h4": "Heading 4",
+    "quote": "Quote",
+    "code": "Code block",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "color": "Text colour",
+    "background": "Highlight colour",
+    "numbered": "Numbered list",
+    "bullets": "Bullet list",
+    "align": "Alignment",
+    "align_left": "Align left",
+    "align_center": "Align center",
+    "align_right": "Align right",
+    "direction": "Right-to-left text",
+    "link": "Insert link",
+    "image": "Insert image",
+    "video": "Insert video",
+    "embed": "Insert embed code",
+    "table": "Insert table",
+    "rule": "Horizontal line",
+    "clear": "Clear formatting",
+    "undo": "Undo",
+    "redo": "Redo",
+    "prompt_url": "Enter the link URL",
+    "prompt_link_text": "Link text (leave empty to use the URL)",
+    "prompt_image": "Enter the image URL",
+    "prompt_alt": "Image description",
+    "prompt_video": "Enter a YouTube, Vimeo, or direct video URL",
+    "prompt_embed": "Paste the embed code",
+    "prompt_rows": "Number of rows",
+    "prompt_cols": "Number of columns"
   }
 }

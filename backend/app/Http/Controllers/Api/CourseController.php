@@ -185,6 +185,10 @@ class CourseController extends Controller
             'educational_path_ids.*' => 'exists:educational_paths,id',
         ]);
 
+        if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
+            $validated['duration_hours'] = 0;
+        }
+
         DB::beginTransaction();
         try {
             // Generate slug if not provided
@@ -262,6 +266,7 @@ class CourseController extends Controller
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en',
+            'educationalPaths:id,name,name_ar,name_en,educational_stage_id',
             'lessons' => function ($query) {
                 $query->orderBy('order_index');
             },
@@ -407,6 +412,10 @@ class CourseController extends Controller
             'educational_path_ids.*' => 'exists:educational_paths,id',
         ]);
 
+        if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
+            $validated['duration_hours'] = 0;
+        }
+
         DB::beginTransaction();
         try {
             // Handle slug update
@@ -499,6 +508,44 @@ class CourseController extends Controller
             DB::rollBack();
             return $this->errorResponse('Failed to delete course: ' . $e->getMessage(), 500);
         }
+    }
+
+    public function bulkOperations(Request $request, LessonAccessService $access)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:publish,unpublish,archive,feature,unfeature,delete',
+            'course_ids' => 'required|array|min:1|max:100',
+            'course_ids.*' => 'integer|distinct|exists:courses,id',
+        ]);
+
+        $user = $request->user();
+        $action = $validated['action'];
+        $courses = Course::whereIn('id', $validated['course_ids'])->get();
+
+        if ($courses->contains(fn (Course $course) => ! $access->canManageCourse($user, $course))) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+        if (in_array($action, ['feature', 'unfeature'], true) && ! RoleHelper::isAdmin($user)) {
+            return $this->errorResponse('Only admins can feature courses.', 403);
+        }
+        if ($action === 'publish' && RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
+            return $this->errorResponse('Teacher account is pending approval', 403);
+        }
+
+        DB::transaction(function () use ($courses, $action) {
+            foreach ($courses as $course) {
+                match ($action) {
+                    'publish' => $course->update(['status' => 'published', 'published_at' => $course->published_at ?? now()]),
+                    'unpublish' => $course->update(['status' => 'draft']),
+                    'archive' => $course->update(['status' => 'archived']),
+                    'feature' => $course->update(['is_featured' => true]),
+                    'unfeature' => $course->update(['is_featured' => false]),
+                    'delete' => $course->delete(),
+                };
+            }
+        });
+
+        return $this->successResponse(['action' => $action, 'affected_count' => $courses->count()], 'Bulk operation completed');
     }
 
     /**

@@ -39,7 +39,7 @@
             ref="fileInput"
             type="file"
             @change="handleFileUpload"
-            accept="image/*"
+            accept=".jpg,.jpeg,.png,.gif,.webp,.svg"
             multiple
             class="hidden"
           />
@@ -161,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaAPI } from '@/services/api'
 import Swal from 'sweetalert2'
@@ -231,6 +231,11 @@ const handleFileUpload = async (event: Event) => {
   const target = event.target as HTMLInputElement
   const files = target.files
   if (!files || files.length === 0) return
+  if (files.length > 10) {
+    Swal.fire({ icon: 'error', title: t('common.error'), text: t('media.too_many_files', { max: 10 }), confirmButtonText: t('common.ok') })
+    target.value = ''
+    return
+  }
 
   for (let i = 0; i < files.length; i++) {
     await uploadFile(files[i])
@@ -242,13 +247,13 @@ const handleFileUpload = async (event: Event) => {
 
 const uploadFile = async (file: File) => {
   const uploadId = Date.now() + Math.random()
-  const upload = {
+  const upload = reactive({
     id: uploadId,
     file,
     progress: 0,
     status: 'uploading',
     error: null as string | null
-  }
+  })
 
   uploadQueue.value.push(upload)
 
@@ -256,7 +261,7 @@ const uploadFile = async (file: File) => {
     const formData = new FormData()
     formData.append('file', file)
 
-    const response = await mediaAPI.uploadMedia(formData)
+    const response = await mediaAPI.uploadMedia(formData, (percent) => (upload.progress = percent))
     
     upload.progress = 100
     upload.status = 'success'

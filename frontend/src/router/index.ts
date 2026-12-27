@@ -204,7 +204,7 @@ const router = createRouter({
         {
           path: 'content',
           name: 'teacher-content',
-          component: () => import('@/views/teacher/ContentView.vue')
+          component: () => import('@/views/admin/ContentView.vue')
         },
         {
           path: 'students',

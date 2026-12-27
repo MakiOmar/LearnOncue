@@ -67,7 +67,9 @@
     "close_menu": "إغلاق القائمة",
     "delete_named": "حذف \"{name}\"؟",
     "delete_irreversible": "لا يمكن التراجع عن هذا الإجراء.",
-    "leave_page": "مغادرة الصفحة"
+    "leave_page": "مغادرة الصفحة",
+    "add": "إضافة",
+    "view": "عرض"
   },
   "auth": {
     "login": "تسجيل الدخول",
@@ -715,7 +717,12 @@
     "error_loading_content": "خطأ في تحميل المحتوى",
     "error_loading_subjects": "خطأ في تحميل المواد",
     "video_url_placeholder": "https://example.com/content",
-    "content_text_placeholder": "أدخل النص الرئيسي للمحتوى هنا..."
+    "content_text_placeholder": "أدخل النص الرئيسي للمحتوى هنا...",
+    "current_user": "أنا",
+    "duration_minutes": "المدة (بالدقائق)",
+    "language_arabic": "العربية",
+    "language_english": "الإنجليزية",
+    "language_french": "الفرنسية"
   },
   "levels": {
     "title": "إدارة المستويات",
@@ -1076,7 +1083,20 @@
       "max_files_per_upload": "الحد الأقصى للملفات في كل رفع: 10",
       "network_error": "خطأ في الشبكة. يرجى التحقق من اتصالك والمحاولة مرة أخرى.",
       "php_limit_error": "تم رفض الملف '{name}' ({size}) بسبب حدود إعدادات الخادم. يرجى الاتصال بالمسؤول لزيادة حدود رفع PHP."
-    }
+    },
+    "view_mode": "طريقة العرض",
+    "upload_queue": "قائمة الرفع",
+    "clear_finished": "مسح المنتهية",
+    "queue_queued": "في الانتظار",
+    "queue_done": "تم الرفع",
+    "queue_error": "فشل",
+    "too_many_files": "يمكنك رفع {max} ملفات كحد أقصى في المرة الواحدة.",
+    "type_image": "صورة",
+    "type_video": "فيديو",
+    "type_audio": "صوت",
+    "type_document": "مستند",
+    "type_archive": "ملف مضغوط",
+    "type_other": "أخرى"
   },
   "courses": {
     "management": "إدارة الدورات",
@@ -1311,7 +1331,12 @@
     "lessons_completed": "الدروس المكتملة",
     "best_score": "أفضل درجة",
     "retake_quiz": "إعادة الاختبار",
-    "start_quiz": "بدء الاختبار"
+    "start_quiz": "بدء الاختبار",
+    "bulk_delete_confirm": "حذف {count} دورة؟",
+    "bulk_archive_confirm": "أرشفة {count} دورة؟",
+    "bulk_done": "تم تحديث {count} دورة",
+    "edit_slug_button": "تعديل الرابط",
+    "save_as_draft": "حفظ كمسودة"
   },
   "live_lessons": {
     "live_lessons": "الدروس المباشرة",
@@ -1553,7 +1578,8 @@
     "completed": "مكتمل",
     "lesson_progress": "تقدم الدرس",
     "last_accessed": "آخر وصول",
-    "course_lessons": "دروس الدورة"
+    "course_lessons": "دروس الدورة",
+    "lesson_title": "عنوان الدرس"
   },
   "upload": {
     "click_to_upload": "انقر للرفع",
@@ -1842,11 +1868,54 @@
       "subjects": "مواد دراسية",
       "users": "مستخدمون",
       "courses": "دورات",
-      "content": "محتوى"
+      "content": "محتوى",
+      "media": "ملفات"
     },
     "sort": "ترتيب حسب",
     "sort_asc": "ترتيب تصاعدي",
     "sort_desc": "ترتيب تنازلي",
-    "view": "عرض"
+    "view": "عرض",
+    "leave_unsaved": "لديك تغييرات غير محفوظة. هل تريد مغادرة الصفحة؟"
+  },
+  "editor": {
+    "toolbar": "التنسيق",
+    "block": "نمط النص",
+    "paragraph": "فقرة",
+    "h1": "عنوان 1",
+    "h2": "عنوان 2",
+    "h3": "عنوان 3",
+    "h4": "عنوان 4",
+    "quote": "اقتباس",
+    "code": "كتلة برمجية",
+    "bold": "عريض",
+    "italic": "مائل",
+    "underline": "تسطير",
+    "strike": "يتوسطه خط",
+    "color": "لون النص",
+    "background": "لون التمييز",
+    "numbered": "قائمة مرقمة",
+    "bullets": "قائمة نقطية",
+    "align": "المحاذاة",
+    "align_left": "محاذاة لليسار",
+    "align_center": "توسيط",
+    "align_right": "محاذاة لليمين",
+    "direction": "نص من اليمين إلى اليسار",
+    "link": "إدراج رابط",
+    "image": "إدراج صورة",
+    "video": "إدراج فيديو",
+    "embed": "إدراج كود تضمين",
+    "table": "إدراج جدول",
+    "rule": "خط أفقي",
+    "clear": "مسح التنسيق",
+    "undo": "تراجع",
+    "redo": "إعادة",
+    "prompt_url": "أدخل عنوان الرابط",
+    "prompt_link_text": "نص الرابط (اتركه فارغًا لاستخدام العنوان)",
+    "prompt_image": "أدخل عنوان الصورة",
+    "prompt_alt": "وصف الصورة",
+    "prompt_video": "أدخل رابط فيديو من يوتيوب أو فيميو أو رابطًا مباشرًا",
+    "prompt_embed": "الصق كود التضمين",
+    "prompt_rows": "عدد الصفوف",
+    "prompt_cols": "عدد الأعمدة"
   }
 }

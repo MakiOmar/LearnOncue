@@ -5,50 +5,50 @@
     <div class="grid grid-cols-1 gap-6">
       <!-- Meta Title -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">
+        <label for="seo-meta_title" class="form-label">
           {{ $t('courses.meta_title') }}
         </label>
-        <input
+        <input id="seo-meta_title"
           v-model="model.meta_title"
           type="text"
           maxlength="60"
-          class="w-full px-4 py-3 border border-gray-300 rounded-lg"
+          class="input-field"
           :placeholder="$t('courses.meta_title_placeholder')"
         />
-        <p class="mt-1 text-xs text-gray-500">
+        <p class="mt-1 text-xs text-slate-600">
           {{ model.meta_title?.length || 0 }}/60 {{ $t('courses.characters') }}
         </p>
       </div>
 
       <!-- Meta Description -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">
+        <label for="seo-meta_description" class="form-label">
           {{ $t('courses.meta_description') }}
         </label>
-        <textarea
+        <textarea id="seo-meta_description"
           v-model="model.meta_description"
           rows="3"
           maxlength="160"
-          class="w-full px-4 py-3 border border-gray-300 rounded-lg"
+          class="form-textarea"
           :placeholder="$t('courses.meta_description_placeholder')"
         ></textarea>
-        <p class="mt-1 text-xs text-gray-500">
+        <p class="mt-1 text-xs text-slate-600">
           {{ model.meta_description?.length || 0 }}/160 {{ $t('courses.characters') }}
         </p>
       </div>
 
       <!-- Meta Keywords -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">
+        <label for="seo-meta_keywords" class="form-label">
           {{ $t('courses.meta_keywords') }}
         </label>
-        <input
+        <input id="seo-meta_keywords"
           v-model="model.meta_keywords"
           type="text"
-          class="w-full px-4 py-3 border border-gray-300 rounded-lg"
+          class="input-field"
           :placeholder="$t('courses.meta_keywords_placeholder')"
         />
-        <p class="mt-1 text-xs text-gray-500">{{ $t('courses.meta_keywords_help') }}</p>
+        <p class="mt-1 text-xs text-slate-600">{{ $t('courses.meta_keywords_help') }}</p>
       </div>
 
       <!-- Open Graph -->
@@ -57,35 +57,35 @@
         
         <div class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label for="seo-og_title" class="form-label">
               {{ $t('courses.og_title') }}
             </label>
-            <input
+            <input id="seo-og_title"
               v-model="model.og_title"
               type="text"
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg"
+              class="input-field"
             />
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label for="seo-og_description" class="form-label">
               {{ $t('courses.og_description') }}
             </label>
-            <textarea
+            <textarea id="seo-og_description"
               v-model="model.og_description"
               rows="2"
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg"
+              class="form-textarea"
             ></textarea>
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">
+            <label for="seo-og_image" class="form-label">
               {{ $t('courses.og_image') }}
             </label>
-            <input
+            <input id="seo-og_image"
               v-model="model.og_image"
               type="url"
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg"
+              class="input-field"
             />
           </div>
         </div>

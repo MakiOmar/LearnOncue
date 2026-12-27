@@ -74,9 +74,7 @@ class MediaController extends Controller
         }
 
         // Sorting
-        $sortBy = $request->get('sort_by', 'created_at');
-        $sortOrder = $request->get('sort_order', 'desc');
-        $query->orderBy($sortBy, $sortOrder);
+        Pagination::sort($query, $request, ['created_at', 'updated_at', 'title', 'original_filename', 'file_size', 'type']);
 
         $media = $query->paginate(Pagination::perPage($request, 20));
 
@@ -128,8 +126,11 @@ class MediaController extends Controller
             ]);
 
             return $this->successResponse($media, 'Media uploaded successfully', 201);
+        } catch (\InvalidArgumentException $e) {
+            return $this->errorResponse($e->getMessage(), 422, ['file' => [$e->getMessage()]]);
         } catch (\Exception $e) {
-            return $this->errorResponse('Upload failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Upload failed', 500);
         }
     }
 
@@ -198,7 +199,10 @@ class MediaController extends Controller
             return $this->errorResponse('Validation failed', 422, $validator->errors());
         }
 
-        $deleted = $this->mediaService->bulkDelete($request->ids);
+        $ids = Media::whereIn('id', $request->ids)->get()
+            ->filter(fn (Media $media) => $this->canManageMedia($request->user(), $media))
+            ->pluck('id')->all();
+        $deleted = $this->mediaService->bulkDelete($ids);
         
         return $this->successResponse(['deleted' => $deleted], "{$deleted} media files deleted successfully");
     }

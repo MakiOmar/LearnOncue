@@ -157,14 +157,11 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
 
         $tax = $this->taxonomy();
         $content = $this->postJson('/api/content', [
-            'title' => 'درس محتوى',
             'title_ar' => 'درس محتوى',
-            'content' => 'نص المحتوى',
+            'description_ar' => 'نص المحتوى',
             'subject_id' => $tax['subject']->id,
             'educational_stage_id' => $tax['stage']->id,
-            'content_type' => 'lesson',
-            'language' => 'arabic',
-            'difficulty_level' => 'beginner',
+            'teaching_language' => 'Arabic',
             'status' => 'published',
         ]);
         if ($content->status() === 201 || $content->status() === 200) {
