@@ -14,8 +14,6 @@ class Level extends Model
 
     protected $fillable = [
         'name',
-        'name_ar',
-        'name_en',
         'educational_stage_id',
         'level_number',
         'sort_order',
@@ -87,7 +85,7 @@ class Level extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->name_ar : $this->name_en ?? $this->name;
+        return (string) $this->name;
     }
 
     public function getFullNameAttribute()

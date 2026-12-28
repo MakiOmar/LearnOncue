@@ -189,6 +189,8 @@ import { PLATFORM_COLOR_DEFAULTS, PLATFORM_NAME_FALLBACK } from '@/lib/brandColo
 import { contrastWithWhite, useSiteBrand } from '@/composables/useSiteBrand'
 import { useToast } from '@/composables/useToast'
 import { formatNumber } from '@/utils/format'
+import { settingsTranslationsPayload, translationField } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 
 type SiteSettingsForm = {
   site_name: string
@@ -286,8 +288,8 @@ const hexPattern = /^#[0-9A-Fa-f]{6}$/
 const previewPrimary = computed(() => (hexPattern.test(form.primary_color) ? form.primary_color : PLATFORM_COLOR_DEFAULTS.primary))
 const previewAccent = computed(() => (hexPattern.test(form.accent_color) ? form.accent_color : PLATFORM_COLOR_DEFAULTS.accent))
 const previewName = computed(() => {
-  if (locale.value === 'ar') return form.site_name_ar || form.site_name || PLATFORM_NAME_FALLBACK.ar
-  return form.site_name || form.site_name_ar || PLATFORM_NAME_FALLBACK.en
+  if (locale.value === 'ar') return form.site_name_ar || PLATFORM_NAME_FALLBACK.ar
+  return form.site_name || PLATFORM_NAME_FALLBACK.en
 })
 const previewInitial = computed(() => previewName.value.charAt(0))
 
@@ -297,20 +299,20 @@ const snapshot = () => {
 
 const applyData = (data: Record<string, any>) => {
   Object.assign(form, emptyForm(), {
-    site_name: data.site_name || '',
-    site_name_ar: data.site_name_ar || '',
-    site_tagline: data.site_tagline || '',
-    site_tagline_ar: data.site_tagline_ar || '',
+    site_name: translationField(data, 'en', 'site_name'),
+    site_name_ar: translationField(data, 'ar', 'site_name'),
+    site_tagline: translationField(data, 'en', 'site_tagline'),
+    site_tagline_ar: translationField(data, 'ar', 'site_tagline'),
     logo_url: data.logo_url || '',
     primary_color: data.primary_color || PLATFORM_COLOR_DEFAULTS.primary,
     accent_color: data.accent_color || PLATFORM_COLOR_DEFAULTS.accent,
-    hero_title: data.hero_title || '',
-    hero_title_ar: data.hero_title_ar || '',
-    hero_subtitle: data.hero_subtitle || '',
-    hero_subtitle_ar: data.hero_subtitle_ar || '',
+    hero_title: translationField(data, 'en', 'hero_title'),
+    hero_title_ar: translationField(data, 'ar', 'hero_title'),
+    hero_subtitle: translationField(data, 'en', 'hero_subtitle'),
+    hero_subtitle_ar: translationField(data, 'ar', 'hero_subtitle'),
     hero_image_url: data.hero_image_url || '',
-    footer_text: data.footer_text || '',
-    footer_text_ar: data.footer_text_ar || '',
+    footer_text: translationField(data, 'en', 'footer_text'),
+    footer_text_ar: translationField(data, 'ar', 'footer_text'),
     social_facebook: data.social_facebook || '',
     social_x: data.social_x || '',
     social_youtube: data.social_youtube || '',
@@ -371,8 +373,8 @@ const onInput = (event: Event) => {
 
 const hex: Rule = (value) => (hexPattern.test(value) ? undefined : t('site_settings.hex_invalid'))
 const schema: Record<string, Rule[]> = {
-  site_name: [rules.required, rules.maxLength(255)],
-  site_name_ar: [rules.maxLength(255)],
+  site_name: [rules.maxLength(255)],
+  site_name_ar: [rules.required, rules.maxLength(255)],
   site_tagline: [rules.maxLength(255)],
   site_tagline_ar: [rules.maxLength(255)],
   primary_color: [hex],
@@ -400,7 +402,22 @@ const save = async () => {
   if (saving.value || !validate(form, schema)) return
   saving.value = true
   try {
-    await api.put('/settings', { ...form, video_providers: [...form.video_providers] })
+    await api.put('/settings', {
+      logo_url: form.logo_url,
+      primary_color: form.primary_color,
+      accent_color: form.accent_color,
+      hero_image_url: form.hero_image_url,
+      social_facebook: form.social_facebook,
+      social_x: form.social_x,
+      social_youtube: form.social_youtube,
+      social_instagram: form.social_instagram,
+      contact_phone: form.contact_phone,
+      contact_email: form.contact_email,
+      default_language: form.default_language,
+      video_providers: [...form.video_providers],
+      search_indexing_enabled: form.search_indexing_enabled,
+      translations: settingsTranslationsPayload(form, activeSiteLocaleCodes()),
+    })
     snapshot()
     await reload()
     showToast(t('site_settings.save_success'), 'success')

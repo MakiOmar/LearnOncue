@@ -114,6 +114,8 @@ import { rules } from '@/composables/useFormErrors'
 import { matchesSearch, relationIds, requiredIds, toOptions, useLookup, useReferenceCrud } from '@/composables/useReferenceCrud'
 import { educationalPathsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI } from '@/services/api'
 import { localizedName } from '@/utils/format'
+import { namedTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 
 const { t } = useI18n()
 const { items: stages } = useLookup(educationalStagesAPI.getAll)
@@ -138,8 +140,8 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       is_active: true,
     }),
     toForm: (row) => ({
-      name_ar: row.name_ar || '',
-      name_en: row.name_en || row.name || '',
+      name_ar: translationField(row, 'ar', 'name'),
+      name_en: translationField(row, 'en', 'name'),
       educational_stage_id: row.educational_stage_id,
       path_type: row.path_type || '',
       school_type_ids: relationIds(row.school_types),
@@ -154,7 +156,10 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       educational_stage_id: [rules.required],
       path_type: [rules.maxLength(50)],
     },
-    toPayload: (values) => ({ ...values, name: values.name_en }),
+    toPayload: (values) => ({
+      ...omitKeys(values, ['name', 'name_ar', 'name_en']),
+      translations: namedTranslationsPayload(values, ['name'], activeSiteLocaleCodes()),
+    }),
     deleteError: t('educational_paths.in_use'),
   })
 

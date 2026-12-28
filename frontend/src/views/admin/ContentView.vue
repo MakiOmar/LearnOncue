@@ -30,7 +30,7 @@
           </template>
         </EmptyState>
       </template>
-      <template #[`cell-${titleKey}`]="{ row }"><BilingualName :record="row" field="title" /></template>
+      <template #cell-title="{ row }"><BilingualName :record="row" field="title" /></template>
       <template #cell-subject="{ row }">{{ localizedName(row.subject) || '—' }}</template>
       <template #cell-stage="{ row }">{{ localizedName(row.educational_stage) || '—' }}</template>
       <template #cell-teacher="{ row }">{{ row.teacher?.name || '—' }}</template>
@@ -132,9 +132,9 @@ import { useToast } from '@/composables/useToast'
 import { contentAPI, educationalStagesAPI, subjectsAPI, usersAPI } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate, localizedName } from '@/utils/format'
-import { contentTranslationsPayload } from '@/utils/translationPayload'
+import { contentTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { showToast } = useToast()
 const { loadLanguages } = useSiteLanguages()
 
@@ -152,10 +152,9 @@ const { items: teachers } = useLookup(() =>
 const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, filtered, load, clear, removeFilter } = useListQuery({
   filters: { subject_id: '', educational_stage_id: '', status: '' },
   fetch: contentAPI.getAll,
-  sortable: ['title_ar', 'title_en', 'status', 'created_at'],
+  sortable: ['status', 'created_at'],
 })
 
-const titleKey = computed(() => (locale.value === 'ar' ? 'title_ar' : 'title_en'))
 const subjectOptions = computed(() => toOptions(subjects.value))
 const stageOptions = computed(() => toOptions(stages.value))
 const statusOptions = computed(() => ['draft', 'published', 'archived'].map((value) => ({ value, label: t(`common.${value}`) })))
@@ -168,7 +167,7 @@ const chips = computed(() =>
 )
 
 const columns = computed<Column[]>(() => [
-  { key: titleKey.value, label: t('content.content_title'), sortable: true },
+  { key: 'title', label: t('content.content_title') },
   { key: 'subject', label: t('content.subject') },
   { key: 'stage', label: t('content.educational_stage'), hideBelowLg: true },
   { key: 'teacher', label: t('content.teacher'), hideBelowLg: true },
@@ -217,10 +216,10 @@ const startCreate = () => {
 const startEdit = (item: any) => {
   editing.value = item
   form.value = {
-    title_ar: item.title_ar || '',
-    title_en: item.title_en || '',
-    description_ar: item.description_ar || '',
-    description_en: item.description_en || '',
+    title_ar: translationField(item, 'ar', 'title') || item.title || '',
+    title_en: translationField(item, 'en', 'title'),
+    description_ar: translationField(item, 'ar', 'description') || item.description || '',
+    description_en: translationField(item, 'en', 'description'),
     subject_id: item.subject_id || '',
     educational_stage_id: item.educational_stage_id || '',
     teacher_id: item.teacher_id || '',
@@ -253,7 +252,7 @@ const save = async () => {
   const { teacher_id, duration, ...rest } = form.value
   const translations = contentTranslationsPayload(form.value, activeSiteLocaleCodes())
   const payload = {
-    ...rest,
+    ...omitKeys(rest, ['title', 'title_ar', 'title_en', 'description', 'description_ar', 'description_en']),
     video_url: rest.video_url.trim() || null,
     thumbnail_url: rest.thumbnail_url || null,
     duration:

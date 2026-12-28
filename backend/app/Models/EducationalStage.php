@@ -13,10 +13,7 @@ class EducationalStage extends Model
 
     protected $fillable = [
         'name',
-        'name_ar',
-        'name_en',
         'description',
-        'description_ar',
         'age_min',
         'age_max',
         'sort_order',
@@ -105,6 +102,6 @@ class EducationalStage extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->name_ar : $this->name_en ?? $this->name;
+        return (string) $this->name;
     }
 } 

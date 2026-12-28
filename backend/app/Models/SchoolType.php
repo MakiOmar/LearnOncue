@@ -12,12 +12,8 @@ class SchoolType extends Model
 
     protected $fillable = [
         'name',
-        'name_ar',
-        'name_en',
         'category',
         'teaching_language',
-        'description_ar',
-        'description_en',
         'is_active',
         'sort_order',
     ];
@@ -25,6 +21,11 @@ class SchoolType extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    public function translations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SchoolTypeTranslation::class);
+    }
 
     public function educationalStages(): BelongsToMany
     {
@@ -64,11 +65,16 @@ class SchoolType extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->name_ar : $this->name_en ?? $this->name;
+        return (string) $this->name;
     }
 
     public function getDisplayDescriptionAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en;
+        $locale = app()->getLocale();
+        $row = $this->relationLoaded('translations')
+            ? $this->translations->firstWhere('locale', $locale)
+            : $this->translations()->where('locale', $locale)->first();
+
+        return is_string($row?->description) ? $row->description : '';
     }
 } 

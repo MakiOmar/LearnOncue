@@ -96,9 +96,8 @@ class PublicLessonVisibilityTest extends TestCase
         Sanctum::actingAs($teacher);
 
         $created = $this->postJson('/api/courses/'.$course->id.'/lessons', [
-            'title' => 'درس منشور',
+            'translations' => ['ar' => ['title' => 'درس منشور', 'content' => 'FREE-BODY']],
             'type' => 'text',
-            'content' => 'FREE-BODY',
             'is_published' => true,
             'is_free' => true,
         ])->assertCreated();

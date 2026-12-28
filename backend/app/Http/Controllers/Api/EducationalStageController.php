@@ -7,7 +7,6 @@ use App\Models\EducationalStage;
 use App\Models\Subject;
 use App\Traits\ApiResponse;
 use App\Services\TranslationWriteService;
-use App\Support\BilingualName;
 use App\Support\NestedTranslations;
 use App\Support\TranslationApiHelper;
 use Illuminate\Http\Request;
@@ -33,6 +32,7 @@ class EducationalStageController extends Controller
             }])
             ->get();
         TranslationApiHelper::presentEducationalStages($stages, $request);
+        TranslationApiHelper::presentNestedLoaded($stages, $request);
 
         return $this->successResponse($stages, 'Educational stages retrieved successfully');
     }
@@ -42,26 +42,26 @@ class EducationalStageController extends Controller
      */
     public function store(Request $request)
     {
-        BilingualName::fill($request);
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'name_ar' => 'required|string|max:255',
-            'name_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'required|integer|min:1',
             'is_active' => 'boolean',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535));
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535, true, ['name'])));
 
         $translations = NestedTranslations::pull($validated);
         $validated['sort_order'] = $validated['order'];
+        $validated['name'] = NestedTranslations::defaultText($translations, 'name');
 
         $stage = EducationalStage::create($validated);
-        app(TranslationWriteService::class)->syncEducationalStage($stage, $validated, $translations);
+        app(TranslationWriteService::class)->syncEducationalStage($stage, $translations);
 
         // Attach school types if provided, otherwise attach all school types by default
         if (isset($validated['school_type_ids']) && is_array($validated['school_type_ids'])) {
@@ -103,6 +103,7 @@ class EducationalStageController extends Controller
     {
         $educationalStage->load(['schoolTypes', 'semesters', 'subjects']);
         TranslationApiHelper::presentEducationalStages(collect([$educationalStage]), $request);
+        TranslationApiHelper::presentNestedLoaded($educationalStage, $request);
 
         return $this->successResponse(
             $educationalStage,
@@ -115,20 +116,19 @@ class EducationalStageController extends Controller
      */
     public function update(Request $request, EducationalStage $educationalStage)
     {
-        BilingualName::fill($request);
-        $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'name_ar' => 'sometimes|required|string|max:255',
-            'name_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'sometimes|required|integer|min:1',
             'is_active' => 'boolean',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535));
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535)));
 
         $translations = NestedTranslations::pull($validated);
 
@@ -137,7 +137,7 @@ class EducationalStageController extends Controller
         }
 
         $educationalStage->update($validated);
-        app(TranslationWriteService::class)->syncEducationalStage($educationalStage, $validated, $translations);
+        app(TranslationWriteService::class)->syncEducationalStage($educationalStage, $translations);
 
         // Update school types if provided
         if (isset($validated['school_type_ids'])) {
@@ -253,7 +253,7 @@ class EducationalStageController extends Controller
      */
     public function bySchoolType($schoolTypeId)
     {
-        $stages = EducationalStage::whereHas('schoolTypes', function($query) use ($schoolTypeId) {
+        $stageQuery = EducationalStage::whereHas('schoolTypes', function($query) use ($schoolTypeId) {
                 $query->where('school_types.id', $schoolTypeId);
             })
             ->with(['schoolTypes', 'semesters', 'subjects'])
@@ -263,8 +263,10 @@ class EducationalStageController extends Controller
                     $q->whereIn('role', ['student', 'school_student']);
                 });
             }])
-            ->orderBy('sort_order')
-            ->get();
+            ->orderBy('sort_order');
+        \App\Support\LocaleListing::constrainReference($stageQuery);
+        $stages = $stageQuery->get();
+        TranslationApiHelper::presentEducationalStages($stages, request());
 
         return $this->successResponse($stages, 'Educational stages retrieved successfully');
     }

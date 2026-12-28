@@ -167,10 +167,16 @@ class UserManagementTest extends TestCase
         $this->getJson('/api/courses?sort_by=price&sort_order=bogus')->assertOk();
 
         $tax = $this->taxonomy();
-        $make = fn (string $title, int $duration) => Content::create([
-            'title_ar' => $title, 'subject_id' => $tax['subject']->id, 'educational_stage_id' => $tax['stage']->id,
-            'teacher_id' => $teacher->id, 'duration' => $duration,
-        ]);
+        $make = function (string $title, int $duration) use ($tax, $teacher) {
+            $content = \App\Models\Content::create([
+                'subject_id' => $tax['subject']->id, 'educational_stage_id' => $tax['stage']->id,
+                'teacher_id' => $teacher->id, 'duration' => $duration, 'status' => 'published',
+            ]);
+            $content->translations()->create(['locale' => 'ar', 'title' => $title]);
+            $content->translations()->create(['locale' => 'en', 'title' => $title]);
+
+            return $content;
+        };
         $short = $make('قصير', 10);
         $make('طويل', 100);
 

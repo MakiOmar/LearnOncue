@@ -23,15 +23,15 @@ class StoreLessonRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
+            'title' => 'prohibited',
+            'title_ar' => 'prohibited',
+            'title_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
+            'description_en' => 'prohibited',
+            'content' => 'prohibited',
             'course_id' => 'nullable|exists:courses,id',
             'type' => 'required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'content' => 'nullable|string',
             'video_url' => 'nullable|string',
             'audio_url' => 'nullable|string',
             'document_url' => 'nullable|string',
@@ -50,6 +50,6 @@ class StoreLessonRequest extends FormRequest
             'scheduled_at' => 'nullable|date|after:now',
             'quiz_id' => 'nullable|exists:quizzes,id',
             'school_id' => 'prohibited',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535));
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535, true, ['title']));
     }
 }

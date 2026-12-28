@@ -37,17 +37,17 @@ class ContentController extends Controller
 
         $like = Pagination::like(is_string($request->input('search')) ? $request->input('search') : null);
         if ($like) {
-            $query->where(fn ($q) => $q->where('title_ar', 'like', $like)->orWhere('title_en', 'like', $like));
+            \App\Support\LocaleListing::searchTranslation($query, 'title', (string) $request->input('search'));
         }
 
-        if (! \App\Support\RoleHelper::isTeacher($user) || \App\Support\RoleHelper::isAdmin($user)) {
-            \App\Support\LocaleListing::constrainContent($query);
-        }
+        \App\Support\LocaleListing::constrainContent($query);
 
-        Pagination::sort($query, $request, ['title_ar', 'title_en', 'status', 'duration', 'created_at']);
+        Pagination::sort($query, $request, ['status', 'duration', 'created_at']);
 
         $content = $query->paginate(Pagination::perPage($request));
-        TranslationApiHelper::presentContent($content, $request, ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user));
+        $forPublic = ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user);
+        TranslationApiHelper::presentContent($content, $request, $forPublic);
+        TranslationApiHelper::presentNestedLoaded($content, $request, $forPublic);
 
         return $this->successResponse($content, 'Content retrieved successfully');
     }
@@ -64,7 +64,7 @@ class ContentController extends Controller
         DB::beginTransaction();
         try {
             $content = Content::create($validated);
-            app(TranslationWriteService::class)->syncContent($content, $validated, $translations);
+            app(TranslationWriteService::class)->syncContent($content, $translations);
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -94,6 +94,7 @@ class ContentController extends Controller
         $content->load(['subject', 'educationalStage', 'teacher']);
         $adminExact = TranslationApiHelper::adminExactContent($request, $content);
         TranslationApiHelper::presentContent(collect([$content]), $request, ! $adminExact);
+        TranslationApiHelper::presentNestedLoaded($content, $request, ! $adminExact);
 
         return $this->successResponse($content, 'Content retrieved successfully');
     }
@@ -119,7 +120,7 @@ class ContentController extends Controller
         DB::beginTransaction();
         try {
             $content->update($validated);
-            app(TranslationWriteService::class)->syncContent($content, $validated, $translations);
+            app(TranslationWriteService::class)->syncContent($content, $translations);
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -151,11 +152,14 @@ class ContentController extends Controller
      */
     public function bySubject($subjectId)
     {
-        $content = Content::where('subject_id', $subjectId)
+        $contentQuery = Content::where('subject_id', $subjectId)
             ->with(['subject', 'educationalStage', 'teacher'])
             ->where('status', 'published')
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->orderBy('created_at', 'desc');
+        \App\Support\LocaleListing::constrainContent($contentQuery);
+        $content = $contentQuery->get();
+        TranslationApiHelper::presentContent($content, request(), true);
+        TranslationApiHelper::presentNestedLoaded($content, request(), true);
 
         return $this->successResponse($content, 'Content retrieved successfully');
     }
@@ -165,11 +169,14 @@ class ContentController extends Controller
      */
     public function byStage($stageId)
     {
-        $content = Content::where('educational_stage_id', $stageId)
+        $contentQuery = Content::where('educational_stage_id', $stageId)
             ->with(['subject', 'educationalStage', 'teacher'])
             ->where('status', 'published')
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->orderBy('created_at', 'desc');
+        \App\Support\LocaleListing::constrainContent($contentQuery);
+        $content = $contentQuery->get();
+        TranslationApiHelper::presentContent($content, request(), true);
+        TranslationApiHelper::presentNestedLoaded($content, request(), true);
 
         return $this->successResponse($content, 'Content retrieved successfully');
     }
@@ -185,19 +192,15 @@ class ContentController extends Controller
             return $this->errorResponse('Search query is required', 400);
         }
 
-        $content = Content::where('status', 'published')
-            ->where(function($q) use ($query) {
-                $like = Pagination::like(is_string($query) ? $query : null) ?? '%';
-                $q->where('title_ar', 'like', $like)
-                  ->orWhere('title_en', 'like', $like)
-                  ->orWhere('description_ar', 'like', $like)
-                  ->orWhere('description_en', 'like', $like);
-            })
+        $contentQuery = Content::where('status', 'published')
             ->with(['subject', 'educationalStage', 'teacher'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(Pagination::perPage($request));
+            ->orderBy('created_at', 'desc');
+        \App\Support\LocaleListing::constrainContent($contentQuery);
+        \App\Support\LocaleListing::searchAnyTranslation($contentQuery, ['title', 'description'], (string) $query);
+        $content = $contentQuery->paginate(Pagination::perPage($request));
 
         TranslationApiHelper::presentContent($content, $request, true);
+        TranslationApiHelper::presentNestedLoaded($content, $request, true);
 
         return $this->successResponse($content, 'Search results retrieved successfully');
     }

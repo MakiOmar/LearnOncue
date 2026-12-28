@@ -117,7 +117,7 @@ import Skeleton from '@/components/base/Skeleton.vue'
 import { apiErrorMessage, rules, useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
 import api from '@/services/api'
-import { lessonTranslationsPayload } from '@/utils/translationPayload'
+import { lessonTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
 import FileUpload from '@/components/shared/FileUpload.vue'
 import Swal from 'sweetalert2'
 
@@ -284,7 +284,10 @@ const generateDemoLessons = async () => {
     let successCount = 0
     for (const lesson of demoLessons) {
       try {
-        await api.post(`/courses/${props.courseId}/lessons`, lesson)
+        await api.post(`/courses/${props.courseId}/lessons`, {
+          ...omitKeys(lesson, ['title', 'description', 'content']),
+          translations: lessonTranslationsPayload(lesson),
+        })
         successCount++
       } catch (error) {
         console.error('Failed to create lesson:', lesson.title, error)
@@ -352,11 +355,11 @@ const openEditModal = (lesson: any) => {
   }
   
   lessonForm.value = {
-    title: lesson.title_ar || lesson.title || '',
-    title_en: lesson.title_en || '',
-    description: lesson.description_ar || lesson.description || '',
-    description_en: lesson.description_en || '',
-    content: lesson.content || '',
+    title: translationField(lesson, 'ar', 'title') || lesson.title || '',
+    title_en: translationField(lesson, 'en', 'title'),
+    description: translationField(lesson, 'ar', 'description') || lesson.description || '',
+    description_en: translationField(lesson, 'en', 'description'),
+    content: translationField(lesson, 'ar', 'content') || lesson.content || '',
     type: lesson.type || 'video',
     video_url: lesson.video_url || '',
     file_url: fileUrl,
@@ -400,9 +403,8 @@ const saveLesson = async () => {
   saving.value = true
   try {
     const translations = lessonTranslationsPayload(lessonForm.value, activeSiteLocaleCodes())
-    const { title_en, description_en, ...lessonFields } = lessonForm.value
     const payload = {
-      ...lessonFields,
+      ...omitKeys(lessonForm.value as Record<string, unknown>, ['title', 'title_en', 'description', 'description_en', 'content']),
       file_url: normalizeFileUrl(lessonForm.value.file_url),
       order_index: Number(lessonForm.value.order_index) || 0,
       ...(translations ? { translations } : {}),

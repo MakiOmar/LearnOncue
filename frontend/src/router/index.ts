@@ -9,7 +9,7 @@ import { PLATFORM_NAME_FALLBACK } from '@/lib/brandColors'
 const brandTitle = () => {
   try {
     const stored = JSON.parse(localStorage.getItem('site_brand') || 'null')
-    const name = stored?.site_name_ar || stored?.site_name
+    const name = stored?.site_name
     if (name) return name
     const lang = document.documentElement.lang || 'ar'
     return lang === 'ar' ? PLATFORM_NAME_FALLBACK.ar : PLATFORM_NAME_FALLBACK.en

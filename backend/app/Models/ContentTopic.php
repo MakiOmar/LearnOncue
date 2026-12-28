@@ -13,8 +13,6 @@ class ContentTopic extends Model
 
     protected $fillable = [
         'content_id',
-        'topic_name_ar',
-        'topic_name_en',
         'sort_order',
     ];
 
@@ -42,6 +40,11 @@ class ContentTopic extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->topic_name_ar : $this->topic_name_en ?? $this->topic_name_ar;
+        $locale = app()->getLocale();
+        $row = $this->relationLoaded('translations')
+            ? $this->translations->firstWhere('locale', $locale)
+            : $this->translations()->where('locale', $locale)->first();
+
+        return is_string($row?->name) ? $row->name : '';
     }
 } 

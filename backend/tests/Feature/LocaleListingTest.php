@@ -23,26 +23,24 @@ class LocaleListingTest extends TestCase
         $teacher = $this->makeUser('teacher');
         $course = $this->makeCourse($teacher, [
             'title' => 'عربي فقط',
-            'title_ar' => 'عربي فقط',
-            'title_en' => null,
+            'translations' => ['ar' => ['title' => 'عربي فقط']],
         ]);
 
         $this->getJson('/api/courses/'.$course->id.'?locale=en')->assertNotFound();
         $this->getJson('/api/courses/'.$course->id.'?locale=ar')->assertOk();
     }
 
-    public function test_teacher_mine_list_keeps_courses_missing_the_requested_locale(): void
+    public function test_teacher_mine_list_hides_courses_missing_the_requested_locale(): void
     {
         $teacher = $this->makeUser('teacher');
-        $course = $this->makeCourse($teacher, [
+        $this->makeCourse($teacher, [
             'title' => 'عربي فقط',
-            'title_ar' => 'عربي فقط',
-            'title_en' => null,
+            'translations' => ['ar' => ['title' => 'عربي فقط']],
         ]);
         Sanctum::actingAs($teacher);
 
         $this->getJson('/api/courses?mine=1&locale=en')
             ->assertOk()
-            ->assertJsonPath('data.data.0.id', $course->id);
+            ->assertJsonPath('data.data', []);
     }
 }

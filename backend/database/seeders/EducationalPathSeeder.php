@@ -4,29 +4,27 @@ namespace Database\Seeders;
 
 use App\Models\EducationalPath;
 use App\Models\EducationalStage;
+use Database\Seeders\Concerns\WritesSeedTranslations;
 use Illuminate\Database\Seeder;
 
 class EducationalPathSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+    use WritesSeedTranslations;
+
     public function run(): void
     {
-        $secondaryStage = EducationalStage::where('name', 'Secondary School')->first();
+        $secondaryStage = EducationalStage::query()->where('sort_order', 4)->first();
 
         if ($secondaryStage) {
             $paths = [
                 [
-                    'name' => 'Scientific Path',
-                    'name_ar' => 'القسم العلمي',
+                    'name' => 'القسم العلمي',
                     'name_en' => 'Scientific Path',
                     'educational_stage_id' => $secondaryStage->id,
                     'path_type' => 'scientific',
                 ],
                 [
-                    'name' => 'Literature Path',
-                    'name_ar' => 'القسم الأدبي',
+                    'name' => 'القسم الأدبي',
                     'name_en' => 'Literature Path',
                     'educational_stage_id' => $secondaryStage->id,
                     'path_type' => 'literature',
@@ -34,8 +32,11 @@ class EducationalPathSeeder extends Seeder
             ];
 
             foreach ($paths as $path) {
-                EducationalPath::create($path);
+                $english = $path['name_en'];
+                unset($path['name_en']);
+                $created = EducationalPath::create($path);
+                $this->writeSeedTranslations($created, ['name' => $path['name']], ['name' => $english]);
             }
         }
     }
-} 
+}

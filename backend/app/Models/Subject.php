@@ -15,8 +15,6 @@ class Subject extends Model
 
     protected $fillable = [
         'name',
-        'name_ar',
-        'name_en',
         'code',
         'description',
         'category',
@@ -32,6 +30,11 @@ class Subject extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(SubjectTranslation::class);
+    }
+
     public function educationalStage(): BelongsTo
     {
         return $this->belongsTo(EducationalStage::class);
@@ -155,6 +158,6 @@ class Subject extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->name_ar : $this->name_en ?? $this->name;
+        return (string) $this->name;
     }
 } 

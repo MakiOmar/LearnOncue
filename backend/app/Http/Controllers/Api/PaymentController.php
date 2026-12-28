@@ -232,7 +232,7 @@ class PaymentController extends Controller
         $user = $request->user();
         
         $purchases = CoursePurchase::where('user_id', $user->id)
-            ->with(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en'])
+            ->with(['course:id,title', 'lesson:id,title'])
             ->orderBy('purchased_at', 'desc')
             ->paginate(Pagination::perPage($request));
 

@@ -27,7 +27,7 @@ class LessonController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Lesson::with(['course:id,title,title_ar,title_en,instructor_id,language_code']);
+        $query = Lesson::with(['course:id,title,instructor_id,language_code']);
 
         $user = $request->user();
         if (RoleHelper::isTeacher($user) && ! RoleHelper::isAdmin($user)) {
@@ -59,13 +59,10 @@ class LessonController extends Controller
 
         if ($request->has('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('title_ar', 'like', "%{$search}%")
-                  ->orWhere('title_en', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
+            \App\Support\LocaleListing::searchAnyTranslation($query, ['title', 'description'], (string) $search);
         }
+
+        \App\Support\LocaleListing::constrainLessons($query);
 
         // Sorting
         $sortBy = $request->get('sort_by', 'order_index');
@@ -79,6 +76,7 @@ class LessonController extends Controller
         $user = $request->user('sanctum') ?? $request->user();
         $forPublic = ! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user);
         TranslationApiHelper::presentLessons($lessons, $request, $forPublic);
+        TranslationApiHelper::presentNestedLoaded($lessons, $request, $forPublic);
         if ($forPublic) {
             $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
@@ -108,7 +106,7 @@ class LessonController extends Controller
                 return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
             }
             $validated['slug'] = Slug::unique(
-                $validated['title_ar'] ?? $validated['title'],
+                \App\Support\NestedTranslations::defaultText($translations, 'title'),
                 fn ($slug) => Lesson::where('slug', $slug)->exists(),
                 'lesson'
             );
@@ -119,9 +117,10 @@ class LessonController extends Controller
                 $validated['order_index'] = $maxOrder + 1;
             }
 
+            $validated['title'] = \App\Support\NestedTranslations::defaultText($translations, 'title');
             $lesson = Lesson::create($validated);
-            app(TranslationWriteService::class)->syncLesson($lesson, $validated, $translations);
-            $lesson->load('course:id,title,title_ar,title_en');
+            app(TranslationWriteService::class)->syncLesson($lesson, $translations);
+            $lesson->load('course:id,title');
 
             if ($lesson->type === 'quiz') {
                 $this->syncLessonQuiz($lesson, $request->input('quiz_id'));
@@ -168,7 +167,7 @@ class LessonController extends Controller
         $this->loadLessonQuiz($lesson);
         $lesson->setAttribute('quiz_id', $lesson->quiz?->id);
 
-        $lesson->load('course:id,title,title_ar,title_en,instructor_id,language_code');
+        $lesson->load('course:id,title,instructor_id,language_code');
         $forPublic = ! app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
         $lesson = TranslationApiHelper::presentLessonModel($lesson, $request, $forPublic);
         if ($forPublic && ! \App\Support\LocaleListing::courseHasLocale($lesson)) {
@@ -205,7 +204,7 @@ class LessonController extends Controller
             // Update slug if title changed
             if (isset($validated['title']) && $validated['title'] !== $lesson->title) {
                 $validated['slug'] = Slug::unique(
-                    $validated['title_ar'] ?? $validated['title'],
+                    \App\Support\NestedTranslations::defaultText($translations, 'title'),
                     fn ($slug) => Lesson::where('slug', $slug)->where('id', '!=', $lesson->id)->exists(),
                     'lesson'
                 );
@@ -217,8 +216,8 @@ class LessonController extends Controller
             }
 
             $lesson->update($validated);
-            app(TranslationWriteService::class)->syncLesson($lesson, $validated, $translations);
-            $lesson->load('course:id,title,title_ar,title_en');
+            app(TranslationWriteService::class)->syncLesson($lesson, $translations);
+            $lesson->load('course:id,title');
 
             if (($validated['type'] ?? $lesson->type) === 'quiz') {
                 $this->syncLessonQuiz($lesson, $request->input('quiz_id'));
@@ -292,7 +291,7 @@ class LessonController extends Controller
             }
         }
 
-        $query = Lesson::with(['quiz:id,lesson_id,title,title_ar,title_en,type'])
+        $query = Lesson::with(['quiz:id,lesson_id,title,type'])
             ->where('course_id', $courseId)
             ->orderBy('order_index');
         if (! $manager) {
@@ -309,6 +308,7 @@ class LessonController extends Controller
             });
 
         TranslationApiHelper::presentLessons($lessons, $request, $user === null);
+        TranslationApiHelper::presentNestedLoaded($lessons, $request, $user === null);
         if (! $manager) {
             $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
@@ -322,7 +322,7 @@ class LessonController extends Controller
     public function byType(Request $request, $type)
     {
         $user = $request->user('sanctum') ?? $request->user();
-        $query = Lesson::with(['course:id,title,title_ar,title_en,language_code,instructor_id,status,published_at'])
+        $query = Lesson::with(['course:id,title,language_code,instructor_id,status,published_at'])
             ->where('type', $type)
             ->orderBy('created_at', 'desc');
         if (RoleHelper::isTeacher($user) && ! RoleHelper::isAdmin($user)) {
@@ -332,6 +332,7 @@ class LessonController extends Controller
         }
         $lessons = $query->get();
         TranslationApiHelper::presentLessons($lessons, $request, $user === null);
+        TranslationApiHelper::presentNestedLoaded($lessons, $request, $user === null);
         if (! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user)) {
             $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
@@ -463,7 +464,7 @@ class LessonController extends Controller
             return $this->successResponse(null, 'No next lesson found');
         }
 
-        $nextLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
+        $nextLesson->load(['quiz:id,lesson_id,title,type']);
         if (! app(LessonAccessService::class)->canReadLesson($user, $nextLesson)) {
             $nextLesson->hideBodyFields();
         }
@@ -491,7 +492,7 @@ class LessonController extends Controller
             return $this->successResponse(null, 'No previous lesson found');
         }
 
-        $previousLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
+        $previousLesson->load(['quiz:id,lesson_id,title,type']);
         if (! app(LessonAccessService::class)->canReadLesson($user, $previousLesson)) {
             $previousLesson->hideBodyFields();
         }
@@ -583,11 +584,7 @@ class LessonController extends Controller
                     'id',
                     'lesson_id',
                     'title',
-                    'title_ar',
-                    'title_en',
                     'description',
-                    'description_ar',
-                    'description_en',
                     'type',
                     'time_limit_minutes',
                     'passing_score',
@@ -638,10 +635,8 @@ class LessonController extends Controller
             return;
         }
 
-        Quiz::create([
+        $quiz = Quiz::create([
             'title' => $lesson->title,
-            'title_ar' => $lesson->title_ar,
-            'title_en' => $lesson->title_en,
             'description' => $lesson->description,
             'course_id' => $lesson->course_id,
             'lesson_id' => $lesson->id,
@@ -651,5 +646,15 @@ class LessonController extends Controller
             'max_attempts' => 3,
             'passing_score' => 60,
         ]);
+
+        $lesson->loadMissing('translations');
+        $nested = [];
+        foreach ($lesson->translations as $row) {
+            $nested[$row->locale] = [
+                'title' => $row->title,
+                'description' => $row->description,
+            ];
+        }
+        app(TranslationWriteService::class)->syncQuiz($quiz, $nested);
     }
 }

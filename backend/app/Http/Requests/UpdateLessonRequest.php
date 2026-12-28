@@ -21,14 +21,14 @@ class UpdateLessonRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
+            'title' => 'prohibited',
+            'title_ar' => 'prohibited',
+            'title_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
+            'description_en' => 'prohibited',
+            'content' => 'prohibited',
             'type' => 'sometimes|required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'content' => 'nullable|string',
             'video_url' => 'nullable|string',
             'audio_url' => 'nullable|string',
             'document_url' => 'nullable|string',

@@ -26,6 +26,16 @@ class TranslationCompleteness
 
     public const ENTITY_LEVEL = 'level';
 
+    public const ENTITY_SUBJECT = 'subject';
+
+    public const ENTITY_SCHOOL_TYPE = 'school_type';
+
+    public const ENTITY_SEMESTER = 'semester';
+
+    public const ENTITY_CURRENCY = 'currency';
+
+    public const ENTITY_SITE_SETTINGS = 'site_settings';
+
     /**
      * @return list<string>
      */
@@ -41,7 +51,12 @@ class TranslationCompleteness
             self::ENTITY_CONTENT_TOPIC,
             self::ENTITY_EDUCATIONAL_STAGE,
             self::ENTITY_EDUCATIONAL_PATH,
-            self::ENTITY_LEVEL => ['name'],
+            self::ENTITY_LEVEL,
+            self::ENTITY_SUBJECT,
+            self::ENTITY_SCHOOL_TYPE,
+            self::ENTITY_SEMESTER,
+            self::ENTITY_CURRENCY => ['name'],
+            self::ENTITY_SITE_SETTINGS => ['site_name'],
             default => ['title'],
         };
     }

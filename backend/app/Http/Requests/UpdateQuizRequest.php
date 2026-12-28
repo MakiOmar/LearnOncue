@@ -18,12 +18,12 @@ class UpdateQuizRequest extends FormRequest
     public function rules(): array
     {
         return array_merge([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
+            'title' => 'prohibited',
+            'title_ar' => 'prohibited',
+            'title_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
+            'description_en' => 'prohibited',
             'type' => 'sometimes|required|in:lesson,course,final_exam,practice,graded,survey,assessment',
             'time_limit_minutes' => 'nullable|integer|min:0',
             'max_attempts' => 'nullable|integer|min:-1',

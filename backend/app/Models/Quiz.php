@@ -13,11 +13,7 @@ class Quiz extends Model
 
     protected $fillable = [
         'title',
-        'title_ar',
-        'title_en',
         'description',
-        'description_ar',
-        'description_en',
         'course_id',
         'lesson_id',
         'type',
@@ -52,7 +48,7 @@ class Quiz extends Model
     protected static function booted(): void
     {
         static::saving(function (Quiz $quiz) {
-            foreach (['description', 'description_ar', 'description_en'] as $field) {
+            foreach (['description'] as $field) {
                 if (is_string($quiz->{$field})) {
                     $quiz->{$field} = \App\Support\HtmlSanitizer::sanitize($quiz->{$field});
                 }
@@ -130,12 +126,12 @@ class Quiz extends Model
     // Accessors
     public function getDisplayTitleAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->title_ar : $this->title_en ?? $this->title;
+        return (string) $this->title;
     }
 
     public function getDisplayDescriptionAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en ?? $this->description;
+        return $this->description;
     }
 
     public function getTotalQuestionsAttribute()

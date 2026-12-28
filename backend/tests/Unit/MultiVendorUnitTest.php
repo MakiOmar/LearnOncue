@@ -60,17 +60,18 @@ class MultiVendorUnitTest extends TestCase
     {
         $settings = app(SettingsService::class);
         $settings->setMany([
-            'site_name' => 'منصة',
+            'translations' => [
+                'ar' => ['site_name' => 'منصة', 'hero_title' => 'تعلم'],
+            ],
             'accent_color' => '#0D9488',
-            'hero_title_ar' => 'تعلم',
             'contact_email' => 'secret@example.com',
             'video_providers' => 'self_hosted',
             'install_completed_at' => now()->toIso8601String(),
         ]);
 
-        $this->assertSame('منصة', $settings->get('site_name'));
+        $this->assertSame('منصة', $settings->resolvedText('ar')['site_name']);
         $this->assertSame('#0D9488', $settings->get('accent_color'));
-        $this->assertSame('تعلم', $settings->get('hero_title_ar'));
+        $this->assertSame('تعلم', $settings->resolvedText('ar')['hero_title']);
         $this->assertSame(['self_hosted'], $settings->enabledVideoProviders());
         $this->assertTrue($settings->isInstallCompleted());
         $public = $settings->publicSettings();

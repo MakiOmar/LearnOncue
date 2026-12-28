@@ -51,6 +51,7 @@ class UserController extends Controller
         Pagination::sort($query, $request, ['name', 'email', 'role', 'created_at']);
 
         $users = $query->paginate(Pagination::perPage($request));
+        \App\Support\TranslationApiHelper::presentNestedLoaded($users, $request, false);
         return $this->successResponse($users, 'Users retrieved successfully');
     }
 

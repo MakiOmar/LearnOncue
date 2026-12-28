@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Subject;
 use App\Traits\ApiResponse;
-use App\Support\BilingualName;
 use Illuminate\Http\Request;
 
 class SubjectController extends Controller
@@ -34,8 +33,10 @@ class SubjectController extends Controller
             $query->where('teaching_language', $request->teaching_language);
         }
 
-        \App\Support\LocaleListing::constrainBilingualNames($query);
+        \App\Support\LocaleListing::constrainReference($query);
         $subjects = $query->get();
+        \App\Support\TranslationApiHelper::presentSubjects($subjects, $request, false);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, $request, false);
         return $this->successResponse($subjects, 'Subjects retrieved successfully');
     }
 
@@ -46,7 +47,10 @@ class SubjectController extends Controller
     {
         $validated = $request->validated();
 
+        $translations = \App\Support\NestedTranslations::pull($validated);
+        $validated['name'] = \App\Support\NestedTranslations::defaultText($translations, 'name');
         $subject = Subject::create($validated);
+        app(\App\Services\TranslationWriteService::class)->syncSubject($subject, $translations);
 
         // Attach levels if provided
         if (isset($validated['level_ids']) && is_array($validated['level_ids'])) {
@@ -116,8 +120,12 @@ class SubjectController extends Controller
             $subject->educationalPaths()->attach($pathData);
         }
 
+        $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']);
+        \App\Support\TranslationApiHelper::presentSubjects(collect([$subject]), $request, false);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($subject, $request, false);
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']),
+            $subject,
             'Subject created successfully',
             201
         );
@@ -126,10 +134,14 @@ class SubjectController extends Controller
     /**
      * Display the specified subject.
      */
-    public function show(Subject $subject)
+    public function show(\Illuminate\Http\Request $request, Subject $subject)
     {
+        $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']);
+        \App\Support\TranslationApiHelper::presentSubjects(collect([$subject]), $request, false);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($subject, $request, false);
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']),
+            $subject,
             'Subject retrieved successfully'
         );
     }
@@ -140,12 +152,9 @@ class SubjectController extends Controller
     public function update(\App\Http\Requests\UpdateSubjectRequest $request, Subject $subject)
     {
         $validated = $request->validated();
-
-        if (empty($validated['name'])) {
-            unset($validated['name']);
-        }
-
+        $translations = \App\Support\NestedTranslations::pull($validated);
         $subject->update($validated);
+        app(\App\Services\TranslationWriteService::class)->syncSubject($subject, $translations);
 
         // Update levels if provided
         if (isset($validated['level_ids'])) {
@@ -211,8 +220,12 @@ class SubjectController extends Controller
             $subject->educationalPaths()->sync($pathData);
         }
 
+        $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']);
+        \App\Support\TranslationApiHelper::presentSubjects(collect([$subject]), $request, false);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($subject, $request, false);
+
         return $this->successResponse(
-            $subject->load(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']),
+            $subject,
             'Subject updated successfully'
         );
     }
@@ -240,8 +253,11 @@ class SubjectController extends Controller
             $query->where('educational_stage_id', $stageId)
                 ->orWhereHas('educationalStages', fn ($stages) => $stages->where('educational_stages.id', $stageId));
         })
-            ->with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths'])
-            ->get();
+            ->with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']);
+        \App\Support\LocaleListing::constrainReference($subjects);
+        $subjects = $subjects->get();
+        \App\Support\TranslationApiHelper::presentSubjects($subjects, request(), true);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, request(), true);
 
         return $this->successResponse($subjects, 'Subjects retrieved successfully');
     }
@@ -252,8 +268,11 @@ class SubjectController extends Controller
     public function byPath($pathId)
     {
         $subjects = Subject::where('educational_path_id', $pathId)
-            ->with(['educationalStage', 'educationalPath'])
-            ->get();
+            ->with(['educationalStage', 'educationalPath']);
+        \App\Support\LocaleListing::constrainReference($subjects);
+        $subjects = $subjects->get();
+        \App\Support\TranslationApiHelper::presentSubjects($subjects, request(), true);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, request(), true);
 
         return $this->successResponse($subjects, 'Subjects retrieved successfully');
     }
@@ -263,34 +282,25 @@ class SubjectController extends Controller
      */
     public function checkDuplicate(Request $request)
     {
-        $validated = $request->validate([
-            'name_ar' => 'nullable|string|max:255',
-            'name_en' => 'nullable|string|max:255',
+        $validated = $request->validate(array_merge([
             'exclude_id' => 'nullable|integer|exists:subjects,id',
-        ]);
+        ], app(\App\Services\TranslationWriteService::class)->nestedTranslationRules(['name'], 255)));
 
         $excludeId = $validated['exclude_id'] ?? null;
         $duplicates = [];
-
-        $nameAr = trim($validated['name_ar'] ?? '');
-        if ($nameAr !== '') {
-            $query = Subject::where('name_ar', $nameAr);
+        foreach (($validated['translations'] ?? []) as $locale => $fields) {
+            $name = trim((string) ($fields['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $query = Subject::whereHas('translations', function ($translations) use ($locale, $name) {
+                $translations->where('locale', $locale)->whereRaw('LOWER(name) = ?', [strtolower($name)]);
+            });
             if ($excludeId) {
                 $query->where('id', '!=', $excludeId);
             }
             if ($query->exists()) {
-                $duplicates['name_ar'] = true;
-            }
-        }
-
-        $nameEn = trim($validated['name_en'] ?? '');
-        if ($nameEn !== '') {
-            $query = Subject::whereRaw('LOWER(name_en) = ?', [strtolower($nameEn)]);
-            if ($excludeId) {
-                $query->where('id', '!=', $excludeId);
-            }
-            if ($query->exists()) {
-                $duplicates['name_en'] = true;
+                $duplicates[$locale] = true;
             }
         }
 

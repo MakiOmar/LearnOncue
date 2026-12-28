@@ -35,8 +35,6 @@ class QuizGradingTest extends TestCase
         $subject = Subject::first();
         $level = Level::create([
             'name' => 'Level 1',
-            'name_ar' => 'Level 1',
-            'name_en' => 'Level 1',
             'educational_stage_id' => $stage->id,
             'sort_order' => 1,
             'is_active' => true,

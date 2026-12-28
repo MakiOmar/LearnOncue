@@ -12,9 +12,17 @@ export const listFrom = (response: any): any[] => {
   return Array.isArray(data) ? data : []
 }
 
-export const matchesSearch = (record: any, query: string, fields = ['name', 'name_ar', 'name_en', 'description', 'description_ar', 'description_en', 'code']) => {
+export const matchesSearch = (record: any, query: string, fields = ['name', 'description', 'code']) => {
   const needle = query.trim().toLowerCase()
-  return !needle || fields.some((field) => String(record[field] ?? '').toLowerCase().includes(needle))
+  if (!needle) return true
+  if (fields.some((field) => String(record[field] ?? '').toLowerCase().includes(needle))) return true
+  const translations = record?.translations
+  if (!translations || typeof translations !== 'object') return false
+  return Object.values(translations).some((localeFields) =>
+    localeFields && typeof localeFields === 'object'
+      ? Object.values(localeFields as Record<string, unknown>).some((value) => String(value ?? '').toLowerCase().includes(needle))
+      : false,
+  )
 }
 
 export const relationIds = (items?: any[]) => (items || []).map((item) => item.id)

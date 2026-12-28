@@ -83,7 +83,7 @@ class QueuesDashboardTest extends TestCase
 
     public function test_payment_requests_filter_and_bulk_review(): void
     {
-        $currency = Currency::create(['code' => 'EGP', 'name' => 'Egyptian pound', 'name_ar' => 'جنيه', 'symbol' => 'E£', 'is_default' => true]);
+        $currency = Currency::create(['code' => 'EGP', 'name' => 'Egyptian pound', 'symbol' => 'E£', 'is_default' => true]);
         $course = $this->makeCourse($this->teacher);
         $first = $this->payment($course, 'AAA111');
         $second = $this->payment($course, 'BBB222');

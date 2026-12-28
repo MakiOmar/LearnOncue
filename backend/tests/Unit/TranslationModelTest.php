@@ -29,11 +29,8 @@ class TranslationModelTest extends TestCase
     {
         $course = $this->makeCourse($this->makeUser('teacher'));
 
-        $translation = CourseTranslation::create([
-            'course_id' => $course->id,
-            'locale' => 'ar',
-            'title' => 'عنوان',
-        ]);
+        $translation = CourseTranslation::where('course_id', $course->id)->where('locale', 'ar')->firstOrFail();
+        $translation->update(['title' => 'عنوان']);
 
         $this->assertTrue($course->fresh()->translations->contains($translation));
         $this->assertSame($course->id, $translation->course->id);
@@ -49,11 +46,7 @@ class TranslationModelTest extends TestCase
     public function test_deleting_course_cascades_translations(): void
     {
         $course = $this->makeCourse($this->makeUser('teacher'));
-        CourseTranslation::create([
-            'course_id' => $course->id,
-            'locale' => 'en',
-            'title' => 'Title',
-        ]);
+        CourseTranslation::where('course_id', $course->id)->where('locale', 'en')->update(['title' => 'Title']);
 
         $course->delete();
 
@@ -63,8 +56,10 @@ class TranslationModelTest extends TestCase
     public function test_deleting_one_translation_leaves_siblings_and_parent(): void
     {
         $course = $this->makeCourse($this->makeUser('teacher'));
-        $ar = CourseTranslation::create(['course_id' => $course->id, 'locale' => 'ar', 'title' => 'ع']);
-        $en = CourseTranslation::create(['course_id' => $course->id, 'locale' => 'en', 'title' => 'E']);
+        $ar = CourseTranslation::where('course_id', $course->id)->where('locale', 'ar')->firstOrFail();
+        $en = CourseTranslation::where('course_id', $course->id)->where('locale', 'en')->firstOrFail();
+        $ar->update(['title' => 'ع']);
+        $en->update(['title' => 'E']);
 
         $ar->delete();
 

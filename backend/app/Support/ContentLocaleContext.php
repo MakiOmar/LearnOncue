@@ -14,6 +14,12 @@ class ContentLocaleContext
 
     public static function fromContainer(): self
     {
-        return app(self::class);
+        if (app()->bound(self::class)) {
+            return app(self::class);
+        }
+
+        $locale = ActiveSiteLocales::deploymentDefault();
+
+        return new self(null, $locale);
     }
 }

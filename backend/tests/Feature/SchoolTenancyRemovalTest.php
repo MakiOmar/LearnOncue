@@ -103,7 +103,7 @@ class SchoolTenancyRemovalTest extends TestCase
         DB::table('users')->where('id', $teacher->id)->update(['school_id' => $schoolId, 'role' => 'parent', 'is_active' => true]);
 
         $content = Content::create([
-            'title_ar' => 'محتوى',
+            'teacher_id' => $teacher->id,
             'subject_id' => $tax['subject']->id,
             'educational_stage_id' => $tax['stage']->id,
             'teacher_id' => $teacher->id,
@@ -123,7 +123,7 @@ class SchoolTenancyRemovalTest extends TestCase
 
         $this->assertSame($userCount, User::count());
         $this->assertSame($contentCount, Content::count());
-        $this->assertDatabaseHas('content', ['id' => $content->id, 'title_ar' => 'محتوى']);
+        $this->assertDatabaseHas('content', ['id' => $content->id]);
         $this->assertSame('student', $teacher->fresh()->role);
         $this->assertFalse($teacher->fresh()->is_active);
         $this->assertFalse(Schema::hasTable('schools'));

@@ -8,7 +8,6 @@ use App\Models\EducationalStage;
 use App\Traits\ApiResponse;
 use App\Http\Middleware\SetValidationLocale;
 use App\Services\TranslationWriteService;
-use App\Support\BilingualName;
 use App\Support\NestedTranslations;
 use App\Support\TranslationApiHelper;
 use Illuminate\Validation\ValidationException;
@@ -44,6 +43,7 @@ class LevelController extends Controller
         \App\Support\LocaleListing::constrainReference($query);
         $levels = $query->ordered()->get();
         TranslationApiHelper::presentLevels($levels, $request);
+        TranslationApiHelper::presentNestedLoaded($levels, $request);
 
         return $this->successResponse($levels, 'Levels retrieved successfully');
     }
@@ -53,17 +53,17 @@ class LevelController extends Controller
      */
     public function store(Request $request)
     {
-        BilingualName::fill($request);
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'name_ar' => 'nullable|string|max:255',
-            'name_en' => 'nullable|string|max:255',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
             'educational_stage_id' => 'required|exists:educational_stages,id',
             'level_number' => 'required|integer|min:1',
             'sort_order' => 'integer|min:0',
             'is_active' => 'boolean',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255));
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255, true, ['name'])));
         $translations = NestedTranslations::pull($validated);
+        $validated['name'] = NestedTranslations::defaultText($translations, 'name');
 
         // Check if level number already exists for this educational stage
         $existing = Level::where('educational_stage_id', $validated['educational_stage_id'])
@@ -75,7 +75,7 @@ class LevelController extends Controller
         }
 
         $level = Level::create($validated);
-        app(TranslationWriteService::class)->syncLevel($level, $validated, $translations);
+        app(TranslationWriteService::class)->syncLevel($level, $translations);
 
         return $this->successResponse(
             $level->load('educationalStage'),
@@ -91,6 +91,7 @@ class LevelController extends Controller
     {
         $level->load('educationalStage');
         TranslationApiHelper::presentLevels(collect([$level]), $request);
+        TranslationApiHelper::presentNestedLoaded($level, $request);
 
         return $this->successResponse(
             $level,
@@ -103,16 +104,15 @@ class LevelController extends Controller
      */
     public function update(Request $request, Level $level)
     {
-        BilingualName::fill($request);
-        $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'name_ar' => 'nullable|string|max:255',
-            'name_en' => 'nullable|string|max:255',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
             'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
             'level_number' => 'sometimes|required|integer|min:1',
             'sort_order' => 'integer|min:0',
             'is_active' => 'boolean',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255));
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255)));
         $translations = NestedTranslations::pull($validated);
 
         // Check if level number already exists for this educational stage (excluding current record)
@@ -128,7 +128,7 @@ class LevelController extends Controller
         }
 
         $level->update($validated);
-        app(TranslationWriteService::class)->syncLevel($level, $validated, $translations);
+        app(TranslationWriteService::class)->syncLevel($level, $translations);
 
         return $this->successResponse(
             $level->load('educationalStage'),
@@ -156,10 +156,13 @@ class LevelController extends Controller
      */
     public function byStage($stageId)
     {
-        $levels = Level::where('educational_stage_id', $stageId)
+        $levelsQuery = Level::where('educational_stage_id', $stageId)
             ->with(['educationalStage'])
-            ->ordered()
-            ->get();
+            ->ordered();
+        \App\Support\LocaleListing::constrainReference($levelsQuery);
+        $levels = $levelsQuery->get();
+        TranslationApiHelper::presentLevels($levels, request());
+        TranslationApiHelper::presentNestedLoaded($levels, request());
 
         return $this->successResponse($levels, 'Levels retrieved successfully');
     }
@@ -169,10 +172,13 @@ class LevelController extends Controller
      */
     public function byNumber($number)
     {
-        $levels = Level::where('level_number', $number)
+        $levelsQuery = Level::where('level_number', $number)
             ->with(['educationalStage'])
-            ->ordered()
-            ->get();
+            ->ordered();
+        \App\Support\LocaleListing::constrainReference($levelsQuery);
+        $levels = $levelsQuery->get();
+        TranslationApiHelper::presentLevels($levels, request());
+        TranslationApiHelper::presentNestedLoaded($levels, request());
 
         return $this->successResponse($levels, 'Levels retrieved successfully');
     }
