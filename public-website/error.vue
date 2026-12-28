@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-slate-50 flex flex-col">
     <header class="bg-white border-b border-slate-100">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
-        <NuxtLink :to="localePath('/')" class="font-extrabold text-lg text-primary-900">
+        <NuxtLink to="/" class="font-extrabold text-lg text-primary-900">
           {{ brandName }}
         </NuxtLink>
       </div>
@@ -16,7 +16,7 @@
         <p class="text-slate-600 mb-8">
           {{ $t('errors.page_not_found_message') }}
         </p>
-        <NuxtLink :to="localePath('/')" class="btn-primary inline-block">
+        <NuxtLink to="/" class="btn-primary inline-block">
           {{ $t('errors.go_home') }}
         </NuxtLink>
       </div>
@@ -31,7 +31,6 @@ const props = defineProps<{
 
 const statusCode = computed(() => props.error?.statusCode ?? 500)
 const { brandName } = useSiteSettings()
-const { localePath } = useLocalizedRoute()
 
 useHead({
   title: () => `${statusCode.value} - ${brandName.value}`,

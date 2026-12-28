@@ -4,8 +4,16 @@
 export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
   const route = useRoute()
   const config = useRuntimeConfig()
-  const { pathWithoutLocalePrefix, localizedPath, locale: contentLocale } = useContentLocale()
+  const { pathWithoutLocalePrefix, locale: contentLocale } = useContentLocale()
   const { activeLanguages, isMultilingual, loadLanguages } = useActiveSiteLanguages()
+
+  const englishAlternatePath = (base: string): string | null => {
+    const activeCodes = activeLanguages.value.map((lang) => lang.code)
+    if (!isMultilingual.value || !activeCodes.includes('en')) {
+      return null
+    }
+    return base === '/' ? '/en' : `/en${base}`
+  }
 
   const canonicalPath = computed(() => {
     const raw = pathWithoutLocale ?? pathWithoutLocalePrefix(route.path)
@@ -21,9 +29,10 @@ export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
     const enActive = activeCodes.includes('en')
 
     const currentLocale = contentLocale.value
+    const enPath = englishAlternatePath(base)
     const canonicalHref =
-      currentLocale === 'en' && enActive
-        ? `${siteOrigin.value}${localizedPath(base, 'en')}`
+      currentLocale === 'en' && enActive && enPath
+        ? `${siteOrigin.value}${enPath}`
         : arHref
 
     const links: Array<{ rel: string; hreflang?: string; href: string }> = [
@@ -35,11 +44,11 @@ export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
     }
 
     links.push({ rel: 'alternate', hreflang: 'ar', href: arHref })
-    if (enActive) {
+    if (enActive && enPath) {
       links.push({
         rel: 'alternate',
         hreflang: 'en',
-        href: `${siteOrigin.value}${localizedPath(base, 'en')}`,
+        href: `${siteOrigin.value}${enPath}`,
       })
     }
     links.push({ rel: 'alternate', hreflang: 'x-default', href: arHref })
