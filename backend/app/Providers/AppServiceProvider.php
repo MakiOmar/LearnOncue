@@ -41,6 +41,21 @@ class AppServiceProvider extends ServiceProvider
             return new ValidationValidator($translator, $data, $rules, $messages, $attributes);
         });
 
+        foreach ([
+            \App\Models\Course::class,
+            \App\Models\Lesson::class,
+            \App\Models\Quiz::class,
+            \App\Models\Subject::class,
+            \App\Models\EducationalStage::class,
+            \App\Models\EducationalPath::class,
+            \App\Models\Level::class,
+            \App\Models\SchoolType::class,
+            \App\Models\User::class,
+        ] as $model) {
+            $model::saved(fn () => \App\Support\PublicCache::bump());
+            $model::deleted(fn () => \App\Support\PublicCache::bump());
+        }
+
         $trusted = (string) config('trusted-proxies.at', '');
         if ($trusted === '*') {
             \Illuminate\Http\Middleware\TrustProxies::at('*');

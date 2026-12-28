@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', [
             \App\Http\Middleware\SetValidationLocale::class,
             \App\Http\Middleware\ThrottleWrites::class,
+            \App\Http\Middleware\ApplyPublicCache::class,
         ]);
         $middleware->throttleApi();
         $middleware->alias([
@@ -48,6 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => 'Too many requests',
                 ], 429)->withHeaders([
                     'Retry-After' => $retryAfter,
+                    'Cache-Control' => 'private, no-store',
                 ]);
             }
         });
@@ -57,7 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json([
                     'success' => false,
                     'message' => 'Resource not found',
-                ], 404);
+                ], 404)->header('Cache-Control', 'private, no-store');
             }
         });
 
@@ -70,7 +72,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json([
                     'success' => false,
                     'message' => $message,
-                ], 404);
+                ], 404)->header('Cache-Control', 'private, no-store');
             }
         });
 

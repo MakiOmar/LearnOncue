@@ -63,6 +63,7 @@ class SettingsService
         );
 
         Cache::forget('site_settings');
+        \App\Support\PublicCache::bump();
     }
 
     public function setMany(array $values): void
