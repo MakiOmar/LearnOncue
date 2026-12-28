@@ -408,7 +408,7 @@ const { locale: contentLocale } = useContentLocale()
 
 const levelLabel = (level: any) => getLocalizedLevelName(level, contentLocale.value)
 
-const { t } = useI18n()
+const { t } = useLocale()
 
 // SEO Meta
 useHead({
