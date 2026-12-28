@@ -142,7 +142,7 @@ definePageMeta({
 })
 
 const { localePath } = useLocalizedRoute()
-const { t: translate } = useI18n()
+const { t: translate } = useLocale()
 
 useHead({
   title: () => translate('navigation.profile'),

@@ -57,7 +57,7 @@ definePageMeta({
   layout: 'default',
 })
 
-const { t } = useI18n()
+const { t } = useLocale()
 useSeoMeta({ title: () => t('contact.title') })
 </script>
 

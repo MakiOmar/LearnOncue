@@ -403,7 +403,7 @@ const purchasing = ref(false)
 const wishlistLoading = ref(false)
 
 // SEO Meta
-const { t } = useI18n()
+const { t } = useLocale()
 
 useHead(() => ({
   title: course.value?.title || t('courses.view_course'),

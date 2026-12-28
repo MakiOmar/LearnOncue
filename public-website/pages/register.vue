@@ -307,7 +307,7 @@
 
 <script setup lang="ts">
 const { localePath } = useLocalizedRoute()
-const { t } = useI18n()
+const { t } = useLocale()
 
 // SEO Meta
 useHead({
