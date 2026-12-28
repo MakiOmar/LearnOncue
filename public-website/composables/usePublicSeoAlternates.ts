@@ -5,7 +5,7 @@ export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
   const route = useRoute()
   const config = useRuntimeConfig()
   const { pathWithoutLocalePrefix, locale: contentLocale } = useContentLocale()
-  const { activeLanguages, isMultilingual, loadLanguages } = useActiveSiteLanguages()
+  const { activeLanguages, isMultilingual } = useActiveSiteLanguages()
 
   const englishAlternatePath = (base: string): string | null => {
     const activeCodes = activeLanguages.value.map((lang) => lang.code)
@@ -56,11 +56,8 @@ export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
     return links
   })
 
-  /** Register canonical/hreflang in the same tick as routing (languages load in site-languages plugin). */
+  /** Register canonical/hreflang after locale middleware has awaited active languages. */
   const registerSeoAlternates = () => {
-    if (import.meta.server) {
-      void loadLanguages()
-    }
     useHead({
       link: headLinks,
     })
