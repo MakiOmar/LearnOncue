@@ -6,8 +6,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
 
-  const { loadLanguages, hasActiveLocale, isMultilingual } = useActiveSiteLanguages()
+  const { loadLanguages, languages, hasActiveLocale, isMultilingual } = useActiveSiteLanguages()
   await loadLanguages()
+
+  // If the API is unreachable, do not strip /en URLs.
+  if (languages.value.length === 0) {
+    return
+  }
 
   if (isMultilingual.value && hasActiveLocale('en')) {
     return

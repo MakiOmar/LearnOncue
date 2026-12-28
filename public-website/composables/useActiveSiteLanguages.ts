@@ -35,9 +35,14 @@ export const useActiveSiteLanguages = () => {
     }
 
     try {
-      const api = useApi()
-      const response = await api.get('/languages')
-      const list = (response.data?.data ?? []) as SiteLanguage[]
+      const config = useRuntimeConfig()
+      const base = import.meta.server ? config.public.apiServerBase : config.public.apiBase
+      const fetcher = import.meta.server ? useRequestFetch() : $fetch
+      const response = await fetcher<{ success?: boolean; data?: SiteLanguage[] }>(
+        `${base}/languages`,
+        { headers: { Accept: 'application/json' } },
+      )
+      const list = response?.data ?? []
       languages.value = Array.isArray(list) ? list : []
     } catch {
       languages.value = []
