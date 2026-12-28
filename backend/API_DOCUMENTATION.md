@@ -5,6 +5,10 @@
 http://localhost:8000/api
 ```
 
+## Translations
+
+Taxonomy, courses, lessons, quizzes, content, currencies, and site text are written with a `translations` object keyed by locale, for example `{ "translations": { "ar": { "name": "رياضيات" }, "en": { "name": "Mathematics" } } }`. Locale-suffixed fields such as `name_ar` and `title_en` return `422`. Reads return the requested locale on `name`, `title`, or `description`. Admin edit responses also include the full `translations` map. Listings omit records that have no translation in the requested locale.
+
 ## Authentication
 All protected endpoints require a Bearer token in the Authorization header:
 ```
@@ -157,8 +161,9 @@ GET /content
 - `educational_stage_id` - Filter by educational stage
 - `teaching_language` - Filter by teaching language
 - `status` - Filter by status (draft, published, archived)
-- `search` - Search Arabic and English titles
-- `sort_by` / `sort_order` - Sort by title_ar, title_en, status, duration, or created_at
+- `search` - Search the requested locale title
+- `sort_by` / `sort_order` - Sort by status, duration, or created_at
+- `locale` / `X-Content-Locale` - Content locale (`ar` or `en`)
 
 ### Search Content
 ```
@@ -185,7 +190,7 @@ GET /content/by-stage/{stageId}
 POST /content
 ```
 
-Required: `title_ar`, `subject_id`, `educational_stage_id`. Optional: `title_en`, `description_ar`, `description_en`, `video_url`, `thumbnail_url`, `teaching_language`, `status`, `duration` (seconds), `education_type` (k12, university). Admins may set `teacher_id`.
+Required: `translations`, `subject_id`, `educational_stage_id`. The default locale `title` is required. Optional: `translations.{locale}.description`, `video_url`, `thumbnail_url`, `teaching_language`, `status`, `duration` (seconds), `education_type` (k12, university). Admins may set `teacher_id`. Locale-suffixed fields such as `title_ar` return `422`.
 
 ### Update Content (Admin/Teacher Only)
 ```

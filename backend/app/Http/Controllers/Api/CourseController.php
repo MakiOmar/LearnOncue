@@ -34,12 +34,12 @@ class CourseController extends Controller
 
         $query = Course::with([
             $instructorColumns,
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en',
+            'educationalStage:id,name',
+            'schoolType:id,name',
+            'level:id,name,level_number',
+            'subject:id,name',
             'language:code,name,native_name,is_rtl',
-            'currency:id,code,symbol,symbol_ar',
+            'currency:id,code,symbol',
         ]);
 
         if (! RoleHelper::isAdmin($user)) {
@@ -52,10 +52,7 @@ class CourseController extends Controller
             }
         }
 
-        $keepOwned = (RoleHelper::isTeacher($user) && $request->boolean('mine')) || $request->boolean('enrolled');
-        if (! $keepOwned) {
-            \App\Support\LocaleListing::constrainCourses($query);
-        }
+        \App\Support\LocaleListing::constrainCourses($query);
 
         // Filters - only apply if value is not null/empty
         if ($request->filled('instructor_id')) {
@@ -100,12 +97,7 @@ class CourseController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('title_ar', 'like', "%{$search}%")
-                  ->orWhere('title_en', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
+            \App\Support\LocaleListing::searchAnyTranslation($query, ['title', 'description'], (string) $search);
         }
 
         if ($request->boolean('enrolled')) {
@@ -118,7 +110,12 @@ class CourseController extends Controller
             });
         }
 
-        Pagination::sort($query, $request, ['title', 'title_ar', 'title_en', 'price', 'rating', 'students_count', 'status', 'created_at']);
+        $sortBy = $request->get('sort_by', 'created_at');
+        if ($sortBy === 'title') {
+            \App\Support\LocaleListing::orderByTranslation($query, 'course_translations', 'course_id', 'title', (string) $request->get('sort_order', 'desc'));
+        } else {
+            Pagination::sort($query, $request, ['price', 'rating', 'students_count', 'status', 'created_at']);
+        }
 
         $courses = $query->paginate(Pagination::perPage($request));
 
@@ -126,11 +123,12 @@ class CourseController extends Controller
         $courses->setCollection(
             TranslationApiHelper::presentCourses($courses->getCollection(), $request, $forPublic)
         );
+        TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
 
         // For public listings, exclude description fields to reduce payload
         if ($request->get('exclude_description', false)) {
             $courses->getCollection()->transform(function ($course) {
-                $course->makeHidden(['description', 'html_description', 'description_ar', 'description_en']);
+                $course->makeHidden(['description', 'html_description']);
                 if (is_array($course->translation ?? null)) {
                     $translation = $course->translation;
                     unset($translation['description']);
@@ -182,7 +180,8 @@ class CourseController extends Controller
                 return $this->errorResponse('Teacher account is pending approval', 403);
             }
 
-            $slugSource = $validated['slug'] ?? ($validated['title_ar'] ?? $validated['title']);
+            $slugSource = $validated['slug'] ?? \App\Support\NestedTranslations::defaultText($translations, 'title');
+            $validated['title'] = \App\Support\NestedTranslations::defaultText($translations, 'title');
             $validated['slug'] = Slug::unique(
                 $validated['slug'] ?? $slugSource,
                 fn ($slug) => Course::where('slug', $slug)->exists(),
@@ -197,7 +196,7 @@ class CourseController extends Controller
             $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
 
             $course = Course::create($validated);
-            app(TranslationWriteService::class)->syncCourse($course, $validated, $translations);
+            app(TranslationWriteService::class)->syncCourse($course, $translations);
 
             // Attach educational paths if provided
             if (isset($validated['educational_path_ids']) && is_array($validated['educational_path_ids']) && count($validated['educational_path_ids']) > 0) {
@@ -215,11 +214,11 @@ class CourseController extends Controller
 
             $course->load([
                 'instructor:id,name,email',
-                'educationalStage:id,name,name_ar,name_en',
-                'schoolType:id,name,name_ar,name_en',
-                'level:id,name,name_ar,name_en,level_number',
-                'subject:id,name,name_ar,name_en',
-                'educationalPaths:id,name,name_ar,name_en,educational_stage_id'
+                'educationalStage:id,name',
+                'schoolType:id,name',
+                'level:id,name,level_number',
+                'subject:id,name',
+                'educationalPaths:id,name,educational_stage_id'
             ]);
 
             DB::commit();
@@ -293,17 +292,17 @@ class CourseController extends Controller
 
         $course->load([
             $instructorColumns,
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en',
+            'educationalStage:id,name',
+            'schoolType:id,name',
+            'level:id,name,level_number',
+            'subject:id,name',
             'language:code,name,native_name,is_rtl',
-            'educationalPaths:id,name,name_ar,name_en,educational_stage_id',
+            'educationalPaths:id,name,educational_stage_id',
             'lessons' => function ($query) use ($manager) {
                 $query->orderBy('order_index');
                 if (! $manager) {
                     $query->published()->select([
-                        'id', 'course_id', 'title', 'title_ar', 'title_en', 'description', 'description_ar', 'description_en',
+                        'id', 'course_id', 'title', 'description',
                         'slug', 'type', 'duration_minutes', 'order_index', 'is_preview', 'is_free', 'is_published', 'status',
                     ]);
                 }
@@ -311,7 +310,7 @@ class CourseController extends Controller
             'quizzes' => function ($query) use ($manager) {
                 if (! $manager) {
                     $query->published()->select([
-                        'id', 'course_id', 'lesson_id', 'title', 'title_ar', 'title_en', 'type', 'status', 'time_limit_minutes', 'passing_score',
+                        'id', 'course_id', 'lesson_id', 'title', 'type', 'status', 'time_limit_minutes', 'passing_score',
                     ]);
                 }
             },
@@ -386,6 +385,7 @@ class CourseController extends Controller
         $relatedCourses = $query->limit($limit)->get();
         TranslationApiHelper::eagerLoadCourseTranslations($relatedCourses);
         $relatedCourses = TranslationApiHelper::presentCourses($relatedCourses, $request, true);
+        TranslationApiHelper::presentNestedLoaded($relatedCourses, $request, true);
 
         return $this->successResponse($relatedCourses, 'Related courses retrieved successfully');
     }
@@ -428,7 +428,7 @@ class CourseController extends Controller
                 );
             } elseif (isset($validated['title']) && $validated['title'] !== $course->title && !$request->has('slug')) {
                 $validated['slug'] = Slug::unique(
-                    $validated['title_ar'] ?? $validated['title'],
+                    \App\Support\NestedTranslations::defaultText($translations, 'title') ?: $course->title,
                     fn ($slug) => Course::where('slug', $slug)->where('id', '!=', $course->id)->exists(),
                     'course'
                 );
@@ -440,7 +440,7 @@ class CourseController extends Controller
             }
 
             $course->update($validated);
-            app(TranslationWriteService::class)->syncCourse($course, $validated, $translations);
+            app(TranslationWriteService::class)->syncCourse($course, $translations);
             $course->updateStats();
 
             // Update educational paths if provided
@@ -463,11 +463,11 @@ class CourseController extends Controller
             
             $course->load([
                 'instructor:id,name,email',
-                'educationalStage:id,name,name_ar,name_en',
-                'schoolType:id,name,name_ar,name_en',
-                'level:id,name,name_ar,name_en,level_number',
-                'subject:id,name,name_ar,name_en',
-                'educationalPaths:id,name,name_ar,name_en,educational_stage_id'
+                'educationalStage:id,name',
+                'schoolType:id,name',
+                'level:id,name,level_number',
+                'subject:id,name',
+                'educationalPaths:id,name,educational_stage_id'
             ]);
 
             DB::commit();
@@ -549,16 +549,20 @@ class CourseController extends Controller
         $user = $request->user('sanctum');
         $queryPublishedOnly = ! RoleHelper::isAdmin($user) && (! RoleHelper::isTeacher($user) || (int) $user->id !== (int) $instructorId);
 
-        $courses = Course::with([
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en'
+        $coursesQuery = Course::with([
+            'educationalStage:id,name',
+            'schoolType:id,name',
+            'level:id,name,level_number',
+            'subject:id,name'
         ])
         ->where('instructor_id', $instructorId)
-        ->when($queryPublishedOnly, fn ($query) => $query->where('status', 'published'))
-        ->orderBy('created_at', 'desc')
-        ->get();
+        ->when($queryPublishedOnly, fn ($query) => $query->where('status', 'published'));
+        \App\Support\LocaleListing::constrainCourses($coursesQuery);
+        $courses = $coursesQuery->orderBy('created_at', 'desc')->get();
+        $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && (int) $user->id === (int) $instructorId);
+        TranslationApiHelper::eagerLoadCourseTranslations($courses);
+        $courses = TranslationApiHelper::presentCourses($courses, $request, $forPublic);
+        TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
 
         return $this->successResponse($courses, 'Instructor courses retrieved successfully');
     }
@@ -566,14 +570,14 @@ class CourseController extends Controller
     /**
      * Get featured courses.
      */
-    public function featured()
+    public function featured(Request $request)
     {
         $courses = Course::with([
             'instructor:id,name,profile_image',
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en'
+            'educationalStage:id,name',
+            'schoolType:id,name',
+            'level:id,name,level_number',
+            'subject:id,name'
         ])
         ->featured()
         ->publiclyListed()
@@ -581,6 +585,10 @@ class CourseController extends Controller
         ->orderBy('sort_order')
         ->limit(10)
         ->get();
+
+        TranslationApiHelper::eagerLoadCourseTranslations($courses);
+        $courses = TranslationApiHelper::presentCourses($courses, $request, true);
+        TranslationApiHelper::presentNestedLoaded($courses, $request, true);
 
         // Exclude description fields for featured courses display
         $courses->transform(function ($course) {

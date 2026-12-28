@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\CourseTranslation;
+use App\Models\QuizOption;
+use App\Models\QuizQuestion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\Support\LmsWorld;
 use Tests\TestCase;
 
@@ -18,14 +21,15 @@ class TranslationApiReadTest extends TestCase
         $this->seedWorld();
     }
 
-    public function test_course_list_includes_translation_envelope_from_legacy_columns(): void
+    public function test_course_list_includes_translation_envelope_from_translation_rows(): void
     {
         $teacher = $this->makeUser('teacher');
-        $course = $this->makeCourse($teacher, [
-            'title' => 'Base',
-            'title_ar' => 'عربي',
-            'title_en' => 'English title',
-            'description_ar' => 'وصف',
+        $this->makeCourse($teacher, [
+            'title' => 'عربي',
+            'translations' => [
+                'ar' => ['title' => 'عربي', 'description' => 'وصف'],
+                'en' => ['title' => 'English title'],
+            ],
         ]);
 
         $this->getJson('/api/courses', ['X-Content-Locale' => 'en'])
@@ -42,8 +46,7 @@ class TranslationApiReadTest extends TestCase
         $this->makeCourse($teacher, [
             'language_code' => 'ar',
             'title' => 'عربي فقط',
-            'title_ar' => 'عربي فقط',
-            'title_en' => null,
+            'translations' => ['ar' => ['title' => 'عربي فقط']],
         ]);
 
         $this->getJson('/api/courses?locale=en')
@@ -51,18 +54,13 @@ class TranslationApiReadTest extends TestCase
             ->assertJsonPath('data.data', []);
     }
 
-    public function test_stored_translations_override_legacy_for_same_locale(): void
+    public function test_stored_translations_are_the_only_source_for_a_locale(): void
     {
         $teacher = $this->makeUser('teacher');
-        $course = $this->makeCourse($teacher, [
-            'title_en' => 'Legacy English',
-        ]);
+        $course = $this->makeCourse($teacher);
 
-        CourseTranslation::create([
-            'course_id' => $course->id,
-            'locale' => 'en',
+        CourseTranslation::where('course_id', $course->id)->where('locale', 'en')->update([
             'title' => 'Table English',
-            'description' => null,
         ]);
 
         $this->getJson('/api/courses', ['X-Content-Locale' => 'en'])
@@ -81,13 +79,77 @@ class TranslationApiReadTest extends TestCase
             ]);
     }
 
+    public function test_course_list_resolves_nested_taxonomy_for_content_locale(): void
+    {
+        $teacher = $this->makeUser('teacher');
+        $tax = $this->taxonomy();
+        $tax['stage']->translations()->updateOrCreate(['locale' => 'ar'], ['name' => 'مرحلة عربية']);
+        $tax['stage']->translations()->updateOrCreate(['locale' => 'en'], ['name' => 'Stage EN']);
+        $tax['subject']->translations()->updateOrCreate(['locale' => 'ar'], ['name' => 'مادة عربية']);
+        $tax['subject']->translations()->updateOrCreate(['locale' => 'en'], ['name' => 'Subject EN']);
+        $course = $this->makeCourse($teacher, [
+            'status' => 'published',
+            'published_at' => now(),
+            'translations' => [
+                'ar' => ['title' => 'دورة'],
+                'en' => ['title' => 'Course EN'],
+            ],
+        ]);
+
+        $response = $this->getJson('/api/courses', ['X-Content-Locale' => 'en'])->assertOk();
+        $row = collect($response->json('data.data'))->firstWhere('id', $course->id);
+        $this->assertSame('Course EN', $row['title'] ?? null);
+        $this->assertSame('Stage EN', $row['educational_stage']['name'] ?? null);
+        $this->assertSame('Subject EN', $row['subject']['name'] ?? null);
+    }
+
+    public function test_subject_list_resolves_nested_stage_for_content_locale(): void
+    {
+        $tax = $this->taxonomy();
+        $tax['stage']->translations()->updateOrCreate(['locale' => 'en'], ['name' => 'Stage EN']);
+
+        $tax['subject']->educationalStages()->syncWithoutDetaching([$tax['stage']->id]);
+
+        $response = $this->getJson('/api/subjects', ['X-Content-Locale' => 'en'])->assertOk();
+        $subject = collect($response->json('data'))->firstWhere('id', $tax['subject']->id);
+        $this->assertSame('Stage EN', $subject['educational_stage']['name'] ?? null);
+        $this->assertSame('Stage EN', $subject['educational_stages'][0]['name'] ?? null);
+    }
+
+    public function test_featured_courses_resolve_title_for_content_locale(): void
+    {
+        $teacher = $this->makeUser('teacher');
+        $this->makeCourse($teacher, [
+            'status' => 'published',
+            'published_at' => now(),
+            'is_featured' => true,
+            'translations' => [
+                'ar' => ['title' => 'دورة مميزة'],
+                'en' => ['title' => 'Featured EN'],
+            ],
+        ]);
+
+        $this->getJson('/api/courses/featured', ['X-Content-Locale' => 'en'])
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Featured EN');
+    }
+
     public function test_course_show_resolves_nested_taxonomy_for_content_locale(): void
     {
         $teacher = $this->makeUser('teacher');
         $tax = $this->taxonomy();
-        $tax['stage']->update(['name_ar' => 'مرحلة عربية', 'name_en' => 'Stage EN']);
-        $tax['subject']->update(['name_ar' => 'مادة عربية', 'name_en' => 'Subject EN']);
-        $course = $this->makeCourse($teacher, ['status' => 'published', 'published_at' => now(), 'title_en' => 'Course EN']);
+        $tax['stage']->translations()->updateOrCreate(['locale' => 'ar'], ['name' => 'مرحلة عربية']);
+        $tax['stage']->translations()->updateOrCreate(['locale' => 'en'], ['name' => 'Stage EN']);
+        $tax['subject']->translations()->updateOrCreate(['locale' => 'ar'], ['name' => 'مادة عربية']);
+        $tax['subject']->translations()->updateOrCreate(['locale' => 'en'], ['name' => 'Subject EN']);
+        $course = $this->makeCourse($teacher, [
+            'status' => 'published',
+            'published_at' => now(),
+            'translations' => [
+                'ar' => ['title' => 'دورة'],
+                'en' => ['title' => 'Course EN'],
+            ],
+        ]);
 
         $this->getJson("/api/courses/{$course->id}", ['X-Content-Locale' => 'en'])
             ->assertOk()
@@ -102,26 +164,29 @@ class TranslationApiReadTest extends TestCase
         $course = $this->makeCourse($teacher, ['language_code' => 'ar']);
         $lesson = $this->makeLesson($course);
         $quiz = $this->makeQuiz($course, $lesson, [
-            'title_ar' => 'اختبار',
-            'title_en' => 'Quiz EN',
+            'translations' => [
+                'ar' => ['title' => 'اختبار'],
+                'en' => ['title' => 'Quiz EN'],
+            ],
         ]);
-        $question = \App\Models\QuizQuestion::create([
+        $question = QuizQuestion::create([
             'quiz_id' => $quiz->id,
-            'question' => 'Q',
-            'question_ar' => 'سؤال',
-            'question_en' => 'Question EN',
+            'question' => 'سؤال',
             'type' => 'multiple_choice',
             'points' => 1,
             'order_index' => 1,
         ]);
-        \App\Models\QuizOption::create([
+        $question->translations()->create(['locale' => 'ar', 'question' => 'سؤال']);
+        $question->translations()->create(['locale' => 'en', 'question' => 'Question EN']);
+        $option = QuizOption::create([
             'question_id' => $question->id,
-            'option_text' => 'A',
-            'option_text_en' => 'Option EN',
+            'option_text' => 'أ',
             'order_index' => 1,
         ]);
+        $option->translations()->create(['locale' => 'en', 'option_text' => 'Option EN']);
+        $option->translations()->create(['locale' => 'ar', 'option_text' => 'أ']);
 
-        \Laravel\Sanctum\Sanctum::actingAs($teacher);
+        Sanctum::actingAs($teacher);
 
         $this->getJson("/api/quizzes/{$quiz->id}", ['X-Content-Locale' => 'en'])
             ->assertOk()

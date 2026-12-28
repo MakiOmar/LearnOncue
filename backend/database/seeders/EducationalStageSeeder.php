@@ -3,19 +3,18 @@
 namespace Database\Seeders;
 
 use App\Models\EducationalStage;
+use Database\Seeders\Concerns\WritesSeedTranslations;
 use Illuminate\Database\Seeder;
 
 class EducationalStageSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+    use WritesSeedTranslations;
+
     public function run(): void
     {
         $stages = [
             [
-                'name' => 'Kindergarten',
-                'name_ar' => 'رياض الأطفال',
+                'name' => 'رياض الأطفال',
                 'name_en' => 'Kindergarten',
                 'age_min' => 3,
                 'age_max' => 5,
@@ -23,8 +22,7 @@ class EducationalStageSeeder extends Seeder
                 'education_type' => 'k12',
             ],
             [
-                'name' => 'Primary School',
-                'name_ar' => 'المرحلة الابتدائية',
+                'name' => 'المرحلة الابتدائية',
                 'name_en' => 'Primary School',
                 'age_min' => 6,
                 'age_max' => 12,
@@ -32,8 +30,7 @@ class EducationalStageSeeder extends Seeder
                 'education_type' => 'k12',
             ],
             [
-                'name' => 'Preparatory School',
-                'name_ar' => 'المرحلة الإعدادية',
+                'name' => 'المرحلة الإعدادية',
                 'name_en' => 'Preparatory School',
                 'age_min' => 12,
                 'age_max' => 15,
@@ -41,8 +38,7 @@ class EducationalStageSeeder extends Seeder
                 'education_type' => 'k12',
             ],
             [
-                'name' => 'Secondary School',
-                'name_ar' => 'المرحلة الثانوية',
+                'name' => 'المرحلة الثانوية',
                 'name_en' => 'Secondary School',
                 'age_min' => 15,
                 'age_max' => 18,
@@ -52,7 +48,10 @@ class EducationalStageSeeder extends Seeder
         ];
 
         foreach ($stages as $stage) {
-            EducationalStage::create($stage);
+            $english = $stage['name_en'];
+            unset($stage['name_en']);
+            $created = EducationalStage::create($stage);
+            $this->writeSeedTranslations($created, ['name' => $stage['name']], ['name' => $english]);
         }
     }
-} 
+}

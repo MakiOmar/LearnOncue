@@ -83,7 +83,9 @@ class CourseContentMediaTest extends TestCase
     public function test_course_detail_includes_educational_paths_and_enrolled_route_works(): void
     {
         $tax = $this->taxonomy();
-        $path = EducationalPath::create(['name' => 'Science', 'name_ar' => 'علمي', 'name_en' => 'Science', 'educational_stage_id' => $tax['stage']->id]);
+        $path = EducationalPath::create(['name' => 'علمي', 'educational_stage_id' => $tax['stage']->id]);
+        $path->translations()->create(['locale' => 'ar', 'name' => 'علمي']);
+        $path->translations()->create(['locale' => 'en', 'name' => 'Science']);
         $course = $this->makeCourse($this->teacher);
         $course->educationalPaths()->attach($path->id, ['is_required' => false, 'sort_order' => 0]);
 
@@ -103,8 +105,10 @@ class CourseContentMediaTest extends TestCase
     {
         $tax = $this->taxonomy();
         $id = $this->postJson('/api/content', [
-            'title_ar' => 'مقدمة الجبر',
-            'title_en' => 'Intro to algebra',
+            'translations' => [
+                'ar' => ['title' => 'مقدمة الجبر'],
+                'en' => ['title' => 'Intro to algebra'],
+            ],
             'subject_id' => $tax['subject']->id,
             'educational_stage_id' => $tax['stage']->id,
             'teacher_id' => $this->teacher->id,
@@ -113,12 +117,12 @@ class CourseContentMediaTest extends TestCase
             'status' => 'published',
         ])->assertCreated()->assertJsonPath('data.teacher_id', $this->teacher->id)->json('data.id');
 
-        $this->putJson("/api/content/{$id}", ['title_en' => 'Algebra basics', 'duration' => 900])->assertOk();
+        $this->putJson("/api/content/{$id}", ['translations' => ['en' => ['title' => 'Algebra basics']], 'duration' => 900])->assertOk();
         $this->assertSame(900, Content::find($id)->duration);
-        $this->getJson('/api/content/search?q=Algebra')->assertOk()->assertJsonPath('data.data.0.id', $id);
+        $this->getJson('/api/content/search?q=Algebra&locale=en')->assertOk()->assertJsonPath('data.data.0.id', $id);
 
         $this->postJson('/api/content', ['video_url' => 'javascript:alert(1)'])
-            ->assertStatus(422)->assertJsonValidationErrors(['title_ar', 'subject_id', 'educational_stage_id', 'video_url']);
+            ->assertStatus(422)->assertJsonValidationErrors(['translations', 'subject_id', 'educational_stage_id', 'video_url']);
     }
 
     public function test_teacher_cannot_assign_content_to_someone_else(): void
@@ -126,7 +130,7 @@ class CourseContentMediaTest extends TestCase
         $tax = $this->taxonomy();
         Sanctum::actingAs($this->teacher);
         $id = $this->postJson('/api/content', [
-            'title_ar' => 'محتوى',
+            'translations' => ['ar' => ['title' => 'محتوى']],
             'subject_id' => $tax['subject']->id,
             'educational_stage_id' => $tax['stage']->id,
             'teacher_id' => $this->admin->id,

@@ -11,7 +11,6 @@ import {
 
 const defaultBrand = {
   site_name: '',
-  site_name_ar: '',
   logo_url: '',
   primary_color: PLATFORM_COLOR_DEFAULTS.primary,
   accent_color: PLATFORM_COLOR_DEFAULTS.accent,
@@ -85,7 +84,7 @@ export function useSiteBrand() {
   }
 
   const brandName = computed(() => {
-    const name = brand.value.site_name_ar || brand.value.site_name
+    const name = brand.value.site_name
     if (name) return name
     const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'ar'
     return lang === 'ar' ? PLATFORM_NAME_FALLBACK.ar : PLATFORM_NAME_FALLBACK.en

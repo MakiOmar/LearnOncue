@@ -140,6 +140,8 @@ import { confirmAction } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { educationalPathsAPI, educationalStagesAPI, levelsAPI, schoolTypesAPI, subjectsAPI } from '@/services/api'
 import { localizedName } from '@/utils/format'
+import { namedTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -168,6 +170,7 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
         name_en: '',
         code: '',
         description: '',
+        description_en: '',
         school_type_ids: relationIds(schoolTypes.value) as number[],
         required_school_types: [] as number[],
         educational_stage_ids: stageIds as number[],
@@ -180,10 +183,11 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       }
     },
     toForm: (row) => ({
-      name_ar: row.name_ar || '',
-      name_en: row.name_en || row.name || '',
+      name_ar: translationField(row, 'ar', 'name'),
+      name_en: translationField(row, 'en', 'name'),
       code: row.code || '',
-      description: row.description || '',
+      description: translationField(row, 'ar', 'description'),
+      description_en: translationField(row, 'en', 'description'),
       school_type_ids: relationIds(row.school_types),
       required_school_types: requiredIds(row.school_types),
       educational_stage_ids: relationIds(row.educational_stages),
@@ -200,18 +204,22 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       code: [rules.maxLength(20)],
     },
     beforeSave: async (values) => {
+      const translations = namedTranslationsPayload(values, ['name'], activeSiteLocaleCodes())
       const response = await subjectsAPI.checkDuplicate({
-        name_ar: values.name_ar,
-        name_en: values.name_en,
+        translations,
         exclude_id: editing.value?.id,
       })
       const duplicates = response.data?.data?.duplicates || {}
       const found: Record<string, string> = {}
-      if (duplicates.name_ar) found.name_ar = t('subjects.name_ar_exists')
-      if (duplicates.name_en) found.name_en = t('subjects.name_en_exists')
+      if (duplicates.ar) found.name_ar = t('subjects.name_ar_exists')
+      if (duplicates.en) found.name_en = t('subjects.name_en_exists')
       return found
     },
-    toPayload: (values) => ({ ...values, name: values.name_en, code: values.code || null }),
+    toPayload: (values) => ({
+      ...omitKeys(values, ['name', 'name_ar', 'name_en', 'description', 'description_en']),
+      code: values.code || null,
+      translations: namedTranslationsPayload(values, ['name', 'description'], activeSiteLocaleCodes()),
+    }),
     deleteError: t('subjects.in_use'),
   })
 

@@ -14,11 +14,7 @@ class Course extends Model
 
     protected $fillable = [
         'title',
-        'title_ar',
-        'title_en',
         'description',
-        'description_ar',
-        'description_en',
         'slug',
         'thumbnail',
         'cover_image',
@@ -77,7 +73,7 @@ class Course extends Model
     protected static function booted(): void
     {
         static::saving(function (Course $course) {
-            foreach (['description', 'description_ar', 'description_en', 'certificate_template'] as $field) {
+            foreach (['description', 'certificate_template'] as $field) {
                 if (is_string($course->{$field})) {
                     $course->{$field} = \App\Support\HtmlSanitizer::sanitize($course->{$field});
                 }
@@ -271,12 +267,12 @@ class Course extends Model
     // Accessors
     public function getDisplayTitleAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->title_ar : $this->title_en ?? $this->title;
+        return (string) $this->title;
     }
 
     public function getDisplayDescriptionAttribute()
     {
-        $description = app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en ?? $this->description;
+        $description = $this->description;
 
         return \App\Support\HtmlSanitizer::sanitize($description);
     }

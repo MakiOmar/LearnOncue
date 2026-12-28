@@ -48,8 +48,29 @@ class DashboardController extends Controller
             'total_subjects' => Subject::count(),
             'total_stages' => EducationalStage::count(),
             'recent_users' => User::latest()->take(5)->get(['id', 'name', 'email', 'role', 'created_at']),
-            'recent_content' => Content::with(['subject', 'teacher'])->latest()->take(5)->get(),
-            'recent_courses' => Course::with(['subject', 'instructor'])->latest()->take(5)->get(),
+            'recent_content' => tap(
+                Content::with(['subject', 'teacher'])
+                    ->tap(fn ($query) => \App\Support\LocaleListing::constrainContent($query))
+                    ->latest()
+                    ->take(5)
+                    ->get(),
+                function ($content) use ($request) {
+                    \App\Support\TranslationApiHelper::presentContent($content, $request, false);
+                    \App\Support\TranslationApiHelper::presentNestedLoaded($content, $request, false);
+                }
+            ),
+            'recent_courses' => tap(
+                Course::with(['subject', 'instructor'])
+                    ->tap(fn ($query) => \App\Support\LocaleListing::constrainCourses($query))
+                    ->latest()
+                    ->take(5)
+                    ->get(),
+                function ($courses) use ($request) {
+                    \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
+                    \App\Support\TranslationApiHelper::presentCourses($courses, $request, false);
+                    \App\Support\TranslationApiHelper::presentNestedLoaded($courses, $request, false);
+                }
+            ),
             'media_storage_bytes' => (int) Media::sum('file_size'),
         ] + $this->counts($grading);
 
@@ -129,12 +150,29 @@ class DashboardController extends Controller
             'students' => \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)->distinct('user_id')->count('user_id'),
             'pending_payments' => \App\Models\PaymentRequest::whereIn('course_id', $courseIds)->where('status', 'pending')->count(),
             'views' => 0,
-            'recent_content' => Content::where('teacher_id', $user->id)
-                ->with(['subject', 'educationalStage'])
-                ->latest()
-                ->take(5)
-                ->get(),
-            'recent_courses' => Course::where('instructor_id', $user->id)->latest()->take(5)->get(),
+            'recent_content' => tap(
+                Content::where('teacher_id', $user->id)
+                    ->with(['subject', 'educationalStage'])
+                    ->tap(fn ($query) => \App\Support\LocaleListing::constrainContent($query))
+                    ->latest()
+                    ->take(5)
+                    ->get(),
+                function ($content) {
+                    \App\Support\TranslationApiHelper::presentContent($content, request(), false);
+                    \App\Support\TranslationApiHelper::presentNestedLoaded($content, request(), false);
+                }
+            ),
+            'recent_courses' => tap(
+                Course::where('instructor_id', $user->id)
+                    ->tap(fn ($query) => \App\Support\LocaleListing::constrainCourses($query))
+                    ->latest()
+                    ->take(5)
+                    ->get(),
+                function ($courses) {
+                    \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
+                    \App\Support\TranslationApiHelper::presentCourses($courses, request(), false);
+                }
+            ),
         ];
 
         return $this->successResponse($stats, 'Teacher dashboard statistics retrieved successfully');
@@ -153,7 +191,17 @@ class DashboardController extends Controller
             'completed' => $user->enrollments()->where('status', 'completed')->count(),
             'hours' => 0,
             'score' => 0,
-            'recent_courses' => $user->enrolledCourses()->latest('course_enrollments.created_at')->take(5)->get(),
+            'recent_courses' => tap(
+                $user->enrolledCourses()
+                    ->tap(fn ($query) => \App\Support\LocaleListing::constrainCourses($query))
+                    ->latest('course_enrollments.created_at')
+                    ->take(5)
+                    ->get(),
+                function ($courses) {
+                    \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
+                    \App\Support\TranslationApiHelper::presentCourses($courses, request(), true);
+                }
+            ),
         ];
 
         return $this->successResponse($stats, 'Student dashboard statistics retrieved successfully');

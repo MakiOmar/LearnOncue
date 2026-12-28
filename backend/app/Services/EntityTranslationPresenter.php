@@ -14,7 +14,6 @@ use App\Models\QuizOption;
 use App\Models\QuizQuestion;
 use App\Support\ActiveSiteLocales;
 use App\Support\ContentLocaleContext;
-use App\Support\LegacyTranslationMapper;
 use App\Support\ResolvedTranslation;
 use App\Support\TranslationCompleteness;
 use Illuminate\Database\Eloquent\Model;
@@ -33,14 +32,15 @@ class EntityTranslationPresenter
     {
         $requested = ContentLocaleContext::fromContainer()->resolved;
 
-        return $models
-            ->pluck($localeAttribute)
-            ->push($requested)
-            ->map(fn ($code) => is_string($code) ? strtolower($code) : null)
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        return array_values(array_unique(array_merge(
+            ActiveSiteLocales::codes(),
+            $models
+                ->pluck($localeAttribute)
+                ->push($requested)
+                ->map(fn ($code) => is_string($code) ? strtolower($code) : null)
+                ->filter()
+                ->all(),
+        )));
     }
 
     /**
@@ -48,10 +48,7 @@ class EntityTranslationPresenter
      */
     public function localesToEagerLoadForReference(): array
     {
-        $requested = ContentLocaleContext::fromContainer()->resolved;
-        $default = ActiveSiteLocales::deploymentDefault();
-
-        return array_values(array_unique([$requested, $default]));
+        return ActiveSiteLocales::codes();
     }
 
     /**
@@ -67,10 +64,7 @@ class EntityTranslationPresenter
 
     public function presentCourse(Course $course, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $course->relationLoaded('translations') ? $course->translations : collect(),
-            LegacyTranslationMapper::course($course),
-        );
+        $rows = $course->relationLoaded('translations') ? $course->translations : collect();
 
         return $this->resolveLearning(
             $rows,
@@ -84,10 +78,7 @@ class EntityTranslationPresenter
 
     public function presentLesson(Lesson $lesson, ?string $courseLanguageCode, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $lesson->relationLoaded('translations') ? $lesson->translations : collect(),
-            LegacyTranslationMapper::lesson($lesson),
-        );
+        $rows = $lesson->relationLoaded('translations') ? $lesson->translations : collect();
 
         return $this->resolveLearning(
             $rows,
@@ -101,10 +92,7 @@ class EntityTranslationPresenter
 
     public function presentQuiz(Quiz $quiz, ?string $courseLanguageCode, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $quiz->relationLoaded('translations') ? $quiz->translations : collect(),
-            LegacyTranslationMapper::quiz($quiz),
-        );
+        $rows = $quiz->relationLoaded('translations') ? $quiz->translations : collect();
 
         return $this->resolveLearning(
             $rows,
@@ -118,10 +106,7 @@ class EntityTranslationPresenter
 
     public function presentQuizQuestion(QuizQuestion $question, ?string $courseLanguageCode, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $question->relationLoaded('translations') ? $question->translations : collect(),
-            LegacyTranslationMapper::quizQuestion($question),
-        );
+        $rows = $question->relationLoaded('translations') ? $question->translations : collect();
 
         return $this->resolveLearning(
             $rows,
@@ -135,10 +120,7 @@ class EntityTranslationPresenter
 
     public function presentQuizOption(QuizOption $option, ?string $courseLanguageCode, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $option->relationLoaded('translations') ? $option->translations : collect(),
-            LegacyTranslationMapper::quizOption($option),
-        );
+        $rows = $option->relationLoaded('translations') ? $option->translations : collect();
 
         return $this->resolveLearning(
             $rows,
@@ -152,10 +134,7 @@ class EntityTranslationPresenter
 
     public function presentContent(Content $content, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $content->relationLoaded('translations') ? $content->translations : collect(),
-            LegacyTranslationMapper::content($content),
-        );
+        $rows = $content->relationLoaded('translations') ? $content->translations : collect();
 
         return $this->resolveReference(
             $rows,
@@ -168,10 +147,7 @@ class EntityTranslationPresenter
 
     public function presentEducationalStage(EducationalStage $stage, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $stage->relationLoaded('translations') ? $stage->translations : collect(),
-            LegacyTranslationMapper::educationalStage($stage),
-        );
+        $rows = $stage->relationLoaded('translations') ? $stage->translations : collect();
 
         return $this->resolveReference(
             $rows,
@@ -184,10 +160,7 @@ class EntityTranslationPresenter
 
     public function presentEducationalPath(EducationalPath $path, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $path->relationLoaded('translations') ? $path->translations : collect(),
-            LegacyTranslationMapper::educationalPath($path),
-        );
+        $rows = $path->relationLoaded('translations') ? $path->translations : collect();
 
         return $this->resolveReference(
             $rows,
@@ -200,10 +173,7 @@ class EntityTranslationPresenter
 
     public function presentLevel(Level $level, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
     {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $level->relationLoaded('translations') ? $level->translations : collect(),
-            LegacyTranslationMapper::level($level),
-        );
+        $rows = $level->relationLoaded('translations') ? $level->translations : collect();
 
         return $this->resolveReference(
             $rows,
@@ -216,35 +186,35 @@ class EntityTranslationPresenter
 
     public function attachCourseTranslation(Course $course, bool $adminExactLocale, bool $forPublic = true): Course
     {
-        $this->applyResolvedToModel($course, $this->presentCourse($course, $adminExactLocale, $forPublic), ['title', 'description']);
+        $this->applyResolvedToModel($course, $this->presentCourse($course, $adminExactLocale, $forPublic), ['title', 'description'], $adminExactLocale);
 
         return $course;
     }
 
     public function attachLessonTranslation(Lesson $lesson, ?string $courseLanguageCode, bool $adminExactLocale, bool $forPublic = true): Lesson
     {
-        $this->applyResolvedToModel($lesson, $this->presentLesson($lesson, $courseLanguageCode, $adminExactLocale, $forPublic), ['title', 'description', 'content']);
+        $this->applyResolvedToModel($lesson, $this->presentLesson($lesson, $courseLanguageCode, $adminExactLocale, $forPublic), ['title', 'description', 'content'], $adminExactLocale);
 
         return $lesson;
     }
 
     public function attachQuizTranslation(Quiz $quiz, ?string $courseLanguageCode, bool $adminExactLocale, bool $forPublic = true): Quiz
     {
-        $this->applyResolvedToModel($quiz, $this->presentQuiz($quiz, $courseLanguageCode, $adminExactLocale, $forPublic), ['title', 'description']);
+        $this->applyResolvedToModel($quiz, $this->presentQuiz($quiz, $courseLanguageCode, $adminExactLocale, $forPublic), ['title', 'description'], $adminExactLocale);
 
         return $quiz;
     }
 
     public function attachQuizQuestionTranslation(QuizQuestion $question, ?string $courseLanguageCode, bool $adminExactLocale, bool $forPublic = true): QuizQuestion
     {
-        $this->applyResolvedToModel($question, $this->presentQuizQuestion($question, $courseLanguageCode, $adminExactLocale, $forPublic), ['question', 'explanation']);
+        $this->applyResolvedToModel($question, $this->presentQuizQuestion($question, $courseLanguageCode, $adminExactLocale, $forPublic), ['question', 'explanation'], $adminExactLocale);
 
         return $question;
     }
 
     public function attachQuizOptionTranslation(QuizOption $option, ?string $courseLanguageCode, bool $adminExactLocale, bool $forPublic = true): QuizOption
     {
-        $this->applyResolvedToModel($option, $this->presentQuizOption($option, $courseLanguageCode, $adminExactLocale, $forPublic), ['option_text', 'explanation']);
+        $this->applyResolvedToModel($option, $this->presentQuizOption($option, $courseLanguageCode, $adminExactLocale, $forPublic), ['option_text', 'explanation'], $adminExactLocale);
 
         return $option;
     }
@@ -252,43 +222,37 @@ class EntityTranslationPresenter
     public function attachContentTranslation(Content $content, bool $adminExactLocale, bool $forPublic = true): Content
     {
         $resolved = $this->presentContent($content, $adminExactLocale, $forPublic);
-        $this->applyResolvedToModel($content, $resolved, []);
+        $this->applyResolvedToModel($content, $resolved, ['title', 'description'], $adminExactLocale);
 
         return $content;
     }
 
     public function attachEducationalStage(EducationalStage $stage, bool $adminExactLocale, bool $forPublic = true): EducationalStage
     {
-        $this->applyResolvedToModel($stage, $this->presentEducationalStage($stage, $adminExactLocale, $forPublic), ['name', 'description']);
+        $this->applyResolvedToModel($stage, $this->presentEducationalStage($stage, $adminExactLocale, $forPublic), ['name', 'description'], $adminExactLocale);
 
         return $stage;
     }
 
     public function attachEducationalPath(EducationalPath $path, bool $adminExactLocale, bool $forPublic = true): EducationalPath
     {
-        $this->applyResolvedToModel($path, $this->presentEducationalPath($path, $adminExactLocale, $forPublic), ['name']);
+        $this->applyResolvedToModel($path, $this->presentEducationalPath($path, $adminExactLocale, $forPublic), ['name'], $adminExactLocale);
 
         return $path;
     }
 
     public function attachLevel(Level $level, bool $adminExactLocale, bool $forPublic = true): Level
     {
-        $this->applyResolvedToModel($level, $this->presentLevel($level, $adminExactLocale, $forPublic), ['name']);
+        $this->applyResolvedToModel($level, $this->presentLevel($level, $adminExactLocale, $forPublic), ['name'], $adminExactLocale);
 
         return $level;
     }
 
-    public function attachLegacyReferenceName(Model $model, bool $adminExactLocale, bool $forPublic = true): Model
+    public function attachNamed(Model $model, string $entityType, array $fields, bool $adminExactLocale, bool $forPublic = true): Model
     {
-        $rows = LegacyTranslationMapper::legacyReferenceName($model);
-        $resolved = $this->resolveReference(
-            $rows,
-            TranslationCompleteness::ENTITY_LEVEL,
-            ['name'],
-            $adminExactLocale,
-            $forPublic,
-        );
-        $this->applyResolvedToModel($model, $resolved, ['name']);
+        $rows = $model->relationLoaded('translations') ? $model->translations : collect();
+        $resolved = $this->resolveReference($rows, $entityType, $fields, $adminExactLocale, $forPublic);
+        $this->applyResolvedToModel($model, $resolved, $fields, $adminExactLocale);
 
         return $model;
     }
@@ -380,14 +344,34 @@ class EntityTranslationPresenter
     /**
      * @param  list<string>  $overlayFields
      */
-    private function applyResolvedToModel(Model $model, ResolvedTranslation $resolved, array $overlayFields): void
+    private function applyResolvedToModel(Model $model, ResolvedTranslation $resolved, array $overlayFields, bool $includeTranslations = false): void
     {
         $payload = $resolved->toArray();
         unset($payload['fields']);
         $translation = array_merge($payload, $resolved->fields);
         $model->setAttribute('translation', $translation);
 
+        if ($includeTranslations && $model->relationLoaded('translations')) {
+            $map = [];
+            foreach ($model->translations as $row) {
+                $locale = strtolower((string) $row->getAttribute('locale'));
+                $fields = [];
+                foreach ($overlayFields as $field) {
+                    $fields[$field] = $row->getAttribute($field);
+                }
+                $map[$locale] = $fields;
+            }
+            $model->unsetRelation('translations');
+            $model->setAttribute('translations', $map);
+        } else {
+            $model->unsetRelation('translations');
+        }
+
         if ($resolved->isMissing) {
+            foreach ($overlayFields as $field) {
+                $model->setAttribute($field, null);
+            }
+
             return;
         }
 

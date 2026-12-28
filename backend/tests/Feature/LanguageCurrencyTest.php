@@ -45,8 +45,8 @@ class LanguageCurrencyTest extends TestCase
     public function test_manual_exchange_rate_can_be_saved(): void
     {
         Sanctum::actingAs($this->makeUser('admin'));
-        $from = Currency::firstOrCreate(['code' => 'EGP'], ['name' => 'Pound', 'name_ar' => 'جنيه', 'symbol' => 'E£']);
-        $to = Currency::firstOrCreate(['code' => 'USD'], ['name' => 'Dollar', 'name_ar' => 'دولار', 'symbol' => '$']);
+        $from = Currency::firstOrCreate(['code' => 'EGP'], ['name' => 'Pound', 'symbol' => 'E£']);
+        $to = Currency::firstOrCreate(['code' => 'USD'], ['name' => 'Dollar', 'symbol' => '$']);
 
         $this->postJson('/api/currencies/exchange-rates', [
             'from_currency_id' => $from->id,

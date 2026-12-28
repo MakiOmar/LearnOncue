@@ -82,6 +82,8 @@ import { rules } from '@/composables/useFormErrors'
 import { matchesSearch, useReferenceCrud } from '@/composables/useReferenceCrud'
 import { schoolTypesAPI } from '@/services/api'
 import { localizedName } from '@/utils/format'
+import { namedTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 
 const { t } = useI18n()
 
@@ -92,10 +94,10 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
     api: schoolTypesAPI,
     blank,
     toForm: (row) => ({
-      name_ar: row.name_ar || '',
-      name_en: row.name_en || row.name || '',
-      description_ar: row.description_ar || '',
-      description_en: row.description_en || '',
+      name_ar: translationField(row, 'ar', 'name'),
+      name_en: translationField(row, 'en', 'name'),
+      description_ar: translationField(row, 'ar', 'description'),
+      description_en: translationField(row, 'en', 'description'),
       sort_order: row.sort_order || 0,
       is_active: !!row.is_active,
     }),
@@ -104,7 +106,11 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       name_en: [rules.required, rules.maxLength(255)],
       sort_order: [rules.integer, rules.min(0)],
     },
-    toPayload: (values) => ({ ...values, name: values.name_en, sort_order: values.sort_order || 0 }),
+    toPayload: (values) => ({
+      ...omitKeys(values, ['name', 'name_ar', 'name_en', 'description', 'description_ar', 'description_en']),
+      sort_order: values.sort_order || 0,
+      translations: namedTranslationsPayload(values, ['name', 'description'], activeSiteLocaleCodes()),
+    }),
     deleteError: t('school_types.in_use'),
   })
 

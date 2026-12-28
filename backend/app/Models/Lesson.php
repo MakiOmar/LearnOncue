@@ -14,11 +14,7 @@ class Lesson extends Model
 
     protected $fillable = [
         'title',
-        'title_ar',
-        'title_en',
         'description',
-        'description_ar',
-        'description_en',
         'slug',
         'course_id',
         'type',
@@ -86,7 +82,7 @@ class Lesson extends Model
     protected static function booted(): void
     {
         static::saving(function (Lesson $lesson) {
-            foreach (['description', 'description_ar', 'description_en', 'content', 'interactive_content'] as $field) {
+            foreach (['description', 'content', 'interactive_content'] as $field) {
                 if (is_string($lesson->{$field})) {
                     $lesson->{$field} = \App\Support\HtmlSanitizer::sanitize($lesson->{$field});
                 }
@@ -192,12 +188,12 @@ class Lesson extends Model
     // Accessors
     public function getDisplayTitleAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->title_ar : $this->title_en ?? $this->title;
+        return (string) $this->title;
     }
 
     public function getDisplayDescriptionAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en ?? $this->description;
+        return $this->description;
     }
 
     public function getDurationFormattedAttribute()

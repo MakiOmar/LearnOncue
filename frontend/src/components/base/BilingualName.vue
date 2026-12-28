@@ -9,9 +9,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { localizedName } from '@/utils/format'
+import { alternateTranslationField } from '@/utils/translationPayload'
 
 const props = withDefaults(defineProps<{ record: any; field?: string }>(), { field: 'name' })
 const { locale } = useI18n()
 const primary = computed(() => localizedName(props.record, props.field))
-const alternate = computed(() => props.record?.[`${props.field}_${locale.value === 'ar' ? 'en' : 'ar'}`] || '')
+const alternate = computed(() => alternateTranslationField(props.record, props.field, locale.value))
 </script>

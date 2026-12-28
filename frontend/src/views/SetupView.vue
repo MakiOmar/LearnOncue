@@ -39,7 +39,14 @@ onMounted(async () => {
 const submit = async () => {
   error.value = ''
   try {
-    await api.post('/setup', form)
+    await api.post('/setup', {
+      admin_name: form.admin_name,
+      admin_email: form.admin_email,
+      admin_password: form.admin_password,
+      admin_password_confirmation: form.admin_password_confirmation,
+      default_language: form.default_language,
+      translations: { ar: { site_name: form.site_name } },
+    })
     router.push('/login')
   } catch (e: any) {
     error.value = e.response?.data?.message || 'تعذر إكمال الإعداد'

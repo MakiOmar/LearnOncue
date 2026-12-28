@@ -3,7 +3,9 @@ import {
   buildNestedTranslations,
   contentTranslationsPayload,
   courseTranslationsPayload,
+  namedTranslationsPayload,
   quizOptionTranslationsPayload,
+  translationField,
 } from './translationPayload'
 
 describe('translationPayload', () => {
@@ -39,5 +41,11 @@ describe('translationPayload', () => {
     const result = quizOptionTranslationsPayload({ option_text: 'نعم', option_text_en: 'Yes' })
     expect(result?.en?.option_text).toBe('Yes')
     expect(result?.ar?.option_text).toBe('نعم')
+  })
+
+  it('reads named fields from the translations map', () => {
+    const record = { translations: { ar: { name: 'رياضيات' }, en: { name: 'Math' } } }
+    expect(translationField(record, 'ar', 'name')).toBe('رياضيات')
+    expect(namedTranslationsPayload({ name_ar: 'رياضيات', name_en: 'Math' })?.en?.name).toBe('Math')
   })
 })

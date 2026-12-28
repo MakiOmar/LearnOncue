@@ -95,7 +95,7 @@
             <ul class="space-y-2">
               <li v-for="stage in stages" :key="stage.id">
                 <NuxtLink :to="{ path: localePath('/courses'), query: { educational_stage_id: stage.id } }" class="text-slate-300 hover:text-white">
-                  {{ stage.name || stage.name_ar }}
+                  {{ stage.name }}
                 </NuxtLink>
               </li>
               <li v-if="stages.length === 0">

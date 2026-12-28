@@ -20,7 +20,6 @@ class CurrencySettingsTest extends TestCase
         $currency = Currency::query()->create([
             'code' => 'USD',
             'name' => 'US Dollar',
-            'name_ar' => 'دولار',
             'symbol' => '$',
             'position' => 'before',
             'is_active' => true,

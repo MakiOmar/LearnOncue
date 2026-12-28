@@ -24,8 +24,10 @@ class VendorIsolationTest extends TestCase
         Sanctum::actingAs($this->makeUser('teacher'));
 
         $this->postJson('/api/subjects', [
-            'name_ar' => 'فيزياء',
-            'name_en' => 'Physics',
+            'translations' => [
+                'ar' => ['name' => 'فيزياء'],
+                'en' => ['name' => 'Physics'],
+            ],
         ])->assertForbidden();
     }
 
@@ -64,7 +66,7 @@ class VendorIsolationTest extends TestCase
         Sanctum::actingAs($this->makeUser('admin'));
 
         $this->postJson('/api/content', [
-            'title_ar' => 'محتوى',
+            'translations' => ['ar' => ['title' => 'محتوى']],
             'subject_id' => $tax['subject']->id,
             'educational_stage_id' => $tax['stage']->id,
             'school_id' => 1,

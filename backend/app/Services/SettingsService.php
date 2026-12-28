@@ -8,21 +8,19 @@ use Illuminate\Support\Facades\Cache;
 
 class SettingsService
 {
+    public const TRANSLATED_FIELDS = [
+        'site_name',
+        'site_tagline',
+        'hero_title',
+        'hero_subtitle',
+        'footer_text',
+    ];
+
     public const DEFAULTS = [
-        'site_name' => '',
-        'site_name_ar' => '',
-        'site_tagline' => 'منصة التعلم متعددة المعلمين',
-        'site_tagline_ar' => 'منصة التعلم متعددة المعلمين',
         'logo_url' => '',
         'primary_color' => '#0C2C58',
         'accent_color' => '#34841C',
-        'hero_title' => 'تعلم تفاعلي يجمع نخبة المعلمين',
-        'hero_title_ar' => 'تعلم تفاعلي يجمع نخبة المعلمين',
-        'hero_subtitle' => 'دورات منشورة من معلمين معتمدين، مع دروس واختبارات ومتابعة للتقدم.',
-        'hero_subtitle_ar' => 'دورات منشورة من معلمين معتمدين، مع دروس واختبارات ومتابعة للتقدم.',
         'hero_image_url' => '',
-        'footer_text' => 'منصة تعليمية تربط الطلاب بالمعلمين المعتمدين في كتالوج واحد.',
-        'footer_text_ar' => 'منصة تعليمية تربط الطلاب بالمعلمين المعتمدين في كتالوج واحد.',
         'social_facebook' => '',
         'social_x' => '',
         'social_youtube' => '',
@@ -57,20 +55,75 @@ class SettingsService
             $value = $value ? '1' : '0';
         }
 
+        if (in_array($key, self::TRANSLATED_FIELDS, true) || str_ends_with($key, '_ar')) {
+            return;
+        }
+
         SiteSetting::query()->updateOrCreate(
             ['key' => $key],
             ['value' => is_array($value) ? json_encode($value) : (string) $value]
         );
 
         Cache::forget('site_settings');
+        Cache::forget('site_setting_translations');
         \App\Support\PublicCache::bump();
     }
 
     public function setMany(array $values): void
     {
+        $translations = $values['translations'] ?? null;
+        unset($values['translations']);
+
         foreach ($values as $key => $value) {
             $this->set($key, $value);
         }
+
+        if (is_array($translations)) {
+            app(\App\Services\TranslationWriteService::class)->syncSettings($translations);
+            Cache::forget('site_setting_translations');
+            \App\Support\PublicCache::bump();
+        }
+    }
+
+    /**
+     * @return array<string, array<string, string|null>>
+     */
+    public function translationMap(): array
+    {
+        $rows = Cache::remember('site_setting_translations', 60, function () {
+            return \App\Models\SiteSettingTranslation::query()->get()->map(fn ($row) => $row->only(array_merge(['locale'], self::TRANSLATED_FIELDS)))->all();
+        });
+
+        $map = [];
+        foreach ($rows as $row) {
+            $locale = strtolower((string) ($row['locale'] ?? ''));
+            if ($locale === '') {
+                continue;
+            }
+            $fields = [];
+            foreach (self::TRANSLATED_FIELDS as $field) {
+                $fields[$field] = $row[$field] ?? null;
+            }
+            $map[$locale] = $fields;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function resolvedText(?string $locale = null): array
+    {
+        $locale = strtolower($locale ?: \App\Support\ContentLocaleContext::fromContainer()->resolved);
+        $row = $this->translationMap()[$locale] ?? [];
+        $resolved = [];
+        foreach (self::TRANSLATED_FIELDS as $field) {
+            $value = $row[$field] ?? null;
+            $resolved[$field] = is_string($value) ? $value : '';
+        }
+
+        return $resolved;
     }
 
     public function isInstallCompleted(): bool
@@ -100,25 +153,21 @@ class SettingsService
         return filter_var($this->get('search_indexing_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
     }
 
-    public function publicSettings(): array
+    public function publicSettings(bool $includeTranslations = false): array
     {
         $all = $this->all();
+        $text = $this->resolvedText();
 
-        return [
-            'site_name' => $all['site_name'],
-            'site_name_ar' => $all['site_name_ar'],
-            'site_tagline' => $all['site_tagline'],
-            'site_tagline_ar' => $all['site_tagline_ar'],
+        $payload = [
+            'site_name' => $text['site_name'],
+            'site_tagline' => $text['site_tagline'],
             'logo_url' => $all['logo_url'],
             'primary_color' => $all['primary_color'],
             'accent_color' => $all['accent_color'],
-            'hero_title' => $all['hero_title'],
-            'hero_title_ar' => $all['hero_title_ar'],
-            'hero_subtitle' => $all['hero_subtitle'],
-            'hero_subtitle_ar' => $all['hero_subtitle_ar'],
+            'hero_title' => $text['hero_title'],
+            'hero_subtitle' => $text['hero_subtitle'],
             'hero_image_url' => $all['hero_image_url'],
-            'footer_text' => $all['footer_text'],
-            'footer_text_ar' => $all['footer_text_ar'],
+            'footer_text' => $text['footer_text'],
             'social_facebook' => $all['social_facebook'],
             'social_x' => $all['social_x'],
             'social_youtube' => $all['social_youtube'],
@@ -129,5 +178,11 @@ class SettingsService
             'search_indexing_enabled' => $this->isSearchIndexingEnabled(),
             'install_completed' => $this->isInstallCompleted(),
         ];
+
+        if ($includeTranslations) {
+            $payload['translations'] = $this->translationMap();
+        }
+
+        return $payload;
     }
 }

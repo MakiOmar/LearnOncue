@@ -57,7 +57,7 @@
           </template>
         </EmptyState>
       </template>
-      <template #[`cell-${titleKey}`]="{ row }">
+      <template #cell-title="{ row }">
         <div class="flex min-w-0 items-center gap-3">
           <img v-if="row.thumbnail" :src="row.thumbnail" alt="" class="h-10 w-10 shrink-0 rounded-control object-cover" />
           <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-slate-100" aria-hidden="true">
@@ -115,6 +115,7 @@ import { useToast } from '@/composables/useToast'
 import { coursesAPI, educationalStagesAPI, subjectsAPI, usersAPI } from '@/services/api'
 import { optimizedApiService } from '@/services/optimizedApi'
 import { formatCurrency, formatDate, formatNumber, localizedName } from '@/utils/format'
+import { courseTranslationsPayload } from '@/utils/translationPayload'
 import { publicCourseUrl } from '@/utils/publicSite'
 
 const { t, locale } = useI18n()
@@ -136,11 +137,10 @@ const { items: subjects } = useLookup(subjectsAPI.getAll)
 const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, selected, selectedRows, filtered, load, clear, removeFilter } = useListQuery({
   filters: { instructor_id: '', educational_stage_id: '', subject_id: '', status: '', pricing_type: '' },
   fetch: (params) => coursesAPI.getAll({ ...params, mine: isTeacherView ? 1 : undefined, exclude_description: 1 }),
-  sortable: ['title_ar', 'title_en', 'price', 'status', 'students_count', 'created_at'],
+  sortable: ['title', 'price', 'status', 'students_count', 'created_at'],
 })
 
 const title = (row: any) => localizedName(row, 'title')
-const titleKey = computed(() => (locale.value === 'ar' ? 'title_ar' : 'title_en'))
 const money = (row: any, value: any) => formatCurrency(value, row.currency?.code)
 
 const instructorOptions = computed(() => instructors.value.map((user) => ({ value: user.id, label: user.name })))
@@ -159,7 +159,7 @@ const chips = computed(() =>
 )
 
 const columns = computed<Column[]>(() => [
-  { key: titleKey.value, label: t('courses.course'), sortable: true },
+  { key: 'title', label: t('courses.course'), sortable: true },
   ...(isTeacherView ? [] : [{ key: 'instructor', label: t('courses.instructor'), hideBelowLg: true }]),
   { key: 'subject', label: t('courses.subject'), hideBelowLg: true },
   { key: 'price', label: t('courses.price'), sortable: true },
@@ -237,19 +237,27 @@ const generateDemoCourses = async () => {
     return
   }
 
+  const schoolTypeId = firstStage.school_types?.[0]?.id || firstSubject.school_types?.[0]?.id
+  const levelId = firstSubject.levels?.[0]?.id
+  if (!schoolTypeId || !levelId) {
+    showToast(t('courses.demo_courses_error'), 'error')
+    return
+  }
+
   const demoCourses = [
     {
       title: 'أساسيات البرمجة بلغة Python',
-      title_ar: 'أساسيات البرمجة بلغة Python',
       title_en: 'Python Programming Fundamentals',
       description: 'دورة شاملة لتعلم أساسيات البرمجة باستخدام لغة Python من الصفر حتى الاحتراف',
-      description_ar: 'دورة شاملة لتعلم أساسيات البرمجة باستخدام لغة Python من الصفر حتى الاحتراف',
       description_en: 'Comprehensive course to learn Python programming from scratch to proficiency',
-      prerequisites: 'معرفة أساسية باستخدام الحاسوب، لا يشترط خبرة برمجية سابقة',
-      learning_objectives: 'فهم أساسيات البرمجة، إتقان بناء الجمل في Python، القدرة على كتابة برامج بسيطة',
+      prerequisites: ['معرفة أساسية باستخدام الحاسوب، لا يشترط خبرة برمجية سابقة'],
+      learning_objectives: ['فهم أساسيات البرمجة، إتقان بناء الجمل في Python، القدرة على كتابة برامج بسيطة'],
       instructor_id: firstTeacher.id,
       educational_stage_id: firstStage.id,
+      school_type_id: schoolTypeId,
+      level_id: levelId,
       subject_id: firstSubject.id,
+      language_code: 'ar',
       price: 99.99,
       pricing_type: 'paid',
       duration_hours: 20,
@@ -258,16 +266,17 @@ const generateDemoCourses = async () => {
     },
     {
       title: 'تطوير تطبيقات الويب الحديثة',
-      title_ar: 'تطوير تطبيقات الويب الحديثة',
       title_en: 'Modern Web Development',
       description: 'تعلم بناء تطبيقات ويب تفاعلية باستخدام HTML, CSS, JavaScript, و Vue.js',
-      description_ar: 'تعلم بناء تطبيقات ويب تفاعلية باستخدام HTML, CSS, JavaScript, و Vue.js',
       description_en: 'Learn to build interactive web applications using HTML, CSS, JavaScript, and Vue.js',
-      prerequisites: 'معرفة أساسية بـ HTML و CSS',
-      learning_objectives: 'إنشاء صفحات ويب متجاوبة، استخدام JavaScript بكفاءة، بناء تطبيقات Vue.js',
+      prerequisites: ['معرفة أساسية بـ HTML و CSS'],
+      learning_objectives: ['إنشاء صفحات ويب متجاوبة، استخدام JavaScript بكفاءة، بناء تطبيقات Vue.js'],
       instructor_id: firstTeacher.id,
       educational_stage_id: firstStage.id,
+      school_type_id: schoolTypeId,
+      level_id: levelId,
       subject_id: firstSubject.id,
+      language_code: 'ar',
       price: 149.99,
       pricing_type: 'paid',
       duration_hours: 30,
@@ -276,16 +285,17 @@ const generateDemoCourses = async () => {
     },
     {
       title: 'تصميم قواعد البيانات المتقدم',
-      title_ar: 'تصميم قواعد البيانات المتقدم',
       title_en: 'Advanced Database Design',
       description: 'دورة متقدمة في تصميم وإدارة قواعد البيانات باستخدام MySQL و PostgreSQL',
-      description_ar: 'دورة متقدمة في تصميم وإدارة قواعد البيانات باستخدام MySQL و PostgreSQL',
       description_en: 'Advanced course in database design and management using MySQL and PostgreSQL',
-      prerequisites: 'معرفة أساسية بـ SQL',
-      learning_objectives: 'تصميم قواعد بيانات فعالة، تحسين الأداء، إدارة البيانات الضخمة',
+      prerequisites: ['معرفة أساسية بـ SQL'],
+      learning_objectives: ['تصميم قواعد بيانات فعالة، تحسين الأداء، إدارة البيانات الضخمة'],
       instructor_id: firstTeacher.id,
       educational_stage_id: firstStage.id,
+      school_type_id: schoolTypeId,
+      level_id: levelId,
       subject_id: firstSubject.id,
+      language_code: 'ar',
       price: 0,
       pricing_type: 'free',
       duration_hours: 15,
@@ -294,16 +304,17 @@ const generateDemoCourses = async () => {
     },
     {
       title: 'أمن المعلومات والحماية السيبرانية',
-      title_ar: 'أمن المعلومات والحماية السيبرانية',
       title_en: 'Information Security & Cybersecurity',
       description: 'تعلم أساسيات أمن المعلومات وحماية الأنظمة من الهجمات السيبرانية',
-      description_ar: 'تعلم أساسيات أمن المعلومات وحماية الأنظمة من الهجمات السيبرانية',
       description_en: 'Learn information security fundamentals and protect systems from cyber attacks',
-      prerequisites: 'معرفة أساسية بالشبكات وأنظمة التشغيل',
-      learning_objectives: 'فهم التهديدات الأمنية، تطبيق معايير الحماية، اكتشاف الثغرات',
+      prerequisites: ['معرفة أساسية بالشبكات وأنظمة التشغيل'],
+      learning_objectives: ['فهم التهديدات الأمنية، تطبيق معايير الحماية، اكتشاف الثغرات'],
       instructor_id: firstTeacher.id,
       educational_stage_id: firstStage.id,
+      school_type_id: schoolTypeId,
+      level_id: levelId,
       subject_id: firstSubject.id,
+      language_code: 'ar',
       price: 199.99,
       pricing_type: 'paid',
       duration_hours: 25,
@@ -313,7 +324,12 @@ const generateDemoCourses = async () => {
   ]
 
   generatingDemo.value = true
-  const results = await Promise.allSettled(demoCourses.map((course) => optimizedApiService.courses.create(course)))
+  const results = await Promise.allSettled(demoCourses.map(({ title, title_en, description, description_en, ...course }) =>
+    optimizedApiService.courses.create({
+      ...course,
+      translations: courseTranslationsPayload({ title, title_en, description, description_en }),
+    }),
+  ))
   generatingDemo.value = false
   const count = results.filter((outcome) => outcome.status === 'fulfilled').length
   showToast(count ? t('courses.demo_courses_success', { count }) : t('courses.demo_courses_error'), count ? 'success' : 'error')

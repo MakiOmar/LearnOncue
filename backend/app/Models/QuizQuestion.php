@@ -14,13 +14,9 @@ class QuizQuestion extends Model
     protected $fillable = [
         'quiz_id',
         'question',
-        'question_ar',
-        'question_en',
         'type',
         'points',
         'explanation',
-        'explanation_ar',
-        'explanation_en',
         'media',
         'settings',
         'order_index',
@@ -37,7 +33,7 @@ class QuizQuestion extends Model
     protected static function booted(): void
     {
         static::saving(function (QuizQuestion $question) {
-            foreach (['question', 'question_ar', 'question_en', 'explanation', 'explanation_ar', 'explanation_en'] as $field) {
+            foreach (['question', 'explanation'] as $field) {
                 if (is_string($question->{$field})) {
                     $question->{$field} = \App\Support\HtmlSanitizer::sanitize($question->{$field});
                 }
@@ -80,12 +76,12 @@ class QuizQuestion extends Model
     // Accessors
     public function getDisplayQuestionAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->question_ar : $this->question_en ?? $this->question;
+        return (string) $this->question;
     }
 
     public function getDisplayExplanationAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->explanation_ar : $this->explanation_en ?? $this->explanation;
+        return $this->explanation;
     }
 
     public function getCorrectOptionsAttribute()

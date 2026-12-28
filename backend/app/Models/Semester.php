@@ -13,8 +13,6 @@ class Semester extends Model
 
     protected $fillable = [
         'name',
-        'name_ar',
-        'name_en',
         'educational_stage_id',
         'semester_number',
         'is_active',
@@ -26,6 +24,11 @@ class Semester extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(SemesterTranslation::class);
+    }
+
     public function educationalStage(): BelongsTo
     {
         return $this->belongsTo(EducationalStage::class);
@@ -66,6 +69,6 @@ class Semester extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->name_ar : $this->name_en ?? $this->name;
+        return (string) $this->name;
     }
 } 

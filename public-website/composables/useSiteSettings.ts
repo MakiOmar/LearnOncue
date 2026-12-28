@@ -1,40 +1,59 @@
-const defaults = {
-  site_name: 'LearnOnCue',
-  site_name_ar: 'LearnOnCue',
-  site_tagline: 'منصة التعلم متعددة المعلمين',
-  site_tagline_ar: 'منصة التعلم متعددة المعلمين',
-  logo_url: '',
-  primary_color: '#1E1B4B',
-  accent_color: '#0D9488',
-  hero_title: 'تعلم تفاعلي يجمع نخبة المعلمين',
-  hero_title_ar: 'تعلم تفاعلي يجمع نخبة المعلمين',
-  hero_subtitle: 'دورات منشورة من معلمين معتمدين، مع دروس واختبارات ومتابعة للتقدم.',
-  hero_subtitle_ar: 'دورات منشورة من معلمين معتمدين، مع دروس واختبارات ومتابعة للتقدم.',
-  hero_image_url: '',
-  footer_text: 'منصة تعليمية تربط الطلاب بالمعلمين المعتمدين في كتالوج واحد.',
-  footer_text_ar: 'منصة تعليمية تربط الطلاب بالمعلمين المعتمدين في كتالوج واحد.',
-  social_facebook: '',
-  social_x: '',
-  social_youtube: '',
-  social_instagram: '',
-  contact_phone: '',
-  default_language: 'ar',
-  search_indexing_enabled: true
-}
+const defaultsByLocale = {
+  ar: {
+    site_name: 'LearnOnCue',
+    site_tagline: 'منصة التعلم متعددة المعلمين',
+    logo_url: '',
+    primary_color: '#1E1B4B',
+    accent_color: '#0D9488',
+    hero_title: 'تعلم تفاعلي يجمع نخبة المعلمين',
+    hero_subtitle: 'دورات منشورة من معلمين معتمدين، مع دروس واختبارات ومتابعة للتقدم.',
+    hero_image_url: '',
+    footer_text: 'منصة تعليمية تربط الطلاب بالمعلمين المعتمدين في كتالوج واحد.',
+    social_facebook: '',
+    social_x: '',
+    social_youtube: '',
+    social_instagram: '',
+    contact_phone: '',
+    default_language: 'ar',
+    search_indexing_enabled: true
+  },
+  en: {
+    site_name: 'LearnOnCue',
+    site_tagline: 'Multi-teacher learning platform',
+    logo_url: '',
+    primary_color: '#1E1B4B',
+    accent_color: '#0D9488',
+    hero_title: 'Interactive learning with expert teachers',
+    hero_subtitle: 'Published courses from approved teachers, with lessons, quizzes, and progress tracking.',
+    hero_image_url: '',
+    footer_text: 'An education platform that connects students with approved teachers in one catalog.',
+    social_facebook: '',
+    social_x: '',
+    social_youtube: '',
+    social_instagram: '',
+    contact_phone: '',
+    default_language: 'ar',
+    search_indexing_enabled: true
+  }
+} as const
+
+const defaultsFor = (locale: string) => (locale === 'en' ? defaultsByLocale.en : defaultsByLocale.ar)
 
 export const useSiteSettings = () => {
-  const settings = useState<Record<string, any>>('site-settings', () => ({ ...defaults }))
+  const { locale } = useContentLocale()
+  const defaults = computed(() => defaultsFor(locale.value || 'ar'))
+  const settings = useState<Record<string, any>>('site-settings', () => ({ ...defaultsFor(locale.value || 'ar') }))
   const loaded = useState('site-settings-loaded', () => false)
 
   const applyColors = () => {
     if (!process.client) return
     const root = document.documentElement
-    root.style.setProperty('--brand-primary', settings.value.primary_color || defaults.primary_color)
-    root.style.setProperty('--brand-accent', settings.value.accent_color || defaults.accent_color)
+    root.style.setProperty('--brand-primary', settings.value.primary_color || defaults.value.primary_color)
+    root.style.setProperty('--brand-accent', settings.value.accent_color || defaults.value.accent_color)
   }
 
   const applyPayload = (payload: Record<string, any> | undefined) => {
-    settings.value = { ...defaults, ...(payload || {}) }
+    settings.value = { ...defaults.value, ...(payload || {}) }
     loaded.value = true
     applyColors()
   }
@@ -47,22 +66,29 @@ export const useSiteSettings = () => {
     try {
       const config = useRuntimeConfig()
       const baseURL = import.meta.server ? config.public.apiServerBase : config.public.apiBase
-      const response = await $fetch<{ data?: Record<string, any> }>(`${baseURL}/settings`)
+      const contentLocale = locale.value || 'ar'
+      const response = await $fetch<{ data?: Record<string, any> }>(`${baseURL}/settings`, {
+        params: { locale: contentLocale },
+        headers: {
+          'Accept-Language': contentLocale,
+          'X-Content-Locale': contentLocale,
+        },
+      })
       applyPayload(response?.data)
     } catch {
       if (!loaded.value) {
-        settings.value = { ...defaults }
+        settings.value = { ...defaults.value }
       }
       applyColors()
     }
     return settings.value
   }
 
-  const brandName = computed(() => settings.value.site_name_ar || settings.value.site_name || 'LearnOnCue')
-  const tagline = computed(() => settings.value.site_tagline_ar || settings.value.site_tagline || '')
-  const heroTitle = computed(() => settings.value.hero_title_ar || settings.value.hero_title || defaults.hero_title_ar)
-  const heroSubtitle = computed(() => settings.value.hero_subtitle_ar || settings.value.hero_subtitle || defaults.hero_subtitle_ar)
-  const footerText = computed(() => settings.value.footer_text_ar || settings.value.footer_text || defaults.footer_text_ar)
+  const brandName = computed(() => settings.value.site_name || 'LearnOnCue')
+  const tagline = computed(() => settings.value.site_tagline || '')
+  const heroTitle = computed(() => settings.value.hero_title || defaults.value.hero_title)
+  const heroSubtitle = computed(() => settings.value.hero_subtitle || defaults.value.hero_subtitle)
+  const footerText = computed(() => settings.value.footer_text || defaults.value.footer_text)
 
   return {
     settings,

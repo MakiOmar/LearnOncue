@@ -35,8 +35,8 @@ class PaymentRequestController extends Controller
         $user = $request->user();
         $query = PaymentRequest::with([
             'user:id,name,email',
-            'course:id,title,title_ar,title_en,instructor_id,currency_id',
-            'course.currency:id,code,symbol,symbol_ar',
+            'course:id,title,instructor_id,currency_id',
+            'course.currency:id,code,symbol',
         ]);
 
         if (RoleHelper::isAdmin($user)) {
@@ -59,7 +59,9 @@ class PaymentRequestController extends Controller
         if ($like = Pagination::like($filters['search'] ?? null)) {
             $query->where(fn ($q) => $q->where('raw_reference', 'like', $like)
                 ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
-                ->orWhereHas('course', fn ($c) => $c->where('title', 'like', $like)->orWhere('title_ar', 'like', $like)->orWhere('title_en', 'like', $like)));
+                ->orWhereHas('course', function ($c) use ($filters) {
+                    \App\Support\LocaleListing::searchTranslation($c, 'title', (string) ($filters['search'] ?? ''));
+                }));
         }
 
         if ($request->input('sort_by') === 'pending') {
@@ -71,6 +73,7 @@ class PaymentRequestController extends Controller
 
         $default = Currency::defaultCode();
         $page->getCollection()->each(fn (PaymentRequest $item) => $item->setAttribute('currency_code', $item->course?->currency?->code ?? $default));
+        \App\Support\TranslationApiHelper::presentNestedLoaded($page, $request, false);
 
         return $this->successResponse($page, 'Payment requests retrieved successfully');
     }

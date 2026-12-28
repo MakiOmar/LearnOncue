@@ -19,4 +19,12 @@ final class NestedTranslations
 
         return is_array($translations) ? $translations : null;
     }
+
+    public static function defaultText(?array $translations, string $field): string
+    {
+        $locale = \App\Support\ActiveSiteLocales::deploymentDefault();
+        $value = is_array($translations) ? ($translations[$locale][$field] ?? null) : null;
+
+        return is_string($value) ? trim($value) : '';
+    }
 }

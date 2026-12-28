@@ -13,84 +13,81 @@ class LocaleListing
 
     public static function constrainCourses(Builder $query, ?string $locale = null): void
     {
-        self::constrainLearning($query, 'translations', 'title_'.($locale ?? self::locale()), 'title', $locale);
+        self::constrainTranslation($query, 'translations', 'title', $locale);
     }
 
     public static function constrainLessons(Builder $query, ?string $locale = null): void
     {
-        self::constrainLearning($query, 'translations', 'title_'.($locale ?? self::locale()), 'title', $locale);
+        self::constrainTranslation($query, 'translations', 'title', $locale);
     }
 
     public static function constrainQuizzes(Builder $query, ?string $locale = null): void
     {
-        self::constrainLearning($query, 'translations', 'title_'.($locale ?? self::locale()), 'title', $locale);
+        self::constrainTranslation($query, 'translations', 'title', $locale);
     }
 
     public static function constrainContent(Builder $query, ?string $locale = null): void
     {
-        $locale = $locale ?? self::locale();
-        $query->where(function (Builder $outer) use ($locale) {
-            $outer->whereHas('translations', function (Builder $translations) use ($locale) {
-                $translations->where('locale', $locale)
-                    ->whereNotNull('title')
-                    ->where('title', '!=', '');
-            });
-            if (in_array($locale, ['ar', 'en'], true)) {
-                $column = 'title_'.$locale;
-                $outer->orWhere(function (Builder $legacy) use ($locale, $column) {
-                    $legacy->whereDoesntHave('translations', fn (Builder $translations) => $translations->where('locale', $locale))
-                        ->whereNotNull($column)
-                        ->where($column, '!=', '');
-                });
-            }
-        });
-    }
-
-    public static function constrainBilingualNames(Builder $query, ?string $locale = null): void
-    {
-        $locale = $locale ?? self::locale();
-        if (! in_array($locale, ['ar', 'en'], true)) {
-            $query->whereRaw('0 = 1');
-
-            return;
-        }
-
-        $column = 'name_'.$locale;
-        $query->whereNotNull($column)->where($column, '!=', '');
+        self::constrainTranslation($query, 'translations', 'title', $locale);
     }
 
     public static function constrainReference(Builder $query, ?string $locale = null): void
     {
+        self::constrainTranslation($query, 'translations', 'name', $locale);
+    }
+
+    public static function constrainSettings(Builder $query, ?string $locale = null): void
+    {
+        self::constrainTranslation($query, 'translations', 'site_name', $locale);
+    }
+
+    public static function searchTranslation(Builder $query, string $field, string $term, ?string $locale = null): void
+    {
         $locale = $locale ?? self::locale();
-        $default = ActiveSiteLocales::deploymentDefault();
+        $like = '%'.$term.'%';
+        $query->whereHas('translations', function (Builder $translations) use ($locale, $field, $like) {
+            $translations->where('locale', $locale)
+                ->where($field, 'like', $like);
+        });
+    }
 
-        $query->where(function (Builder $outer) use ($locale, $default) {
-            $outer->whereHas('translations', function (Builder $translations) use ($locale) {
-                $translations->where('locale', $locale)
-                    ->whereNotNull('name')
-                    ->where('name', '!=', '');
-            });
-
-            $outer->orWhere(function (Builder $legacy) use ($locale, $default) {
-                $legacy->whereDoesntHave('translations', fn (Builder $translations) => $translations->where('locale', $locale))
-                    ->where(function (Builder $names) use ($locale, $default) {
-                        if (in_array($locale, ['ar', 'en'], true)) {
-                            $column = 'name_'.$locale;
-                            $names->whereNotNull($column)->where($column, '!=', '');
-                        }
-                        if ($locale === $default) {
-                            $names->orWhere(function (Builder $name) {
-                                $name->whereNotNull('name')->where('name', '!=', '');
-                            });
-                        }
-                    });
+    /**
+     * @param  list<string>  $fields
+     */
+    public static function searchAnyTranslation(Builder $query, array $fields, string $term, ?string $locale = null): void
+    {
+        $locale = $locale ?? self::locale();
+        $like = '%'.$term.'%';
+        $query->whereHas('translations', function (Builder $translations) use ($locale, $fields, $like) {
+            $translations->where('locale', $locale)->where(function (Builder $match) use ($fields, $like) {
+                foreach ($fields as $index => $field) {
+                    $index === 0
+                        ? $match->where($field, 'like', $like)
+                        : $match->orWhere($field, 'like', $like);
+                }
             });
         });
     }
 
+    public static function orderByTranslation(Builder $query, string $table, string $foreignKey, string $field, string $direction = 'asc', ?string $locale = null): void
+    {
+        foreach ([$table, $foreignKey, $field] as $identifier) {
+            if (! preg_match('/^[a-z_]+$/', $identifier)) {
+                return;
+            }
+        }
+
+        $locale = $locale ?? self::locale();
+        $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
+        $parent = $query->getModel()->getTable();
+        $query->orderByRaw(
+            '(select '.$field.' from '.$table.' where '.$table.'.'.$foreignKey.' = '.$parent.'.id and '.$table.'.locale = ? limit 1) '.$direction,
+            [$locale],
+        );
+    }
+
     public static function courseHasLocale(object $course, ?string $locale = null): bool
     {
-        $locale = $locale ?? self::locale();
         $translation = $course->translation ?? null;
         if (is_array($translation)) {
             return empty($translation['is_missing']);
@@ -99,25 +96,13 @@ class LocaleListing
         return false;
     }
 
-    private static function constrainLearning(Builder $query, string $relation, string $legacyColumn, string $field, ?string $locale): void
+    private static function constrainTranslation(Builder $query, string $relation, string $field, ?string $locale): void
     {
         $locale = $locale ?? self::locale();
-        $query->where(function (Builder $outer) use ($relation, $legacyColumn, $field, $locale) {
-            $outer->whereHas($relation, function (Builder $translations) use ($locale, $field) {
-                $translations->where('locale', $locale)
-                    ->whereNotNull($field)
-                    ->where($field, '!=', '');
-            });
-
-            if (! in_array($locale, ['ar', 'en'], true)) {
-                return;
-            }
-
-            $outer->orWhere(function (Builder $legacy) use ($relation, $legacyColumn, $locale) {
-                $legacy->whereDoesntHave($relation, fn (Builder $translations) => $translations->where('locale', $locale))
-                    ->whereNotNull($legacyColumn)
-                    ->where($legacyColumn, '!=', '');
-            });
+        $query->whereHas($relation, function (Builder $translations) use ($locale, $field) {
+            $translations->where('locale', $locale)
+                ->whereNotNull($field)
+                ->where($field, '!=', '');
         });
     }
 }

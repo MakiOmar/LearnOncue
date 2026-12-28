@@ -125,6 +125,8 @@ import { confirmAction } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { educationalStagesAPI, schoolTypesAPI, subjectsAPI } from '@/services/api'
 import { localizedName } from '@/utils/format'
+import { namedTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 
 const { t } = useI18n()
 const { showToast } = useToast()
@@ -148,10 +150,10 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
     api: educationalStagesAPI,
     blank,
     toForm: (row) => ({
-      name_ar: row.name_ar || row.name || '',
-      name_en: row.name_en || '',
-      description_ar: row.description_ar || '',
-      description: row.description || '',
+      name_ar: translationField(row, 'ar', 'name'),
+      name_en: translationField(row, 'en', 'name'),
+      description_ar: translationField(row, 'ar', 'description'),
+      description: translationField(row, 'en', 'description'),
       order: row.sort_order || 1,
       school_type_ids: relationIds(row.school_types),
       required_school_types: requiredIds(row.school_types),
@@ -162,7 +164,10 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       name_en: [rules.maxLength(255)],
       order: [rules.required, rules.integer, rules.min(1)],
     },
-    toPayload: (values) => ({ ...values, name: values.name_en || values.name_ar }),
+    toPayload: (values) => ({
+      ...omitKeys(values, ['name', 'name_ar', 'name_en', 'description', 'description_ar']),
+      translations: namedTranslationsPayload({ ...values, description_en: values.description }, ['name', 'description'], activeSiteLocaleCodes()),
+    }),
     deleteText: t('educational_stages.delete_warning'),
   })
 

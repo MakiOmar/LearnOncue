@@ -22,13 +22,13 @@ class CourseRules
         }
 
         $rules = [
-            'title' => $required.'|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
+            'title' => 'prohibited',
+            'title_ar' => 'prohibited',
+            'title_en' => 'prohibited',
             'slug' => ['nullable', 'string', 'max:255', $slugUnique],
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
+            'description_en' => 'prohibited',
             'thumbnail' => 'nullable|string',
             'cover_image' => 'nullable|string',
             'instructor_id' => [$partial ? 'sometimes' : 'nullable', 'integer', 'exists:users,id'],
@@ -91,6 +91,6 @@ class CourseRules
             $rules['is_featured'] = 'sometimes|boolean';
         }
 
-        return array_merge($rules, app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535));
+        return array_merge($rules, app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535, ! $partial, ['title']));
     }
 }

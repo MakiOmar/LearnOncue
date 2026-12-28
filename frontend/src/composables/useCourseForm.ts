@@ -1,5 +1,5 @@
 import { rules, type Rule } from '@/composables/useFormErrors'
-import { courseTranslationsPayload } from '@/utils/translationPayload'
+import { courseTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
 
 export type CourseFields = {
   title: string
@@ -42,11 +42,11 @@ export const blankCourse = (language = 'ar'): CourseFields => ({
 })
 
 export const courseFields = (course: any): CourseFields => ({
-  title: course.title_ar || course.title || '',
-  title_en: course.title_en || '',
+  title: translationField(course, 'ar', 'title') || course.title || '',
+  title_en: translationField(course, 'en', 'title'),
   slug: course.slug || '',
-  description: course.description_ar || course.description || '',
-  description_en: course.description_en || '',
+  description: translationField(course, 'ar', 'description') || course.description || '',
+  description_en: translationField(course, 'en', 'description'),
   instructor_id: course.instructor_id || '',
   school_type_id: course.school_type_id || '',
   educational_stage_id: course.educational_stage_id || '',
@@ -80,31 +80,21 @@ export const coursePayload = <T extends CourseFields>(
   form: T,
   activeLocales: string[] = ['ar', 'en'],
 ) => {
-  const title = form.title.trim()
-  const description = (form.description || '').replace(/ class="ql-[^"]*"/g, '')
-  const title_en = form.title_en?.trim() || ''
-  const description_en = (form.description_en || '').replace(/ class="ql-[^"]*"/g, '')
-  const enActive = activeLocales.includes('en')
   const translations = courseTranslationsPayload(
     {
-      title,
-      description,
-      title_en: enActive ? title_en : undefined,
-      description_en: enActive ? description_en : undefined,
+      title: form.title.trim(),
+      description: form.description || '',
+      title_en: activeLocales.includes('en') ? form.title_en : undefined,
+      description_en: activeLocales.includes('en') ? form.description_en : undefined,
     },
     activeLocales,
   )
 
   return {
-    ...form,
-    title,
-    title_ar: title,
-    ...(enActive ? { title_en: title_en || null, description_en: description_en || null } : {}),
+    ...omitKeys(form as Record<string, unknown>, ['title', 'title_en', 'description', 'description_en']),
     slug: form.slug || null,
     price: form.pricing_type === 'free' ? 0 : Number(form.price),
     duration_hours: Number(form.duration_hours) || 0,
-    description,
-    description_ar: description,
     ...(translations ? { translations } : {}),
   }
 }

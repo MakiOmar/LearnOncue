@@ -3,19 +3,18 @@
 namespace Database\Seeders;
 
 use App\Models\SchoolType;
+use Database\Seeders\Concerns\WritesSeedTranslations;
 use Illuminate\Database\Seeder;
 
 class SchoolTypeSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+    use WritesSeedTranslations;
+
     public function run(): void
     {
         $schoolTypes = [
             [
-                'name' => 'International Schools',
-                'name_ar' => 'المدارس الدولية',
+                'name' => 'المدارس الدولية',
                 'name_en' => 'International Schools',
                 'category' => 'International',
                 'teaching_language' => 'English',
@@ -23,8 +22,7 @@ class SchoolTypeSeeder extends Seeder
                 'description_en' => 'Schools following international curricula such as American, British, French, German, and International Baccalaureate',
             ],
             [
-                'name' => 'National Schools',
-                'name_ar' => 'المدارس القومية',
+                'name' => 'المدارس القومية',
                 'name_en' => 'National Schools',
                 'category' => 'National',
                 'teaching_language' => 'Arabic',
@@ -32,8 +30,7 @@ class SchoolTypeSeeder extends Seeder
                 'description_en' => 'Schools following the Egyptian curriculum in Arabic',
             ],
             [
-                'name' => 'Official Language Schools',
-                'name_ar' => 'مدارس اللغات الرسمية',
+                'name' => 'مدارس اللغات الرسمية',
                 'name_en' => 'Official Language Schools',
                 'category' => 'Official Language',
                 'teaching_language' => 'Arabic',
@@ -43,7 +40,16 @@ class SchoolTypeSeeder extends Seeder
         ];
 
         foreach ($schoolTypes as $type) {
-            SchoolType::create($type);
+            $created = SchoolType::create([
+                'name' => $type['name'],
+                'category' => $type['category'],
+                'teaching_language' => $type['teaching_language'],
+            ]);
+            $this->writeSeedTranslations(
+                $created,
+                ['name' => $type['name'], 'description' => $type['description_ar']],
+                ['name' => $type['name_en'], 'description' => $type['description_en']],
+            );
         }
     }
-} 
+}

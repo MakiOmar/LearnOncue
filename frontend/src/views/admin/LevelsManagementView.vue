@@ -89,6 +89,8 @@ import { rules } from '@/composables/useFormErrors'
 import { matchesSearch, toOptions, useLookup, useReferenceCrud } from '@/composables/useReferenceCrud'
 import { educationalStagesAPI, levelsAPI } from '@/services/api'
 import { localizedName } from '@/utils/format'
+import { namedTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 
 const { t } = useI18n()
 const { items: stages } = useLookup(educationalStagesAPI.getAll)
@@ -111,8 +113,8 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       is_active: true,
     }),
     toForm: (row) => ({
-      name_ar: row.name_ar || row.name || '',
-      name_en: row.name_en || '',
+      name_ar: translationField(row, 'ar', 'name'),
+      name_en: translationField(row, 'en', 'name'),
       educational_stage_id: row.educational_stage_id,
       level_number: row.level_number,
       sort_order: row.sort_order || 0,
@@ -125,7 +127,11 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       level_number: [rules.required, rules.integer, rules.min(1)],
       sort_order: [rules.integer, rules.min(0)],
     },
-    toPayload: (values) => ({ ...values, name: values.name_en || values.name_ar, sort_order: values.sort_order || 0 }),
+    toPayload: (values) => ({
+      ...omitKeys(values, ['name', 'name_ar', 'name_en']),
+      sort_order: values.sort_order || 0,
+      translations: namedTranslationsPayload(values, ['name'], activeSiteLocaleCodes()),
+    }),
     deleteError: t('levels.in_use'),
   })
 

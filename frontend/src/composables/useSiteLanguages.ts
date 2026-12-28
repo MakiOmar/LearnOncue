@@ -38,7 +38,8 @@ export const secondarySiteLocales = computed(() => {
 })
 
 export function activeSiteLocaleCodes(): string[] {
-  return activeLanguages.value.map((lang) => lang.code)
+  const codes = activeLanguages.value.map((lang) => lang.code)
+  return codes.length > 0 ? codes : ['ar', 'en']
 }
 
 export function useSiteLanguages() {

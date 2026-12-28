@@ -48,9 +48,5 @@ export function formatBytes(bytes: number | string | null | undefined) {
 export function localizedName(record: any, field = 'name') {
   if (!record) return ''
   const direct = record[field]
-  if (typeof direct === 'string' && direct.trim() !== '') {
-    return direct
-  }
-  const locale = i18n.global.locale.value
-  return record[`${field}_${locale}`] || record[`${field}_ar`] || record[`${field}_en`] || ''
+  return typeof direct === 'string' ? direct : ''
 }

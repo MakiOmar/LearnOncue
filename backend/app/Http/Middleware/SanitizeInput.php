@@ -34,12 +34,12 @@ class SanitizeInput
             } elseif (is_string($value)) {
                 // Skip sanitization for specific fields that need HTML content
                 $skipFields = [
-                    'content', 'content_ar', 'content_en',
-                    'description', 'description_ar', 'description_en',
+                    'content',
+                    'description',
                     'certificate_template', 'interactive_content',
-                    'explanation', 'explanation_ar', 'explanation_en',
-                    'question', 'question_ar', 'question_en',
-                    'option_text', 'option_text_ar', 'option_text_en'
+                    'explanation',
+                    'question',
+                    'option_text'
                 ];
                 
                 if (!in_array($key, $skipFields)) {

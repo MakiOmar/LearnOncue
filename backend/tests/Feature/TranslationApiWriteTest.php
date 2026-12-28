@@ -28,8 +28,10 @@ class TranslationApiWriteTest extends TestCase
         Sanctum::actingAs($teacher);
 
         $create = $this->postJson('/api/courses', $this->coursePayload($teacher, [
-            'title_ar' => 'عنوان عربي',
-            'title_en' => 'Original EN',
+            'translations' => [
+                'ar' => ['title' => 'عنوان عربي'],
+                'en' => ['title' => 'Original EN'],
+            ],
         ]))->assertCreated();
 
         $courseId = $create->json('data.id');
@@ -58,10 +60,10 @@ class TranslationApiWriteTest extends TestCase
         ]);
 
         $course = Course::findOrFail($courseId);
-        $this->assertSame('Updated via nested', $course->title_en);
+        $this->assertSame('جدول عربي', $course->title);
     }
 
-    public function test_legacy_field_write_still_populates_translation_rows(): void
+    public function test_legacy_field_writes_are_rejected(): void
     {
         $teacher = $this->makeUser('teacher');
         Sanctum::actingAs($teacher);
@@ -72,13 +74,13 @@ class TranslationApiWriteTest extends TestCase
         $this->putJson("/api/courses/{$courseId}", [
             'title_en' => 'Legacy write English',
             'description_en' => 'Legacy desc',
-        ])->assertOk();
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['title_en', 'description_en']);
 
-        $this->assertDatabaseHas('course_translations', [
+        $this->assertDatabaseMissing('course_translations', [
             'course_id' => $courseId,
             'locale' => 'en',
             'title' => 'Legacy write English',
-            'description' => 'Legacy desc',
         ]);
     }
 
@@ -98,7 +100,7 @@ class TranslationApiWriteTest extends TestCase
             ->assertJsonValidationErrors(['translations']);
     }
 
-    public function test_legacy_english_field_rejected_when_english_is_inactive(): void
+    public function test_inactive_english_locale_is_rejected_in_nested_translations(): void
     {
         $english = SiteLanguage::query()->where('code', 'en')->first();
         $this->assertNotNull($english);
@@ -109,7 +111,10 @@ class TranslationApiWriteTest extends TestCase
         Sanctum::actingAs($teacher);
 
         $this->postJson('/api/courses', $this->coursePayload($teacher, [
-            'title_en' => 'Should not persist',
+            'translations' => [
+                'ar' => ['title' => 'عنوان عربي'],
+                'en' => ['title' => 'Should not persist'],
+            ],
         ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['translations']);

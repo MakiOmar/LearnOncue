@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\EducationalStage;
+use App\Models\EducationalStageTranslation;
 use App\Models\SchoolType;
 use App\Models\Subject;
+use App\Models\SubjectTranslation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\LmsWorld;
@@ -21,36 +23,56 @@ class ReferenceDataTest extends TestCase
         Sanctum::actingAs($this->makeUser('admin'));
     }
 
-    public function test_reference_data_can_be_created_from_bilingual_names(): void
+    public function test_reference_data_can_be_created_from_translations(): void
     {
-        $schoolType = $this->postJson('/api/school-types', ['name_ar' => 'حكومي', 'name_en' => 'Public', 'sort_order' => null])
-            ->assertCreated()->assertJsonPath('data.name', 'Public')->json('data.id');
+        $schoolType = $this->postJson('/api/school-types', [
+            'translations' => ['ar' => ['name' => 'حكومي'], 'en' => ['name' => 'Public']],
+            'sort_order' => null,
+        ])->assertCreated()->assertJsonPath('data.name', 'حكومي')->json('data.id');
 
         $stage = $this->postJson('/api/educational-stages', [
-            'name_ar' => 'ابتدائي', 'name_en' => 'Primary', 'description' => 'First stage', 'description_ar' => 'المرحلة الأولى',
+            'translations' => [
+                'ar' => ['name' => 'ابتدائي', 'description' => 'المرحلة الأولى'],
+                'en' => ['name' => 'Primary', 'description' => 'First stage'],
+            ],
             'order' => 2, 'school_type_ids' => [$schoolType],
         ])->assertCreated()->assertJsonPath('data.sort_order', 2)->json('data.id');
-        $this->assertSame('المرحلة الأولى', EducationalStage::find($stage)->description_ar);
+        $this->assertSame('المرحلة الأولى', EducationalStageTranslation::where('educational_stage_id', $stage)->where('locale', 'ar')->value('description'));
 
-        $this->putJson("/api/educational-stages/{$stage}", ['name_ar' => 'ابتدائي', 'name_en' => 'Elementary', 'order' => 3])
-            ->assertOk()->assertJsonPath('data.name', 'Elementary')->assertJsonPath('data.sort_order', 3);
+        $this->putJson("/api/educational-stages/{$stage}", [
+            'translations' => ['ar' => ['name' => 'ابتدائي'], 'en' => ['name' => 'Elementary']],
+            'order' => 3,
+        ])->assertOk()->assertJsonPath('data.name', 'ابتدائي')->assertJsonPath('data.sort_order', 3);
 
-        $level = $this->postJson('/api/levels', ['name_ar' => 'الأول', 'educational_stage_id' => $stage, 'level_number' => 1])
-            ->assertCreated()->assertJsonPath('data.name', 'الأول')->json('data.id');
+        $level = $this->postJson('/api/levels', [
+            'translations' => ['ar' => ['name' => 'الأول']],
+            'educational_stage_id' => $stage,
+            'level_number' => 1,
+        ])->assertCreated()->assertJsonPath('data.name', 'الأول')->json('data.id');
 
-        $this->postJson('/api/levels', ['name_ar' => 'مكرر', 'educational_stage_id' => $stage, 'level_number' => 1], ['Accept-Language' => 'ar'])
+        $this->postJson('/api/levels', [
+            'translations' => ['ar' => ['name' => 'مكرر']],
+            'educational_stage_id' => $stage,
+            'level_number' => 1,
+        ], ['Accept-Language' => 'ar'])
             ->assertUnprocessable()->assertJsonPath('errors.level_number.0', 'رقم المستوى مستخدم بالفعل في هذه المرحلة التعليمية.');
 
-        $path = $this->postJson('/api/educational-paths', ['name_ar' => 'علمي', 'name_en' => 'Science', 'educational_stage_id' => $stage, 'level_ids' => [$level]])
-            ->assertCreated()->assertJsonPath('data.name', 'Science')->json('data.id');
+        $path = $this->postJson('/api/educational-paths', [
+            'translations' => ['ar' => ['name' => 'علمي'], 'en' => ['name' => 'Science']],
+            'educational_stage_id' => $stage,
+            'level_ids' => [$level],
+        ])->assertCreated()->assertJsonPath('data.name', 'علمي')->json('data.id');
 
         $subject = $this->postJson('/api/subjects', [
-            'name' => '', 'name_ar' => 'رياضيات', 'name_en' => 'Math', 'description' => 'Numbers',
+            'translations' => [
+                'ar' => ['name' => 'رياضيات', 'description' => 'أرقام'],
+                'en' => ['name' => 'Math', 'description' => 'Numbers'],
+            ],
             'educational_stage_ids' => [$stage], 'level_ids' => [$level], 'educational_path_ids' => [$path],
-        ])->assertCreated()->assertJsonPath('data.name', 'Math')->json('data.id');
-        $this->assertSame('Numbers', Subject::find($subject)->description);
+        ])->assertCreated()->assertJsonPath('data.name', 'رياضيات')->json('data.id');
+        $this->assertSame('أرقام', SubjectTranslation::where('subject_id', $subject)->where('locale', 'ar')->value('description'));
 
-        $this->putJson("/api/subjects/{$subject}", ['name' => null, 'is_active' => false])->assertOk()->assertJsonPath('data.name', 'Math');
+        $this->putJson("/api/subjects/{$subject}", ['is_active' => false])->assertOk()->assertJsonPath('data.name', 'رياضيات');
 
         $this->getJson('/api/educational-stages')->assertOk()->assertJsonPath('data.0.subjects_count', 1);
         $this->deleteJson("/api/levels/{$level}")->assertUnprocessable();
@@ -60,7 +82,7 @@ class ReferenceDataTest extends TestCase
 
     public function test_school_type_validation_returns_field_errors(): void
     {
-        $this->postJson('/api/school-types', [])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postJson('/api/school-types', [])->assertUnprocessable()->assertJsonValidationErrors('translations');
 
         $type = SchoolType::create(['name' => 'A']);
         $this->putJson("/api/school-types/{$type->id}", ['sort_order' => -1])->assertUnprocessable()->assertJsonValidationErrors('sort_order');
@@ -69,10 +91,18 @@ class ReferenceDataTest extends TestCase
     public function test_validation_messages_follow_accept_language(): void
     {
         $this->postJson('/api/subjects', [], ['Accept-Language' => 'ar'])
-            ->assertUnprocessable()->assertJsonPath('errors.name_ar.0', 'حقل الاسم بالعربية مطلوب.');
+            ->assertUnprocessable()->assertJsonPath('errors.translations.0', 'حقل translations مطلوب.');
         $this->assertSame('en', app()->getLocale());
 
         $this->postJson('/api/subjects', [], ['Accept-Language' => 'en'])
-            ->assertUnprocessable()->assertJsonPath('errors.name_ar.0', 'The name ar field is required.');
+            ->assertUnprocessable()->assertJsonPath('errors.translations.0', 'The translations field is required.');
+    }
+
+    public function test_legacy_taxonomy_fields_are_rejected(): void
+    {
+        $this->postJson('/api/subjects', [
+            'name_ar' => 'رياضيات',
+            'translations' => ['ar' => ['name' => 'رياضيات']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('name_ar');
     }
 }

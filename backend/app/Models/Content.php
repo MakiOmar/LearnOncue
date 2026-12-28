@@ -14,10 +14,6 @@ class Content extends Model
     protected $table = 'content';
 
     protected $fillable = [
-        'title_ar',
-        'title_en',
-        'description_ar',
-        'description_en',
         'video_url',
         'hosting_type',
         'hosting_provider',
@@ -40,11 +36,7 @@ class Content extends Model
     protected static function booted(): void
     {
         static::saving(function (Content $content) {
-            foreach (['description_ar', 'description_en'] as $field) {
-                if (is_string($content->{$field})) {
-                    $content->{$field} = \App\Support\HtmlSanitizer::sanitize($content->{$field});
-                }
-            }
+            // Descriptions live on content_translations and are sanitized on write.
         });
     }
 
@@ -158,12 +150,12 @@ class Content extends Model
     // Accessors
     public function getDisplayTitleAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->title_ar : $this->title_en ?? $this->title_ar;
+        return (string) ($this->title ?? '');
     }
 
     public function getDisplayDescriptionAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en;
+        return $this->description;
     }
 
     public function getFormattedDurationAttribute()

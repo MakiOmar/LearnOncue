@@ -19,21 +19,21 @@ Hostinger turns an Apache `[P]` rewrite into a cross-origin redirect, so product
 
 ## First-run setup
 
-`POST /api/setup` creates the platform admin and site settings, then writes `install_completed_at`. A second setup request returns `409`.
+`POST /api/setup` creates the platform admin and site settings, then writes `install_completed_at`. A second setup request returns `409`. The site name is sent as `translations.{locale}.site_name`. Locale-suffixed fields such as `site_name` and `site_name_ar` return `422`.
 
 ## Feature and video settings
 
-Site branding lives in `site_settings`. `GET /api/settings` returns the public keys:
+Site branding lives in `site_settings`. Translated text is stored in `site_setting_translations`. `GET /api/settings` returns the requested content locale on the public keys:
 
-- `site_name`, `site_name_ar`, `site_tagline`, `site_tagline_ar`
+- `site_name`, `site_tagline`
 - `logo_url`, `primary_color`, `accent_color`
-- `hero_title`, `hero_title_ar`, `hero_subtitle`, `hero_subtitle_ar`, `hero_image_url`
-- `footer_text`, `footer_text_ar`
+- `hero_title`, `hero_subtitle`, `hero_image_url`
+- `footer_text`
 - `social_facebook`, `social_x`, `social_youtube`, `social_instagram`
 - `contact_phone`, `default_language`, `video_providers`
 - `search_indexing_enabled` (boolean, default `true`)
 
-`contact_email` stays admin-only and is not included in the public payload. Admins update the values with `PUT /api/settings`. Logo and hero image URLs can be chosen from the media library on the site settings screen.
+`contact_email` stays admin-only and is not included in the public payload. Admins also receive a `translations` map keyed by locale. `PUT /api/settings` accepts that `translations` object for the text fields. Locale-suffixed keys such as `site_name_ar` return `422`. Logo and hero image URLs can be chosen from the media library on the site settings screen.
 
 Currency settings are read with `GET /api/currencies/settings` and updated with `PUT /api/currencies/settings`. The payload includes `default_currency_id` and `api_key_set`. The stored `api_key` is never returned. Sending a blank `api_key` leaves the saved key unchanged.
 
@@ -108,7 +108,7 @@ Accounts use the roles `admin`, `teacher`, and `student`. Registration and user 
 
 API validation messages follow the `Accept-Language` request header (`ar` or `en`). The dashboard sends its current interface language. Content localization keeps using `APP_LOCALE`.
 
-School types, educational stages, levels, educational paths, and subjects derive `name` from `name_en` or `name_ar` when `name` is omitted. Educational stages store `order` as `sort_order` and accept `description` and `description_ar`; subjects accept `description`. Invalid input returns `422` with an `errors` object.
+School types, educational stages, levels, educational paths, subjects, courses, lessons, quizzes, and content store names and titles in translation tables. Writes send `translations.{locale}.{field}` and reject locale-suffixed fields such as `name_ar` and `title_en` with `422`. Reads return the requested content locale on `name` or `title`. Admin edit responses also include a `translations` map. Listings include a row only when that locale has a translation. Educational stages store `order` as `sort_order`. Invalid input returns `422` with an `errors` object.
 
 Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including `/dashboard`. Password reset emails link to `{DASHBOARD_URL}/reset-password`. When it is unset, the API falls back to `{APP_URL}/dashboard`. Delivery requires a configured mailer.
 
@@ -122,7 +122,7 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 - `GET /api/content` filters by `search`, `subject_id`, `educational_stage_id`, `status`, and `teaching_language`.
 - `POST /api/courses/bulk-operations` accepts `action` (`publish`, `unpublish`, `archive`, `feature`, `unfeature`, `delete`) and up to 100 `course_ids`. Teachers can act only on their own courses, and only admins can feature courses.
 - `GET /api/courses/{course}` includes `educational_paths`. An empty `duration_hours` is stored as `0`.
-- `POST /api/content` and `PUT /api/content/{content}` use the `content` table columns. `title_ar`, `subject_id`, and `educational_stage_id` are required, `duration` is in seconds, and only admins can set `teacher_id`.
+- `POST /api/content` and `PUT /api/content/{content}` require `translations`, `subject_id`, and `educational_stage_id`. The default locale title is required. `duration` is in seconds, and only admins can set `teacher_id`.
 - `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` only deletes files the caller can manage.
 - `GET /api/users` also filters by `approval_status` (`pending`, `approved`, `rejected`). `sort_by=pending` lists pending teachers first.
 - `POST /api/users/{user}/reject-teacher` and `POST /api/payment-requests/{id}/reject` require `rejection_reason` (up to 500 characters). The student's payment `notes` are kept.

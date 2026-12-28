@@ -43,12 +43,7 @@ await load()
 
 const pageDir = computed(() => (errorLocale.value === 'ar' ? 'rtl' : 'ltr'))
 
-const displayBrand = computed(() => {
-  if (errorLocale.value === 'en') {
-    return settings.value.site_name || settings.value.site_name_ar || ''
-  }
-  return settings.value.site_name_ar || settings.value.site_name || ''
-})
+const displayBrand = computed(() => settings.value.site_name || '')
 
 useHead({
   title: () => {

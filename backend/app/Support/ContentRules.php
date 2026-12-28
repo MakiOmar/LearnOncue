@@ -15,10 +15,12 @@ class ContentRules
         $required = $partial ? 'sometimes|required' : 'required';
 
         $rules = [
-            'title_ar' => $required.'|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description_ar' => 'nullable|string|max:5000',
-            'description_en' => 'nullable|string|max:5000',
+            'title' => 'prohibited',
+            'title_ar' => 'prohibited',
+            'title_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
+            'description_en' => 'prohibited',
             'video_url' => 'nullable|url:http,https|max:255',
             'thumbnail_url' => 'nullable|url:http,https|max:255',
             'hosting_type' => 'nullable|string|max:255',
@@ -48,6 +50,6 @@ class ContentRules
             $rules['teacher_id'] = 'nullable|integer';
         }
 
-        return array_merge($rules, app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 5000));
+        return array_merge($rules, app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 5000, ! $partial, ['title']));
     }
 }

@@ -44,9 +44,9 @@
             class="bg-white rounded-2xl border border-slate-100 p-6 hover:shadow-md transition-shadow"
           >
             <div class="h-12 w-12 rounded-xl mb-4 flex items-center justify-center text-white" :style="{ background: settings.accent_color || '#0D9488' }">
-              {{ (stage.name_ar || stage.name || '').charAt(0) }}
+              {{ (stage.name || '').charAt(0) }}
             </div>
-            <h3 class="font-bold text-lg">{{ stage.name || stage.name_ar }}</h3>
+            <h3 class="font-bold text-lg">{{ stage.name }}</h3>
           </NuxtLink>
         </div>
       </div>
@@ -129,12 +129,7 @@ const { localePath } = useLocalizedRoute()
 const { locale: contentLocale } = useContentLocale()
 const { t } = useLocale()
 
-const localizedBrandName = computed(() => {
-  if (contentLocale.value === 'en') {
-    return settings.value.site_name || settings.value.site_name_ar || 'LearnOnCue'
-  }
-  return settings.value.site_name_ar || settings.value.site_name || 'LearnOnCue'
-})
+const localizedBrandName = computed(() => settings.value.site_name || brandName.value || 'LearnOnCue')
 
 useHead({
   title: () => `${localizedBrandName.value} - ${t('home.platform_tagline')}`,

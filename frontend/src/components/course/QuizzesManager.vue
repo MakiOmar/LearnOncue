@@ -710,10 +710,13 @@ import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { quizzesAPI } from '@/services/api'
 import {
+  omitKeys,
   quizOptionTranslationsPayload,
   quizQuestionTranslationsPayload,
   quizTranslationsPayload,
+  translationField,
 } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 import Swal from 'sweetalert2'
 import QuizMarksSummary from '@/components/quiz/QuizMarksSummary.vue'
 import QuizPreview from '@/components/quiz/QuizPreview.vue'
@@ -917,10 +920,10 @@ const editQuiz = async (quiz: any) => {
     const questions = questionsResponse.data?.data || questionsResponse.data || []
     
     quizForm.value = {
-      title: quizData.title_ar || quizData.title || '',
-      title_en: quizData.title_en || '',
-      description: quizData.description_ar || quizData.description || '',
-      description_en: quizData.description_en || '',
+      title: translationField(quizData, 'ar', 'title') || quizData.title || '',
+      title_en: translationField(quizData, 'en', 'title'),
+      description: translationField(quizData, 'ar', 'description') || quizData.description || '',
+      description_en: translationField(quizData, 'en', 'description'),
       type: quizData.type || 'practice',
       time_limit_minutes: quizData.time_limit_minutes,
       max_attempts: quizData.max_attempts ?? -1,
@@ -933,16 +936,16 @@ const editQuiz = async (quiz: any) => {
       status: quizData.status || 'draft',
       settings: quizData.settings || {},
       questions: questions.map((q: any) => ({
-        question: q.question_ar || q.question || '',
-        question_en: q.question_en || '',
+        question: translationField(q, 'ar', 'question') || q.question || '',
+        question_en: translationField(q, 'en', 'question'),
         type: q.type || 'multiple_choice',
         points: q.points || 10,
-        explanation: q.explanation_ar || q.explanation || '',
-        explanation_en: q.explanation_en || '',
+        explanation: translationField(q, 'ar', 'explanation') || q.explanation || '',
+        explanation_en: translationField(q, 'en', 'explanation'),
         options: (q.options || []).map((o: any) => ({
           ...o,
-          option_text: o.option_text_ar || o.option_text || '',
-          option_text_en: o.option_text_en || '',
+          option_text: translationField(o, 'ar', 'option_text') || o.option_text || '',
+          option_text_en: translationField(o, 'en', 'option_text'),
         })),
         order_index: q.order_index || 0
       }))
@@ -968,10 +971,10 @@ const closeModal = () => {
 const saveQuiz = async () => {
   saving.value = true
   try {
-    const { questions, title_en, description_en, ...quizData } = quizForm.value
-    const translations = quizTranslationsPayload(quizForm.value)
+    const { questions, ...quizData } = quizForm.value
+    const translations = quizTranslationsPayload(quizForm.value, activeSiteLocaleCodes())
     const data = {
-      ...quizData,
+      ...omitKeys(quizData as Record<string, unknown>, ['title', 'title_en', 'description', 'description_en']),
       course_id: props.courseId,
       ...(translations ? { translations } : {}),
     }
@@ -991,17 +994,16 @@ const saveQuiz = async () => {
     if (questions.length > 0 && quizId) {
       for (let i = 0; i < questions.length; i++) {
         const questionData = questions[i]
-        const { options, id: questionId, question_en, explanation_en, ...qData } = questionData
-        const questionTranslations = quizQuestionTranslationsPayload(questionData)
+        const { options, id: questionId, ...qData } = questionData
+        const questionTranslations = quizQuestionTranslationsPayload(questionData, activeSiteLocaleCodes())
         const payload = {
-          ...qData,
+          ...omitKeys(qData as Record<string, unknown>, ['question', 'question_en', 'explanation', 'explanation_en']),
           order_index: i + 1,
           ...(questionTranslations ? { translations: questionTranslations } : {}),
           options: (options || []).map((o: any, j: number) => {
-            const { option_text_en, ...optionRest } = o
-            const optionTranslations = quizOptionTranslationsPayload(o)
+            const optionTranslations = quizOptionTranslationsPayload(o, activeSiteLocaleCodes())
             return {
-              ...optionRest,
+              ...omitKeys(o as Record<string, unknown>, ['option_text', 'option_text_en', 'explanation', 'explanation_en']),
               order_index: j + 1,
               is_correct:
                 questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
@@ -1225,8 +1227,6 @@ const generateDemoQuizzes = async () => {
     for (const quizData of demoQuizzes) {
       try {
         const quizResponse = await api.post(`/courses/${props.courseId}/quizzes`, {
-          title: quizData.title,
-          description: quizData.description,
           type: quizData.type,
           course_id: props.courseId,
           time_limit_minutes: quizData.time_limit_minutes,
@@ -1237,7 +1237,8 @@ const generateDemoQuizzes = async () => {
           show_correct_answers: quizData.show_correct_answers,
           show_explanations: quizData.show_explanations,
           allow_review: quizData.allow_review,
-          status: quizData.status
+          status: quizData.status,
+          translations: quizTranslationsPayload(quizData),
         })
 
         const quizId = quizResponse.data?.data?.id || quizResponse.data?.id
@@ -1246,26 +1247,17 @@ const generateDemoQuizzes = async () => {
           for (let i = 0; i < quizData.questions.length; i++) {
             const questionData = quizData.questions[i]
             try {
-              const questionResponse = await api.post(`/quizzes/${quizId}/questions`, {
-                question: questionData.question,
+              await api.post(`/quizzes/${quizId}/questions`, {
                 type: questionData.type,
                 points: questionData.points,
-                explanation: questionData.explanation,
-                order_index: i + 1
+                order_index: i + 1,
+                translations: quizQuestionTranslationsPayload(questionData),
+                options: (questionData.options || []).map((optionData: any, j: number) => ({
+                  is_correct: optionData.is_correct,
+                  order_index: j + 1,
+                  translations: quizOptionTranslationsPayload(optionData),
+                })),
               })
-
-              const questionId = questionResponse.data?.data?.id || questionResponse.data?.id
-
-              if (questionId && questionData.options) {
-                for (let j = 0; j < questionData.options.length; j++) {
-                  const optionData = questionData.options[j]
-                  await api.post(`/quiz-questions/${questionId}/options`, {
-                    option_text: optionData.option_text,
-                    is_correct: optionData.is_correct,
-                    order_index: j + 1
-                  })
-                }
-              }
             } catch (error) {
               console.error('Failed to create question:', questionData.question, error)
             }

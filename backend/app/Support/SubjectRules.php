@@ -9,18 +9,17 @@ class SubjectRules
      */
     public static function rules(bool $partial, ?int $subjectId): array
     {
-        $name = $partial ? 'sometimes|required|string|max:255' : 'required|string|max:255';
         $code = 'nullable|string|max:20|unique:subjects,code';
         if ($subjectId) {
             $code .= ','.$subjectId;
         }
 
-        return [
-            'name' => 'nullable|string|max:255',
-            'name_ar' => $name,
-            'name_en' => $name,
+        return array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
             'code' => $code,
-            'description' => 'nullable|string',
+            'description' => 'prohibited',
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',
@@ -38,6 +37,6 @@ class SubjectRules
             'educational_path_ids.*' => 'exists:educational_paths,id',
             'required_paths' => 'nullable|array',
             'required_paths.*' => 'exists:educational_paths,id',
-        ];
+        ], app(\App\Services\TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 5000, ! $partial, ['name']));
     }
 }

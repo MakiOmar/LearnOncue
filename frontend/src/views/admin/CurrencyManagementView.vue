@@ -19,10 +19,10 @@
         </template>
         <template #cell-name="{ row }">
           <p class="font-medium text-slate-900">{{ currencyName(row) }}</p>
-          <p class="text-xs font-normal text-slate-600"><bdi>{{ locale === 'ar' ? row.name : row.name_ar }}</bdi></p>
+          <p class="text-xs font-normal text-slate-600"><bdi>{{ alternateTranslationField(row, 'name', locale) }}</bdi></p>
         </template>
         <template #cell-code="{ row }"><bdi dir="ltr" class="font-mono">{{ row.code }}</bdi></template>
-        <template #cell-symbol="{ row }"><bdi>{{ (locale === 'ar' && row.symbol_ar) || row.symbol }}</bdi></template>
+        <template #cell-symbol="{ row }"><bdi>{{ row.symbol }}</bdi></template>
         <template #cell-position="{ row }">{{ $t(`currency.position_${row.position}`) }}</template>
         <template #cell-status="{ row }">
           <div class="flex flex-wrap gap-1">
@@ -121,8 +121,8 @@
         <FormField v-slot="{ attrs }" name="name_ar" :label="$t('currency.name_ar')" required :error="currencyForm.errors.value.name_ar">
           <input v-model="form.name_ar" v-bind="attrs" dir="rtl" class="input-field" :placeholder="$t('currency.name_ar_placeholder')" />
         </FormField>
-        <FormField v-slot="{ attrs }" name="name" :label="$t('currency.name_en')" required :error="currencyForm.errors.value.name">
-          <input v-model="form.name" v-bind="attrs" dir="ltr" class="input-field" :placeholder="$t('currency.name_en_placeholder')" />
+        <FormField v-slot="{ attrs }" name="name_en" :label="$t('currency.name_en')" required :error="currencyForm.errors.value.name_en">
+          <input v-model="form.name_en" v-bind="attrs" dir="ltr" class="input-field" :placeholder="$t('currency.name_en_placeholder')" />
         </FormField>
         <FormField v-slot="{ attrs }" name="symbol_ar" :label="$t('currency.symbol_ar')" :error="currencyForm.errors.value.symbol_ar">
           <input v-model="form.symbol_ar" v-bind="attrs" dir="rtl" maxlength="10" class="input-field" :placeholder="$t('currency.symbol_ar_placeholder')" />
@@ -219,7 +219,9 @@ import { apiErrorMessage, rules, useFormErrors, type Rule } from '@/composables/
 import { confirmDelete } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { currenciesAPI } from '@/services/api'
-import { formatDate, formatNumber } from '@/utils/format'
+import { formatDate, formatNumber, localizedName } from '@/utils/format'
+import { alternateTranslationField, namedTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 
 const { t, locale } = useI18n()
 const { showToast } = useToast()
@@ -261,8 +263,8 @@ const settings = reactive(blankSettings())
 const form = ref({
   id: null as number | null,
   code: '',
-  name: '',
   name_ar: '',
+  name_en: '',
   symbol: '',
   symbol_ar: '',
   position: 'before',
@@ -284,7 +286,7 @@ const exchangeRateForm = ref({
 const settingsDirty = computed(() => !!savedSettingsSnapshot.value && JSON.stringify(settingsSnapshot()) !== savedSettingsSnapshot.value)
 useDirtyGuard(settingsDirty)
 
-const currencyName = (currency: any) => (locale.value === 'ar' ? currency.name_ar || currency.name : currency.name)
+const currencyName = (currency: any) => localizedName(currency)
 const columns = computed<Column[]>(() => [
   { key: 'name', label: t('currency.name') },
   { key: 'code', label: t('currency.code') },
@@ -418,8 +420,8 @@ const openCreateModal = () => {
   form.value = {
     id: null,
     code: '',
-    name: '',
     name_ar: '',
+    name_en: '',
     symbol: '',
     symbol_ar: '',
     position: 'before',
@@ -437,7 +439,13 @@ const openCreateModal = () => {
 
 const editCurrency = (currency: any) => {
   isEditing.value = true
-  form.value = { ...currency, symbol_ar: currency.symbol_ar || '' }
+  form.value = {
+    ...currency,
+    name_ar: translationField(currency, 'ar', 'name'),
+    name_en: translationField(currency, 'en', 'name'),
+    symbol: translationField(currency, 'ar', 'symbol') || currency.symbol || '',
+    symbol_ar: translationField(currency, 'ar', 'symbol'),
+  }
   currencyForm.clearError()
   showModal.value = true
 }
@@ -447,7 +455,7 @@ const saveCurrency = async () => {
     code: [rules.required, rules.maxLength(3)],
     symbol: [rules.required, rules.maxLength(10)],
     name_ar: [rules.required, rules.maxLength(255)],
-    name: [rules.required, rules.maxLength(255)],
+    name_en: [rules.required, rules.maxLength(255)],
     symbol_ar: [rules.maxLength(10)],
     position: [rules.required],
     decimal_places: [rules.required, rules.integer, rules.min(0), max(4)],
@@ -457,11 +465,24 @@ const saveCurrency = async () => {
   form.value.code = form.value.code.trim().toUpperCase()
   saving.value = true
   try {
+    const payload = {
+      ...omitKeys(form.value as Record<string, unknown>, ['name', 'name_ar', 'name_en', 'symbol', 'symbol_ar', 'translations']),
+      translations: namedTranslationsPayload(
+        {
+          name_ar: form.value.name_ar,
+          name_en: form.value.name_en,
+          symbol: form.value.symbol,
+          symbol_ar: form.value.symbol_ar,
+        },
+        ['name', 'symbol'],
+        activeSiteLocaleCodes(),
+      ),
+    }
     if (isEditing.value && form.value.id) {
-      await currenciesAPI.update(form.value.id, form.value)
+      await currenciesAPI.update(form.value.id, payload)
       showToast(t('currency.update_success'), 'success')
     } else {
-      await currenciesAPI.create(form.value)
+      await currenciesAPI.create(payload)
       showToast(t('currency.create_success'), 'success')
     }
     showModal.value = false
