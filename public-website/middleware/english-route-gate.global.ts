@@ -21,5 +21,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const { pathWithoutLocalePrefix } = useContentLocale()
   const target = pathWithoutLocalePrefix(to.path) || '/'
 
-  return navigateTo(target, { redirectCode: 302 })
+  return navigateTo(
+    { path: target, query: to.query, hash: to.hash || undefined },
+    { redirectCode: 302 },
+  )
 })

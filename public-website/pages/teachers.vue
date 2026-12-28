@@ -2,13 +2,13 @@
   <div class="min-h-screen bg-slate-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div class="text-center mb-12">
-        <h1 class="text-4xl font-extrabold text-slate-900 mb-3">المعلمون المعتمدون</h1>
-        <p class="text-lg text-slate-600">تعرّف على المعلمين الذين ينشرون دوراتهم في الكتالوج.</p>
+        <h1 class="text-4xl font-extrabold text-slate-900 mb-3">{{ $t('teachers.certified_title') }}</h1>
+        <p class="text-lg text-slate-600">{{ $t('teachers.catalog_subtitle') }}</p>
       </div>
 
-      <div v-if="loading" class="text-center text-slate-500">جاري التحميل...</div>
+      <div v-if="loading" class="text-center text-slate-500">{{ $t('common.loading') }}</div>
       <div v-else-if="teachers.length === 0" class="bg-white rounded-2xl border border-slate-100 p-10 text-center text-slate-500">
-        لا يوجد معلمون معتمدون حالياً.
+        {{ $t('teachers.empty') }}
       </div>
       <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         <article v-for="teacher in teachers" :key="teacher.id" class="bg-white rounded-2xl border border-slate-100 p-6 text-center">
@@ -17,13 +17,13 @@
             {{ teacher.name?.charAt(0) }}
           </div>
           <h2 class="text-xl font-bold">{{ teacher.name }}</h2>
-          <p class="text-slate-500 mt-2">{{ teacher.courses_count }} دورة · {{ teacher.students_count }} طالب</p>
-          <NuxtLink :to="`/courses?search=${encodeURIComponent(teacher.name)}`" class="btn-primary inline-block mt-4">عرض الدورات</NuxtLink>
+          <p class="text-slate-500 mt-2">{{ $t('teachers.courses_students_line', { courses: teacher.courses_count, students: teacher.students_count }) }}</p>
+          <NuxtLink :to="{ path: localePath('/courses'), query: { search: teacher.name } }" class="btn-primary inline-block mt-4">{{ $t('teachers.view_courses') }}</NuxtLink>
         </article>
       </div>
 
       <div class="text-center mt-12">
-        <NuxtLink :to="localePath('/register')" class="btn-primary inline-block px-6 py-3">انضم كمعلم</NuxtLink>
+        <NuxtLink :to="localePath('/register')" class="btn-primary inline-block px-6 py-3">{{ $t('teachers.get_started') }}</NuxtLink>
       </div>
     </div>
   </div>

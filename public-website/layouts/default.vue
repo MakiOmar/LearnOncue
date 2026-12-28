@@ -50,12 +50,12 @@
               <div v-show="showUserMenu" class="absolute left-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 z-50 border border-slate-100">
                 <NuxtLink :to="localePath('/profile')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.profile') }}</NuxtLink>
                 <NuxtLink v-if="isStudent" :to="localePath('/student')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.student_panel') }}</NuxtLink>
-                <a v-if="isTeacher || isAdmin" href="/dashboard" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">لوحة التحكم</a>
+                <a v-if="isTeacher || isAdmin" href="/dashboard" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ isAdmin ? $t('navigation.admin_panel') : $t('navigation.teacher_panel') }}</a>
                 <hr class="my-1">
                 <button @click="handleLogout" class="block w-full text-start px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('auth.logout') }}</button>
               </div>
             </div>
-            <button class="md:hidden p-2 rounded-lg text-slate-500" @click="showMobileMenu = !showMobileMenu" aria-label="القائمة">
+            <button class="md:hidden p-2 rounded-lg text-slate-500" @click="showMobileMenu = !showMobileMenu" :aria-label="$t('navigation.menu')">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
               </svg>
@@ -88,10 +88,10 @@
             <div class="text-xl font-extrabold text-white mb-3">{{ brandName }}</div>
             <p class="text-slate-300 mb-4">{{ footerText }}</p>
             <p v-if="settings.contact_phone" class="text-slate-300">{{ settings.contact_phone }}</p>
-            <NuxtLink :to="localePath('/contact')" class="inline-block mt-3 text-teal-300 hover:text-teal-200">تواصل معنا</NuxtLink>
+            <NuxtLink :to="localePath('/contact')" class="inline-block mt-3 text-teal-300 hover:text-teal-200">{{ $t('cta.contact_us') }}</NuxtLink>
           </div>
           <div>
-            <h3 class="text-lg font-semibold mb-4 text-white">المراحل</h3>
+            <h3 class="text-lg font-semibold mb-4 text-white">{{ $t('footer.stages') }}</h3>
             <ul class="space-y-2">
               <li v-for="stage in stages" :key="stage.id">
                 <NuxtLink :to="{ path: localePath('/courses'), query: { educational_stage_id: stage.id } }" class="text-slate-300 hover:text-white">
@@ -104,7 +104,7 @@
             </ul>
           </div>
           <div>
-            <h3 class="text-lg font-semibold mb-4 text-white">روابط</h3>
+            <h3 class="text-lg font-semibold mb-4 text-white">{{ $t('footer.quick_links') }}</h3>
             <ul class="space-y-2">
               <li><NuxtLink :to="localePath('/courses')" class="text-slate-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink></li>
               <li><NuxtLink :to="localePath('/teachers')" class="text-slate-300 hover:text-white">{{ $t('navigation.teachers') }}</NuxtLink></li>
@@ -112,10 +112,10 @@
               <li><NuxtLink :to="localePath('/terms')" class="text-slate-300 hover:text-white">{{ $t('footer.terms_of_service') }}</NuxtLink></li>
             </ul>
             <div class="flex gap-3 mt-4">
-              <a v-if="settings.social_facebook" :href="settings.social_facebook" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">فيسبوك</a>
-              <a v-if="settings.social_x" :href="settings.social_x" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">إكس</a>
-              <a v-if="settings.social_youtube" :href="settings.social_youtube" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">يوتيوب</a>
-              <a v-if="settings.social_instagram" :href="settings.social_instagram" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">إنستغرام</a>
+              <a v-if="settings.social_facebook" :href="settings.social_facebook" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.facebook') }}</a>
+              <a v-if="settings.social_x" :href="settings.social_x" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.x') }}</a>
+              <a v-if="settings.social_youtube" :href="settings.social_youtube" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.youtube') }}</a>
+              <a v-if="settings.social_instagram" :href="settings.social_instagram" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.instagram') }}</a>
             </div>
           </div>
         </div>
