@@ -422,21 +422,38 @@ useHead({
   ]
 })
 
+const runtimeConfig = useRuntimeConfig()
+
 const { data: coursesData, pending: coursesPending } = await useAsyncData(
   () => `catalog-courses-${contentLocale.value}`,
   async () => {
-    const api = useApi()
+    const baseURL = import.meta.server
+      ? runtimeConfig.public.apiServerBase
+      : runtimeConfig.public.apiBase
+  const localeCode = contentLocale.value
+
     try {
-      const response = await api.get('/courses', {
+      const envelope = await $fetch<{ data?: unknown }>(`${baseURL}/courses`, {
         params: {
           status: 'published',
-          language_code: contentLocale.value,
+          language_code: localeCode,
           include: 'instructor,subject,educationalStage,level,currency,language',
           exclude_description: true,
         },
+        headers: {
+          Accept: 'application/json',
+          'Accept-Language': localeCode,
+          'X-Content-Locale': localeCode,
+        },
       })
-      const data = response.data.data
-      return Array.isArray(data) ? data : (data?.data ? data.data : [])
+      const data = envelope?.data as { data?: unknown[] } | unknown[] | undefined
+      if (Array.isArray(data)) {
+        return data
+      }
+      if (data && Array.isArray((data as { data?: unknown[] }).data)) {
+        return (data as { data: unknown[] }).data
+      }
+      return []
     } catch (error) {
       console.error('Failed to load courses:', error)
       return []
