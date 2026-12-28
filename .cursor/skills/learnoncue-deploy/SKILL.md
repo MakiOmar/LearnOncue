@@ -51,11 +51,13 @@ Local checkout may be on `master`. The server tracks `main`. Push the commit to 
    - `git pull`
    - `cd public-website && npm ci && npm run build`
    - `cd ../frontend && npm ci && VITE_API_URL=https://learnoncueapi.itqandev.com/api npm run build-only`
-   - copy `deploy/learnoncue-public.htaccess` over `public_html/.htaccess`
+   - copy `deploy/learnoncue-public.htaccess` over `public_html/.htaccess` (includes dashboard security headers for `/dashboard`)
    - keep the `public_html/dashboard` symlink pointed at `frontend/dist`
-   - **Host step (dashboard):** the Vue dashboard is static files. Add the security headers below in the host config for `/dashboard`. Do not add a reverse-proxy layer for this. Production Nuxt already sets the public-site headers in `routeRules`.
    - `mkdir -p public-website/tmp && touch public-website/tmp/restart.txt`
-6. **Smoke test** the URLs above. Homepage must return `x-powered-by: Nuxt`. A CORS preflight from `https://learnoncue.itqandev.com` to `/api/settings` must include that origin. Do not create the first admin; the operator completes `/dashboard/setup`.
+6. **Smoke test** the URLs above. Homepage must return `x-powered-by: Nuxt`. A CORS preflight from `https://learnoncue.itqandev.com` to `/api/settings` must include that origin. After deploy, verify headers with curl (PHPUnit cannot prove `X-Powered-By` on the wire when `expose_php` is on):
+   - `curl -sI https://learnoncue.itqandev.com/dashboard/login` must include `x-frame-options: DENY` and the other dashboard headers from `deploy/learnoncue-public.htaccess`
+   - `curl -sI https://learnoncueapi.itqandev.com/up` — if `x-powered-by` is still present, set `expose_php=Off` in the API host php.ini (Laravel already strips it from the app response)
+   Do not create the first admin; the operator completes `/dashboard/setup`.
 
 Skip the public rebuild when the change is API-only.
 
@@ -71,25 +73,11 @@ Skip the public rebuild when the change is API-only.
 - Do not use the Windows `secrets.txt` path from a Linux VM.
 - Temp scripts stay outside the repo, use LF endings, and are deleted after the run.
 
-## Dashboard security headers (host config)
+## Dashboard security headers
 
-Apply these on the dashboard responses only. The API already sends its own headers from Laravel. Do not invent a CSP here.
+Committed in `deploy/learnoncue-public.htaccess` (scoped with `SetEnvIf Request_URI "^/dashboard"`). They deploy with step 5’s copy to `public_html/.htaccess`. Do not paste a separate block by hand and do not put headers inside `public_html/dashboard` (that path is a symlink to `frontend/dist` and is wiped on build). The API sends its own headers from Laravel. Do not invent a CSP for the dashboard here.
 
-Apache (`public_html/.htaccess` or a `/dashboard` directory block):
-
-```
-<IfModule mod_headers.c>
-  <If "%{REQUEST_URI} =~ m#^/dashboard#">
-    Header always set X-Content-Type-Options "nosniff"
-    Header always set X-Frame-Options "DENY"
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
-  </If>
-</IfModule>
-```
-
-Nginx:
+Nginx (reference only; this host uses Apache/Passenger):
 
 ```
 location /dashboard {
@@ -102,8 +90,6 @@ location /dashboard {
     try_files $uri $uri/ /dashboard/index.html;
 }
 ```
-
-This host currently uses Apache/Passenger. Apply the Apache snippet on the next deploy; do not add a proxy.
 
 ## Never
 
