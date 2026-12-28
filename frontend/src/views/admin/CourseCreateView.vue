@@ -28,6 +28,7 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import SaveBar from '@/components/base/SaveBar.vue'
 import CourseForm from '@/components/course/CourseForm.vue'
 import { blankCourse, coursePayload, courseSchema } from '@/composables/useCourseForm'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { apiErrorMessage, useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
@@ -60,7 +61,10 @@ const save = async (status?: string) => {
   if (saving.value || !validate(form.value, courseSchema(form.value, isTeacher))) return
   saving.value = true
   try {
-    const payload = coursePayload({ ...form.value, status: status || form.value.status })
+    const payload = coursePayload(
+      { ...form.value, status: status || form.value.status },
+      activeSiteLocaleCodes(),
+    )
     const response: any = await optimizedApiService.courses.create(payload)
     snapshot.value = JSON.stringify(form.value)
     showToast(t('courses.course_created_successfully'), 'success')

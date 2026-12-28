@@ -1,5 +1,5 @@
 <template>
-  <div class="relative">
+  <div v-if="isMultilingual" class="relative">
     <!-- Language Switcher Button -->
     <button
       @click="toggleDropdown"
@@ -67,15 +67,13 @@ interface Language {
 }
 
 const isOpen = ref(false)
-const languages = ref<Language[]>([])
+const { activeLanguages, isMultilingual, loadLanguages, languages } = useActiveSiteLanguages()
 const currentLanguageCode = ref('ar') // Default to Arabic
 
-const availableLanguages = computed(() => {
-  return languages.value.filter(lang => lang.is_active)
-})
+const availableLanguages = computed(() => activeLanguages.value)
 
 const currentLanguage = computed(() => {
-  return languages.value.find(lang => lang.code === currentLanguageCode.value)
+  return availableLanguages.value.find(lang => lang.code === currentLanguageCode.value)
 })
 
 const toggleDropdown = () => {
@@ -103,31 +101,23 @@ const selectLanguage = async (language: Language) => {
   emit('languageChanged', language)
 }
 
-const loadLanguages = async () => {
-  try {
-    const api = useApi()
-    const response = await api.get('/languages')
-    languages.value = response.data.data
-    
-    const fromRoute = contentLocale.value
-    const matched = languages.value.find((lang) => lang.code === fromRoute)
-    const defaultLanguage = languages.value.find((lang) => lang.is_default)
-    const selectedLanguage = matched || defaultLanguage
+const syncFromRoute = () => {
+  const fromRoute = contentLocale.value
+  const matched = availableLanguages.value.find((lang) => lang.code === fromRoute)
+  const defaultLanguage = availableLanguages.value.find((lang) => lang.is_default)
 
-    if (selectedLanguage) {
-      currentLanguageCode.value = selectedLanguage.code
-      setLocale(selectedLanguage.code, selectedLanguage.is_rtl)
-      if (import.meta.client) {
-        localStorage.setItem('selectedLanguage', selectedLanguage.code)
-      }
-    }
-  } catch (error) {
-    console.error('Failed to load languages:', error)
-    // Fallback to Arabic if API fails
-    const fallbackLang = 'ar'
-    currentLanguageCode.value = fallbackLang
-    setLocale(fallbackLang, true)
+  const selectedLanguage = matched || defaultLanguage
+  if (!selectedLanguage) {
+    return
   }
+
+  currentLanguageCode.value = selectedLanguage.code
+  setLocale(selectedLanguage.code, selectedLanguage.is_rtl)
+}
+
+const bootstrapLanguages = async () => {
+  await loadLanguages()
+  syncFromRoute()
 }
 
 const handleClickOutside = (event: Event) => {
@@ -137,8 +127,12 @@ const handleClickOutside = (event: Event) => {
   }
 }
 
+watch(contentLocale, () => {
+  syncFromRoute()
+})
+
 onMounted(() => {
-  loadLanguages()
+  bootstrapLanguages()
   document.addEventListener('click', handleClickOutside)
 })
 

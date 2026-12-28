@@ -76,29 +76,35 @@ export const courseSchema = (form: CourseFields, isTeacher: boolean): Record<str
   status: [rules.required],
 })
 
-export const coursePayload = <T extends CourseFields>(form: T) => {
+export const coursePayload = <T extends CourseFields>(
+  form: T,
+  activeLocales: string[] = ['ar', 'en'],
+) => {
   const title = form.title.trim()
   const description = (form.description || '').replace(/ class="ql-[^"]*"/g, '')
   const title_en = form.title_en?.trim() || ''
   const description_en = (form.description_en || '').replace(/ class="ql-[^"]*"/g, '')
-  const translations = courseTranslationsPayload({
-    title,
-    description,
-    title_en,
-    description_en,
-  })
+  const enActive = activeLocales.includes('en')
+  const translations = courseTranslationsPayload(
+    {
+      title,
+      description,
+      title_en: enActive ? title_en : undefined,
+      description_en: enActive ? description_en : undefined,
+    },
+    activeLocales,
+  )
 
   return {
     ...form,
     title,
     title_ar: title,
-    title_en: title_en || null,
+    ...(enActive ? { title_en: title_en || null, description_en: description_en || null } : {}),
     slug: form.slug || null,
     price: form.pricing_type === 'free' ? 0 : Number(form.price),
     duration_hours: Number(form.duration_hours) || 0,
     description,
     description_ar: description,
-    description_en: description_en || null,
     ...(translations ? { translations } : {}),
   }
 }
