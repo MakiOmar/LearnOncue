@@ -183,7 +183,6 @@ class AdminController extends Controller
     {
         $query = User::with([
             'educationalStage:id,name,name_ar,name_en',
-            'school:id,name',
             'enrollments' => function ($q) {
                 $q->selectRaw('user_id, COUNT(*) as total_enrollments')
                   ->groupBy('user_id');

@@ -93,7 +93,7 @@ const { t } = useI18n()
 
 const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, selected, selectedRows, filtered, load, clear, removeFilter } = useListQuery({
   filters: { approval_status: 'pending' },
-  fetch: (params) => usersAPI.getAll({ ...pendingFirst(params, params.approval_status), role: 'teacher,school_teacher' }),
+  fetch: (params) => usersAPI.getAll({ ...pendingFirst(params, params.approval_status), role: 'teacher' }),
   sortable: ['name', 'created_at'],
 })
 

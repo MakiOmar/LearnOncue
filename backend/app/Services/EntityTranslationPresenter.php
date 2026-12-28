@@ -12,7 +12,6 @@ use App\Models\Level;
 use App\Models\Quiz;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
-use App\Models\School;
 use App\Support\ActiveSiteLocales;
 use App\Support\ContentLocaleContext;
 use App\Support\LegacyTranslationMapper;
@@ -209,22 +208,6 @@ class EntityTranslationPresenter
         return $this->resolveReference(
             $rows,
             TranslationCompleteness::ENTITY_LEVEL,
-            ['name'],
-            $adminExactLocale,
-            $forPublic,
-        );
-    }
-
-    public function presentSchool(School $school, bool $adminExactLocale = false, bool $forPublic = true): ResolvedTranslation
-    {
-        $rows = LegacyTranslationMapper::combineStoredAndLegacy(
-            $school->relationLoaded('translations') ? $school->translations : collect(),
-            LegacyTranslationMapper::school($school),
-        );
-
-        return $this->resolveReference(
-            $rows,
-            TranslationCompleteness::ENTITY_SCHOOL,
             ['name'],
             $adminExactLocale,
             $forPublic,

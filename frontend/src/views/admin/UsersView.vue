@@ -76,7 +76,6 @@
       </template>
       <template #cell-role="{ row }"><span class="chip chip-neutral">{{ roleLabel(row.role) }}</span></template>
       <template #cell-status="{ row }"><StatusChip :active="!!row.is_active" /></template>
-      <template #cell-school="{ row }">{{ row.school ? localizedName(row.school) : '—' }}</template>
       <template #cell-created_at="{ row }">
         <span :title="formatAbsoluteDate(row.created_at)">{{ formatDate(row.created_at) }}</span>
       </template>
@@ -111,10 +110,6 @@
           <div>
             <dt class="text-xs text-slate-600">{{ $t('common.email') }}</dt>
             <dd class="mt-1 text-sm">{{ viewing.email_verified_at ? $t('users.email_verified') : $t('users.email_unverified') }}</dd>
-          </div>
-          <div>
-            <dt class="text-xs text-slate-600">{{ $t('users.school') }}</dt>
-            <dd class="mt-1 text-sm">{{ viewing.school ? localizedName(viewing.school) : $t('users.not_assigned') }}</dd>
           </div>
           <div>
             <dt class="text-xs text-slate-600">{{ $t('users.joined_date') }}</dt>
@@ -280,7 +275,6 @@ const columns = computed<Column[]>(() => [
   { key: 'email', label: t('common.email'), sortable: true },
   { key: 'role', label: t('common.role'), sortable: true },
   { key: 'status', label: t('common.status') },
-  { key: 'school', label: t('users.school'), hideBelowLg: true },
   { key: 'created_at', label: t('users.joined_date'), sortable: true, hideBelowLg: true },
 ])
 

@@ -98,7 +98,9 @@ Production deploys use `.cursor/skills/learnoncue-deploy/SKILL.md`. Dump the liv
 php artisan learnoncue:confirm-admin admin@example.com
 ```
 
-This keeps the chosen admin, demotes other privileged accounts, maps legacy teacher roles, and leaves courses and enrollments in place.
+This keeps the chosen admin, demotes other privileged accounts including leftover parent, school admin, moderator, and support roles to inactive students, maps legacy teacher and student roles, and leaves courses and enrollments in place.
+
+Accounts use the roles `admin`, `teacher`, and `student`. Registration and user writes reject `school_id`. `php artisan migrate` maps leftover roles, then drops `users.school_id`, `content.school_id`, `school_translations`, and `schools`. Unknown roles abort that migration. The drop is irreversible; restore from backup if it must be undone. Production backup is taken only when the operator asks.
 
 ## Dashboard API
 

@@ -10,13 +10,6 @@ class RoleHelper
         'admin',
         'teacher',
         'student',
-        'parent',
-        'school_admin',
-        'school_teacher',
-        'school_student',
-        'platform_admin',
-        'content_moderator',
-        'support_staff',
     ];
 
     public static function normalize(?string $role): ?string

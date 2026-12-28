@@ -65,7 +65,6 @@ export const authAPI = {
     password_confirmation: string
     role: string
     phone?: string
-    school_id?: number
   }) => api.post('/auth/register', userData),
   
   logout: () => api.post('/auth/logout'),

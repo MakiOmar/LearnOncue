@@ -26,8 +26,6 @@ class TranslationCompleteness
 
     public const ENTITY_LEVEL = 'level';
 
-    public const ENTITY_SCHOOL = 'school';
-
     /**
      * @return list<string>
      */
@@ -43,8 +41,7 @@ class TranslationCompleteness
             self::ENTITY_CONTENT_TOPIC,
             self::ENTITY_EDUCATIONAL_STAGE,
             self::ENTITY_EDUCATIONAL_PATH,
-            self::ENTITY_LEVEL,
-            self::ENTITY_SCHOOL => ['name'],
+            self::ENTITY_LEVEL => ['name'],
             default => ['title'],
         };
     }

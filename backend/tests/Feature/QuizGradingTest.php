@@ -42,8 +42,8 @@ class QuizGradingTest extends TestCase
             'is_active' => true,
         ]);
 
-        $instructor = User::factory()->create(['role' => 'school_teacher']);
-        $this->student = User::factory()->create(['role' => 'school_student']);
+        $instructor = User::factory()->create(['role' => 'teacher', 'approval_status' => 'approved']);
+        $this->student = User::factory()->create(['role' => 'student']);
 
         $course = Course::create([
             'title' => 'Test Course',

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class SchoolType extends Model
@@ -26,12 +25,6 @@ class SchoolType extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
-
-    // Relationships
-    public function schools(): HasMany
-    {
-        return $this->hasMany(School::class);
-    }
 
     public function educationalStages(): BelongsToMany
     {

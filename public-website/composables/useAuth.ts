@@ -2,7 +2,7 @@ import { formatApiError } from '~/composables/useApi'
 
 const STUDENT_ROLES = ['student', 'school_student'] as const
 const TEACHER_ROLES = ['teacher', 'school_teacher'] as const
-const ADMIN_ROLES = ['admin', 'platform_admin', 'school_admin'] as const
+const ADMIN_ROLES = ['admin', 'platform_admin'] as const
 
 const extractUser = (data: unknown): User | null => {
   if (!data || typeof data !== 'object') return null
@@ -191,7 +191,7 @@ interface User {
   id: number
   name: string
   email: string
-  role: 'admin' | 'teacher' | 'student' | 'parent' | 'school_student' | 'school_teacher' | 'school_admin' | 'platform_admin' | 'content_moderator' | 'support_staff'
+  role: 'admin' | 'teacher' | 'student' | 'school_student' | 'school_teacher' | 'platform_admin'
   avatar?: string
   phone?: string
   birth_date?: string
@@ -212,7 +212,7 @@ interface RegisterData {
   email: string
   password: string
   password_confirmation: string
-  role: 'teacher' | 'student' | 'parent'
+  role: 'teacher' | 'student'
   phone?: string
 }
 

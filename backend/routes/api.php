@@ -114,7 +114,7 @@ Route::middleware('auth:sanctum')->group(function () {
             'success' => true,
             'message' => 'Authenticated user',
             'data' => [
-                'user' => $request->user()->load(['educationalStage', 'school'])
+                'user' => $request->user()->load(['educationalStage'])
             ]
         ]);
     });

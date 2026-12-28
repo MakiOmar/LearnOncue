@@ -25,8 +25,7 @@ POST /register
     "password": "password123",
     "password_confirmation": "password123",
     "role": "student",
-    "phone": "+201234567890",
-    "school_id": 1
+    "phone": "+201234567890"
 }
 ```
 

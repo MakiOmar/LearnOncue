@@ -22,8 +22,6 @@ use App\Models\QuizOptionTranslation;
 use App\Models\QuizQuestion;
 use App\Models\QuizQuestionTranslation;
 use App\Models\QuizTranslation;
-use App\Models\School;
-use App\Models\SchoolTranslation;
 use App\Support\ActiveSiteLocales;
 use Illuminate\Validation\ValidationException;
 use Closure;
@@ -351,31 +349,6 @@ class TranslationWriteService
         $legacy = $this->mirrorLevelLegacy($byLocale);
         if ($legacy !== []) {
             $level->update($legacy);
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     * @param  array<string, mixed>|null  $nested
-     */
-    public function syncSchool(School $school, array $validated, ?array $nested = null): void
-    {
-        $byLocale = $this->mergeLocales($nested, $this->legacySchoolLocales($validated));
-        $this->assertActiveLocalesInMerged($byLocale);
-
-        foreach ($byLocale as $locale => $fields) {
-            if ($fields === []) {
-                continue;
-            }
-            SchoolTranslation::updateOrCreate(
-                ['school_id' => $school->id, 'locale' => $locale],
-                $fields,
-            );
-        }
-
-        $legacy = $this->mirrorSchoolLegacy($byLocale);
-        if ($legacy !== []) {
-            $school->update($legacy);
         }
     }
 
@@ -782,20 +755,4 @@ class TranslationWriteService
         return $legacy;
     }
 
-    /**
-     * @return array<string, array<string, mixed>>
-     */
-    private function legacySchoolLocales(array $validated): array
-    {
-        return $this->legacyLevelLocales($validated);
-    }
-
-    /**
-     * @param  array<string, array<string, mixed>>  $byLocale
-     * @return array<string, mixed>
-     */
-    private function mirrorSchoolLegacy(array $byLocale): array
-    {
-        return $this->mirrorLevelLegacy($byLocale);
-    }
 }

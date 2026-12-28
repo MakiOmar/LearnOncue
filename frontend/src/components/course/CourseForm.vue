@@ -153,7 +153,7 @@ const props = defineProps<{ errors: Record<string, string>; isTeacher: boolean; 
 const { t } = useI18n()
 
 const { items: instructors } = useLookup(() =>
-  props.isTeacher ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher,school_teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
+  props.isTeacher ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
 )
 const { items: schoolTypes } = useLookup(schoolTypesAPI.getAll)
 const { items: allStages } = useLookup(educationalStagesAPI.getAll)
