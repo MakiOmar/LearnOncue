@@ -10,6 +10,10 @@ export interface SiteLanguage {
   sort_order: number
 }
 
+/** Shared across SSR requests on one Nitro worker to avoid /languages rate limits during crawls. */
+let serverLanguageCache: { data: SiteLanguage[]; fetchedAt: number } | null = null
+const SERVER_LANGUAGE_CACHE_MS = 60_000
+
 export const useActiveSiteLanguages = () => {
   const languages = useState<SiteLanguage[]>('siteLanguages', () => [])
 
@@ -29,23 +33,57 @@ export const useActiveSiteLanguages = () => {
   const hasActiveLocale = (code: string) =>
     activeLanguages.value.some((lang) => lang.code === code)
 
+  let loadPromise: Promise<void> | null = null
+
   const loadLanguages = async () => {
     if (languages.value.length > 0) {
       return
     }
 
+    if (
+      import.meta.server &&
+      serverLanguageCache &&
+      Date.now() - serverLanguageCache.fetchedAt < SERVER_LANGUAGE_CACHE_MS
+    ) {
+      languages.value = serverLanguageCache.data
+      return
+    }
+
+    if (loadPromise) {
+      await loadPromise
+      if (languages.value.length > 0) {
+        return
+      }
+    }
+
+    loadPromise = (async () => {
+      try {
+        const config = useRuntimeConfig()
+        const base = import.meta.server ? config.public.apiServerBase : config.public.apiBase
+        const fetcher = import.meta.server ? useRequestFetch() : $fetch
+        const response = await fetcher<{ success?: boolean; data?: SiteLanguage[] }>(
+          `${base}/languages`,
+          { headers: { Accept: 'application/json' } },
+        )
+        const list = response?.data ?? []
+        const normalized = Array.isArray(list) ? list : []
+        languages.value = normalized
+        if (import.meta.server && normalized.length > 0) {
+          serverLanguageCache = { data: normalized, fetchedAt: Date.now() }
+        }
+      } catch {
+        if (import.meta.server && serverLanguageCache) {
+          languages.value = serverLanguageCache.data
+        } else {
+          languages.value = []
+        }
+      }
+    })()
+
     try {
-      const config = useRuntimeConfig()
-      const base = import.meta.server ? config.public.apiServerBase : config.public.apiBase
-      const fetcher = import.meta.server ? useRequestFetch() : $fetch
-      const response = await fetcher<{ success?: boolean; data?: SiteLanguage[] }>(
-        `${base}/languages`,
-        { headers: { Accept: 'application/json' } },
-      )
-      const list = response?.data ?? []
-      languages.value = Array.isArray(list) ? list : []
-    } catch {
-      languages.value = []
+      await loadPromise
+    } finally {
+      loadPromise = null
     }
   }
 

@@ -30,16 +30,21 @@ const props = defineProps<{
 }>()
 
 const statusCode = computed(() => props.error?.statusCode ?? 500)
+const route = useRoute()
 const { settings, load } = useSiteSettings()
-const { locale: contentLocale } = useContentLocale()
-const { t } = useLocale()
+const { localeFromPath } = useContentLocale()
+const { setLocale, t } = useLocale()
+
+/** Route-based locale only — stored UI language must not disagree with dir/lang on errors. */
+const errorLocale = computed(() => localeFromPath(route.path))
+setLocale(errorLocale.value)
 
 await load()
 
-const pageDir = computed(() => (contentLocale.value === 'ar' ? 'rtl' : 'ltr'))
+const pageDir = computed(() => (errorLocale.value === 'ar' ? 'rtl' : 'ltr'))
 
 const displayBrand = computed(() => {
-  if (contentLocale.value === 'en') {
+  if (errorLocale.value === 'en') {
     return settings.value.site_name || settings.value.site_name_ar || ''
   }
   return settings.value.site_name_ar || settings.value.site_name || ''
@@ -52,7 +57,7 @@ useHead({
     return brand ? `${notFound} - ${brand}` : notFound
   },
   htmlAttrs: {
-    lang: () => contentLocale.value,
+    lang: () => errorLocale.value,
     dir: () => pageDir.value,
   },
 })
