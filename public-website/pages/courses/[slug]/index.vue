@@ -115,7 +115,7 @@
             <h2 class="text-2xl font-bold text-gray-900 mb-4">
               {{ $t('courses.description') }}
             </h2>
-            <div class="prose max-w-none text-gray-700 prose-rtl" v-html="course.html_description || course.description"></div>
+            <div class="prose max-w-none text-gray-700 prose-rtl" v-html="course.description"></div>
           </div>
 
           <!-- What You'll Learn -->

@@ -126,8 +126,18 @@
 <script setup lang="ts">
 const { settings, brandName, tagline, heroTitle, heroSubtitle } = useSiteSettings()
 const { localePath } = useLocalizedRoute()
+const { locale: contentLocale } = useContentLocale()
+const { t } = useLocale()
+
+const localizedBrandName = computed(() => {
+  if (contentLocale.value === 'en') {
+    return settings.value.site_name || settings.value.site_name_ar || 'LearnOnCue'
+  }
+  return settings.value.site_name_ar || settings.value.site_name || 'LearnOnCue'
+})
+
 useHead({
-  title: `${brandName.value} - منصة تعليمية`,
+  title: () => `${localizedBrandName.value} - ${t('home.platform_tagline')}`,
   meta: [
     { name: 'description', content: heroSubtitle.value }
   ]

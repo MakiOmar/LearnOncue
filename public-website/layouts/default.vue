@@ -24,7 +24,7 @@
               v-model="search"
               type="search"
               class="form-input rounded-xl"
-              placeholder="ابحث عن دورة"
+              :placeholder="$t('navigation.search_placeholder')"
             />
           </form>
 
@@ -66,7 +66,7 @@
 
       <div v-show="showMobileMenu" class="md:hidden border-t border-slate-100 bg-white px-4 py-3 space-y-2">
         <form @submit.prevent="goSearch">
-          <input v-model="search" type="search" class="form-input" placeholder="ابحث عن دورة" />
+          <input v-model="search" type="search" class="form-input" :placeholder="$t('navigation.search_placeholder')" />
         </form>
         <NuxtLink :to="localePath('/courses')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.courses') }}</NuxtLink>
         <NuxtLink :to="localePath('/teachers')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.teachers') }}</NuxtLink>

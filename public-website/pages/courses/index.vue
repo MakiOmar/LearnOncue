@@ -278,10 +278,10 @@
                 
                 <div class="mt-4">
                   <NuxtLink 
-                    :to="`/courses/${course.slug}`" 
+                    :to="localePath(`/courses/${course.slug}`)" 
                     class="btn-primary w-full text-center block"
                   >
-                    عرض الدورة
+                    {{ $t('courses.view_course') }}
                   </NuxtLink>
                 </div>
               </div>
@@ -345,10 +345,10 @@
                         </span>
                       </div>
                       <NuxtLink 
-                        :to="`/courses/${course.slug}`" 
+                        :to="localePath(`/courses/${course.slug}`)" 
                         class="btn-primary"
                       >
-                        عرض الدورة
+                        {{ $t('courses.view_course') }}
                       </NuxtLink>
                     </div>
                   </div>
@@ -405,6 +405,7 @@
 import { getLocalizedLevelName } from '@/utils/levelUtils'
 
 const { locale: contentLocale } = useContentLocale()
+const { localePath } = useLocalizedRoute()
 
 const levelLabel = (level: any) => getLocalizedLevelName(level, contentLocale.value)
 
@@ -421,9 +422,33 @@ useHead({
   ]
 })
 
+const { data: coursesData, pending: coursesPending } = await useAsyncData(
+  () => `catalog-courses-${contentLocale.value}`,
+  async () => {
+    const api = useApi()
+    try {
+      const response = await api.get('/courses', {
+        params: {
+          status: 'published',
+          language_code: contentLocale.value,
+          include: 'instructor,subject,educationalStage,level,currency,language',
+          exclude_description: true,
+        },
+      })
+      const data = response.data.data
+      return Array.isArray(data) ? data : (data?.data ? data.data : [])
+    } catch (error) {
+      console.error('Failed to load courses:', error)
+      return []
+    }
+  },
+  { watch: [contentLocale] },
+)
+
+const courses = computed(() => coursesData.value ?? [])
+const loading = computed(() => coursesPending.value)
+
 // Reactive data
-const loading = ref(true)
-const courses = ref([])
 const subjects = ref([])
 const educationalStages = ref([])
 const levels = ref([])
@@ -517,29 +542,6 @@ const paginatedCourses = computed(() => {
 })
 
 // Methods
-const loadCourses = async () => {
-  try {
-    const api = useApi()
-    
-    const response = await api.get('/courses', {
-      params: {
-        status: 'published',
-        language_code: contentLocale.value,
-        include: 'instructor,subject,educationalStage,level,currency,language',
-        exclude_description: true
-      }
-    })
-    // Ensure courses is always an array
-    const data = response.data.data
-    courses.value = Array.isArray(data) ? data : (data?.data ? data.data : [])
-  } catch (error) {
-    console.error('Failed to load courses:', error)
-    courses.value = []
-  } finally {
-    loading.value = false
-  }
-}
-
 const loadSubjects = async () => {
   try {
     const api = useApi()
@@ -649,12 +651,7 @@ const debounceSearch = (() => {
 
 // Load data on mount
 onMounted(async () => {
-  await Promise.all([
-    loadCourses(),
-    loadSubjects(),
-    loadEducationalStages(),
-    loadLevels()
-  ])
+  await Promise.all([loadSubjects(), loadEducationalStages(), loadLevels()])
 })
 
 // Watch for route changes

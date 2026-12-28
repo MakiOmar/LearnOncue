@@ -47,12 +47,15 @@ export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
     return links
   })
 
-  const applyAlternates = async () => {
-    await loadLanguages()
+  /** Register canonical/hreflang in the same tick as routing (languages load in site-languages plugin). */
+  const registerSeoAlternates = () => {
+    if (import.meta.server) {
+      void loadLanguages()
+    }
     useHead({
       link: headLinks,
     })
   }
 
-  return { canonicalPath, headLinks, applyAlternates }
+  return { canonicalPath, headLinks, registerSeoAlternates }
 }
