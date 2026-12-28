@@ -30,10 +30,10 @@
 
 <script setup lang="ts">
 definePageMeta({
-  layout: 'default'
+  layout: 'default',
 })
 
-// Nuxt 3 provides $t globally in templates
-// No need to import useI18n for basic translations
+const { t } = useI18n()
+useSeoMeta({ title: () => t('faq.title') })
 </script>
 

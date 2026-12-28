@@ -96,6 +96,7 @@
             {{ course.level.name }}
           </span>
           <span
+            v-if="course.difficulty_level"
             class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm"
             :class="course.difficulty_level === 'beginner' ? 'bg-green-500/30 text-green-100' : course.difficulty_level === 'intermediate' ? 'bg-yellow-500/30 text-yellow-100' : 'bg-red-500/30 text-red-100'"
           >
@@ -402,11 +403,13 @@ const purchasing = ref(false)
 const wishlistLoading = ref(false)
 
 // SEO Meta
+const { t } = useI18n()
+
 useHead(() => ({
-  title: course.value ? `${course.value.title} - LearnOnCue` : 'Course - LearnOnCue',
+  title: course.value?.title || t('courses.view_course'),
   meta: [
     { name: 'description', content: course.value?.description || 'Course details on LearnOnCue' },
-    { property: 'og:title', content: course.value?.title || 'Course - LearnOnCue' },
+    { property: 'og:title', content: course.value?.title || t('courses.view_course') },
     { property: 'og:description', content: course.value?.description || 'Course details on LearnOnCue' },
     { property: 'og:type', content: 'website' },
     { property: 'og:image', content: course.value?.thumbnail || '' }

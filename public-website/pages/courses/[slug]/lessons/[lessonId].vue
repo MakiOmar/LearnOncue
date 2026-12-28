@@ -161,7 +161,7 @@ const loadLesson = async () => {
 }
 
 useHead(() => ({
-  title: lesson.value ? `${lesson.value.title} - LearnOnCue` : t('courses.lesson_content')
+  title: lesson.value?.title || t('courses.lesson_content')
 }))
 
 onMounted(() => {

@@ -136,6 +136,7 @@
     "showing_results": "Showing {count} of {total} courses",
     "no_courses_found": "No courses found",
     "try_adjusting_filters": "Try adjusting your filters or search terms",
+    "clear_filters": "Clear Filters",
     "course_includes": "Course Includes",
     "lesson_content": "Lesson Content",
     "attachments": "Attachments",

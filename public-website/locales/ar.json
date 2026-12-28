@@ -136,6 +136,7 @@
     "showing_results": "عرض {count} من {total} دورة",
     "no_courses_found": "لم يتم العثور على دورات",
     "try_adjusting_filters": "حاول تعديل المرشحات أو مصطلحات البحث",
+    "clear_filters": "مسح الفلاتر",
     "course_includes": "تشمل الدورة",
     "lesson_content": "محتوى الدرس",
     "attachments": "المرفقات",

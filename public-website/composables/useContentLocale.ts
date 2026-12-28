@@ -19,6 +19,11 @@ export const useContentLocale = () => {
     const normalized = base === '/' ? '/' : base.replace(/\/+$/, '') || '/'
 
     if (code === 'en') {
+      const { isMultilingual, hasActiveLocale } = useActiveSiteLanguages()
+      if (!isMultilingual.value || !hasActiveLocale('en')) {
+        return normalized
+      }
+
       return normalized === '/' ? '/en' : `/en${normalized}`
     }
 

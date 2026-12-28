@@ -1,10 +1,11 @@
 /**
- * hreflang alternates: Arabic at unprefixed URLs, English under /en.
+ * hreflang alternates and canonical: Arabic at unprefixed URLs, English under /en when active.
  */
 export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
   const route = useRoute()
   const config = useRuntimeConfig()
-  const { pathWithoutLocalePrefix, localizedPath } = useContentLocale()
+  const { pathWithoutLocalePrefix, localizedPath, locale: contentLocale } = useContentLocale()
+  const { activeLanguages, isMultilingual, loadLanguages } = useActiveSiteLanguages()
 
   const canonicalPath = computed(() => {
     const raw = pathWithoutLocale ?? pathWithoutLocalePrefix(route.path)
@@ -13,23 +14,45 @@ export const usePublicSeoAlternates = (pathWithoutLocale?: string) => {
 
   const siteOrigin = computed(() => (config.public.siteUrl || '').replace(/\/$/, ''))
 
-  const alternateLinks = computed(() => {
+  const headLinks = computed(() => {
     const base = canonicalPath.value
     const arHref = `${siteOrigin.value}${base === '/' ? '/' : base}`
-    const enHref = `${siteOrigin.value}${localizedPath(base, 'en')}`
+    const activeCodes = activeLanguages.value.map((lang) => lang.code)
+    const enActive = activeCodes.includes('en')
 
-    return [
-      { rel: 'alternate', hreflang: 'ar', href: arHref },
-      { rel: 'alternate', hreflang: 'en', href: enHref },
-      { rel: 'alternate', hreflang: 'x-default', href: arHref },
+    const currentLocale = contentLocale.value
+    const canonicalHref =
+      currentLocale === 'en' && enActive
+        ? `${siteOrigin.value}${localizedPath(base, 'en')}`
+        : arHref
+
+    const links: Array<{ rel: string; hreflang?: string; href: string }> = [
+      { rel: 'canonical', href: canonicalHref },
     ]
+
+    if (!isMultilingual.value) {
+      return links
+    }
+
+    links.push({ rel: 'alternate', hreflang: 'ar', href: arHref })
+    if (enActive) {
+      links.push({
+        rel: 'alternate',
+        hreflang: 'en',
+        href: `${siteOrigin.value}${localizedPath(base, 'en')}`,
+      })
+    }
+    links.push({ rel: 'alternate', hreflang: 'x-default', href: arHref })
+
+    return links
   })
 
-  const applyAlternates = () => {
+  const applyAlternates = async () => {
+    await loadLanguages()
     useHead({
-      link: alternateLinks,
+      link: headLinks,
     })
   }
 
-  return { canonicalPath, alternateLinks, applyAlternates }
+  return { canonicalPath, headLinks, applyAlternates }
 }

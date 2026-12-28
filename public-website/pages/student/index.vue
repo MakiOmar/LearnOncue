@@ -140,9 +140,10 @@ definePageMeta({
 })
 
 const { localePath } = useLocalizedRoute()
+const { t: translate } = useI18n()
 
 useHead({
-  title: 'Student Dashboard - LearnOnCue',
+  title: () => translate('navigation.student_panel'),
   meta: [
     { name: 'robots', content: 'noindex, nofollow' }
   ]

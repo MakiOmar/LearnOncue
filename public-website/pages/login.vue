@@ -181,9 +181,11 @@
 </template>
 
 <script setup lang="ts">
+const { t } = useI18n()
+
 // SEO Meta
 useHead({
-  title: 'Sign In - LearnOnCue',
+  title: () => t('auth.login'),
   meta: [
     { name: 'description', content: 'Sign in to your LearnOnCue account to access your courses and learning materials.' },
     { robots: 'noindex, nofollow' }

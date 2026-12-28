@@ -307,10 +307,11 @@
 
 <script setup lang="ts">
 const { localePath } = useLocalizedRoute()
+const { t } = useI18n()
 
 // SEO Meta
 useHead({
-  title: 'Create Account - LearnOnCue',
+  title: () => t('auth.register'),
   meta: [
     { name: 'description', content: 'Create your LearnOnCue account to start learning or teaching courses.' },
     { robots: 'noindex, nofollow' }
