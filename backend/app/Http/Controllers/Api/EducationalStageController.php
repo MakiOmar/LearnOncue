@@ -22,7 +22,9 @@ class EducationalStageController extends Controller
      */
     public function index(Request $request)
     {
-        $stages = EducationalStage::with(['schoolTypes', 'semesters', 'subjects'])
+        $stageQuery = EducationalStage::query();
+        \App\Support\LocaleListing::constrainReference($stageQuery);
+        $stages = $stageQuery->with(['schoolTypes', 'semesters', 'subjects'])
             ->addSelect(['subjects_count' => Subject::countForStageSubquery()])
             ->withCount(['userEducationalStages as students_count' => function($query) {
                 $query->whereHas('user', function($q) {

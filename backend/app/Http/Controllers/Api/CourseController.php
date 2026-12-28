@@ -52,6 +52,11 @@ class CourseController extends Controller
             }
         }
 
+        $keepOwned = (RoleHelper::isTeacher($user) && $request->boolean('mine')) || $request->boolean('enrolled');
+        if (! $keepOwned) {
+            \App\Support\LocaleListing::constrainCourses($query);
+        }
+
         // Filters - only apply if value is not null/empty
         if ($request->filled('instructor_id')) {
             $query->where('instructor_id', $request->instructor_id);
@@ -239,6 +244,9 @@ class CourseController extends Controller
         }
 
         $this->loadAndPresentCourse($request, $course);
+        if ($missing = $this->missingLocaleResponse($request, $course)) {
+            return $missing;
+        }
 
         return $this->successResponse($course, 'Course retrieved successfully');
     }
@@ -255,8 +263,27 @@ class CourseController extends Controller
         }
 
         $this->loadAndPresentCourse($request, $course);
+        if ($missing = $this->missingLocaleResponse($request, $course)) {
+            return $missing;
+        }
 
         return $this->successResponse($course, 'Course retrieved successfully');
+    }
+
+    private function missingLocaleResponse(Request $request, Course $course)
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+        if (TranslationApiHelper::canManageCourse($request, $course)) {
+            return null;
+        }
+        if ($user && $course->isEnrolledBy($user->id)) {
+            return null;
+        }
+        if (\App\Support\LocaleListing::courseHasLocale($course)) {
+            return null;
+        }
+
+        return $this->errorResponse('Course not found', 404);
     }
 
     private function loadAndPresentCourse(Request $request, Course $course): void
@@ -334,6 +361,7 @@ class CourseController extends Controller
         }
 
         $query = Course::where('id', '!=', $courseId)->publiclyListed();
+        \App\Support\LocaleListing::constrainCourses($query);
 
         // Find related courses by subject, level, or educational stage
         $query->where(function ($q) use ($currentCourse) {
@@ -549,6 +577,7 @@ class CourseController extends Controller
         ])
         ->featured()
         ->publiclyListed()
+        ->tap(fn ($query) => \App\Support\LocaleListing::constrainCourses($query))
         ->orderBy('sort_order')
         ->limit(10)
         ->get();

@@ -27,6 +27,7 @@
 
           <!-- User Menu -->
           <div class="flex items-center space-x-6" :class="{ 'space-x-reverse': isRTL }">
+            <ContentLocaleSwitcher />
             <LanguageSwitcher />
             <span class="text-sm text-secondary-700 font-medium">{{ authStore.user?.name || $t('roles.student') }}</span>
             <button
@@ -143,6 +144,7 @@ import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { useSiteBrand } from '@/composables/useSiteBrand'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
 
 const { brand, brandName, tileColor } = useSiteBrand()
 const brandInitial = computed(() => (brandName.value || '?').trim().charAt(0))

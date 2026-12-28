@@ -36,20 +36,19 @@ class TranslationApiReadTest extends TestCase
             ->assertJsonPath('data.data.0.title', 'English title');
     }
 
-    public function test_course_list_falls_back_to_instructional_language(): void
+    public function test_course_list_omits_records_missing_the_requested_locale(): void
     {
         $teacher = $this->makeUser('teacher');
         $this->makeCourse($teacher, [
             'language_code' => 'ar',
+            'title' => 'عربي فقط',
             'title_ar' => 'عربي فقط',
             'title_en' => null,
         ]);
 
-        $this->getJson('/api/courses', ['X-Content-Locale' => 'en'])
+        $this->getJson('/api/courses?locale=en')
             ->assertOk()
-            ->assertJsonPath('data.data.0.translation.is_fallback', true)
-            ->assertJsonPath('data.data.0.translation.resolved_locale', 'ar')
-            ->assertJsonPath('data.data.0.title', 'عربي فقط');
+            ->assertJsonPath('data.data', []);
     }
 
     public function test_stored_translations_override_legacy_for_same_locale(): void
@@ -88,7 +87,7 @@ class TranslationApiReadTest extends TestCase
         $tax = $this->taxonomy();
         $tax['stage']->update(['name_ar' => 'مرحلة عربية', 'name_en' => 'Stage EN']);
         $tax['subject']->update(['name_ar' => 'مادة عربية', 'name_en' => 'Subject EN']);
-        $course = $this->makeCourse($teacher, ['status' => 'published', 'published_at' => now()]);
+        $course = $this->makeCourse($teacher, ['status' => 'published', 'published_at' => now(), 'title_en' => 'Course EN']);
 
         $this->getJson("/api/courses/{$course->id}", ['X-Content-Locale' => 'en'])
             ->assertOk()

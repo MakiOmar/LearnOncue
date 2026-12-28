@@ -15,6 +15,7 @@
             <span class="px-2 py-1 text-xs bg-white/15 rounded-full font-medium">{{ $t('roles.teacher') }}</span>
           </div>
           <div class="flex items-center gap-4">
+            <ContentLocaleSwitcher inverse />
             <LanguageSwitcher inverse />
             <span class="text-sm font-medium">{{ authStore.user?.name || $t('roles.teacher') }}</span>
             <button @click="logout" class="text-sm border border-white/30 rounded-xl px-3 py-2">
@@ -81,6 +82,7 @@ import { onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
 import { useSiteBrand } from '@/composables/useSiteBrand'
 
 const authStore = useAuthStore()

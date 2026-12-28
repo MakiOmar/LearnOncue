@@ -171,6 +171,12 @@ class LessonController extends Controller
         $lesson->load('course:id,title,title_ar,title_en,instructor_id,language_code');
         $forPublic = ! app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
         $lesson = TranslationApiHelper::presentLessonModel($lesson, $request, $forPublic);
+        if ($forPublic && ! \App\Support\LocaleListing::courseHasLocale($lesson)) {
+            $enrolled = $user && $lesson->course && $lesson->course->isEnrolledBy($user->id);
+            if (! $enrolled) {
+                return $this->errorResponse('Lesson not found', 404);
+            }
+        }
 
         return $this->successResponse($lesson, 'Lesson retrieved successfully');
     }

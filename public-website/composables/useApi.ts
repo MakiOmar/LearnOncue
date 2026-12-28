@@ -27,6 +27,7 @@ export const useApi = () => {
       const contentLocale = locale.value || useLocale().getCurrentLocale()
       config.headers['Accept-Language'] = contentLocale
       config.headers['X-Content-Locale'] = contentLocale
+      config.params = { locale: contentLocale, ...(config.params || {}) }
 
       return config
     },

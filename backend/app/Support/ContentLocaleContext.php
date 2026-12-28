@@ -9,6 +9,7 @@ class ContentLocaleContext
     public function __construct(
         public readonly ?string $requested,
         public readonly string $resolved,
+        public readonly bool $mismatched = false,
     ) {}
 
     public static function fromContainer(): self

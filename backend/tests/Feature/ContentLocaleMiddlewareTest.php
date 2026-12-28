@@ -27,6 +27,16 @@ class ContentLocaleMiddlewareTest extends TestCase
         });
     }
 
+    public function test_query_locale_wins_over_the_header(): void
+    {
+        $this->getJson('/api/__test/content-locale?locale=en', [
+            'X-Content-Locale' => 'ar',
+        ])
+            ->assertOk()
+            ->assertJsonPath('requested', 'en')
+            ->assertJsonPath('resolved', 'en');
+    }
+
     public function test_resolves_explicit_content_locale_header(): void
     {
         $this->getJson('/api/__test/content-locale', [

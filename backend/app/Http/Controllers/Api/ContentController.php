@@ -40,6 +40,10 @@ class ContentController extends Controller
             $query->where(fn ($q) => $q->where('title_ar', 'like', $like)->orWhere('title_en', 'like', $like));
         }
 
+        if (! \App\Support\RoleHelper::isTeacher($user) || \App\Support\RoleHelper::isAdmin($user)) {
+            \App\Support\LocaleListing::constrainContent($query);
+        }
+
         Pagination::sort($query, $request, ['title_ar', 'title_en', 'status', 'duration', 'created_at']);
 
         $content = $query->paginate(Pagination::perPage($request));

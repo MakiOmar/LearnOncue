@@ -34,6 +34,7 @@ class SubjectController extends Controller
             $query->where('teaching_language', $request->teaching_language);
         }
 
+        \App\Support\LocaleListing::constrainBilingualNames($query);
         $subjects = $query->get();
         return $this->successResponse($subjects, 'Subjects retrieved successfully');
     }

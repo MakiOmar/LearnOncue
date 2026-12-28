@@ -16,7 +16,9 @@ class SchoolTypeController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $schoolTypes = SchoolType::orderByRaw('COALESCE(sort_order, 999999) ASC')
+            $schoolTypeQuery = SchoolType::query();
+            \App\Support\LocaleListing::constrainBilingualNames($schoolTypeQuery);
+            $schoolTypes = $schoolTypeQuery->orderByRaw('COALESCE(sort_order, 999999) ASC')
                                    ->orderBy('name_en', 'asc')
                                    ->get();
             

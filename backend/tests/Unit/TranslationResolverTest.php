@@ -25,7 +25,7 @@ class TranslationResolverTest extends TestCase
         $this->resolver = app(TranslationResolver::class);
     }
 
-    public function test_learning_content_falls_back_to_course_instructional_locale(): void
+    public function test_learning_content_does_not_fall_back_to_course_instructional_locale(): void
     {
         $rows = new Collection([
             new CourseTranslation(['locale' => 'ar', 'title' => 'عربي', 'description' => null]),
@@ -40,13 +40,12 @@ class TranslationResolverTest extends TestCase
             forPublic: true,
         );
 
-        $this->assertFalse($result->isMissing);
-        $this->assertTrue($result->isFallback);
-        $this->assertSame('ar', $result->resolvedLocale);
-        $this->assertSame('عربي', $result->fields['title']);
+        $this->assertTrue($result->isMissing);
+        $this->assertFalse($result->isFallback);
+        $this->assertNull($result->resolvedLocale);
     }
 
-    public function test_reference_entity_falls_back_to_deployment_default(): void
+    public function test_reference_entity_does_not_fall_back_to_deployment_default(): void
     {
         $rows = new Collection([
             new EducationalStageTranslation(['locale' => 'ar', 'name' => 'ابتدائي', 'description' => null]),
@@ -61,8 +60,9 @@ class TranslationResolverTest extends TestCase
             forPublic: true,
         );
 
-        $this->assertSame('ar', $result->resolvedLocale);
-        $this->assertTrue($result->isFallback);
+        $this->assertTrue($result->isMissing);
+        $this->assertNull($result->resolvedLocale);
+        $this->assertFalse($result->isFallback);
     }
 
     public function test_incomplete_rows_are_not_served_publicly(): void
@@ -81,7 +81,8 @@ class TranslationResolverTest extends TestCase
             forPublic: true,
         );
 
-        $this->assertSame('ar', $result->resolvedLocale);
+        $this->assertTrue($result->isMissing);
+        $this->assertNull($result->resolvedLocale);
         $this->assertSame(['ar'], $result->availableLocales);
     }
 

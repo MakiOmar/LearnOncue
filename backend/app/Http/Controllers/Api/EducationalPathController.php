@@ -32,6 +32,7 @@ class EducationalPathController extends Controller
             $query->where('path_type', $request->path_type);
         }
 
+        \App\Support\LocaleListing::constrainReference($query);
         $paths = $query->get();
         TranslationApiHelper::presentEducationalPaths($paths, $request);
 

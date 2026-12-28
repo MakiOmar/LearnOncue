@@ -41,6 +41,7 @@ class LevelController extends Controller
             $query->where('level_number', $request->level_number);
         }
 
+        \App\Support\LocaleListing::constrainReference($query);
         $levels = $query->ordered()->get();
         TranslationApiHelper::presentLevels($levels, $request);
 

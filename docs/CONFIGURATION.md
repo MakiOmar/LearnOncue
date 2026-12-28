@@ -59,6 +59,10 @@ Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a brows
 
 `CORS_MAX_AGE` (default `3600`) is how long browsers may cache a preflight. Leave it at an hour or more so mutating calls from the dashboard do not pay a fresh OPTIONS round-trip every time. Set `0` only when debugging CORS.
 
+## Content locale
+
+Presentation locale is independent of a course `language_code`. Clients send `?locale=` and may also send `X-Content-Locale`. When both are present, the query value wins. Listings return only records that have content in that locale. A public course or lesson show with no content in the requested locale returns `404`. Teacher `mine` lists and a student's enrolled courses stay visible after a language switch. The dashboard content-language control is separate from the interface language.
+
 ## Rate limits
 
 Named limiters live in `config/http-rate-limits.php`.
