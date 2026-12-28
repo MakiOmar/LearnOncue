@@ -28,8 +28,12 @@ class CourseController extends Controller
      */
     public function index(Request $request)
     {
+        $user = $request->user('sanctum');
+        $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && $request->boolean('mine'));
+        $instructorColumns = $forPublic ? 'instructor:id,name,profile_image' : 'instructor:id,name,email,profile_image';
+
         $query = Course::with([
-            'instructor:id,name,email',
+            $instructorColumns,
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
@@ -38,12 +42,13 @@ class CourseController extends Controller
             'currency:id,code,symbol,symbol_ar',
         ]);
 
-        $user = $request->user('sanctum');
         if (! RoleHelper::isAdmin($user)) {
             if (RoleHelper::isTeacher($user) && $request->boolean('mine')) {
                 $query->where('instructor_id', $user->id);
+            } elseif ($request->boolean('enrolled')) {
+                $query->published();
             } else {
-                $query->where('status', 'published');
+                $query->publiclyListed();
             }
         }
 
@@ -112,7 +117,6 @@ class CourseController extends Controller
 
         $courses = $query->paginate(Pagination::perPage($request));
 
-        $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && $request->boolean('mine'));
         TranslationApiHelper::eagerLoadCourseTranslations($courses);
         $courses->setCollection(
             TranslationApiHelper::presentCourses($courses->getCollection(), $request, $forPublic)
@@ -305,22 +309,35 @@ class CourseController extends Controller
 
     private function loadAndPresentCourse(Request $request, Course $course): void
     {
+        $manager = TranslationApiHelper::canManageCourse($request, $course);
+        $instructorColumns = $manager ? 'instructor:id,name,email,profile_image' : 'instructor:id,name,profile_image';
+
         $course->load([
-            'instructor:id,name,email,profile_image',
+            $instructorColumns,
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en',
             'language:code,name,native_name,is_rtl',
             'educationalPaths:id,name,name_ar,name_en,educational_stage_id',
-            'lessons' => function ($query) {
+            'lessons' => function ($query) use ($manager) {
                 $query->orderBy('order_index');
+                if (! $manager) {
+                    $query->published()->select([
+                        'id', 'course_id', 'title', 'title_ar', 'title_en', 'description', 'description_ar', 'description_en',
+                        'slug', 'type', 'duration_minutes', 'order_index', 'is_preview', 'is_free', 'is_published', 'status',
+                    ]);
+                }
             },
-            'quizzes',
-            'enrollments' => function ($query) {
-                $query->where('status', 'active')->count();
+            'quizzes' => function ($query) use ($manager) {
+                if (! $manager) {
+                    $query->published()->select([
+                        'id', 'course_id', 'lesson_id', 'title', 'title_ar', 'title_en', 'type', 'status', 'time_limit_minutes', 'passing_score',
+                    ]);
+                }
             },
         ]);
+        $course->loadCount(['enrollments as active_enrollments_count' => fn ($query) => $query->where('status', 'active')]);
 
         $adminExact = TranslationApiHelper::canManageCourse($request, $course);
         $forPublic = ! $adminExact;
@@ -335,9 +352,11 @@ class CourseController extends Controller
 
         $presenter->attachCourseTranslation($course, $adminExact, $forPublic);
         if ($course->relationLoaded('lessons')) {
-            $course->setRelation('lessons', $course->lessons->map(
-                fn ($lesson) => $presenter->attachLessonTranslation($lesson, $course->language_code, $adminExact, $forPublic)
-            ));
+            $course->setRelation('lessons', $course->lessons->map(function ($lesson) use ($presenter, $course, $adminExact, $forPublic) {
+                $presented = $presenter->attachLessonTranslation($lesson, $course->language_code, $adminExact, $forPublic);
+
+                return $adminExact ? $presented : $presented->hideBodyFields();
+            }));
         }
 
         TranslationApiHelper::presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
@@ -349,7 +368,6 @@ class CourseController extends Controller
     public function related(Request $request)
     {
         $courseId = $request->get('course_id');
-        $limit = $request->get('limit', 5);
         $include = $request->get('include', '');
 
         if (!$courseId) {
@@ -357,15 +375,13 @@ class CourseController extends Controller
         }
 
         // Get the current course to find related courses
+        $limit = max(1, min(20, (int) $request->get('limit', 5)));
         $currentCourse = Course::find($courseId);
-        if (!$currentCourse) {
+        if (!$currentCourse || ! $this->canViewCourse($request, $currentCourse)) {
             return $this->errorResponse('Course not found', 404);
         }
 
-        $query = Course::where('id', '!=', $courseId)
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
-            ->where('published_at', '<=', now());
+        $query = Course::where('id', '!=', $courseId)->publiclyListed();
 
         // Find related courses by subject, level, or educational stage
         $query->where(function ($q) use ($currentCourse) {
@@ -381,7 +397,9 @@ class CourseController extends Controller
             $validIncludes = array_intersect($includes, $allowedIncludes);
             
             if (!empty($validIncludes)) {
-                $query->with($validIncludes);
+                $query->with(array_map(function ($include) {
+                    return $include === 'instructor' ? 'instructor:id,name,profile_image' : $include;
+                }, $validIncludes));
             }
         }
 
@@ -618,14 +636,14 @@ class CourseController extends Controller
     public function featured()
     {
         $courses = Course::with([
-            'instructor:id,name,email,profile_image',
+            'instructor:id,name,profile_image',
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en'
         ])
         ->featured()
-        ->published()
+        ->publiclyListed()
         ->orderBy('sort_order')
         ->limit(10)
         ->get();
@@ -800,12 +818,17 @@ class CourseController extends Controller
 
     private function canViewCourse(Request $request, Course $course): bool
     {
-        if ($course->status === 'published') {
+        $user = $request->user('sanctum') ?? $request->user();
+        $access = app(LessonAccessService::class);
+
+        if ($access->canManageCourse($user, $course)) {
             return true;
         }
 
-        $user = $request->user('sanctum') ?? $request->user();
+        if ($user && $access->isEnrolled($user, $course) && $course->isPublished()) {
+            return true;
+        }
 
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        return $course->isPubliclyListed();
     }
 }

@@ -33,17 +33,28 @@ class QuizController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Quiz::with([
+        $user = $request->user();
+        $with = [
             'course:id,title,title_ar,title_en,instructor_id,language_code',
             'lesson:id,title,title_ar,title_en',
-            'questions:id,quiz_id,question,type,points,order_index',
-        ]);
+        ];
+        if (\App\Support\RoleHelper::isAdmin($user) || \App\Support\RoleHelper::isTeacher($user)) {
+            $with[] = 'questions:id,quiz_id,question,type,points,order_index';
+        }
+        $query = Quiz::with($with);
 
-        $user = $request->user();
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
             $query->where(function ($q) use ($user) {
                 $q->whereHas('course', fn ($course) => $course->where('instructor_id', $user->id))
                     ->orWhereHas('lesson.course', fn ($course) => $course->where('instructor_id', $user->id));
+            });
+        } elseif (! \App\Support\RoleHelper::isAdmin($user)) {
+            $query->published()->where(function ($visible) use ($user) {
+                $visible->whereHas('course.enrollments', function ($enrollment) use ($user) {
+                    $enrollment->where('user_id', $user->id)->where('status', 'active');
+                })->orWhereHas('lesson.course.enrollments', function ($enrollment) use ($user) {
+                    $enrollment->where('user_id', $user->id)->where('status', 'active');
+                });
             });
         }
 
@@ -157,8 +168,6 @@ class QuizController extends Controller
      */
     public function show(Request $request, Quiz $quiz)
     {
-        $this->ensureLessonQuizPublished($quiz);
-
         $user = $request->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
 
@@ -279,8 +288,6 @@ class QuizController extends Controller
      */
     public function take(Quiz $quiz)
     {
-        $this->ensureLessonQuizPublished($quiz);
-
         $user = request()->user('sanctum') ?? auth()->user();
 
         if (! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
@@ -317,6 +324,9 @@ class QuizController extends Controller
     {
         $user = $request->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
+        if (! $isManager && ! $quiz->isPublished()) {
+            return $this->errorResponse('Quiz not found', 404);
+        }
 
         if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
             return $this->errorResponse('Access denied to this quiz', 403);
@@ -346,7 +356,9 @@ class QuizController extends Controller
      */
     public function start(Request $request, Quiz $quiz)
     {
-        $this->ensureLessonQuizPublished($quiz);
+        if (! $quiz->isPublished()) {
+            return $this->errorResponse('Quiz not found', 404);
+        }
 
         $userId = $request->user()->id;
 
@@ -565,8 +577,12 @@ class QuizController extends Controller
             })->all();
         }
 
+        $quizPayload = $quiz->show_correct_answers
+            ? $quiz->load('questions.options')
+            : $quiz->load(['questions' => fn ($query) => $query->select('id', 'quiz_id', 'question', 'type', 'points', 'order_index')]);
+
         return $this->successResponse([
-            'quiz' => $quiz->load('questions.options'),
+            'quiz' => $quizPayload,
             'attempt' => $attempt,
             'detailed_results' => $detailedResults,
             'result' => [
@@ -582,8 +598,12 @@ class QuizController extends Controller
     /**
      * Essay grading queue for a quiz.
      */
-    public function gradeQueue(Quiz $quiz)
+    public function gradeQueue(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $attempts = $quiz->attempts()
             ->where('status', 'completed')
             ->with(['user:id,name,email', 'quiz.questions'])
@@ -687,8 +707,12 @@ class QuizController extends Controller
     /**
      * Get quiz statistics.
      */
-    public function stats(Quiz $quiz)
+    public function stats(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $stats = [
             'total_attempts' => $quiz->attempts()->count(),
             'completed_attempts' => $quiz->attempts()->where('status', 'completed')->count(),
@@ -710,12 +734,25 @@ class QuizController extends Controller
 
     public function byCourse(Request $request, $courseId)
     {
-        $quizzes = Quiz::with(['lesson:id,title,title_ar,title_en', 'course:id,language_code,instructor_id'])
-            ->where('course_id', $courseId)
-            ->orderBy('created_at', 'desc')
-            ->get();
-
         $user = $request->user('sanctum') ?? $request->user();
+        $course = Course::findOrFail($courseId);
+        $manager = $user && $this->gradingService->userCanManageQuiz(
+            Quiz::make(['course_id' => $course->id]),
+            (int) $user->id
+        );
+        if (! $manager) {
+            $manager = app(\App\Services\LessonAccessService::class)->canManageCourse($user, $course);
+        }
+        $query = Quiz::with(['lesson:id,title,title_ar,title_en', 'course:id,language_code,instructor_id'])
+            ->where('course_id', $courseId)
+            ->orderBy('created_at', 'desc');
+        if (! $manager) {
+            if (! $user || ! app(\App\Services\LessonAccessService::class)->isEnrolled($user, $course) || ! $course->isPublished()) {
+                return $this->errorResponse('Course not found', 404);
+            }
+            $query->published();
+        }
+        $quizzes = $query->get();
         TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
 
         return $this->successResponse($quizzes, 'Course quizzes retrieved successfully');
@@ -723,12 +760,19 @@ class QuizController extends Controller
 
     public function byLesson(Request $request, $lessonId)
     {
-        $quizzes = Quiz::with(['course:id,language_code,instructor_id'])
-            ->where('lesson_id', $lessonId)
-            ->orderBy('created_at', 'desc')
-            ->get();
-
         $user = $request->user('sanctum') ?? $request->user();
+        $lesson = \App\Models\Lesson::with('course')->findOrFail($lessonId);
+        $manager = app(\App\Services\LessonAccessService::class)->canManageCourse($user, $lesson->course);
+        if (! $manager && ! app(\App\Services\LessonAccessService::class)->canReadLesson($user, $lesson)) {
+            return $this->errorResponse('Lesson not found', 404);
+        }
+        $query = Quiz::with(['course:id,language_code,instructor_id'])
+            ->where('lesson_id', $lessonId)
+            ->orderBy('created_at', 'desc');
+        if (! $manager) {
+            $query->published();
+        }
+        $quizzes = $query->get();
         TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
 
         return $this->successResponse($quizzes, 'Lesson quizzes retrieved successfully');
@@ -850,6 +894,10 @@ class QuizController extends Controller
      */
     public function reorderQuestions(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $validated = $request->validate([
             'order' => 'required|array',
             'order.*' => 'integer|exists:quiz_questions,id',
@@ -915,8 +963,12 @@ class QuizController extends Controller
     /**
      * Export completed attempts as CSV (admin/teacher).
      */
-    public function exportAttempts(Quiz $quiz)
+    public function exportAttempts(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $attempts = $quiz->attempts()
             ->with('user:id,name,email')
             ->where('status', 'completed')

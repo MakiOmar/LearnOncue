@@ -12,29 +12,37 @@ class LessonAccessService
 {
     public function canReadLesson(?User $user, Lesson $lesson): bool
     {
-        $lesson->loadMissing('course');
+        $lesson->loadMissing('course.instructor');
 
         if ($this->canManageCourse($user, $lesson->course)) {
             return true;
         }
 
-        if ($lesson->is_preview || $lesson->is_free) {
-            return true;
-        }
-
-        if ($user === null) {
+        if (! $lesson->isPublished() || ! $lesson->course?->isPublished()) {
             return false;
         }
 
-        return $this->isEnrolled($user, $lesson->course);
+        if ($user !== null && $this->isEnrolled($user, $lesson->course)) {
+            return true;
+        }
+
+        if (! $lesson->course->isPubliclyListed()) {
+            return false;
+        }
+
+        return (bool) $lesson->is_preview || (bool) $lesson->is_free;
     }
 
     public function canReadQuiz(?User $user, Quiz $quiz): bool
     {
-        $quiz->loadMissing(['course', 'lesson.course']);
+        $quiz->loadMissing(['course.instructor', 'lesson.course.instructor']);
 
         if ($quiz->lesson) {
-            return $this->canReadLesson($user, $quiz->lesson);
+            if (! $this->canReadLesson($user, $quiz->lesson)) {
+                return false;
+            }
+
+            return $this->canManageCourse($user, $quiz->lesson->course) || $quiz->isPublished();
         }
 
         $course = $quiz->course;
@@ -46,11 +54,15 @@ class LessonAccessService
             return true;
         }
 
-        if ($user === null) {
+        if (! $quiz->isPublished() || ! $course->isPublished()) {
             return false;
         }
 
-        return $this->isEnrolled($user, $course);
+        if ($user !== null && $this->isEnrolled($user, $course)) {
+            return true;
+        }
+
+        return false;
     }
 
     public function canManageCourse(?User $user, ?Course $course): bool

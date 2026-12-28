@@ -25,6 +25,8 @@ class ContentController extends Controller
         $user = $request->user();
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
             $query->where('teacher_id', $user->id);
+        } elseif (! \App\Support\RoleHelper::isAdmin($user)) {
+            $query->where('status', 'published');
         }
 
         foreach (['subject_id', 'educational_stage_id', 'status', 'teaching_language'] as $filter) {
@@ -79,6 +81,9 @@ class ContentController extends Controller
     {
         $user = $request->user();
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
+            return $this->errorResponse('Content not found', 404);
+        }
+        if (! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user) && $content->status !== 'published') {
             return $this->errorResponse('Content not found', 404);
         }
 

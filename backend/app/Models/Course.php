@@ -157,6 +157,33 @@ class Course extends Model
             ->where('published_at', '<=', now());
     }
 
+    public function scopePubliclyListed($query)
+    {
+        return $query->published()->whereHas('instructor', function ($instructor) {
+            $instructor->whereIn('role', ['teacher', 'school_teacher'])
+                ->where('approval_status', 'approved')
+                ->where('is_active', true);
+        });
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
+    public function isPubliclyListed(): bool
+    {
+        $this->loadMissing('instructor');
+
+        return $this->isPublished()
+            && $this->instructor
+            && in_array($this->instructor->role, ['teacher', 'school_teacher'], true)
+            && $this->instructor->approval_status === 'approved'
+            && (bool) $this->instructor->is_active;
+    }
+
     public function scopeFeatured($query)
     {
         return $query->where('is_featured', true);

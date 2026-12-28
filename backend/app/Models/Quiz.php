@@ -83,6 +83,13 @@ class Quiz extends Model
             ->where('published_at', '<=', now());
     }
 
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
     public function scopeByCourse($query, $courseId)
     {
         return $query->where('course_id', $courseId);
