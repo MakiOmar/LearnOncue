@@ -34,7 +34,6 @@ return [
         'school_type_id',
         'level_id',
         'subject_id',
-        'instructor_id',
         'exclude_description',
         'include',
         'course_id',

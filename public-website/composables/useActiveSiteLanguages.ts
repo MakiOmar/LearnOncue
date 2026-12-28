@@ -61,9 +61,17 @@ export const useActiveSiteLanguages = () => {
         const config = useRuntimeConfig()
         const base = import.meta.server ? config.public.apiServerBase : config.public.apiBase
         const fetcher = import.meta.server ? useRequestFetch() : $fetch
+        const contentLocale = useContentLocale().locale.value || 'ar'
         const response = await fetcher<{ success?: boolean; data?: SiteLanguage[] }>(
           `${base}/languages`,
-          { headers: { Accept: 'application/json' } },
+          {
+            params: { locale: contentLocale },
+            headers: {
+              Accept: 'application/json',
+              'Accept-Language': contentLocale,
+              'X-Content-Locale': contentLocale,
+            },
+          },
         )
         const list = response?.data ?? []
         const normalized = Array.isArray(list) ? list : []

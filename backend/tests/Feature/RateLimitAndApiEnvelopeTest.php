@@ -101,6 +101,7 @@ class RateLimitAndApiEnvelopeTest extends TestCase
         $response->assertHeader('X-Content-Type-Options', 'nosniff');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->assertHeader('X-Frame-Options', 'DENY');
+        $this->assertFalse($response->headers->has('X-Powered-By'));
     }
 
     public function test_per_page_is_capped(): void

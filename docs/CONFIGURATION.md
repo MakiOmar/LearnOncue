@@ -63,7 +63,7 @@ Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a brows
 
 ## Public cache
 
-Guest `GET` responses on the allowlisted public catalogue routes send `Cache-Control: public, s-maxage=60, stale-while-revalidate=30` when the status is `200`. `HTTP_CACHE_S_MAXAGE` and `HTTP_CACHE_STALE_WHILE_REVALIDATE` override those values. Missing records, authenticated requests, and requests whose `?locale=` disagrees with `X-Content-Locale` stay `private, no-store`. A bare invalid `Authorization` header does not disable the public cache.
+Guest `GET` responses on the allowlisted public catalogue routes send `Cache-Control: public, s-maxage=60, stale-while-revalidate=30` when the status is `200` **and** the request URL itself carries `?locale=` matching the resolved locale. `HTTP_CACHE_S_MAXAGE` and `HTTP_CACHE_STALE_WHILE_REVALIDATE` override those values. The API still sends `Vary: X-Content-Locale` on those shareable responses, but Hostinger CDN keys on the URL and ignores that custom header, so locale must be in the query string. Header-only locale requests, missing records, authenticated requests, requests whose `?locale=` disagrees with `X-Content-Locale`, and requests with query keys outside `config/http-cache.php` stay `private, no-store`. A bare invalid `Authorization` header does not disable the public cache.
 
 ## Content locale
 

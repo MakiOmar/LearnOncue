@@ -58,4 +58,4 @@ Run `cd backend && php artisan test` before claiming a backend change works. For
 
 Do not deploy from a Cloud Agent unless the user asks. If they do, follow `learnoncue-deploy`. Cloud VMs are Linux: use `ssh`/`scp`, not PuTTY. Read deploy credentials from Cloud Agent secrets, never from a Windows path and never paste them into chat.
 
-Skip the production database dump unless the user explicitly asks for a backup.
+Deploys dump the production database before any migration, following `learnoncue-deploy`. Do not dump production outside a deploy unless the user explicitly asks for a backup.

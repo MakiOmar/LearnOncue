@@ -43,11 +43,7 @@ class ApplyPublicCache
 
     private function cacheable(Request $request): bool
     {
-        if (! $this->shareable($request) || ! $this->queryAllowed($request)) {
-            return false;
-        }
-
-        return true;
+        return $this->shareable($request);
     }
 
     private function shareable(Request $request): bool
@@ -61,7 +57,32 @@ class ApplyPublicCache
             return false;
         }
 
+        if (! $this->urlLocaleMatchesResolved($request, $context)) {
+            return false;
+        }
+
+        if (! $this->queryAllowed($request)) {
+            return false;
+        }
+
         return $request->user('sanctum') === null;
+    }
+
+    private function urlLocaleMatchesResolved(Request $request, ?ContentLocaleContext $context): bool
+    {
+        $queryLocale = $this->normalizeLocale($request->query('locale'));
+        if ($queryLocale === null || $context === null) {
+            return false;
+        }
+
+        return $queryLocale === $context->resolved;
+    }
+
+    private function normalizeLocale(mixed $value): ?string
+    {
+        $locale = strtolower(substr(trim((string) $value), 0, 5));
+
+        return $locale === '' ? null : $locale;
     }
 
     private function allowlisted(Request $request): bool
