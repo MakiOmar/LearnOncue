@@ -9,10 +9,32 @@
     "admin_panel": "لوحة الإدارة",
     "teacher_panel": "لوحة المعلم",
     "student_panel": "لوحة الطالب",
-    "search_placeholder": "ابحث عن دورة"
+    "search_placeholder": "ابحث عن دورة",
+    "menu": "القائمة"
   },
   "home": {
-    "platform_tagline": "منصة تعليمية"
+    "platform_tagline": "منصة تعليمية",
+    "stages_title": "المراحل التعليمية",
+    "no_stages": "لا توجد مراحل معروضة حالياً.",
+    "view_all_teachers": "كل المعلمين",
+    "no_teachers": "لا يوجد معلمون معتمدون حالياً.",
+    "no_published_courses": "لا توجد دورات منشورة حالياً.",
+    "why_title": "لماذا {name}؟",
+    "teacher_banner_title": "هل أنت معلم؟",
+    "teacher_banner_subtitle": "أنشئ حساب معلم، وبعد الاعتماد انشر دوراتك في الكتالوج الموحد.",
+    "register_as_teacher": "سجّل كمعلم",
+    "stat_certified_teachers": "معلمون معتمدون",
+    "stat_published_courses": "دورات منشورة",
+    "stat_published_lessons": "دروس منشورة",
+    "stat_enrolled_students": "طلاب مسجلون",
+    "feature_recorded_title": "دروس مسجلة",
+    "feature_recorded_desc": "شاهد الدروس في أي وقت مع متابعة تقدمك.",
+    "feature_quizzes_title": "اختبارات",
+    "feature_quizzes_desc": "اختبارات مرتبطة بالدورات لقياس الفهم.",
+    "feature_teacher_owned_title": "دورات يملكها المعلمون",
+    "feature_teacher_owned_desc": "كل دورة يديرها معلمها المعتمد.",
+    "feature_manual_payment_title": "طلب دفع يدوي",
+    "feature_manual_payment_desc": "الاشتراك في الدورات المدفوعة عبر طلب دفع يراجعه المعلم أو الإدارة."
   },
   "errors": {
     "page_not_found_title": "الصفحة غير موجودة",
@@ -70,7 +92,8 @@
     "title": "LearnOnCue - بوابتك للتميز",
     "subtitle": "منصة تعليمية شاملة للمدارس المصرية مع معلمين خبراء وتعلم مرن",
     "browse_courses": "تصفح الدورات",
-    "get_started": "ابدأ الآن"
+    "get_started": "ابدأ الآن",
+    "join_as_teacher": "انضم كمعلم"
   },
   "features": {
     "title": "لماذا تختار LearnOnCue؟",
@@ -85,6 +108,7 @@
     "all_courses": "جميع الدورات",
     "discover_courses_subtitle": "اعثر على الدورة المثالية لاحتياجاتك التعليمية",
     "students": "طالب",
+    "lessons_count": "{count} درس",
     "free": "مجاني",
     "featured": "مميز",
     "duration": "المدة",
@@ -248,7 +272,12 @@
     "privacy_policy": "سياسة الخصوصية",
     "terms_of_service": "شروط الخدمة",
     "faq": "الأسئلة الشائعة",
-    "all_rights_reserved": "جميع الحقوق محفوظة"
+    "all_rights_reserved": "جميع الحقوق محفوظة",
+    "stages": "المراحل",
+    "facebook": "فيسبوك",
+    "x": "إكس",
+    "youtube": "يوتيوب",
+    "instagram": "إنستغرام"
   },
   "common": {
     "loading": "جاري التحميل...",
@@ -324,7 +353,12 @@
     "title": "للمعلمين",
     "subtitle": "قم بتمكين طلابك مع LearnOnCue",
     "description": "انضم إلى مجتمعنا من المعلمين المتحمسين وأحدث فرقاً في حياة الطلاب. توفر منصتنا لك الأدوات والموارد التي تحتاجها لإنشاء دورات جذابة وتتبع تقدم الطلاب وتقديم تجارب تعليمية استثنائية.",
-    "get_started": "ابدأ كمعلم"
+    "get_started": "ابدأ كمعلم",
+    "certified_title": "المعلمون المعتمدون",
+    "catalog_subtitle": "تعرّف على المعلمين الذين ينشرون دوراتهم في الكتالوج.",
+    "empty": "لا يوجد معلمون معتمدون حالياً.",
+    "view_courses": "عرض الدورات",
+    "courses_students_line": "{courses} دورة · {students} طالب"
   },
   "contact": {
     "title": "اتصل بنا",

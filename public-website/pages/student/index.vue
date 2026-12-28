@@ -91,10 +91,10 @@
                       <div class="h-2 bg-teal-600 rounded-full" :style="{ width: `${course.progress_percentage || course.enrollment?.progress_percentage || 0}%` }"></div>
                     </div>
                     <NuxtLink
-                      :to="`/courses/${course.slug}`"
+                      :to="localePath(`/courses/${course.slug}`)"
                       class="text-sm font-medium text-teal-700"
                     >
-                      عرض الدورة
+                      {{ $t('dashboard.view_course') }}
                     </NuxtLink>
                   </div>
                 </div>

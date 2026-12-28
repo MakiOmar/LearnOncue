@@ -1,9 +1,9 @@
 <template>
-  <div class="min-h-screen bg-slate-50 flex flex-col">
+  <div class="min-h-screen bg-slate-50 flex flex-col" :dir="pageDir">
     <header class="bg-white border-b border-slate-100">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
         <NuxtLink to="/" class="font-extrabold text-lg text-primary-900">
-          {{ brandName }}
+          {{ displayBrand || 'LearnOnCue' }}
         </NuxtLink>
       </div>
     </header>
@@ -30,9 +30,30 @@ const props = defineProps<{
 }>()
 
 const statusCode = computed(() => props.error?.statusCode ?? 500)
-const { brandName } = useSiteSettings()
+const { settings, load } = useSiteSettings()
+const { locale: contentLocale } = useContentLocale()
+const { t } = useLocale()
+
+await load()
+
+const pageDir = computed(() => (contentLocale.value === 'ar' ? 'rtl' : 'ltr'))
+
+const displayBrand = computed(() => {
+  if (contentLocale.value === 'en') {
+    return settings.value.site_name || settings.value.site_name_ar || ''
+  }
+  return settings.value.site_name_ar || settings.value.site_name || ''
+})
 
 useHead({
-  title: () => `${statusCode.value} - ${brandName.value}`,
+  title: () => {
+    const brand = displayBrand.value
+    const notFound = t('errors.page_not_found_title')
+    return brand ? `${notFound} - ${brand}` : notFound
+  },
+  htmlAttrs: {
+    lang: () => contentLocale.value,
+    dir: () => pageDir.value,
+  },
 })
 </script>

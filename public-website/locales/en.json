@@ -9,10 +9,32 @@
     "admin_panel": "Admin Panel",
     "teacher_panel": "Teacher Panel",
     "student_panel": "Student Panel",
-    "search_placeholder": "Search for a course"
+    "search_placeholder": "Search for a course",
+    "menu": "Menu"
   },
   "home": {
-    "platform_tagline": "Learning platform"
+    "platform_tagline": "Learning platform",
+    "stages_title": "Educational stages",
+    "no_stages": "No stages are listed at the moment.",
+    "view_all_teachers": "All teachers",
+    "no_teachers": "No certified teachers at the moment.",
+    "no_published_courses": "No published courses at the moment.",
+    "why_title": "Why {name}?",
+    "teacher_banner_title": "Are you a teacher?",
+    "teacher_banner_subtitle": "Create a teacher account and, once approved, publish your courses in the unified catalog.",
+    "register_as_teacher": "Register as a teacher",
+    "stat_certified_teachers": "Certified teachers",
+    "stat_published_courses": "Published courses",
+    "stat_published_lessons": "Published lessons",
+    "stat_enrolled_students": "Enrolled students",
+    "feature_recorded_title": "Recorded lessons",
+    "feature_recorded_desc": "Watch lessons anytime while tracking your progress.",
+    "feature_quizzes_title": "Quizzes",
+    "feature_quizzes_desc": "Course-linked quizzes to measure understanding.",
+    "feature_teacher_owned_title": "Teacher-owned courses",
+    "feature_teacher_owned_desc": "Each course is managed by its certified instructor.",
+    "feature_manual_payment_title": "Manual payment requests",
+    "feature_manual_payment_desc": "Paid courses use payment requests reviewed by the teacher or admin."
   },
   "errors": {
     "page_not_found_title": "Page not found",
@@ -70,7 +92,8 @@
     "title": "LearnOnCue - Your Gateway to Excellence",
     "subtitle": "Comprehensive educational platform for Egyptian schools with expert teachers and flexible learning",
     "browse_courses": "Browse Courses",
-    "get_started": "Get Started"
+    "get_started": "Get Started",
+    "join_as_teacher": "Join as a teacher"
   },
   "features": {
     "title": "Why Choose LearnOnCue?",
@@ -85,6 +108,7 @@
     "all_courses": "All Courses",
     "discover_courses_subtitle": "Find the perfect course for your educational needs",
     "students": "students",
+    "lessons_count": "{count} lessons",
     "free": "Free",
     "featured": "Featured",
     "duration": "Duration",
@@ -248,7 +272,12 @@
     "privacy_policy": "Privacy Policy",
     "terms_of_service": "Terms of Service",
     "faq": "FAQ",
-    "all_rights_reserved": "All rights reserved"
+    "all_rights_reserved": "All rights reserved",
+    "stages": "Stages",
+    "facebook": "Facebook",
+    "x": "X",
+    "youtube": "YouTube",
+    "instagram": "Instagram"
   },
   "common": {
     "loading": "Loading...",
@@ -324,7 +353,12 @@
     "title": "For Teachers",
     "subtitle": "Empower your students with LearnOnCue",
     "description": "Join our community of passionate educators and make a difference in students' lives. Our platform provides you with the tools and resources you need to create engaging courses, track student progress, and deliver exceptional educational experiences.",
-    "get_started": "Get Started as a Teacher"
+    "get_started": "Get Started as a Teacher",
+    "certified_title": "Certified Teachers",
+    "catalog_subtitle": "Meet the teachers publishing courses in the catalog.",
+    "empty": "No certified teachers at the moment.",
+    "view_courses": "View courses",
+    "courses_students_line": "{courses} courses · {students} students"
   },
   "contact": {
     "title": "Contact Us",
