@@ -8,7 +8,16 @@
     "profile": "الملف الشخصي",
     "admin_panel": "لوحة الإدارة",
     "teacher_panel": "لوحة المعلم",
-    "student_panel": "لوحة الطالب"
+    "student_panel": "لوحة الطالب",
+    "search_placeholder": "ابحث عن دورة"
+  },
+  "home": {
+    "platform_tagline": "منصة تعليمية"
+  },
+  "errors": {
+    "page_not_found_title": "الصفحة غير موجودة",
+    "page_not_found_message": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "go_home": "العودة للرئيسية"
   },
   "auth": {
     "login": "تسجيل الدخول",

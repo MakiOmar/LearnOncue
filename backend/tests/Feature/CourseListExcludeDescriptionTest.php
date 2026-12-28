@@ -31,6 +31,8 @@ class CourseListExcludeDescriptionTest extends TestCase
         $this->assertNotNull($row);
         $this->assertArrayNotHasKey('description', $row);
         $this->assertArrayNotHasKey('html_description', $row);
+        $this->assertArrayNotHasKey('description_ar', $row);
+        $this->assertArrayNotHasKey('description_en', $row);
         if (isset($row['translation']) && is_array($row['translation'])) {
             $this->assertArrayNotHasKey('description', $row['translation']);
         }

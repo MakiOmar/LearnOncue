@@ -5,8 +5,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const isRtl = to.path === '/en' || to.path.startsWith('/en/') ? false : true
   const lang = isRtl ? 'ar' : 'en'
 
-  const { applyAlternates } = usePublicSeoAlternates(pathWithoutLocalePrefix(to.path))
-  await applyAlternates()
+  const { registerSeoAlternates } = usePublicSeoAlternates(pathWithoutLocalePrefix(to.path))
+  registerSeoAlternates()
 
   useHead({
     htmlAttrs: {
