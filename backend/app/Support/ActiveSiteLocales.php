@@ -18,7 +18,13 @@ class ActiveSiteLocales
         $codes = Cache::remember(self::CACHE_KEY, 3600, function () {
             $active = SiteLanguage::query()->active()->orderBy('sort_order')->pluck('code')->all();
 
-            return $active !== [] ? $active : ['ar', 'en'];
+            if ($active !== []) {
+                return $active;
+            }
+
+            $default = strtolower((string) app(SettingsService::class)->get('default_language', 'ar'));
+
+            return $default !== '' ? [$default] : ['ar'];
         });
 
         return array_values($codes);
