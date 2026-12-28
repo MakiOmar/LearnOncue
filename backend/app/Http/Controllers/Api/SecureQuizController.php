@@ -20,7 +20,6 @@ class SecureQuizController extends Controller
         $this->middleware('sanitize.input');
         $this->middleware('rate.limit.quiz')->only(['start', 'submit']);
         $this->middleware('role:admin,instructor')->only(['store', 'update', 'destroy']);
-        $this->middleware('quiz.ownership')->only(['update', 'destroy']);
     }
 
     /**

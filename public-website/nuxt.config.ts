@@ -96,7 +96,17 @@ export default defineNuxtConfig({
     },
     // Local `nuxt dev` proxies /api and /dashboard. Production Apache/Passenger
     // serves those paths, so the built server must not forward them to localhost.
-    routeRules: process.env.NODE_ENV === 'production' ? {} : {
+    routeRules: process.env.NODE_ENV === 'production' ? {
+      '/**': {
+        headers: {
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'SAMEORIGIN',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+          'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+          'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'
+        }
+      }
+    } : {
       '/api/**': { proxy: 'http://127.0.0.1:8000/api/**' },
       '/dashboard/**': { proxy: 'http://127.0.0.1:5173/dashboard/**' }
     }

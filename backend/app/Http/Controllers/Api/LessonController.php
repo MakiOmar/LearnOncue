@@ -248,7 +248,7 @@ class LessonController extends Controller
             $lesson = Lesson::findOrFail($lesson);
         }
         $lesson->loadMissing('course');
-        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+        if ($request->user()->cannot('delete', $lesson)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 

@@ -22,7 +22,6 @@ class SecureCourseController extends Controller
         $this->middleware('auth:sanctum');
         $this->middleware('sanitize.input');
         $this->middleware('role:admin,instructor')->only(['store', 'update', 'destroy']);
-        $this->middleware('course.ownership')->only(['update', 'destroy']);
     }
 
     /**

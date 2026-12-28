@@ -43,6 +43,29 @@ class PublicCacheHeaderTest extends TestCase
         $this->assertStringContainsString('private', (string) $authenticated->headers->get('Cache-Control'));
     }
 
+    public function test_guest_read_without_query_locale_is_private_even_with_header(): void
+    {
+        $headerOnly = $this->getJson('/api/courses?per_page=11', ['X-Content-Locale' => 'en'])->assertOk();
+        $this->assertStringContainsString('private', (string) $headerOnly->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $headerOnly->headers->get('Cache-Control'));
+        $this->assertStringNotContainsString('public', (string) $headerOnly->headers->get('Cache-Control'));
+
+        $subjects = $this->getJson('/api/subjects', ['X-Content-Locale' => 'en'])->assertOk();
+        $this->assertStringContainsString('private', (string) $subjects->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $subjects->headers->get('Cache-Control'));
+
+        $withQuery = $this->getJson('/api/courses?per_page=11&locale=en', ['X-Content-Locale' => 'en'])->assertOk();
+        $withQuery->assertHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=30');
+        $this->assertStringContainsString('X-Content-Locale', (string) $withQuery->headers->get('Vary'));
+    }
+
+    public function test_unallowlisted_query_keys_stay_private(): void
+    {
+        $response = $this->getJson('/api/courses?locale=ar&instructor_id=1')->assertOk();
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
     public function test_anonymous_authorization_header_does_not_bypass_public_cache(): void
     {
         $this->withHeader('Authorization', 'Bearer not-a-token')

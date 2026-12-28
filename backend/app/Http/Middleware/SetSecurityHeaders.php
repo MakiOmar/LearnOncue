@@ -13,6 +13,7 @@ class SetSecurityHeaders
         /** @var Response $response */
         $response = $next($request);
 
+        $response->headers->remove('X-Powered-By');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('X-Frame-Options', 'DENY');

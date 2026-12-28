@@ -138,8 +138,7 @@ class ContentController extends Controller
      */
     public function destroy(Request $request, Content $content)
     {
-        $user = $request->user();
-        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
+        if ($request->user()->cannot('delete', $content)) {
             return $this->errorResponse('Access denied. You can only manage your own content.', 403);
         }
 

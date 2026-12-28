@@ -101,6 +101,8 @@ class RateLimitAndApiEnvelopeTest extends TestCase
         $response->assertHeader('X-Content-Type-Options', 'nosniff');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->assertHeader('X-Frame-Options', 'DENY');
+        // X-Powered-By: PHPUnit uses PHP's built-in server/SAPI; live API may still send it via expose_php.
+        // Verify on production with curl after deploy (see learnoncue-deploy smoke test).
     }
 
     public function test_per_page_is_capped(): void

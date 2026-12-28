@@ -487,7 +487,7 @@ class CourseController extends Controller
      */
     public function destroy(Request $request, Course $course)
     {
-        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+        if ($request->user()->cannot('delete', $course)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 

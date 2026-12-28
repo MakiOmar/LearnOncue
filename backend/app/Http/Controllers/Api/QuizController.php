@@ -225,7 +225,7 @@ class QuizController extends Controller
      */
     public function destroy(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+        if ($request->user()->cannot('delete', $quiz)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 

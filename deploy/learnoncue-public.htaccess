@@ -12,6 +12,14 @@ SetEnv NUXT_PUBLIC_API_SERVER_BASE https://learnoncueapi.itqandev.com/api
 
 <IfModule mod_headers.c>
   RequestHeader set X-Forwarded-Proto "https"
+
+  # Vue dashboard SPA: Apache serves static files; security headers live here so deploy copies survive.
+  SetEnvIf Request_URI "^/dashboard" dashboard_request
+  Header always set X-Content-Type-Options "nosniff" env=dashboard_request
+  Header always set X-Frame-Options "DENY" env=dashboard_request
+  Header always set Referrer-Policy "strict-origin-when-cross-origin" env=dashboard_request
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" env=dashboard_request
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=dashboard_request
 </IfModule>
 
 RewriteEngine On
