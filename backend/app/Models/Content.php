@@ -26,7 +26,6 @@ class Content extends Model
         'semester_id',
         'path_id',
         'teacher_id',
-        'school_id',
         'teaching_language',
         'status',
         'duration',
@@ -37,6 +36,17 @@ class Content extends Model
     protected $casts = [
         'duration' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Content $content) {
+            foreach (['description_ar', 'description_en'] as $field) {
+                if (is_string($content->{$field})) {
+                    $content->{$field} = \App\Support\HtmlSanitizer::sanitize($content->{$field});
+                }
+            }
+        });
+    }
 
     // Relationships
     public function translations(): HasMany
@@ -72,11 +82,6 @@ class Content extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
-    }
-
-    public function school(): BelongsTo
-    {
-        return $this->belongsTo(School::class);
     }
 
     public function contentTopics(): HasMany
@@ -133,11 +138,6 @@ class Content extends Model
     public function scopeByTeacher($query, $teacherId)
     {
         return $query->where('teacher_id', $teacherId);
-    }
-
-    public function scopeBySchool($query, $schoolId)
-    {
-        return $query->where('school_id', $schoolId);
     }
 
     public function scopeByLanguage($query, $language)

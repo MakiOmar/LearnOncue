@@ -436,7 +436,7 @@ const { data: coursesData, pending: coursesPending } = await useAsyncData(
       const envelope = await $fetch<{ data?: unknown }>(`${baseURL}/courses`, {
         params: {
           status: 'published',
-          language_code: localeCode,
+          locale: localeCode,
           include: 'instructor,subject,educationalStage,level,currency,language',
           exclude_description: true,
         },

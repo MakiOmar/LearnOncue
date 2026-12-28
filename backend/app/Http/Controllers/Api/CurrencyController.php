@@ -87,7 +87,8 @@ class CurrencyController extends Controller
             return $this->successResponse($currency, 'Currency created successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create currency: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create currency', 500);
         }
     }
 
@@ -139,7 +140,8 @@ class CurrencyController extends Controller
             return $this->successResponse($currency, 'Currency updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update currency: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update currency', 500);
         }
     }
 
@@ -175,7 +177,8 @@ class CurrencyController extends Controller
             return $this->successResponse(null, 'Currency deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete currency: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete currency', 500);
         }
     }
 

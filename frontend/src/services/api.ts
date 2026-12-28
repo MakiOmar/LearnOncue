@@ -17,8 +17,10 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const locale = i18n.global.locale.value
+    const contentLocale = localStorage.getItem('contentLocale') || locale
     config.headers['Accept-Language'] = locale
-    config.headers['X-Content-Locale'] = locale
+    config.headers['X-Content-Locale'] = contentLocale
+    config.params = { locale: contentLocale, ...(config.params || {}) }
     const token = localStorage.getItem('auth_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
@@ -63,7 +65,6 @@ export const authAPI = {
     password_confirmation: string
     role: string
     phone?: string
-    school_id?: number
   }) => api.post('/auth/register', userData),
   
   logout: () => api.post('/auth/logout'),

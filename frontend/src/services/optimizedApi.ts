@@ -18,8 +18,10 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const locale = i18n.global.locale.value
+    const contentLocale = localStorage.getItem('contentLocale') || locale
     config.headers['Accept-Language'] = locale
-    config.headers['X-Content-Locale'] = locale
+    config.headers['X-Content-Locale'] = contentLocale
+    config.params = { locale: contentLocale, ...(config.params || {}) }
     const token = localStorage.getItem('auth_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
@@ -162,7 +164,7 @@ export const optimizedApiService = {
   users: {
     getAll: (params?: any) => optimizedApi.getCached('/users', CACHE_KEYS.USERS, { params, ttl: 2 * 60 * 1000 }),
     getById: (id: number) => optimizedApi.getCached(`/users/${id}`, `user_${id}`, { ttl: 5 * 60 * 1000 }),
-    getInstructors: () => optimizedApi.getCached('/users?role=school_teacher', CACHE_KEYS.INSTRUCTORS, { ttl: 10 * 60 * 1000 }),
+    getInstructors: () => optimizedApi.getCached('/users?role=teacher', CACHE_KEYS.INSTRUCTORS, { ttl: 10 * 60 * 1000 }),
     getStudents: () => optimizedApi.getCached('/users?role=student', CACHE_KEYS.STUDENTS, { ttl: 5 * 60 * 1000 }),
     create: (data: any) => optimizedApi.postWithInvalidation('/users', data, CACHE_INVALIDATION_RULES.USER_UPDATED),
     update: (id: number, data: any) => optimizedApi.putWithInvalidation(`/users/${id}`, data, CACHE_INVALIDATION_RULES.USER_UPDATED),
@@ -241,7 +243,7 @@ export const optimizedApiService = {
 export const parallelDataLoaders = {
   // Load all filter data for admin pages
   loadAdminFilters: () => optimizedApi.getParallel({
-    instructors: { key: 'instructors', endpoint: '/users?role=school_teacher', cacheKey: CACHE_KEYS.INSTRUCTORS, options: { ttl: 10 * 60 * 1000 } },
+    instructors: { key: 'instructors', endpoint: '/users?role=teacher', cacheKey: CACHE_KEYS.INSTRUCTORS, options: { ttl: 10 * 60 * 1000 } },
     schoolTypes: { key: 'schoolTypes', endpoint: '/school-types', cacheKey: CACHE_KEYS.SCHOOL_TYPES, options: { ttl: 30 * 60 * 1000 } },
     stages: { key: 'stages', endpoint: '/educational-stages', cacheKey: CACHE_KEYS.EDUCATIONAL_STAGES, options: { ttl: 30 * 60 * 1000 } },
     levels: { key: 'levels', endpoint: '/levels', cacheKey: CACHE_KEYS.LEVELS, options: { ttl: 30 * 60 * 1000 } },

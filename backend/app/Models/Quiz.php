@@ -49,6 +49,17 @@ class Quiz extends Model
         'published_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (Quiz $quiz) {
+            foreach (['description', 'description_ar', 'description_en'] as $field) {
+                if (is_string($quiz->{$field})) {
+                    $quiz->{$field} = \App\Support\HtmlSanitizer::sanitize($quiz->{$field});
+                }
+            }
+        });
+    }
+
     // Relationships
     public function translations(): HasMany
     {
@@ -81,6 +92,13 @@ class Quiz extends Model
         return $query->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
     }
 
     public function scopeByCourse($query, $courseId)

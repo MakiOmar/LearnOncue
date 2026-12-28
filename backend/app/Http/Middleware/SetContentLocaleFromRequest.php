@@ -12,8 +12,9 @@ class SetContentLocaleFromRequest
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $header = trim((string) $request->header(ContentLocaleContext::HEADER, ''));
-        $requested = $header !== '' ? strtolower(substr($header, 0, 5)) : null;
+        $queryLocale = $this->normalize($request->query('locale'));
+        $headerLocale = $this->normalize($request->header(ContentLocaleContext::HEADER));
+        $requested = $queryLocale ?? $headerLocale;
 
         if ($requested !== null && ! ActiveSiteLocales::isActive($requested)) {
             return response()->json([
@@ -26,9 +27,17 @@ class SetContentLocaleFromRequest
         }
 
         $resolved = $requested ?? ActiveSiteLocales::deploymentDefault();
+        $mismatched = $queryLocale !== null && $headerLocale !== null && $queryLocale !== $headerLocale;
 
-        app()->instance(ContentLocaleContext::class, new ContentLocaleContext($requested, $resolved));
+        app()->instance(ContentLocaleContext::class, new ContentLocaleContext($requested, $resolved, $mismatched));
 
         return $next($request);
+    }
+
+    private function normalize(mixed $value): ?string
+    {
+        $locale = strtolower(substr(trim((string) $value), 0, 5));
+
+        return $locale === '' ? null : $locale;
     }
 }

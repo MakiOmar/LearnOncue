@@ -116,7 +116,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Purchase failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Purchase failed', 500);
         }
     }
 
@@ -218,7 +219,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Purchase failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Purchase failed', 500);
         }
     }
 
@@ -281,8 +283,7 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
-        // Security check: Only allow refunds for user's own purchases
-        if ($purchase->user_id !== $user->id && !$user->is_admin) {
+        if (! \App\Support\RoleHelper::isAdmin($user)) {
             return $this->errorResponse('Access denied', 403);
         }
 
@@ -314,7 +315,7 @@ class PaymentController extends Controller
                 // Remove course enrollment if applicable
                 if ($purchase->course_id) {
                     $purchase->course->enrollments()
-                        ->where('user_id', $user->id)
+                        ->where('user_id', $purchase->user_id)
                         ->update(['status' => 'cancelled']);
                 }
 
@@ -332,7 +333,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Refund failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Refund failed', 500);
         }
     }
 

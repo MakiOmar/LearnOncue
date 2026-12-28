@@ -34,6 +34,7 @@ class SubjectController extends Controller
             $query->where('teaching_language', $request->teaching_language);
         }
 
+        \App\Support\LocaleListing::constrainBilingualNames($query);
         $subjects = $query->get();
         return $this->successResponse($subjects, 'Subjects retrieved successfully');
     }
@@ -41,33 +42,9 @@ class SubjectController extends Controller
     /**
      * Store a newly created subject.
      */
-    public function store(Request $request)
+    public function store(\App\Http\Requests\StoreSubjectRequest $request)
     {
-        BilingualName::fill($request);
-        $validated = $request->validate([
-            'name' => 'nullable|string|max:255',
-            'name_ar' => 'required|string|max:255',
-            'name_en' => 'required|string|max:255',
-            'code' => 'nullable|string|max:20|unique:subjects,code',
-            'description' => 'nullable|string',
-            'is_active' => 'boolean',
-            'level_ids' => 'nullable|array',
-            'level_ids.*' => 'exists:levels,id',
-            'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id',
-            'educational_stage_ids' => 'nullable|array',
-            'educational_stage_ids.*' => 'exists:educational_stages,id',
-            'required_stages' => 'nullable|array',
-            'required_stages.*' => 'exists:educational_stages,id',
-            'school_type_ids' => 'nullable|array',
-            'school_type_ids.*' => 'exists:school_types,id',
-            'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id',
-            'educational_path_ids' => 'nullable|array',
-            'educational_path_ids.*' => 'exists:educational_paths,id',
-            'required_paths' => 'nullable|array',
-            'required_paths.*' => 'exists:educational_paths,id'
-        ]);
+        $validated = $request->validated();
 
         $subject = Subject::create($validated);
 
@@ -160,33 +137,9 @@ class SubjectController extends Controller
     /**
      * Update the specified subject.
      */
-    public function update(Request $request, Subject $subject)
+    public function update(\App\Http\Requests\UpdateSubjectRequest $request, Subject $subject)
     {
-        BilingualName::fill($request);
-        $validated = $request->validate([
-            'name' => 'nullable|string|max:255',
-            'name_ar' => 'sometimes|required|string|max:255',
-            'name_en' => 'sometimes|required|string|max:255',
-            'code' => 'nullable|string|max:20|unique:subjects,code,' . $subject->id,
-            'description' => 'nullable|string',
-            'is_active' => 'boolean',
-            'level_ids' => 'nullable|array',
-            'level_ids.*' => 'exists:levels,id',
-            'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id',
-            'educational_stage_ids' => 'nullable|array',
-            'educational_stage_ids.*' => 'exists:educational_stages,id',
-            'required_stages' => 'nullable|array',
-            'required_stages.*' => 'exists:educational_stages,id',
-            'school_type_ids' => 'nullable|array',
-            'school_type_ids.*' => 'exists:school_types,id',
-            'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id',
-            'educational_path_ids' => 'nullable|array',
-            'educational_path_ids.*' => 'exists:educational_paths,id',
-            'required_paths' => 'nullable|array',
-            'required_paths.*' => 'exists:educational_paths,id'
-        ]);
+        $validated = $request->validated();
 
         if (empty($validated['name'])) {
             unset($validated['name']);
@@ -270,8 +223,8 @@ class SubjectController extends Controller
     public function destroy(Subject $subject)
     {
         // Check if subject has related content
-        if ($subject->content()->exists()) {
-            return $this->errorResponse('Cannot delete subject with associated content', 422);
+        if ($subject->content()->exists() || $subject->courses()->exists()) {
+            return $this->errorResponse('Cannot delete subject with associated courses or content', 422);
         }
 
         $subject->delete();
@@ -373,9 +326,9 @@ class SubjectController extends Controller
             case 'delete':
                 $subjectsList = $subjects->get();
                 foreach ($subjectsList as $subject) {
-                    if ($subject->content()->exists()) {
+                    if ($subject->content()->exists() || $subject->courses()->exists()) {
                         return $this->errorResponse(
-                            "Cannot delete subject '{$subject->name}' with associated content",
+                            "Cannot delete subject '{$subject->name}' with associated courses or content",
                             422
                         );
                     }
@@ -405,9 +358,9 @@ class SubjectController extends Controller
         
         // Check if any subject has related content
         foreach ($subjects as $subject) {
-            if ($subject->content()->exists()) {
+            if ($subject->content()->exists() || $subject->courses()->exists()) {
                 return $this->errorResponse(
-                    "Cannot delete subject '{$subject->name}' with associated content", 
+                    "Cannot delete subject '{$subject->name}' with associated courses or content",
                     422
                 );
             }

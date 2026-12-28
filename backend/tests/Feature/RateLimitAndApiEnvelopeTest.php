@@ -38,15 +38,34 @@ class RateLimitAndApiEnvelopeTest extends TestCase
             ->assertStatus(401);
     }
 
+    public function test_writes_are_throttled_separately_from_reads(): void
+    {
+        config([
+            'http-rate-limits.api_per_minute' => 20,
+            'http-rate-limits.writes_per_minute' => 1,
+        ]);
+        $admin = $this->makeUser('admin', ['email' => 'write-admin@test.com']);
+        Sanctum::actingAs($admin);
+
+        $this->getJson('/api/auth/me')->assertOk();
+        $this->postJson('/api/auth/logout')->assertOk();
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/auth/logout')
+            ->assertStatus(429)
+            ->assertJsonPath('success', false);
+        $this->getJson('/api/auth/me')->assertOk();
+    }
+
     public function test_general_api_is_throttled_per_user(): void
     {
         config(['http-rate-limits.api_per_minute' => 2]);
         $admin = $this->makeUser('admin', ['email' => 'rate-admin@test.com']);
         Sanctum::actingAs($admin);
 
-        $this->getJson('/api/languages')->assertOk();
-        $this->getJson('/api/languages')->assertOk();
-        $this->getJson('/api/languages')
+        $this->getJson('/api/auth/me')->assertOk();
+        $this->getJson('/api/auth/me')->assertOk();
+        $this->getJson('/api/auth/me')
             ->assertStatus(429)
             ->assertHeader('Retry-After')
             ->assertJsonPath('success', false);

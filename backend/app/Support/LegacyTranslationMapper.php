@@ -21,8 +21,6 @@ use App\Models\QuizOptionTranslation;
 use App\Models\QuizQuestion;
 use App\Models\QuizQuestionTranslation;
 use App\Models\QuizTranslation;
-use App\Models\School;
-use App\Models\SchoolTranslation;
 use App\Models\ContentTranslation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -153,14 +151,6 @@ class LegacyTranslationMapper
         ], LevelTranslation::class, ['name']);
     }
 
-    public static function school(School $school): Collection
-    {
-        return self::mergeLocales([
-            'ar' => ['name' => $school->name_ar ?: $school->name],
-            'en' => ['name' => $school->name_en],
-        ], SchoolTranslation::class, ['name']);
-    }
-
     /**
      * Bilingual taxonomy rows without a translation table (e.g. subjects, school types).
      *
@@ -196,7 +186,6 @@ class LegacyTranslationMapper
                 EducationalStageTranslation::class => TranslationCompleteness::ENTITY_EDUCATIONAL_STAGE,
                 EducationalPathTranslation::class => TranslationCompleteness::ENTITY_EDUCATIONAL_PATH,
                 LevelTranslation::class => TranslationCompleteness::ENTITY_LEVEL,
-                SchoolTranslation::class => TranslationCompleteness::ENTITY_SCHOOL,
                 default => TranslationCompleteness::ENTITY_COURSE,
             });
             $hasRequired = true;

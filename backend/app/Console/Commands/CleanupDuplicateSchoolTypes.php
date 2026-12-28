@@ -70,11 +70,6 @@ class CleanupDuplicateSchoolTypes extends Command
                     continue;
                 }
 
-                if ($record->schools()->exists()) {
-                    $this->warn("Cannot delete school type '{$record->name_en}' (ID: {$record->id}) - has associated schools");
-                    continue;
-                }
-
                 $record->delete();
                 $deletedCount++;
                 $this->line("Deleted duplicate: {$record->name_en} (ID: {$record->id})");

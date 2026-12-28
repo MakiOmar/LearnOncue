@@ -51,7 +51,9 @@ Gumlet secrets stay on the server:
 - `GUMLET_API_BASE`
 - `GUMLET_PLAYBACK_BASE`
 
-Self-hosted lesson videos use the private `lesson_videos` disk.
+Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `mp4`, `webm`, and `mov` only when the extension matches the detected type. The file is stored by stream, and playback streams the private file through a signed URL with range requests. Media library uploads require the same extension and detected-type match.
+
+`QUEUE_CONNECTION=database` is the default. Image processing stays in the upload request until a `queue:work` process is running. Do not switch uploads onto the queue without that worker.
 
 ## CORS
 
@@ -59,19 +61,30 @@ Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a brows
 
 `CORS_MAX_AGE` (default `3600`) is how long browsers may cache a preflight. Leave it at an hour or more so mutating calls from the dashboard do not pay a fresh OPTIONS round-trip every time. Set `0` only when debugging CORS.
 
+## Public cache
+
+Guest `GET` responses on the allowlisted public catalogue routes send `Cache-Control: public, s-maxage=60, stale-while-revalidate=30` when the status is `200`. `HTTP_CACHE_S_MAXAGE` and `HTTP_CACHE_STALE_WHILE_REVALIDATE` override those values. Missing records, authenticated requests, and requests whose `?locale=` disagrees with `X-Content-Locale` stay `private, no-store`. A bare invalid `Authorization` header does not disable the public cache.
+
+## Content locale
+
+Presentation locale is independent of a course `language_code`. Clients send `?locale=` and may also send `X-Content-Locale`. When both are present, the query value wins. Listings return only records that have content in that locale. A public course or lesson show with no content in the requested locale returns `404`. Teacher `mine` lists and a student's enrolled courses stay visible after a language switch. The dashboard content-language control is separate from the interface language.
+
 ## Rate limits
 
 Named limiters live in `config/http-rate-limits.php`.
 
 | Limiter | Env | Default | Key |
 |---|---|---|---|
-| `auth` | `HTTP_RATE_LIMIT_AUTH_PER_MINUTE` | 5 | email + client IP, on login / register / forgot-password / reset-password |
-| `api` | `HTTP_RATE_LIMIT_API_PER_MINUTE` | 60 | authenticated user id, or IP for guests |
-| `public` | `HTTP_RATE_LIMIT_PUBLIC_PER_MINUTE` | 60 | client IP on public catalogue reads (courses, lessons, quizzes, home, etc.) |
+| `auth` | `HTTP_RATE_LIMIT_AUTH_PER_MINUTE` | 5 | email + client IP, plus a separate IP cap, on login / register / forgot-password / reset-password |
+| `api` | `HTTP_RATE_LIMIT_API_PER_MINUTE` | 60 | authenticated reads, keyed by user id or guest IP |
+| `public` | `HTTP_RATE_LIMIT_PUBLIC_PER_MINUTE` | 60 | client IP on public catalogue reads (courses, lessons, quizzes, settings, languages, home, etc.) |
+| `writes` | `HTTP_RATE_LIMIT_WRITES_PER_MINUTE` | 30 | mutating API requests that are not auth, upload, or bulk |
+| `uploads` | `HTTP_RATE_LIMIT_UPLOADS_PER_MINUTE` | 10 | media, lesson video, and user import uploads |
+| `bulk` | `HTTP_RATE_LIMIT_BULK_PER_MINUTE` | 10 | bulk mutations |
 
 Sanctum bearer tokens expire after `SANCTUM_EXPIRATION_MINUTES` (default **720**). Logout still revokes the current token immediately.
 
-A exceeded limit returns `429` with `Retry-After`. Client IP is only correct when reverse proxies are listed in `TRUSTED_PROXIES` (comma-separated, or `*` when the API is reachable solely through that proxy).
+A exceeded limit returns `429` with `Retry-After`. Client IP is only correct when reverse proxies are listed in `TRUSTED_PROXIES` (comma-separated, or `*` when the API is reachable solely through that proxy). The API reads that value from `config/trusted-proxies.php` after configuration is loaded, including when `php artisan config:cache` has run. Rich HTML fields are sanitized on save. Escaped markup is not decoded back into live HTML.
 
 List pages accept `per_page` from `{10, 15, 20, 30, 50, 100}` with a hard maximum of 100. Values above the max are clamped; other values fall back to the endpoint default.
 
@@ -87,7 +100,9 @@ Production deploys use `.cursor/skills/learnoncue-deploy/SKILL.md`. Dump the liv
 php artisan learnoncue:confirm-admin admin@example.com
 ```
 
-This keeps the chosen admin, demotes other privileged accounts, maps legacy teacher roles, and leaves courses and enrollments in place.
+This keeps the chosen admin, demotes other privileged accounts including leftover parent, school admin, moderator, and support roles to inactive students, maps legacy teacher and student roles, and leaves courses and enrollments in place.
+
+Accounts use the roles `admin`, `teacher`, and `student`. Registration and user writes reject `school_id`. `php artisan migrate` maps leftover roles, then drops `users.school_id`, `content.school_id`, `school_translations`, and `schools`. Unknown roles abort that migration. The drop is irreversible; restore from backup if it must be undone. Production backup is taken only when the operator asks.
 
 ## Dashboard API
 

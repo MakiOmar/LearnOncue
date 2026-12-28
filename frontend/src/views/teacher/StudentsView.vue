@@ -104,11 +104,6 @@
           </div>
           
           <div class="flex justify-between text-sm">
-            <span class="text-gray-600">School:</span>
-            <span class="text-gray-900">{{ student.school?.name || 'Not assigned' }}</span>
-          </div>
-          
-          <div class="flex justify-between text-sm">
             <span class="text-gray-600">Status:</span>
             <span
               :class="student.email_verified_at ? 'text-green-600' : 'text-yellow-600'"

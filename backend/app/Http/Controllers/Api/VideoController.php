@@ -53,7 +53,7 @@ class VideoController extends Controller
     public function storeSelfHosted(Request $request, Lesson $lesson)
     {
         $request->validate([
-            'file' => 'required|file|mimetypes:video/mp4,video/webm,video/quicktime|max:512000',
+            'file' => 'required|file|extensions:mp4,webm,mov|mimetypes:video/mp4,application/mp4,video/webm,video/quicktime|max:512000',
         ]);
 
         $user = $request->user();

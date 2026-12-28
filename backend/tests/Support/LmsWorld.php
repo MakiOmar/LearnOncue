@@ -79,6 +79,7 @@ trait LmsWorld
             'content' => 'محتوى',
             'status' => 'published',
             'published_at' => now(),
+            'is_published' => true,
             'is_preview' => false,
             'is_free' => false,
             'order_index' => 1,

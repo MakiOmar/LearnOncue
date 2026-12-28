@@ -12,7 +12,6 @@ use App\Models\Level;
 use App\Models\Quiz;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
-use App\Models\School;
 use App\Services\TranslationWriteService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +20,7 @@ use Illuminate\Support\Facades\Schema;
 class BackfillTranslationsCommand extends Command
 {
     protected $signature = 'translations:backfill
-        {--entity=all : Entity to backfill (all, courses, lessons, quizzes, quiz_questions, quiz_options, content, content_topics, educational_stages, educational_paths, levels, schools)}
+        {--entity=all : Entity to backfill (all, courses, lessons, quizzes, quiz_questions, quiz_options, content, content_topics, educational_stages, educational_paths, levels)}
         {--chunk=200 : Rows per chunk}
         {--dry-run : Count rows without writing}';
 
@@ -44,7 +43,6 @@ class BackfillTranslationsCommand extends Command
             'educational_stages' => fn () => $this->backfillEducationalStages($writer, $chunk, $dryRun),
             'educational_paths' => fn () => $this->backfillEducationalPaths($writer, $chunk, $dryRun),
             'levels' => fn () => $this->backfillLevels($writer, $chunk, $dryRun),
-            'schools' => fn () => $this->backfillSchools($writer, $chunk, $dryRun),
         ];
 
         if ($entity === 'all') {
@@ -159,17 +157,6 @@ class BackfillTranslationsCommand extends Command
     {
         return $this->chunkModel(Level::class, $chunk, $dryRun, function (Level $level) use ($writer) {
             $writer->syncLevel($level, $level->only(['name_ar', 'name_en']), null);
-        });
-    }
-
-    private function backfillSchools(TranslationWriteService $writer, int $chunk, bool $dryRun): int
-    {
-        if (! Schema::hasTable('schools')) {
-            return 0;
-        }
-
-        return $this->chunkModel(School::class, $chunk, $dryRun, function (School $school) use ($writer) {
-            $writer->syncSchool($school, $school->only(['name_ar', 'name_en']), null);
         });
     }
 

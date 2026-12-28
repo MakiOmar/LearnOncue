@@ -31,6 +31,7 @@
         </div>
 
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+          <ContentLocaleSwitcher inverse />
           <LanguageSwitcher inverse />
           <span class="hidden max-w-40 truncate text-sm font-medium md:inline">{{ authStore.user?.name || $t('roles.admin') }}</span>
           <button type="button" class="header-control min-w-10 whitespace-nowrap px-2 sm:px-3" :aria-label="$t('auth.logout')" :title="$t('auth.logout')" @click="logout">
@@ -119,6 +120,7 @@ import {
   MagnifyingGlassIcon, MapIcon, PencilSquareIcon, PhotoIcon, RectangleStackIcon, UsersIcon, XMarkIcon,
 } from '@heroicons/vue/24/outline'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
 import { useQueueCounts, type QueueCounts } from '@/composables/useQueueReview'
 import { useSiteBrand } from '@/composables/useSiteBrand'
 import { useAuthStore } from '@/stores/auth'

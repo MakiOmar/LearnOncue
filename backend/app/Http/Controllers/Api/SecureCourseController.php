@@ -141,7 +141,8 @@ class SecureCourseController extends Controller
             return $this->successResponse($course, 'Course created successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create course', 500);
         }
     }
 
@@ -282,7 +283,8 @@ class SecureCourseController extends Controller
             return $this->successResponse($course, 'Course updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update course', 500);
         }
     }
 
@@ -310,7 +312,8 @@ class SecureCourseController extends Controller
             return $this->successResponse(null, 'Course deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete course', 500);
         }
     }
 

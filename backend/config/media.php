@@ -19,10 +19,10 @@ return [
             'jpeg', 'jpg', 'png', 'gif', 'webp', 'svg'
         ],
         'video' => [
-            'mp4', 'webm', 'ogg', 'avi', 'mov', 'wmv'
+            'mp4', 'mpeg', 'mpg', 'mov', 'avi', 'webm', 'mkv'
         ],
         'audio' => [
-            'mp3', 'wav', 'ogg', 'm4a', 'aac'
+            'mp3', 'wav', 'ogg'
         ],
         'document' => [
             'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'

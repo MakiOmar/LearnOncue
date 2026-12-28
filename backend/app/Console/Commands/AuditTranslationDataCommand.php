@@ -26,7 +26,6 @@ class AuditTranslationDataCommand extends Command
         ['table' => 'educational_stages', 'columns' => ['name', 'name_ar', 'name_en', 'description', 'description_ar']],
         ['table' => 'educational_paths', 'columns' => ['name', 'name_ar', 'name_en']],
         ['table' => 'levels', 'columns' => ['name', 'name_ar', 'name_en']],
-        ['table' => 'schools', 'columns' => ['name', 'name_ar', 'name_en']],
     ];
 
     public function handle(): int

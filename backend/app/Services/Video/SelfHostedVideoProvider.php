@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class SelfHostedVideoProvider implements VideoProviderInterface
 {
@@ -30,9 +31,11 @@ class SelfHostedVideoProvider implements VideoProviderInterface
 
     public function storeSelfHosted(Lesson $lesson, UploadedFile $file): array
     {
+        $extension = $this->canonicalExtension($file);
         $assetId = Str::uuid()->toString();
-        $path = 'lesson-videos/'.$lesson->id.'/'.$assetId.'.'.$file->getClientOriginalExtension();
-        Storage::disk('lesson_videos')->put($path, file_get_contents($file->getRealPath()));
+        $directory = 'lesson-videos/'.$lesson->id;
+        $path = $directory.'/'.$assetId.'.'.$extension;
+        Storage::disk('lesson_videos')->putFileAs($directory, $file, $assetId.'.'.$extension);
 
         $lesson->update([
             'video_provider' => $this->name(),
@@ -53,5 +56,22 @@ class SelfHostedVideoProvider implements VideoProviderInterface
             'url' => $this->signer->url($lesson->id, (string) $lesson->video_asset_id),
             'expires_in' => 120,
         ];
+    }
+
+    private function canonicalExtension(UploadedFile $file): string
+    {
+        $extension = strtolower((string) $file->getClientOriginalExtension());
+        $allowed = [
+            'mp4' => ['video/mp4', 'application/mp4'],
+            'webm' => ['video/webm'],
+            'mov' => ['video/quicktime'],
+        ];
+        $detected = (string) $file->getMimeType();
+
+        if (! isset($allowed[$extension]) || ! in_array($detected, $allowed[$extension], true)) {
+            throw new InvalidArgumentException('Video type is not allowed.');
+        }
+
+        return $extension;
     }
 }

@@ -50,6 +50,6 @@ class TranslationDataAuditCommandTest extends TestCase
         $output = Artisan::output();
         $this->assertStringContainsString('courses', $output);
         $this->assertStringContainsString('quiz_questions', $output);
-        $this->assertStringContainsString('schools', $output);
+        $this->assertStringContainsString('educational_stages', $output);
     }
 }

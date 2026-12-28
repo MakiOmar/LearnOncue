@@ -146,7 +146,7 @@ const { items: stages } = useLookup(educationalStagesAPI.getAll)
 const auth = useAuthStore()
 const isTeacher = useRoute().path.startsWith('/teacher')
 const { items: teachers } = useLookup(() =>
-  isTeacher ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher,school_teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
+  isTeacher ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
 )
 
 const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, filtered, load, clear, removeFilter } = useListQuery({

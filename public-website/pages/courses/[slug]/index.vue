@@ -425,7 +425,7 @@ const loadCourse = async () => {
     const response = await api.get(`/courses/slug/${route.params.slug}`, {
       params: {
         include: 'instructor,subject,educationalStage,level,currency,lessons,reviews.user',
-        language_code: getLanguageCode()
+        locale: getLanguageCode()
       }
     })
     course.value = response.data.data
@@ -446,7 +446,7 @@ const loadRelatedCourses = async () => {
       params: {
         course_id: course.value.id,
         limit: 5,
-        language_code: contentLocale.value,
+        locale: contentLocale.value,
         include: 'instructor,currency,language'
       }
     })

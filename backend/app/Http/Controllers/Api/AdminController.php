@@ -183,7 +183,6 @@ class AdminController extends Controller
     {
         $query = User::with([
             'educationalStage:id,name,name_ar,name_en',
-            'school:id,name',
             'enrollments' => function ($q) {
                 $q->selectRaw('user_id, COUNT(*) as total_enrollments')
                   ->groupBy('user_id');
@@ -438,7 +437,8 @@ class AdminController extends Controller
             ], "Bulk {$validated['action']} operation completed successfully");
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Bulk operation failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Bulk operation failed', 500);
         }
     }
 
@@ -485,7 +485,8 @@ class AdminController extends Controller
             ], "Bulk {$validated['action']} operation completed successfully");
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Bulk operation failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Bulk operation failed', 500);
         }
     }
 
@@ -530,7 +531,8 @@ class AdminController extends Controller
 
             return $this->successResponse([], "System maintenance action '{$validated['action']}' completed successfully");
         } catch (\Exception $e) {
-            return $this->errorResponse('System maintenance failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('System maintenance failed', 500);
         }
     }
 

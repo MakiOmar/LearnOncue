@@ -65,7 +65,7 @@ class UserController extends Controller
             'password' => 'required|string|min:8',
             'role' => ['required', Rule::in(RoleHelper::ASSIGNABLE_ROLES)],
             'phone' => 'nullable|string|max:20',
-            'school_id' => 'nullable|exists:schools,id',
+            'school_id' => 'prohibited',
             'educational_stage_ids' => 'nullable|array',
             'educational_stage_ids.*' => 'exists:educational_stages,id',
             'subject_ids' => 'nullable|array',
@@ -81,7 +81,6 @@ class UserController extends Controller
             'role' => $validated['role'],
             'approval_status' => $validated['approval_status'] ?? ($validated['role'] === 'teacher' ? 'approved' : 'approved'),
             'phone' => $validated['phone'] ?? null,
-            'school_id' => $validated['school_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
@@ -96,7 +95,7 @@ class UserController extends Controller
         }
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects', 'school']),
+            $user->load(['educationalStages', 'subjects']),
             'User created successfully',
             201
         );
@@ -108,7 +107,7 @@ class UserController extends Controller
     public function show(User $user)
     {
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects', 'school']),
+            $user->load(['educationalStages', 'subjects']),
             'User retrieved successfully'
         );
     }
@@ -130,7 +129,7 @@ class UserController extends Controller
             ],
             'role' => ['sometimes', 'required', Rule::in(RoleHelper::ASSIGNABLE_ROLES)],
             'phone' => 'nullable|string|max:20',
-            'school_id' => 'nullable|exists:schools,id',
+            'school_id' => 'prohibited',
             'educational_stage_ids' => 'nullable|array',
             'educational_stage_ids.*' => 'exists:educational_stages,id',
             'subject_ids' => 'nullable|array',
@@ -160,7 +159,7 @@ class UserController extends Controller
         }
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects', 'school']),
+            $user->load(['educationalStages', 'subjects']),
             'User updated successfully'
         );
     }
@@ -269,7 +268,7 @@ class UserController extends Controller
             ->whereHas('educationalStages', function($q) use ($stageId) {
                 $q->where('educational_stage_id', $stageId);
             })
-            ->with(['educationalStages', 'subjects', 'school'])
+            ->with(['educationalStages', 'subjects'])
             ->get();
 
         return $this->successResponse($teachers, 'Teachers retrieved successfully');
@@ -284,7 +283,7 @@ class UserController extends Controller
             ->whereHas('subjects', function($q) use ($subjectId) {
                 $q->where('subject_id', $subjectId);
             })
-            ->with(['educationalStages', 'subjects', 'school'])
+            ->with(['educationalStages', 'subjects'])
             ->get();
 
         return $this->successResponse($teachers, 'Teachers retrieved successfully');
@@ -299,7 +298,7 @@ class UserController extends Controller
             ->whereHas('educationalStages', function($q) use ($stageId) {
                 $q->where('educational_stage_id', $stageId);
             })
-            ->with(['educationalStages', 'subjects', 'school'])
+            ->with(['educationalStages', 'subjects'])
             ->get();
 
         return $this->successResponse($students, 'Students retrieved successfully');
@@ -314,7 +313,7 @@ class UserController extends Controller
             ->whereHas('subjects', function($q) use ($subjectId) {
                 $q->where('subject_id', $subjectId);
             })
-            ->with(['educationalStages', 'subjects', 'school'])
+            ->with(['educationalStages', 'subjects'])
             ->get();
 
         return $this->successResponse($students, 'Students retrieved successfully');
@@ -332,7 +331,7 @@ class UserController extends Controller
         $user->forceFill(['email_verified_at' => now()])->save();
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects', 'school']),
+            $user->load(['educationalStages', 'subjects']),
             'User verified successfully'
         );
     }
@@ -349,7 +348,7 @@ class UserController extends Controller
         $user->forceFill(['email_verified_at' => null])->save();
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects', 'school']),
+            $user->load(['educationalStages', 'subjects']),
             'User unverified successfully'
         );
     }
@@ -469,9 +468,9 @@ class UserController extends Controller
 
         $query = empty($validated['ids'])
             ? $this->filteredUsers($validated['filters'] ?? [])
-            : User::with('school')->whereIn('id', $validated['ids']);
+            : User::query()->whereIn('id', $validated['ids']);
 
-        $fields = ['id', 'name', 'email', 'phone', 'role', 'is_active', 'email_verified', 'created_at', 'school'];
+        $fields = ['id', 'name', 'email', 'phone', 'role', 'is_active', 'email_verified', 'created_at'];
         $filename = 'users_export_'.date('Y-m-d_H-i-s').'.csv';
 
         return response()->streamDownload(function () use ($query, $fields) {
@@ -484,7 +483,7 @@ class UserController extends Controller
                     $row = [
                         $user->id, $user->name, $user->email, $user->phone, $user->role,
                         $user->is_active ? 1 : 0, $user->email_verified_at ? 1 : 0,
-                        $user->created_at?->toDateString(), $user->school?->name,
+                        $user->created_at?->toDateString(),
                     ];
                     fputcsv($file, array_map(fn ($value) => $this->csvSafe($value), $row), escape: '');
                 }
@@ -516,7 +515,7 @@ class UserController extends Controller
 
     private function filteredUsers(array $filters)
     {
-        $query = User::with(['educationalStages', 'subjects', 'school']);
+        $query = User::with(['educationalStages', 'subjects']);
 
         if (is_string($filters['role'] ?? null) && $filters['role'] !== '') {
             $query->whereIn('role', explode(',', $filters['role']));

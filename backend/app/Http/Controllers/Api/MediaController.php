@@ -181,7 +181,8 @@ class MediaController extends Controller
             $this->mediaService->deleteMedia($media);
             return $this->successResponse(null, 'Media deleted successfully');
         } catch (\Exception $e) {
-            return $this->errorResponse('Delete failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Delete failed', 500);
         }
     }
 

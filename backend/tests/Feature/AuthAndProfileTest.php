@@ -99,7 +99,7 @@ class AuthAndProfileTest extends TestCase
         ])->assertCreated();
         $this->assertSame('pending', User::where('email', 't1@test.com')->value('approval_status'));
 
-        foreach (['admin', 'platform_admin', 'school_admin'] as $role) {
+        foreach (['admin', 'platform_admin', 'school_admin', 'parent'] as $role) {
             $this->postJson('/api/auth/register', [
                 'name' => 'Nope',
                 'email' => $role.'@test.com',
@@ -108,5 +108,30 @@ class AuthAndProfileTest extends TestCase
                 'role' => $role,
             ])->assertStatus(422);
         }
+
+        $this->postJson('/api/auth/register', [
+            'name' => 'Student',
+            'email' => 'school@test.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'role' => 'student',
+            'school_id' => 1,
+        ])->assertUnprocessable()->assertJsonValidationErrors('school_id');
+    }
+
+    public function test_authenticated_user_payload_omits_school(): void
+    {
+        $user = $this->makeUser('student');
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonMissingPath('data.user.school')
+            ->assertJsonMissingPath('data.user.school_id');
+
+        $this->getJson('/api/auth/profile')
+            ->assertOk()
+            ->assertJsonMissingPath('data.user.school')
+            ->assertJsonMissingPath('data.user.school_id');
     }
 }

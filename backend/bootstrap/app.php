@@ -20,20 +20,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // config() is not bound yet in this callback; read the same env key as config/trusted-proxies.php
-        $trusted = (string) env('TRUSTED_PROXIES', '');
-        if ($trusted === '*') {
-            $middleware->trustProxies(at: '*');
-        } else {
-            $proxies = array_values(array_filter(array_map('trim', explode(',', $trusted))));
-            if ($proxies !== []) {
-                $middleware->trustProxies(at: $proxies);
-            }
-        }
-
         $middleware->append([\App\Http\Middleware\SetSecurityHeaders::class]);
         $middleware->prependToGroup('api', [\App\Http\Middleware\SetContentLocaleFromRequest::class]);
-        $middleware->appendToGroup('api', [\App\Http\Middleware\SetValidationLocale::class]);
+        $middleware->appendToGroup('api', [
+            \App\Http\Middleware\SetValidationLocale::class,
+            \App\Http\Middleware\ThrottleWrites::class,
+            \App\Http\Middleware\ApplyPublicCache::class,
+        ]);
         $middleware->throttleApi();
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
@@ -56,6 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => 'Too many requests',
                 ], 429)->withHeaders([
                     'Retry-After' => $retryAfter,
+                    'Cache-Control' => 'private, no-store',
                 ]);
             }
         });
@@ -65,7 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json([
                     'success' => false,
                     'message' => 'Resource not found',
-                ], 404);
+                ], 404)->header('Cache-Control', 'private, no-store');
             }
         });
 
@@ -78,7 +72,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json([
                     'success' => false,
                     'message' => $message,
-                ], 404);
+                ], 404)->header('Cache-Control', 'private, no-store');
             }
         });
 

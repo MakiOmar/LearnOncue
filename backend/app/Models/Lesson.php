@@ -83,6 +83,68 @@ class Lesson extends Model
         return $this->hasMany(CoursePurchase::class);
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (Lesson $lesson) {
+            foreach (['description', 'description_ar', 'description_en', 'content', 'interactive_content'] as $field) {
+                if (is_string($lesson->{$field})) {
+                    $lesson->{$field} = \App\Support\HtmlSanitizer::sanitize($lesson->{$field});
+                }
+            }
+
+            $publish = null;
+            if ($lesson->isDirty('status')) {
+                $publish = $lesson->status === 'published';
+            } elseif ($lesson->isDirty('is_published')) {
+                $publish = (bool) $lesson->is_published;
+            } elseif (! $lesson->exists) {
+                $publish = $lesson->status === 'published' || (bool) $lesson->is_published;
+            }
+
+            if ($publish === true) {
+                $lesson->status = 'published';
+                $lesson->is_published = true;
+                if (! $lesson->published_at) {
+                    $lesson->published_at = now();
+                }
+            } elseif ($publish === false) {
+                if ($lesson->status !== 'archived') {
+                    $lesson->status = 'draft';
+                }
+                $lesson->is_published = false;
+            }
+        });
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
+    public function hideBodyFields(): self
+    {
+        $this->makeHidden([
+            'content',
+            'video_url',
+            'audio_url',
+            'document_url',
+            'file_url',
+            'interactive_content',
+            'attachments',
+            'resources',
+        ]);
+
+        if (is_array($this->translation ?? null)) {
+            $translation = $this->translation;
+            unset($translation['content']);
+            $this->setAttribute('translation', $translation);
+        }
+
+        return $this;
+    }
+
     // Scopes
     public function scopePublished($query)
     {

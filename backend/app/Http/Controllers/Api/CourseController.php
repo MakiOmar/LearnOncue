@@ -28,8 +28,12 @@ class CourseController extends Controller
      */
     public function index(Request $request)
     {
+        $user = $request->user('sanctum');
+        $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && $request->boolean('mine'));
+        $instructorColumns = $forPublic ? 'instructor:id,name,profile_image' : 'instructor:id,name,email,profile_image';
+
         $query = Course::with([
-            'instructor:id,name,email',
+            $instructorColumns,
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
@@ -38,13 +42,19 @@ class CourseController extends Controller
             'currency:id,code,symbol,symbol_ar',
         ]);
 
-        $user = $request->user('sanctum');
         if (! RoleHelper::isAdmin($user)) {
             if (RoleHelper::isTeacher($user) && $request->boolean('mine')) {
                 $query->where('instructor_id', $user->id);
+            } elseif ($request->boolean('enrolled')) {
+                $query->published();
             } else {
-                $query->where('status', 'published');
+                $query->publiclyListed();
             }
+        }
+
+        $keepOwned = (RoleHelper::isTeacher($user) && $request->boolean('mine')) || $request->boolean('enrolled');
+        if (! $keepOwned) {
+            \App\Support\LocaleListing::constrainCourses($query);
         }
 
         // Filters - only apply if value is not null/empty
@@ -112,7 +122,6 @@ class CourseController extends Controller
 
         $courses = $query->paginate(Pagination::perPage($request));
 
-        $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && $request->boolean('mine'));
         TranslationApiHelper::eagerLoadCourseTranslations($courses);
         $courses->setCollection(
             TranslationApiHelper::presentCourses($courses->getCollection(), $request, $forPublic)
@@ -148,58 +157,9 @@ class CourseController extends Controller
     /**
      * Store a newly created course.
      */
-    public function store(Request $request)
+    public function store(\App\Http\Requests\StoreCourseRequest $request)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:courses,slug',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'cover_image' => 'nullable|string',
-            'instructor_id' => 'nullable|exists:users,id',
-            'educational_stage_id' => ['required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id)],
-            'school_type_id' => 'required|exists:school_types,id',
-            'level_id' => 'required|exists:levels,id',
-            'subject_id' => 'required|exists:subjects,id',
-            'language_code' => 'required|exists:site_languages,code',
-            'price' => 'required|numeric|min:0',
-            'sale_price' => 'nullable|numeric|min:0',
-            'pricing_type' => 'required|in:free,paid,subscription',
-            'status' => 'nullable|in:draft,published,archived',
-            'duration_hours' => 'nullable|integer|min:0',
-            'is_featured' => 'boolean',
-            'is_certificate_available' => 'boolean',
-            'certificate_template' => 'nullable|string',
-            'tags' => 'nullable|array',
-            'prerequisites' => 'nullable|array',
-            'learning_objectives' => 'nullable|array',
-            'target_audience' => 'nullable|array',
-            'faqs' => 'nullable|array',
-            'faqs.*.question' => 'nullable|string',
-            'faqs.*.answer' => 'nullable|string',
-            'seo' => 'nullable|array',
-            'seo.meta_title' => 'nullable|string|max:255',
-            'seo.meta_description' => 'nullable|string|max:500',
-            'seo.meta_keywords' => 'nullable|string|max:500',
-            'seo.og_title' => 'nullable|string|max:255',
-            'seo.og_description' => 'nullable|string|max:500',
-            'seo.og_image' => 'nullable|string|max:500',
-            'settings' => 'nullable|array',
-            'settings.max_students' => 'nullable|integer|min:0',
-            'settings.auto_enroll' => 'nullable|boolean',
-            'settings.require_approval' => 'nullable|boolean',
-            'settings.access_duration' => 'nullable|integer|min:0',
-            'settings.access_duration_unit' => 'nullable|in:days,months,years',
-            'settings.drip_content' => 'nullable|boolean',
-            'settings.completion_percentage' => 'nullable|integer|min:0|max:100',
-            'settings.require_quiz_pass' => 'nullable|boolean',
-            'educational_path_ids' => 'nullable|array',
-            'educational_path_ids.*' => 'exists:educational_paths,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
+        $validated = $request->validated();
 
         if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
             $validated['duration_hours'] = 0;
@@ -269,7 +229,8 @@ class CourseController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create course', 500);
         }
     }
 
@@ -283,6 +244,9 @@ class CourseController extends Controller
         }
 
         $this->loadAndPresentCourse($request, $course);
+        if ($missing = $this->missingLocaleResponse($request, $course)) {
+            return $missing;
+        }
 
         return $this->successResponse($course, 'Course retrieved successfully');
     }
@@ -299,28 +263,60 @@ class CourseController extends Controller
         }
 
         $this->loadAndPresentCourse($request, $course);
+        if ($missing = $this->missingLocaleResponse($request, $course)) {
+            return $missing;
+        }
 
         return $this->successResponse($course, 'Course retrieved successfully');
     }
 
+    private function missingLocaleResponse(Request $request, Course $course)
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+        if (TranslationApiHelper::canManageCourse($request, $course)) {
+            return null;
+        }
+        if ($user && $course->isEnrolledBy($user->id)) {
+            return null;
+        }
+        if (\App\Support\LocaleListing::courseHasLocale($course)) {
+            return null;
+        }
+
+        return $this->errorResponse('Course not found', 404);
+    }
+
     private function loadAndPresentCourse(Request $request, Course $course): void
     {
+        $manager = TranslationApiHelper::canManageCourse($request, $course);
+        $instructorColumns = $manager ? 'instructor:id,name,email,profile_image' : 'instructor:id,name,profile_image';
+
         $course->load([
-            'instructor:id,name,email,profile_image',
+            $instructorColumns,
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en',
             'language:code,name,native_name,is_rtl',
             'educationalPaths:id,name,name_ar,name_en,educational_stage_id',
-            'lessons' => function ($query) {
+            'lessons' => function ($query) use ($manager) {
                 $query->orderBy('order_index');
+                if (! $manager) {
+                    $query->published()->select([
+                        'id', 'course_id', 'title', 'title_ar', 'title_en', 'description', 'description_ar', 'description_en',
+                        'slug', 'type', 'duration_minutes', 'order_index', 'is_preview', 'is_free', 'is_published', 'status',
+                    ]);
+                }
             },
-            'quizzes',
-            'enrollments' => function ($query) {
-                $query->where('status', 'active')->count();
+            'quizzes' => function ($query) use ($manager) {
+                if (! $manager) {
+                    $query->published()->select([
+                        'id', 'course_id', 'lesson_id', 'title', 'title_ar', 'title_en', 'type', 'status', 'time_limit_minutes', 'passing_score',
+                    ]);
+                }
             },
         ]);
+        $course->loadCount(['enrollments as active_enrollments_count' => fn ($query) => $query->where('status', 'active')]);
 
         $adminExact = TranslationApiHelper::canManageCourse($request, $course);
         $forPublic = ! $adminExact;
@@ -335,9 +331,11 @@ class CourseController extends Controller
 
         $presenter->attachCourseTranslation($course, $adminExact, $forPublic);
         if ($course->relationLoaded('lessons')) {
-            $course->setRelation('lessons', $course->lessons->map(
-                fn ($lesson) => $presenter->attachLessonTranslation($lesson, $course->language_code, $adminExact, $forPublic)
-            ));
+            $course->setRelation('lessons', $course->lessons->map(function ($lesson) use ($presenter, $course, $adminExact, $forPublic) {
+                $presented = $presenter->attachLessonTranslation($lesson, $course->language_code, $adminExact, $forPublic);
+
+                return $adminExact ? $presented : $presented->hideBodyFields();
+            }));
         }
 
         TranslationApiHelper::presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
@@ -349,7 +347,6 @@ class CourseController extends Controller
     public function related(Request $request)
     {
         $courseId = $request->get('course_id');
-        $limit = $request->get('limit', 5);
         $include = $request->get('include', '');
 
         if (!$courseId) {
@@ -357,15 +354,14 @@ class CourseController extends Controller
         }
 
         // Get the current course to find related courses
+        $limit = max(1, min(20, (int) $request->get('limit', 5)));
         $currentCourse = Course::find($courseId);
-        if (!$currentCourse) {
+        if (!$currentCourse || ! $this->canViewCourse($request, $currentCourse)) {
             return $this->errorResponse('Course not found', 404);
         }
 
-        $query = Course::where('id', '!=', $courseId)
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
-            ->where('published_at', '<=', now());
+        $query = Course::where('id', '!=', $courseId)->publiclyListed();
+        \App\Support\LocaleListing::constrainCourses($query);
 
         // Find related courses by subject, level, or educational stage
         $query->where(function ($q) use ($currentCourse) {
@@ -381,7 +377,9 @@ class CourseController extends Controller
             $validIncludes = array_intersect($includes, $allowedIncludes);
             
             if (!empty($validIncludes)) {
-                $query->with($validIncludes);
+                $query->with(array_map(function ($include) {
+                    return $include === 'instructor' ? 'instructor:id,name,profile_image' : $include;
+                }, $validIncludes));
             }
         }
 
@@ -395,58 +393,9 @@ class CourseController extends Controller
     /**
      * Update the specified course.
      */
-    public function update(Request $request, Course $course)
+    public function update(\App\Http\Requests\UpdateCourseRequest $request, Course $course)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'slug' => ['nullable', 'string', 'max:255', Rule::unique('courses')->ignore($course->id)],
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'cover_image' => 'nullable|string',
-            'instructor_id' => 'sometimes|required|exists:users,id',
-            'educational_stage_id' => ['sometimes', 'required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id ?: $course->school_type_id)],
-            'school_type_id' => 'sometimes|required|exists:school_types,id',
-            'level_id' => 'sometimes|required|exists:levels,id',
-            'subject_id' => 'sometimes|required|exists:subjects,id',
-            'language_code' => 'sometimes|required|exists:site_languages,code',
-            'price' => 'sometimes|required|numeric|min:0',
-            'sale_price' => 'nullable|numeric|min:0',
-            'pricing_type' => 'sometimes|required|in:free,paid,subscription',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'duration_hours' => 'nullable|integer|min:0',
-            'is_featured' => 'boolean',
-            'is_certificate_available' => 'boolean',
-            'certificate_template' => 'nullable|string',
-            'tags' => 'nullable|array',
-            'prerequisites' => 'nullable|array',
-            'learning_objectives' => 'nullable|array',
-            'target_audience' => 'nullable|array',
-            'faqs' => 'nullable|array',
-            'faqs.*.question' => 'nullable|string',
-            'faqs.*.answer' => 'nullable|string',
-            'seo' => 'nullable|array',
-            'seo.meta_title' => 'nullable|string|max:255',
-            'seo.meta_description' => 'nullable|string|max:500',
-            'seo.meta_keywords' => 'nullable|string|max:500',
-            'seo.og_title' => 'nullable|string|max:255',
-            'seo.og_description' => 'nullable|string|max:500',
-            'seo.og_image' => 'nullable|string|max:500',
-            'settings' => 'nullable|array',
-            'settings.max_students' => 'nullable|integer|min:0',
-            'settings.auto_enroll' => 'nullable|boolean',
-            'settings.require_approval' => 'nullable|boolean',
-            'settings.access_duration' => 'nullable|integer|min:0',
-            'settings.access_duration_unit' => 'nullable|in:days,months,years',
-            'settings.drip_content' => 'nullable|boolean',
-            'settings.completion_percentage' => 'nullable|integer|min:0|max:100',
-            'settings.require_quiz_pass' => 'nullable|boolean',
-            'educational_path_ids' => 'nullable|array',
-            'educational_path_ids.*' => 'exists:educational_paths,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
+        $validated = $request->validated();
 
         if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
             $validated['duration_hours'] = 0;
@@ -528,7 +477,8 @@ class CourseController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update course', 500);
         }
     }
 
@@ -548,7 +498,8 @@ class CourseController extends Controller
             return $this->successResponse(null, 'Course deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete course', 500);
         }
     }
 
@@ -618,14 +569,15 @@ class CourseController extends Controller
     public function featured()
     {
         $courses = Course::with([
-            'instructor:id,name,email,profile_image',
+            'instructor:id,name,profile_image',
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en'
         ])
         ->featured()
-        ->published()
+        ->publiclyListed()
+        ->tap(fn ($query) => \App\Support\LocaleListing::constrainCourses($query))
         ->orderBy('sort_order')
         ->limit(10)
         ->get();
@@ -699,7 +651,8 @@ class CourseController extends Controller
             return $this->successResponse($enrollment, 'User enrolled successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to enroll user: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to enroll user', 500);
         }
     }
 
@@ -751,7 +704,8 @@ class CourseController extends Controller
             return $this->successResponse($enrollment, 'User force enrolled successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force enroll user: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force enroll user', 500);
         }
     }
 
@@ -771,7 +725,8 @@ class CourseController extends Controller
             return $this->successResponse($course, 'Course force published successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force publish course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force publish course', 500);
         }
     }
 
@@ -794,18 +749,24 @@ class CourseController extends Controller
             return $this->successResponse($course, 'Course featured status updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update featured status: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update featured status', 500);
         }
     }
 
     private function canViewCourse(Request $request, Course $course): bool
     {
-        if ($course->status === 'published') {
+        $user = $request->user('sanctum') ?? $request->user();
+        $access = app(LessonAccessService::class);
+
+        if ($access->canManageCourse($user, $course)) {
             return true;
         }
 
-        $user = $request->user('sanctum') ?? $request->user();
+        if ($user && $access->isEnrolled($user, $course) && $course->isPublished()) {
+            return true;
+        }
 
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        return $course->isPubliclyListed();
     }
 }

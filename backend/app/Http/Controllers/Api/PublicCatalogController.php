@@ -15,7 +15,7 @@ class PublicCatalogController extends Controller
 
     public function home()
     {
-        $publishedCourseIds = Course::query()->where('status', 'published')->pluck('id');
+        $publishedCourseIds = Course::query()->publiclyListed()->pluck('id');
 
         return $this->successResponse([
             'teachers' => User::query()
@@ -26,9 +26,7 @@ class PublicCatalogController extends Controller
             'courses' => $publishedCourseIds->count(),
             'lessons' => Lesson::query()
                 ->whereIn('course_id', $publishedCourseIds)
-                ->where(function ($query) {
-                    $query->where('status', 'published')->orWhere('is_published', true);
-                })
+                ->published()
                 ->count(),
             'students' => CourseEnrollment::query()
                 ->whereIn('course_id', $publishedCourseIds)
@@ -49,14 +47,14 @@ class PublicCatalogController extends Controller
             ->get(['id', 'name', 'profile_image']);
 
         $courseCounts = Course::query()
-            ->where('status', 'published')
+            ->publiclyListed()
             ->whereIn('instructor_id', $teachers->pluck('id'))
             ->selectRaw('instructor_id, COUNT(*) as courses_count')
             ->groupBy('instructor_id')
             ->pluck('courses_count', 'instructor_id');
 
         $publishedCourseIds = Course::query()
-            ->where('status', 'published')
+            ->publiclyListed()
             ->whereIn('instructor_id', $teachers->pluck('id'))
             ->pluck('id', 'id');
 

@@ -156,8 +156,12 @@ class OwnershipPaymentsVideoTest extends TestCase
         Sanctum::actingAs($teacher);
         $this->postJson('/api/lessons/'.$lesson->id.'/video/start', ['provider' => 'self_hosted'])->assertOk();
         $this->post('/api/lessons/'.$lesson->id.'/video/self-hosted', [
+            'file' => UploadedFile::fake()->create('lesson.php', 200, 'video/mp4'),
+        ], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->post('/api/lessons/'.$lesson->id.'/video/self-hosted', [
             'file' => UploadedFile::fake()->create('lesson.mp4', 200, 'video/mp4'),
         ])->assertCreated();
+        $this->assertStringEndsWith('.mp4', (string) $lesson->fresh()->video_url);
 
         $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertOk();
         $public = $this->get('/storage/'.$lesson->fresh()->video_url);
@@ -172,6 +176,11 @@ class OwnershipPaymentsVideoTest extends TestCase
         $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
         $play = $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertOk();
         $this->assertStringContainsString('signature=', $play->json('data.url'));
+        $stream = $this->get($play->json('data.url'));
+        $stream->assertOk();
+        $this->assertNotSame('', $stream->streamedContent() ?: $stream->getContent());
+        $partial = $this->get($play->json('data.url'), ['Range' => 'bytes=0-3']);
+        $this->assertContains($partial->baseResponse->getStatusCode(), [200, 206]);
 
         Sanctum::actingAs($teacher);
         $gumletLesson = $this->makeLesson($course, ['type' => 'video', 'slug' => 'gumlet-lesson', 'order_index' => 3]);

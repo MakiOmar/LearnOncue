@@ -22,8 +22,6 @@ use App\Models\QuizOptionTranslation;
 use App\Models\QuizQuestion;
 use App\Models\QuizQuestionTranslation;
 use App\Models\QuizTranslation;
-use App\Models\School;
-use App\Models\SchoolTranslation;
 use App\Support\ActiveSiteLocales;
 use Illuminate\Validation\ValidationException;
 use Closure;
@@ -109,7 +107,7 @@ class TranslationWriteService
             }
             CourseTranslation::updateOrCreate(
                 ['course_id' => $course->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description']),
             );
         }
 
@@ -137,7 +135,7 @@ class TranslationWriteService
             }
             LessonTranslation::updateOrCreate(
                 ['lesson_id' => $lesson->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description', 'content']),
             );
         }
 
@@ -165,7 +163,7 @@ class TranslationWriteService
             }
             QuizTranslation::updateOrCreate(
                 ['quiz_id' => $quiz->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description']),
             );
         }
 
@@ -193,7 +191,7 @@ class TranslationWriteService
             }
             QuizQuestionTranslation::updateOrCreate(
                 ['quiz_question_id' => $question->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['question', 'explanation']),
             );
         }
 
@@ -221,7 +219,7 @@ class TranslationWriteService
             }
             QuizOptionTranslation::updateOrCreate(
                 ['quiz_option_id' => $option->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['option_text', 'explanation']),
             );
         }
 
@@ -249,7 +247,7 @@ class TranslationWriteService
             }
             ContentTranslation::updateOrCreate(
                 ['content_id' => $content->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description']),
             );
         }
 
@@ -351,31 +349,6 @@ class TranslationWriteService
         $legacy = $this->mirrorLevelLegacy($byLocale);
         if ($legacy !== []) {
             $level->update($legacy);
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     * @param  array<string, mixed>|null  $nested
-     */
-    public function syncSchool(School $school, array $validated, ?array $nested = null): void
-    {
-        $byLocale = $this->mergeLocales($nested, $this->legacySchoolLocales($validated));
-        $this->assertActiveLocalesInMerged($byLocale);
-
-        foreach ($byLocale as $locale => $fields) {
-            if ($fields === []) {
-                continue;
-            }
-            SchoolTranslation::updateOrCreate(
-                ['school_id' => $school->id, 'locale' => $locale],
-                $fields,
-            );
-        }
-
-        $legacy = $this->mirrorSchoolLegacy($byLocale);
-        if ($legacy !== []) {
-            $school->update($legacy);
         }
     }
 
@@ -782,20 +755,4 @@ class TranslationWriteService
         return $legacy;
     }
 
-    /**
-     * @return array<string, array<string, mixed>>
-     */
-    private function legacySchoolLocales(array $validated): array
-    {
-        return $this->legacyLevelLocales($validated);
-    }
-
-    /**
-     * @param  array<string, array<string, mixed>>  $byLocale
-     * @return array<string, mixed>
-     */
-    private function mirrorSchoolLegacy(array $byLocale): array
-    {
-        return $this->mirrorLevelLegacy($byLocale);
-    }
 }

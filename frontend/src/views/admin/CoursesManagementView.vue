@@ -128,7 +128,7 @@ const generatingDemo = ref(false)
 const busy = ref(false)
 
 const { items: instructors } = useLookup(() =>
-  isTeacherView ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher,school_teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
+  isTeacherView ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
 )
 const { items: stages } = useLookup(educationalStagesAPI.getAll)
 const { items: subjects } = useLookup(subjectsAPI.getAll)

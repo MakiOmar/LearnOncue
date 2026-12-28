@@ -23,6 +23,9 @@
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
       <div class="bg-white py-8 px-4 shadow-sm border border-slate-100 sm:rounded-2xl sm:px-10">
         <form @submit.prevent="handleLogin" class="space-y-6">
+          <p v-if="errors.general" class="rounded-lg border border-error-200 bg-error-50 px-3 py-2 text-sm text-error-700" role="alert">
+            {{ errors.general }}
+          </p>
           <!-- Email -->
           <div>
             <label for="email" class="block text-sm font-medium text-gray-700">

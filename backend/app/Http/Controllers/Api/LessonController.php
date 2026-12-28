@@ -32,6 +32,8 @@ class LessonController extends Controller
         $user = $request->user();
         if (RoleHelper::isTeacher($user) && ! RoleHelper::isAdmin($user)) {
             $query->whereHas('course', fn ($q) => $q->where('instructor_id', $user->id));
+        } elseif (! RoleHelper::isAdmin($user)) {
+            $this->scopeVisibleLessons($query, $user);
         }
 
         // Filters
@@ -77,6 +79,9 @@ class LessonController extends Controller
         $user = $request->user('sanctum') ?? $request->user();
         $forPublic = ! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user);
         TranslationApiHelper::presentLessons($lessons, $request, $forPublic);
+        if ($forPublic) {
+            $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
+        }
 
         return $this->successResponse($lessons, 'Lessons retrieved successfully');
     }
@@ -84,36 +89,9 @@ class LessonController extends Controller
     /**
      * Store a newly created lesson.
      */
-    public function store(Request $request, $course = null)
+    public function store(\App\Http\Requests\StoreLessonRequest $request, $course = null)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'course_id' => 'nullable|exists:courses,id',
-            'type' => 'required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'content' => 'nullable|string',
-            'video_url' => 'nullable|string',
-            'audio_url' => 'nullable|string',
-            'document_url' => 'nullable|string',
-            'interactive_content' => 'nullable|string',
-            'attachments' => 'nullable|array',
-            'duration_minutes' => 'nullable|integer|min:0',
-            'order_index' => 'nullable|integer|min:0',
-            'is_preview' => 'boolean',
-            'is_published' => 'boolean',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'file_url' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'learning_objectives' => 'nullable|array',
-            'resources' => 'nullable|array',
-            'scheduled_at' => 'nullable|date|after:now',
-            'quiz_id' => 'nullable|exists:quizzes,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535)));
+        $validated = $request->validated();
 
         $translations = NestedTranslations::pull($validated);
 
@@ -164,7 +142,8 @@ class LessonController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create lesson', 500);
         }
     }
 
@@ -174,7 +153,11 @@ class LessonController extends Controller
     public function show(Request $request, Lesson $lesson)
     {
         $user = $request->user('sanctum') ?? $request->user();
-        if (! app(\App\Services\LessonAccessService::class)->canReadLesson($user, $lesson)) {
+        $access = app(\App\Services\LessonAccessService::class);
+        if (! $access->canManageCourse($user, $lesson->course) && ! $lesson->isPublished()) {
+            return $this->errorResponse('Lesson not found', 404);
+        }
+        if (! $access->canReadLesson($user, $lesson)) {
             return $this->errorResponse('User does not have access to this lesson', 403);
         }
 
@@ -182,18 +165,18 @@ class LessonController extends Controller
             $lesson->makeHidden(['video_url']);
         }
 
-        if ($lesson->type === 'quiz' && !$lesson->quiz()->exists()) {
-            $this->syncLessonQuiz($lesson, null);
-        }
-
-        $this->loadLessonQuiz($lesson);
-        $this->publishLessonQuizIfNeeded($lesson);
         $this->loadLessonQuiz($lesson);
         $lesson->setAttribute('quiz_id', $lesson->quiz?->id);
 
         $lesson->load('course:id,title,title_ar,title_en,instructor_id,language_code');
         $forPublic = ! app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
         $lesson = TranslationApiHelper::presentLessonModel($lesson, $request, $forPublic);
+        if ($forPublic && ! \App\Support\LocaleListing::courseHasLocale($lesson)) {
+            $enrolled = $user && $lesson->course && $lesson->course->isEnrolledBy($user->id);
+            if (! $enrolled) {
+                return $this->errorResponse('Lesson not found', 404);
+            }
+        }
 
         return $this->successResponse($lesson, 'Lesson retrieved successfully');
     }
@@ -201,7 +184,7 @@ class LessonController extends Controller
     /**
      * Update the specified lesson.
      */
-    public function update(Request $request, $course, $lesson = null)
+    public function update(\App\Http\Requests\UpdateLessonRequest $request, $course, $lesson = null)
     {
         if ($lesson === null) {
             $lesson = Lesson::findOrFail($course);
@@ -213,34 +196,7 @@ class LessonController extends Controller
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 
-        $validated = $request->validate(array_merge([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'type' => 'sometimes|required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'content' => 'nullable|string',
-            'video_url' => 'nullable|string',
-            'audio_url' => 'nullable|string',
-            'document_url' => 'nullable|string',
-            'file_url' => 'nullable|string',
-            'interactive_content' => 'nullable|string',
-            'attachments' => 'nullable|array',
-            'duration_minutes' => 'nullable|integer|min:0',
-            'order_index' => 'nullable|integer|min:0',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'is_preview' => 'boolean',
-            'is_published' => 'boolean',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'thumbnail' => 'nullable|string',
-            'learning_objectives' => 'nullable|array',
-            'resources' => 'nullable|array',
-            'scheduled_at' => 'nullable|date',
-            'quiz_id' => 'nullable|exists:quizzes,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535)));
+        $validated = $request->validated();
 
         $translations = NestedTranslations::pull($validated);
 
@@ -277,7 +233,8 @@ class LessonController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update lesson', 500);
         }
     }
 
@@ -311,7 +268,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete lesson', 500);
         }
     }
 
@@ -322,15 +280,28 @@ class LessonController extends Controller
     {
         $course = Course::findOrFail($courseId);
         $user = $request->user('sanctum') ?? $request->user();
-        $lessons = Lesson::with(['quiz:id,lesson_id,title,title_ar,title_en,type'])
+        $access = app(LessonAccessService::class);
+        $manager = $access->canManageCourse($user, $course);
+        if (! $manager) {
+            $visibleCourse = $course->isPublished() && (
+                ($user && $access->isEnrolled($user, $course))
+                || $course->isPubliclyListed()
+            );
+            if (! $visibleCourse) {
+                return $this->errorResponse('Course not found', 404);
+            }
+        }
+
+        $query = Lesson::with(['quiz:id,lesson_id,title,title_ar,title_en,type'])
             ->where('course_id', $courseId)
-            ->orderBy('order_index')
-            ->get()
-            ->map(function (Lesson $lesson) use ($user) {
-                if (! app(LessonAccessService::class)->canReadLesson($user, $lesson) && ! $lesson->is_preview && ! $lesson->is_free) {
-                    $lesson->makeHidden(['content', 'video_url', 'audio_url', 'document_url', 'file_url']);
-                }
-                if ($lesson->video_provider && $lesson->video_asset_id) {
+            ->orderBy('order_index');
+        if (! $manager) {
+            $query->published();
+        }
+
+        $lessons = $query->get()
+            ->map(function (Lesson $lesson) use ($manager) {
+                if ($manager && $lesson->video_provider && $lesson->video_asset_id) {
                     $lesson->makeHidden(['video_url']);
                 }
 
@@ -338,6 +309,9 @@ class LessonController extends Controller
             });
 
         TranslationApiHelper::presentLessons($lessons, $request, $user === null);
+        if (! $manager) {
+            $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
+        }
 
         return $this->successResponse($lessons, 'Course lessons retrieved successfully');
     }
@@ -347,13 +321,20 @@ class LessonController extends Controller
      */
     public function byType(Request $request, $type)
     {
-        $lessons = Lesson::with(['course:id,title,title_ar,title_en,language_code,instructor_id'])
-            ->where('type', $type)
-            ->orderBy('created_at', 'desc')
-            ->get();
-
         $user = $request->user('sanctum') ?? $request->user();
+        $query = Lesson::with(['course:id,title,title_ar,title_en,language_code,instructor_id,status,published_at'])
+            ->where('type', $type)
+            ->orderBy('created_at', 'desc');
+        if (RoleHelper::isTeacher($user) && ! RoleHelper::isAdmin($user)) {
+            $query->whereHas('course', fn ($q) => $q->where('instructor_id', $user->id));
+        } elseif (! RoleHelper::isAdmin($user)) {
+            $this->scopeVisibleLessons($query, $user);
+        }
+        $lessons = $query->get();
         TranslationApiHelper::presentLessons($lessons, $request, $user === null);
+        if (! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user)) {
+            $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
+        }
 
         return $this->successResponse($lessons, 'Lessons by type retrieved successfully');
     }
@@ -385,7 +366,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lessons reordered successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to reorder lessons: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to reorder lessons', 500);
         }
     }
 
@@ -431,7 +413,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson progress updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update lesson progress: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update lesson progress', 500);
         }
     }
 
@@ -455,7 +438,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson marked as completed successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to complete lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to complete lesson', 500);
         }
     }
 
@@ -475,7 +459,14 @@ class LessonController extends Controller
             return $this->successResponse(null, 'No next lesson found');
         }
 
+        if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course) && ! $nextLesson->isPublished()) {
+            return $this->successResponse(null, 'No next lesson found');
+        }
+
         $nextLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
+        if (! app(LessonAccessService::class)->canReadLesson($user, $nextLesson)) {
+            $nextLesson->hideBodyFields();
+        }
         
         return $this->successResponse($nextLesson, 'Next lesson retrieved successfully');
     }
@@ -496,7 +487,14 @@ class LessonController extends Controller
             return $this->successResponse(null, 'No previous lesson found');
         }
 
+        if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course) && ! $previousLesson->isPublished()) {
+            return $this->successResponse(null, 'No previous lesson found');
+        }
+
         $previousLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
+        if (! app(LessonAccessService::class)->canReadLesson($user, $previousLesson)) {
+            $previousLesson->hideBodyFields();
+        }
         
         return $this->successResponse($previousLesson, 'Previous lesson retrieved successfully');
     }
@@ -510,14 +508,17 @@ class LessonController extends Controller
         try {
             $lesson->update([
                 'status' => 'published',
+                'is_published' => true,
                 'published_at' => now(),
             ]);
+            $this->publishLessonQuizIfNeeded($lesson->fresh());
 
             DB::commit();
             return $this->successResponse($lesson, 'Lesson force published successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force publish lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force publish lesson', 500);
         }
     }
 
@@ -540,8 +541,35 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson force completed for user successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force complete lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force complete lesson', 500);
         }
+    }
+
+    private function scopeVisibleLessons($query, $user): void
+    {
+        $query->published()->whereHas('course', function ($course) use ($user) {
+            $course->published();
+            $course->where(function ($visible) use ($user) {
+                $visible->whereHas('instructor', function ($instructor) {
+                    $instructor->whereIn('role', ['teacher', 'school_teacher'])
+                        ->where('approval_status', 'approved')
+                        ->where('is_active', true);
+                });
+                if ($user) {
+                    $visible->orWhereHas('enrollments', function ($enrollment) use ($user) {
+                        $enrollment->where('user_id', $user->id)->where('status', 'active');
+                    });
+                }
+            });
+        })->where(function ($lesson) use ($user) {
+            $lesson->where('is_preview', true)->orWhere('is_free', true);
+            if ($user) {
+                $lesson->orWhereHas('course.enrollments', function ($enrollment) use ($user) {
+                    $enrollment->where('user_id', $user->id)->where('status', 'active');
+                });
+            }
+        });
     }
 
     /**

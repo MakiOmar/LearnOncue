@@ -42,10 +42,7 @@ class TranslationResolver
             );
         }
 
-        $candidates = array_values(array_unique(array_filter([
-            $requestedLocale,
-            $fallbackLocale,
-        ])));
+        $candidates = [$requestedLocale];
 
         foreach ($candidates as $locale) {
             $row = $indexed->get($locale);
