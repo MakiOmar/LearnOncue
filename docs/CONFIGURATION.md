@@ -51,7 +51,9 @@ Gumlet secrets stay on the server:
 - `GUMLET_API_BASE`
 - `GUMLET_PLAYBACK_BASE`
 
-Self-hosted lesson videos use the private `lesson_videos` disk.
+Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `mp4`, `webm`, and `mov` only when the extension matches the detected type. The file is stored by stream, and playback streams the private file through a signed URL with range requests. Media library uploads require the same extension and detected-type match.
+
+`QUEUE_CONNECTION=database` is the default. Image processing stays in the upload request until a `queue:work` process is running. Do not switch uploads onto the queue without that worker.
 
 ## CORS
 
