@@ -25,6 +25,17 @@ class QuizOption extends Model
         'order_index',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (QuizOption $option) {
+            foreach (['option_text', 'option_text_ar', 'option_text_en', 'explanation', 'explanation_ar', 'explanation_en'] as $field) {
+                if (is_string($option->{$field})) {
+                    $option->{$field} = \App\Support\HtmlSanitizer::sanitize($option->{$field});
+                }
+            }
+        });
+    }
+
     protected $casts = [
         'points' => 'decimal:2',
         'media' => 'array',

@@ -86,6 +86,12 @@ class Lesson extends Model
     protected static function booted(): void
     {
         static::saving(function (Lesson $lesson) {
+            foreach (['description', 'description_ar', 'description_en', 'content', 'interactive_content'] as $field) {
+                if (is_string($lesson->{$field})) {
+                    $lesson->{$field} = \App\Support\HtmlSanitizer::sanitize($lesson->{$field});
+                }
+            }
+
             $publish = null;
             if ($lesson->isDirty('status')) {
                 $publish = $lesson->status === 'published';

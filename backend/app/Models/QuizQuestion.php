@@ -34,6 +34,17 @@ class QuizQuestion extends Model
         'is_required' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (QuizQuestion $question) {
+            foreach (['question', 'question_ar', 'question_en', 'explanation', 'explanation_ar', 'explanation_en'] as $field) {
+                if (is_string($question->{$field})) {
+                    $question->{$field} = \App\Support\HtmlSanitizer::sanitize($question->{$field});
+                }
+            }
+        });
+    }
+
     // Relationships
     public function translations(): HasMany
     {

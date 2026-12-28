@@ -41,14 +41,58 @@ class AppServiceProvider extends ServiceProvider
             return new ValidationValidator($translator, $data, $rules, $messages, $attributes);
         });
 
+        $trusted = (string) config('trusted-proxies.at', '');
+        if ($trusted === '*') {
+            \Illuminate\Http\Middleware\TrustProxies::at('*');
+        } else {
+            $proxies = array_values(array_filter(array_map('trim', explode(',', $trusted))));
+            if ($proxies !== []) {
+                \Illuminate\Http\Middleware\TrustProxies::at($proxies);
+            }
+        }
+
         RateLimiter::for('auth', function (Request $request) {
             $limit = max(1, (int) config('http-rate-limits.auth_per_minute', 5));
             $email = strtolower(substr((string) $request->input('email', ''), 0, 255));
 
-            return Limit::perMinute($limit)->by($email.'|'.$request->ip());
+            return [
+                Limit::perMinute($limit)->by($email.'|'.$request->ip()),
+                Limit::perMinute(max($limit * 4, 20))->by('auth-ip:'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('writes', function (Request $request) {
+            $limit = max(1, (int) config('http-rate-limits.writes_per_minute', 30));
+            $key = $request->user()?->getAuthIdentifier()
+                ? 'user:'.$request->user()->getAuthIdentifier()
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute($limit)->by($key);
+        });
+
+        RateLimiter::for('uploads', function (Request $request) {
+            $limit = max(1, (int) config('http-rate-limits.uploads_per_minute', 10));
+            $key = $request->user()?->getAuthIdentifier()
+                ? 'user:'.$request->user()->getAuthIdentifier()
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute($limit)->by($key);
+        });
+
+        RateLimiter::for('bulk', function (Request $request) {
+            $limit = max(1, (int) config('http-rate-limits.bulk_per_minute', 10));
+            $key = $request->user()?->getAuthIdentifier()
+                ? 'user:'.$request->user()->getAuthIdentifier()
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute($limit)->by($key);
         });
 
         RateLimiter::for('api', function (Request $request) {
+            if (! $request->isMethodSafe()) {
+                return Limit::none();
+            }
+
             $limit = max(1, (int) config('http-rate-limits.api_per_minute', 60));
             $key = $request->user()?->getAuthIdentifier()
                 ? 'user:'.$request->user()->getAuthIdentifier()

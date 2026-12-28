@@ -109,7 +109,7 @@ class TranslationWriteService
             }
             CourseTranslation::updateOrCreate(
                 ['course_id' => $course->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description']),
             );
         }
 
@@ -137,7 +137,7 @@ class TranslationWriteService
             }
             LessonTranslation::updateOrCreate(
                 ['lesson_id' => $lesson->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description', 'content']),
             );
         }
 
@@ -165,7 +165,7 @@ class TranslationWriteService
             }
             QuizTranslation::updateOrCreate(
                 ['quiz_id' => $quiz->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description']),
             );
         }
 
@@ -193,7 +193,7 @@ class TranslationWriteService
             }
             QuizQuestionTranslation::updateOrCreate(
                 ['quiz_question_id' => $question->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['question', 'explanation']),
             );
         }
 
@@ -221,7 +221,7 @@ class TranslationWriteService
             }
             QuizOptionTranslation::updateOrCreate(
                 ['quiz_option_id' => $option->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['option_text', 'explanation']),
             );
         }
 
@@ -249,7 +249,7 @@ class TranslationWriteService
             }
             ContentTranslation::updateOrCreate(
                 ['content_id' => $content->id, 'locale' => $locale],
-                $fields,
+                \App\Support\HtmlSanitizer::sanitizeKeys($fields, ['description']),
             );
         }
 

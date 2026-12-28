@@ -38,6 +38,17 @@ class Content extends Model
         'duration' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (Content $content) {
+            foreach (['description_ar', 'description_en'] as $field) {
+                if (is_string($content->{$field})) {
+                    $content->{$field} = \App\Support\HtmlSanitizer::sanitize($content->{$field});
+                }
+            }
+        });
+    }
+
     // Relationships
     public function translations(): HasMany
     {
