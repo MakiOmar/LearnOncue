@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="relative" @keydown.esc="closeDropdown(true)">
+  <div v-if="showSwitcher" ref="root" class="relative" @keydown.esc="closeDropdown(true)">
     <button
       ref="trigger"
       type="button"
@@ -42,6 +42,7 @@ import { CheckIcon, ChevronDownIcon } from '@heroicons/vue/24/outline'
 
 defineProps<{ inverse?: boolean }>()
 import { useLanguage } from '@/composables/useLanguage'
+import { isMultilingualSite, useSiteLanguages } from '@/composables/useSiteLanguages'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -67,8 +68,10 @@ const {
 
 const FALLBACK_LANGUAGES: Language[] = [
   { id: 1, code: 'ar', name: 'Arabic', native_name: 'العربية', flag: '🇪🇬', is_rtl: true, is_active: true, is_default: true, sort_order: 1 },
-  { id: 2, code: 'en', name: 'English', native_name: 'English', flag: '🇬🇧', is_rtl: false, is_active: true, is_default: false, sort_order: 2 },
 ]
+
+const { loadLanguages: loadSiteLanguages } = useSiteLanguages()
+const showSwitcher = isMultilingualSite
 
 const isOpen = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -151,8 +154,9 @@ const handleClickOutside = (event: Event) => {
   if (!root.value?.contains(event.target as Node)) closeDropdown()
 }
 
-onMounted(() => {
-  loadLanguages()
+onMounted(async () => {
+  await loadSiteLanguages()
+  await loadLanguages()
   document.addEventListener('click', handleClickOutside)
 })
 

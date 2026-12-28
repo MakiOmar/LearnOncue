@@ -70,11 +70,20 @@ export function useLanguage() {
   }
 
   const initializeLanguage = () => {
-    // Load saved language or use default
+    const active = availableLanguages.value.filter((lang) => lang.is_active)
+    const defaultLanguage = active.find((lang) => lang.is_default) || active[0]
+
+    if (active.length < 2) {
+      if (defaultLanguage) {
+        setLanguage(defaultLanguage.code)
+      }
+      return
+    }
+
     const savedLanguage = localStorage.getItem('selectedLanguage')
-    const defaultLanguage = availableLanguages.value.find(lang => lang.is_default)
-    
-    if (savedLanguage && availableLanguages.value.find(lang => lang.code === savedLanguage)) {
+    const savedIsConfigured = savedLanguage && active.some((lang) => lang.code === savedLanguage)
+
+    if (savedIsConfigured && savedLanguage) {
       setLanguage(savedLanguage)
     } else if (defaultLanguage) {
       setLanguage(defaultLanguage.code)

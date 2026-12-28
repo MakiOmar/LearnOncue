@@ -1,4 +1,4 @@
-export default defineNuxtRouteMiddleware((to) => {
+export default defineNuxtRouteMiddleware(async (to) => {
   const { syncLocaleFromRoute, pathWithoutLocalePrefix } = useContentLocale()
   syncLocaleFromRoute(to.path)
 
@@ -6,7 +6,7 @@ export default defineNuxtRouteMiddleware((to) => {
   const lang = isRtl ? 'ar' : 'en'
 
   const { applyAlternates } = usePublicSeoAlternates(pathWithoutLocalePrefix(to.path))
-  applyAlternates()
+  await applyAlternates()
 
   useHead({
     htmlAttrs: {

@@ -54,7 +54,10 @@
 
 <script setup lang="ts">
 definePageMeta({
-  layout: 'default'
+  layout: 'default',
 })
+
+const { t } = useI18n()
+useSeoMeta({ title: () => t('contact.title') })
 </script>
 

@@ -1,0 +1,20 @@
+/**
+ * When English is not an active site language, /en URLs redirect to the Arabic equivalent.
+ */
+export default defineNuxtRouteMiddleware(async (to) => {
+  if (to.path !== '/en' && !to.path.startsWith('/en/')) {
+    return
+  }
+
+  const { loadLanguages, hasActiveLocale, isMultilingual } = useActiveSiteLanguages()
+  await loadLanguages()
+
+  if (isMultilingual.value && hasActiveLocale('en')) {
+    return
+  }
+
+  const { pathWithoutLocalePrefix } = useContentLocale()
+  const target = pathWithoutLocalePrefix(to.path) || '/'
+
+  return navigateTo(target, { redirectCode: 302 })
+})

@@ -142,9 +142,10 @@ definePageMeta({
 })
 
 const { localePath } = useLocalizedRoute()
+const { t: translate } = useI18n()
 
 useHead({
-  title: 'Profile - LearnOnCue',
+  title: () => translate('navigation.profile'),
   meta: [
     { name: 'robots', content: 'noindex, nofollow' }
   ]

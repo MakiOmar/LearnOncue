@@ -97,6 +97,7 @@ import PrerequisitesManager from '@/components/course/PrerequisitesManager.vue'
 import QuizzesManager from '@/components/course/QuizzesManager.vue'
 import SEOManager from '@/components/course/SEOManager.vue'
 import { blankCourse, courseFields, coursePayload, courseSchema, type CourseFields } from '@/composables/useCourseForm'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { apiErrorMessage, useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
@@ -192,7 +193,7 @@ const save = async () => {
   if (!validate(form.value, schema)) return
   saving.value = true
   try {
-    const payload = coursePayload(form.value)
+    const payload = coursePayload(form.value, activeSiteLocaleCodes())
     const previous = course.value
     await optimizedApiService.courses.update(courseId, {
       ...payload,

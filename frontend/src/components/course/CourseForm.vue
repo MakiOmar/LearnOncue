@@ -25,7 +25,7 @@
         </FormField>
         <HtmlEditor v-if="editing" v-model="form.description" :label="$t('courses.description')" />
         <RichTextEditor v-else v-model="form.description" :label="$t('courses.description')" />
-        <div class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
+        <div v-if="isMultilingualSite" class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
           <FormField v-slot="{ attrs }" name="title_en" :label="$t('content.content_title_en')" :error="errors.title_en">
             <input v-model="form.title_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
           </FormField>
@@ -134,7 +134,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { isMultilingualSite, useSiteLanguages } from '@/composables/useSiteLanguages'
 import { useI18n } from 'vue-i18n'
 import CheckboxField from '@/components/base/CheckboxField.vue'
 import FormField from '@/components/base/FormField.vue'
@@ -160,6 +161,11 @@ const { items: allLevels } = useLookup(levelsAPI.getAll)
 const { items: allSubjects } = useLookup(subjectsAPI.getAll)
 const { items: allPaths } = useLookup(educationalPathsAPI.getAll)
 const { items: languages } = useLookup(() => api.get('/languages'))
+const { loadLanguages } = useSiteLanguages()
+
+onMounted(() => {
+  void loadLanguages()
+})
 
 const withCurrent = (list: any[], all: any[], id: number | '') =>
   id && !list.some((item) => item.id === Number(id)) ? [...list, ...all.filter((item) => item.id === Number(id))] : list

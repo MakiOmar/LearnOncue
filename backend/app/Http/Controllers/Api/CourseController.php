@@ -121,10 +121,11 @@ class CourseController extends Controller
         // For public listings, exclude description fields to reduce payload
         if ($request->get('exclude_description', false)) {
             $courses->getCollection()->transform(function ($course) {
-                unset($course->description);
-                unset($course->html_description);
+                $course->makeHidden(['description', 'html_description']);
                 if (is_array($course->translation ?? null)) {
-                    unset($course->translation['description']);
+                    $translation = $course->translation;
+                    unset($translation['description']);
+                    $course->setAttribute('translation', $translation);
                 }
 
                 return $course;

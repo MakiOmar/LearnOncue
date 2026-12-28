@@ -12,11 +12,12 @@ const trimOptional = (value: unknown): string | undefined => {
  * Build API `translations` object; omits empty locales and fields.
  */
 export function buildNestedTranslations(
-  byLocale: Partial<Record<'ar' | 'en', TranslationLocalePayload | undefined>>,
+  byLocale: Partial<Record<string, TranslationLocalePayload | undefined>>,
+  activeLocales: string[] = ['ar', 'en'],
 ): NestedTranslationsPayload | undefined {
   const out: NestedTranslationsPayload = {}
 
-  for (const locale of ['ar', 'en'] as const) {
+  for (const locale of activeLocales) {
     const fields = byLocale[locale]
     if (!fields) continue
 
@@ -34,58 +35,76 @@ export function buildNestedTranslations(
   return Object.keys(out).length > 0 ? out : undefined
 }
 
-export function courseTranslationsPayload(input: {
-  title: string
-  description?: string
-  title_en?: string
-  description_en?: string
-}): NestedTranslationsPayload | undefined {
+export function courseTranslationsPayload(
+  input: {
+    title: string
+    description?: string
+    title_en?: string
+    description_en?: string
+  },
+  activeLocales: string[] = ['ar', 'en'],
+): NestedTranslationsPayload | undefined {
   const description = (input.description || '').replace(/ class="ql-[^"]*"/g, '')
 
-  return buildNestedTranslations({
-    ar: {
-      title: input.title,
-      description,
+  return buildNestedTranslations(
+    {
+      ar: {
+        title: input.title,
+        description,
+      },
+      en: {
+        title: input.title_en,
+        description: input.description_en,
+      },
     },
-    en: {
-      title: input.title_en,
-      description: input.description_en,
-    },
-  })
+    activeLocales,
+  )
 }
 
-export function contentTranslationsPayload(input: {
-  title_ar?: string
-  title_en?: string
-  description_ar?: string
-  description_en?: string
-}): NestedTranslationsPayload | undefined {
-  return buildNestedTranslations({
-    ar: { title: input.title_ar, description: input.description_ar },
-    en: { title: input.title_en, description: input.description_en },
-  })
+export function contentTranslationsPayload(
+  input: {
+    title_ar?: string
+    title_en?: string
+    description_ar?: string
+    description_en?: string
+  },
+  activeLocales: string[] = ['ar', 'en'],
+): NestedTranslationsPayload | undefined {
+  return buildNestedTranslations(
+    {
+      ar: { title: input.title_ar, description: input.description_ar },
+      en: { title: input.title_en, description: input.description_en },
+    },
+    activeLocales,
+  )
 }
 
-export function lessonTranslationsPayload(input: {
-  title: string
-  description?: string
-  content?: string
-  title_en?: string
-  description_en?: string
-  content_en?: string
-}): NestedTranslationsPayload | undefined {
-  return buildNestedTranslations({
-    ar: {
-      title: input.title,
-      description: input.description,
-      content: input.content,
+export function lessonTranslationsPayload(
+  input: {
+    title: string
+    description?: string
+    content?: string
+    title_en?: string
+    description_en?: string
+    content_en?: string
+  },
+  activeLocales: string[] = ['ar', 'en'],
+): NestedTranslationsPayload | undefined {
+  return buildNestedTranslations(
+    {
+      ar: {
+        title: input.title,
+        description: input.description,
+        content: input.content,
+      },
+      en: {
+        title: input.title_en,
+        description: input.description_en,
+        content: input.content_en,
+      },
     },
-    en: {
-      title: input.title_en,
-      description: input.description_en,
-      content: input.content_en,
-    },
-  })
+    activeLocales,
+  )
 }
 
 export function quizTranslationsPayload(input: {

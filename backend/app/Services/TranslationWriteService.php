@@ -74,7 +74,15 @@ class TranslationWriteService
             return;
         }
 
-        foreach (array_keys($nested) as $locale) {
+        $this->assertActiveLocalesInMerged($nested);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $byLocale
+     */
+    private function assertActiveLocalesInMerged(array $byLocale): void
+    {
+        foreach (array_keys($byLocale) as $locale) {
             if (! ActiveSiteLocales::isActive(strtolower((string) $locale))) {
                 throw ValidationException::withMessages([
                     'translations' => ["Locale \"{$locale}\" is not active."],
@@ -89,11 +97,11 @@ class TranslationWriteService
      */
     public function syncCourse(Course $course, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales(
             $nested,
             $this->legacyCourseLocales($validated),
         );
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -117,11 +125,11 @@ class TranslationWriteService
      */
     public function syncLesson(Lesson $lesson, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales(
             $nested,
             $this->legacyLessonLocales($validated),
         );
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -145,11 +153,11 @@ class TranslationWriteService
      */
     public function syncQuiz(Quiz $quiz, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales(
             $nested,
             $this->legacyQuizLocales($validated),
         );
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -173,11 +181,11 @@ class TranslationWriteService
      */
     public function syncQuizQuestion(QuizQuestion $question, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales(
             $nested,
             $this->legacyQuizQuestionLocales($validated),
         );
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -201,11 +209,11 @@ class TranslationWriteService
      */
     public function syncQuizOption(QuizOption $option, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales(
             $nested,
             $this->legacyQuizOptionLocales($validated),
         );
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -229,11 +237,11 @@ class TranslationWriteService
      */
     public function syncContent(Content $content, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales(
             $nested,
             $this->legacyContentLocales($validated),
         );
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -257,8 +265,8 @@ class TranslationWriteService
      */
     public function syncContentTopic(ContentTopic $topic, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales($nested, $this->legacyContentTopicLocales($validated));
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -277,8 +285,8 @@ class TranslationWriteService
      */
     public function syncEducationalStage(EducationalStage $stage, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales($nested, $this->legacyEducationalStageLocales($validated));
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -302,8 +310,8 @@ class TranslationWriteService
      */
     public function syncEducationalPath(EducationalPath $path, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales($nested, $this->legacyEducationalPathLocales($validated));
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -327,8 +335,8 @@ class TranslationWriteService
      */
     public function syncLevel(Level $level, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales($nested, $this->legacyLevelLocales($validated));
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {
@@ -352,8 +360,8 @@ class TranslationWriteService
      */
     public function syncSchool(School $school, array $validated, ?array $nested = null): void
     {
-        $this->assertActiveLocales($nested);
         $byLocale = $this->mergeLocales($nested, $this->legacySchoolLocales($validated));
+        $this->assertActiveLocalesInMerged($byLocale);
 
         foreach ($byLocale as $locale => $fields) {
             if ($fields === []) {

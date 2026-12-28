@@ -109,10 +109,11 @@
 
 <script setup lang="ts">
 const { localePath } = useLocalizedRoute()
+const { t } = useI18n()
 
 // SEO Meta
 useHead({
-  title: 'Forgot Password - LearnOnCue',
+  title: () => t('auth.forgot_password'),
   meta: [
     { name: 'description', content: 'Reset your LearnOnCue account password.' },
     { robots: 'noindex, nofollow' }

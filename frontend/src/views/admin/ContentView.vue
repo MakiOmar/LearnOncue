@@ -53,13 +53,13 @@
         <FormField v-slot="{ attrs }" name="title_ar" :label="$t('content.content_title_ar')" required :error="errors.title_ar">
           <input v-model="form.title_ar" v-bind="attrs" class="input-field" dir="rtl" lang="ar" />
         </FormField>
-        <FormField v-slot="{ attrs }" name="title_en" :label="$t('content.content_title_en')" :error="errors.title_en">
+        <FormField v-if="isMultilingualSite" v-slot="{ attrs }" name="title_en" :label="$t('content.content_title_en')" :error="errors.title_en">
           <input v-model="form.title_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
         </FormField>
         <FormField v-slot="{ attrs }" name="description_ar" :label="$t('content.description_ar')" :error="errors.description_ar">
           <textarea v-model="form.description_ar" v-bind="attrs" rows="3" class="form-textarea" dir="rtl" lang="ar" />
         </FormField>
-        <FormField v-slot="{ attrs }" name="description_en" :label="$t('content.description_en')" :error="errors.description_en">
+        <FormField v-if="isMultilingualSite" v-slot="{ attrs }" name="description_en" :label="$t('content.description_en')" :error="errors.description_en">
           <textarea v-model="form.description_en" v-bind="attrs" rows="3" class="form-textarea" dir="ltr" lang="en" />
         </FormField>
         <FormField v-slot="{ attrs }" name="subject_id" :label="$t('content.subject')" required :error="errors.subject_id">
@@ -107,7 +107,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { activeSiteLocaleCodes, isMultilingualSite, useSiteLanguages } from '@/composables/useSiteLanguages'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
@@ -135,6 +136,11 @@ import { contentTranslationsPayload } from '@/utils/translationPayload'
 
 const { t, locale } = useI18n()
 const { showToast } = useToast()
+const { loadLanguages } = useSiteLanguages()
+
+onMounted(() => {
+  void loadLanguages()
+})
 const { items: subjects } = useLookup(subjectsAPI.getAll)
 const { items: stages } = useLookup(educationalStagesAPI.getAll)
 const auth = useAuthStore()
@@ -245,7 +251,7 @@ const save = async () => {
   if (!valid) return
   submitting.value = true
   const { teacher_id, duration, ...rest } = form.value
-  const translations = contentTranslationsPayload(form.value)
+  const translations = contentTranslationsPayload(form.value, activeSiteLocaleCodes())
   const payload = {
     ...rest,
     video_url: rest.video_url.trim() || null,

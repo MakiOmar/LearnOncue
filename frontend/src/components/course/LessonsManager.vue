@@ -49,11 +49,13 @@
       <FormField v-slot="{ attrs }" name="title" :label="$t('lessons.lesson_title')" required :error="errors.title">
         <input v-model="lessonForm.title" v-bind="attrs" class="input-field" dir="rtl" lang="ar" :placeholder="$t('lessons.title_placeholder')" />
       </FormField>
-      <FormField v-slot="{ attrs }" name="title_en" :label="$t('courses.title_en', 'Title (English)')" :error="errors.title_en">
-        <input v-model="lessonForm.title_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
-      </FormField>
+      <template v-if="isMultilingualSite">
+        <FormField v-slot="{ attrs }" name="title_en" :label="$t('courses.title_en', 'Title (English)')" :error="errors.title_en">
+          <input v-model="lessonForm.title_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
+        </FormField>
+        <RichTextEditor v-model="lessonForm.description_en" :label="$t('courses.description_en', 'Description (English)')" :min-height="120" />
+      </template>
       <RichTextEditor v-model="lessonForm.description" :label="$t('lessons.description')" :min-height="160" />
-      <RichTextEditor v-model="lessonForm.description_en" :label="$t('courses.description_en', 'Description (English)')" :min-height="120" />
       <div class="form-grid">
         <FormField v-slot="{ attrs }" name="type" :label="$t('lessons.type')" required :error="errors.type">
           <select v-model="lessonForm.type" v-bind="attrs" class="form-select">
@@ -101,6 +103,7 @@
 <script setup lang="ts">
 import { confirmDelete } from '@/composables/useSwal'
 import { computed, ref, onMounted } from 'vue'
+import { activeSiteLocaleCodes, isMultilingualSite, useSiteLanguages } from '@/composables/useSiteLanguages'
 import { useI18n } from 'vue-i18n'
 import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import EmptyState from '@/components/EmptyState.vue'
@@ -124,6 +127,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const { showToast } = useToast()
+const { loadLanguages } = useSiteLanguages()
 
 const lessons = ref<any[]>([])
 const courseQuizzes = ref<any[]>([])
@@ -395,7 +399,7 @@ const saveLesson = async () => {
   if (!valid) return
   saving.value = true
   try {
-    const translations = lessonTranslationsPayload(lessonForm.value)
+    const translations = lessonTranslationsPayload(lessonForm.value, activeSiteLocaleCodes())
     const { title_en, description_en, ...lessonFields } = lessonForm.value
     const payload = {
       ...lessonFields,
@@ -437,6 +441,7 @@ const deleteLesson = async (id: number) => {
 }
 
 onMounted(() => {
+  void loadLanguages()
   loadLessons()
   loadCourseQuizzes()
 })

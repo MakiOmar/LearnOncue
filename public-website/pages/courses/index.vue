@@ -408,12 +408,14 @@ const { locale: contentLocale } = useContentLocale()
 
 const levelLabel = (level: any) => getLocalizedLevelName(level, contentLocale.value)
 
+const { t } = useI18n()
+
 // SEO Meta
 useHead({
-  title: 'All Courses - LearnOnCue',
+  title: () => t('courses.all_courses'),
   meta: [
     { name: 'description', content: 'Browse all available courses on LearnOnCue. Find the perfect course for your educational needs.' },
-    { property: 'og:title', content: 'All Courses - LearnOnCue' },
+    { property: 'og:title', content: () => t('courses.all_courses') },
     { property: 'og:description', content: 'Browse all available courses on LearnOnCue. Find the perfect course for your educational needs.' },
     { property: 'og:type', content: 'website' }
   ]

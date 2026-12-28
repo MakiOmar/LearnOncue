@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\CourseTranslation;
+use App\Models\SiteLanguage;
+use App\Support\ActiveSiteLocales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\LmsWorld;
@@ -94,5 +96,27 @@ class TranslationApiWriteTest extends TestCase
             ],
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['translations']);
+    }
+
+    public function test_legacy_english_field_rejected_when_english_is_inactive(): void
+    {
+        $english = SiteLanguage::query()->where('code', 'en')->first();
+        $this->assertNotNull($english);
+        $english->update(['is_active' => false]);
+        ActiveSiteLocales::flush();
+
+        $teacher = $this->makeUser('teacher');
+        Sanctum::actingAs($teacher);
+
+        $this->postJson('/api/courses', $this->coursePayload($teacher, [
+            'title_en' => 'Should not persist',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['translations']);
+
+        $this->assertDatabaseMissing('course_translations', [
+            'locale' => 'en',
+            'title' => 'Should not persist',
+        ]);
     }
 }

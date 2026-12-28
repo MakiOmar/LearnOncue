@@ -31,6 +31,9 @@
 
 <script setup lang="ts">
 const { localePath } = useLocalizedRoute()
+const { t } = useI18n()
+
+useSeoMeta({ title: () => t('navigation.teachers') })
 
 const loading = ref(true)
 const teachers = ref<any[]>([])
