@@ -89,36 +89,9 @@ class LessonController extends Controller
     /**
      * Store a newly created lesson.
      */
-    public function store(Request $request, $course = null)
+    public function store(\App\Http\Requests\StoreLessonRequest $request, $course = null)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'course_id' => 'nullable|exists:courses,id',
-            'type' => 'required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'content' => 'nullable|string',
-            'video_url' => 'nullable|string',
-            'audio_url' => 'nullable|string',
-            'document_url' => 'nullable|string',
-            'interactive_content' => 'nullable|string',
-            'attachments' => 'nullable|array',
-            'duration_minutes' => 'nullable|integer|min:0',
-            'order_index' => 'nullable|integer|min:0',
-            'is_preview' => 'boolean',
-            'is_published' => 'boolean',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'file_url' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'learning_objectives' => 'nullable|array',
-            'resources' => 'nullable|array',
-            'scheduled_at' => 'nullable|date|after:now',
-            'quiz_id' => 'nullable|exists:quizzes,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535)));
+        $validated = $request->validated();
 
         $translations = NestedTranslations::pull($validated);
 
@@ -169,7 +142,8 @@ class LessonController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create lesson', 500);
         }
     }
 
@@ -204,7 +178,7 @@ class LessonController extends Controller
     /**
      * Update the specified lesson.
      */
-    public function update(Request $request, $course, $lesson = null)
+    public function update(\App\Http\Requests\UpdateLessonRequest $request, $course, $lesson = null)
     {
         if ($lesson === null) {
             $lesson = Lesson::findOrFail($course);
@@ -216,34 +190,7 @@ class LessonController extends Controller
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 
-        $validated = $request->validate(array_merge([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'type' => 'sometimes|required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'content' => 'nullable|string',
-            'video_url' => 'nullable|string',
-            'audio_url' => 'nullable|string',
-            'document_url' => 'nullable|string',
-            'file_url' => 'nullable|string',
-            'interactive_content' => 'nullable|string',
-            'attachments' => 'nullable|array',
-            'duration_minutes' => 'nullable|integer|min:0',
-            'order_index' => 'nullable|integer|min:0',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'is_preview' => 'boolean',
-            'is_published' => 'boolean',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'thumbnail' => 'nullable|string',
-            'learning_objectives' => 'nullable|array',
-            'resources' => 'nullable|array',
-            'scheduled_at' => 'nullable|date',
-            'quiz_id' => 'nullable|exists:quizzes,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description', 'content'], 65535)));
+        $validated = $request->validated();
 
         $translations = NestedTranslations::pull($validated);
 
@@ -280,7 +227,8 @@ class LessonController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update lesson', 500);
         }
     }
 
@@ -314,7 +262,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete lesson', 500);
         }
     }
 
@@ -411,7 +360,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lessons reordered successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to reorder lessons: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to reorder lessons', 500);
         }
     }
 
@@ -457,7 +407,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson progress updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update lesson progress: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update lesson progress', 500);
         }
     }
 
@@ -481,7 +432,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson marked as completed successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to complete lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to complete lesson', 500);
         }
     }
 
@@ -559,7 +511,8 @@ class LessonController extends Controller
             return $this->successResponse($lesson, 'Lesson force published successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force publish lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force publish lesson', 500);
         }
     }
 
@@ -582,7 +535,8 @@ class LessonController extends Controller
             return $this->successResponse(null, 'Lesson force completed for user successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force complete lesson: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force complete lesson', 500);
         }
     }
 

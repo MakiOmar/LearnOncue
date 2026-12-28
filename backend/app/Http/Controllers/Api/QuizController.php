@@ -101,30 +101,9 @@ class QuizController extends Controller
     /**
      * Store a newly created quiz.
      */
-    public function store(Request $request, ?Course $course = null)
+    public function store(\App\Http\Requests\StoreQuizRequest $request, ?Course $course = null)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'course_id' => 'nullable|exists:courses,id',
-            'lesson_id' => 'nullable|exists:lessons,id',
-            'type' => 'required|in:lesson,course,final_exam,practice,graded,survey,assessment',
-            'time_limit_minutes' => 'nullable|integer|min:0',
-            'max_attempts' => 'nullable|integer|min:-1',
-            'passing_score' => 'nullable|numeric|min:0|max:100',
-            'shuffle_questions' => 'boolean',
-            'shuffle_options' => 'boolean',
-            'show_correct_answers' => 'boolean',
-            'show_explanations' => 'boolean',
-            'allow_review' => 'boolean',
-            'settings' => 'nullable|array',
-            'available_from' => 'nullable|date',
-            'available_until' => 'nullable|date|after:available_from',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
+        $validated = $request->validated();
 
         if ($course) {
             $validated['course_id'] = $course->id;
@@ -159,7 +138,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to create quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create quiz', 500);
         }
     }
 
@@ -207,30 +187,9 @@ class QuizController extends Controller
     /**
      * Update the specified quiz.
      */
-    public function update(Request $request, Quiz $quiz)
+    public function update(\App\Http\Requests\UpdateQuizRequest $request, Quiz $quiz)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'type' => 'sometimes|required|in:lesson,course,final_exam,practice,graded,survey,assessment',
-            'time_limit_minutes' => 'nullable|integer|min:0',
-            'max_attempts' => 'nullable|integer|min:-1',
-            'passing_score' => 'nullable|numeric|min:0|max:100',
-            'shuffle_questions' => 'boolean',
-            'shuffle_options' => 'boolean',
-            'show_correct_answers' => 'boolean',
-            'show_explanations' => 'boolean',
-            'allow_review' => 'boolean',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'settings' => 'nullable|array',
-            'available_from' => 'nullable|date',
-            'available_until' => 'nullable|date|after:available_from',
-            'lesson_id' => 'nullable|exists:lessons,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
+        $validated = $request->validated();
 
         if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
@@ -257,7 +216,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to update quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update quiz', 500);
         }
     }
 
@@ -279,7 +239,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to delete quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete quiz', 500);
         }
     }
 
@@ -407,7 +368,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to start quiz attempt: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to start quiz attempt', 500);
         }
     }
 
@@ -486,7 +448,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to submit quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to submit quiz', 500);
         }
     }
 

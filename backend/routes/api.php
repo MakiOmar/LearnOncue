@@ -164,8 +164,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/by-stage/{stageId}', [SubjectController::class, 'byStage']);
         Route::get('/by-path/{pathId}', [SubjectController::class, 'byPath']);
         
-        // Admin and teacher routes
-        Route::middleware('role:admin,teacher')->group(function () {
+        Route::middleware('role:admin')->group(function () {
             Route::post('/', [SubjectController::class, 'store']);
             Route::put('/{subject}', [SubjectController::class, 'update']);
             Route::delete('/{subject}', [SubjectController::class, 'destroy']);

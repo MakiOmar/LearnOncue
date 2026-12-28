@@ -116,7 +116,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Purchase failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Purchase failed', 500);
         }
     }
 
@@ -218,7 +219,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Purchase failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Purchase failed', 500);
         }
     }
 
@@ -331,7 +333,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Refund failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Refund failed', 500);
         }
     }
 

@@ -152,58 +152,9 @@ class CourseController extends Controller
     /**
      * Store a newly created course.
      */
-    public function store(Request $request)
+    public function store(\App\Http\Requests\StoreCourseRequest $request)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:courses,slug',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'cover_image' => 'nullable|string',
-            'instructor_id' => 'nullable|exists:users,id',
-            'educational_stage_id' => ['required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id)],
-            'school_type_id' => 'required|exists:school_types,id',
-            'level_id' => 'required|exists:levels,id',
-            'subject_id' => 'required|exists:subjects,id',
-            'language_code' => 'required|exists:site_languages,code',
-            'price' => 'required|numeric|min:0',
-            'sale_price' => 'nullable|numeric|min:0',
-            'pricing_type' => 'required|in:free,paid,subscription',
-            'status' => 'nullable|in:draft,published,archived',
-            'duration_hours' => 'nullable|integer|min:0',
-            'is_featured' => 'boolean',
-            'is_certificate_available' => 'boolean',
-            'certificate_template' => 'nullable|string',
-            'tags' => 'nullable|array',
-            'prerequisites' => 'nullable|array',
-            'learning_objectives' => 'nullable|array',
-            'target_audience' => 'nullable|array',
-            'faqs' => 'nullable|array',
-            'faqs.*.question' => 'nullable|string',
-            'faqs.*.answer' => 'nullable|string',
-            'seo' => 'nullable|array',
-            'seo.meta_title' => 'nullable|string|max:255',
-            'seo.meta_description' => 'nullable|string|max:500',
-            'seo.meta_keywords' => 'nullable|string|max:500',
-            'seo.og_title' => 'nullable|string|max:255',
-            'seo.og_description' => 'nullable|string|max:500',
-            'seo.og_image' => 'nullable|string|max:500',
-            'settings' => 'nullable|array',
-            'settings.max_students' => 'nullable|integer|min:0',
-            'settings.auto_enroll' => 'nullable|boolean',
-            'settings.require_approval' => 'nullable|boolean',
-            'settings.access_duration' => 'nullable|integer|min:0',
-            'settings.access_duration_unit' => 'nullable|in:days,months,years',
-            'settings.drip_content' => 'nullable|boolean',
-            'settings.completion_percentage' => 'nullable|integer|min:0|max:100',
-            'settings.require_quiz_pass' => 'nullable|boolean',
-            'educational_path_ids' => 'nullable|array',
-            'educational_path_ids.*' => 'exists:educational_paths,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
+        $validated = $request->validated();
 
         if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
             $validated['duration_hours'] = 0;
@@ -273,7 +224,8 @@ class CourseController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create course', 500);
         }
     }
 
@@ -413,58 +365,9 @@ class CourseController extends Controller
     /**
      * Update the specified course.
      */
-    public function update(Request $request, Course $course)
+    public function update(\App\Http\Requests\UpdateCourseRequest $request, Course $course)
     {
-        $validated = $request->validate(array_merge([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'slug' => ['nullable', 'string', 'max:255', Rule::unique('courses')->ignore($course->id)],
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'thumbnail' => 'nullable|string',
-            'cover_image' => 'nullable|string',
-            'instructor_id' => 'sometimes|required|exists:users,id',
-            'educational_stage_id' => ['sometimes', 'required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id ?: $course->school_type_id)],
-            'school_type_id' => 'sometimes|required|exists:school_types,id',
-            'level_id' => 'sometimes|required|exists:levels,id',
-            'subject_id' => 'sometimes|required|exists:subjects,id',
-            'language_code' => 'sometimes|required|exists:site_languages,code',
-            'price' => 'sometimes|required|numeric|min:0',
-            'sale_price' => 'nullable|numeric|min:0',
-            'pricing_type' => 'sometimes|required|in:free,paid,subscription',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'duration_hours' => 'nullable|integer|min:0',
-            'is_featured' => 'boolean',
-            'is_certificate_available' => 'boolean',
-            'certificate_template' => 'nullable|string',
-            'tags' => 'nullable|array',
-            'prerequisites' => 'nullable|array',
-            'learning_objectives' => 'nullable|array',
-            'target_audience' => 'nullable|array',
-            'faqs' => 'nullable|array',
-            'faqs.*.question' => 'nullable|string',
-            'faqs.*.answer' => 'nullable|string',
-            'seo' => 'nullable|array',
-            'seo.meta_title' => 'nullable|string|max:255',
-            'seo.meta_description' => 'nullable|string|max:500',
-            'seo.meta_keywords' => 'nullable|string|max:500',
-            'seo.og_title' => 'nullable|string|max:255',
-            'seo.og_description' => 'nullable|string|max:500',
-            'seo.og_image' => 'nullable|string|max:500',
-            'settings' => 'nullable|array',
-            'settings.max_students' => 'nullable|integer|min:0',
-            'settings.auto_enroll' => 'nullable|boolean',
-            'settings.require_approval' => 'nullable|boolean',
-            'settings.access_duration' => 'nullable|integer|min:0',
-            'settings.access_duration_unit' => 'nullable|in:days,months,years',
-            'settings.drip_content' => 'nullable|boolean',
-            'settings.completion_percentage' => 'nullable|integer|min:0|max:100',
-            'settings.require_quiz_pass' => 'nullable|boolean',
-            'educational_path_ids' => 'nullable|array',
-            'educational_path_ids.*' => 'exists:educational_paths,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535)));
+        $validated = $request->validated();
 
         if (array_key_exists('duration_hours', $validated) && $validated['duration_hours'] === null) {
             $validated['duration_hours'] = 0;
@@ -546,7 +449,8 @@ class CourseController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update course', 500);
         }
     }
 
@@ -566,7 +470,8 @@ class CourseController extends Controller
             return $this->successResponse(null, 'Course deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete course', 500);
         }
     }
 
@@ -717,7 +622,8 @@ class CourseController extends Controller
             return $this->successResponse($enrollment, 'User enrolled successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to enroll user: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to enroll user', 500);
         }
     }
 
@@ -769,7 +675,8 @@ class CourseController extends Controller
             return $this->successResponse($enrollment, 'User force enrolled successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force enroll user: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force enroll user', 500);
         }
     }
 
@@ -789,7 +696,8 @@ class CourseController extends Controller
             return $this->successResponse($course, 'Course force published successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to force publish course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to force publish course', 500);
         }
     }
 
@@ -812,7 +720,8 @@ class CourseController extends Controller
             return $this->successResponse($course, 'Course featured status updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update featured status: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update featured status', 500);
         }
     }
 

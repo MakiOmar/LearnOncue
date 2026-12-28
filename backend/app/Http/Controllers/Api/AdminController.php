@@ -438,7 +438,8 @@ class AdminController extends Controller
             ], "Bulk {$validated['action']} operation completed successfully");
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Bulk operation failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Bulk operation failed', 500);
         }
     }
 
@@ -485,7 +486,8 @@ class AdminController extends Controller
             ], "Bulk {$validated['action']} operation completed successfully");
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Bulk operation failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Bulk operation failed', 500);
         }
     }
 
@@ -530,7 +532,8 @@ class AdminController extends Controller
 
             return $this->successResponse([], "System maintenance action '{$validated['action']}' completed successfully");
         } catch (\Exception $e) {
-            return $this->errorResponse('System maintenance failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('System maintenance failed', 500);
         }
     }
 

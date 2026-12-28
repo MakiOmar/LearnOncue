@@ -111,7 +111,8 @@ class SecureQuizController extends Controller
             ], 'Quiz submitted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to submit quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to submit quiz', 500);
         }
     }
 
@@ -167,7 +168,8 @@ class SecureQuizController extends Controller
             return $this->successResponse($attempt, 'Quiz attempt started successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to start quiz attempt: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to start quiz attempt', 500);
         }
     }
 

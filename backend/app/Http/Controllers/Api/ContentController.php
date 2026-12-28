@@ -51,9 +51,9 @@ class ContentController extends Controller
     /**
      * Store a newly created content.
      */
-    public function store(Request $request)
+    public function store(\App\Http\Requests\StoreContentRequest $request)
     {
-        $validated = $request->validate($this->rules());
+        $validated = $request->validated();
         $translations = NestedTranslations::pull($validated);
         $validated['teacher_id'] = $this->ownerId($request, $validated) ?? $request->user()->id;
 
@@ -97,9 +97,9 @@ class ContentController extends Controller
     /**
      * Update the specified content.
      */
-    public function update(Request $request, Content $content)
+    public function update(\App\Http\Requests\UpdateContentRequest $request, Content $content)
     {
-        $validated = $request->validate($this->rules(true));
+        $validated = $request->validated();
         $translations = NestedTranslations::pull($validated);
         $owner = $this->ownerId($request, $validated);
         unset($validated['teacher_id']);
@@ -196,32 +196,6 @@ class ContentController extends Controller
         TranslationApiHelper::presentContent($content, $request, true);
 
         return $this->successResponse($content, 'Search results retrieved successfully');
-    }
-
-    private function rules(bool $partial = false): array
-    {
-        $required = $partial ? 'sometimes|required' : 'required';
-
-        return array_merge([
-            'title_ar' => $required.'|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description_ar' => 'nullable|string|max:5000',
-            'description_en' => 'nullable|string|max:5000',
-            'video_url' => 'nullable|url:http,https|max:255',
-            'thumbnail_url' => 'nullable|url:http,https|max:255',
-            'hosting_type' => 'nullable|string|max:255',
-            'hosting_provider' => 'nullable|string|max:255',
-            'subject_id' => $required.'|exists:subjects,id',
-            'educational_stage_id' => $required.'|exists:educational_stages,id',
-            'semester_id' => 'nullable|exists:semesters,id',
-            'path_id' => 'nullable|exists:educational_paths,id',
-            'teacher_id' => 'nullable|exists:users,id',
-            'school_id' => 'nullable|exists:schools,id',
-            'teaching_language' => 'sometimes|required|string|max:255',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'duration' => 'nullable|integer|min:0|max:86400',
-            'education_type' => 'sometimes|required|in:k12,university',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 5000));
     }
 
     private function ownerId(Request $request, array $validated): ?int
