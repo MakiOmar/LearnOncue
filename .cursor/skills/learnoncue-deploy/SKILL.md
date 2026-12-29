@@ -51,7 +51,7 @@ Local checkout may be on `master`. The server tracks `main`. Push the commit to 
    - `git pull`
    - `cd public-website && npm ci && npm run build`
    - `cd ../frontend && npm ci && VITE_API_URL=https://learnoncueapi.itqandev.com/api npm run build-only`
-   - copy `deploy/learnoncue-public.htaccess` over `public_html/.htaccess` (includes dashboard security headers for `/dashboard`)
+   - from the app clone root (not `frontend/`), copy `deploy/learnoncue-public.htaccess` over `public_html/.htaccess` (includes dashboard security headers for `/dashboard`)
    - keep the `public_html/dashboard` symlink pointed at `frontend/dist`
    - `mkdir -p public-website/tmp && touch public-website/tmp/restart.txt`
 6. **Smoke test** the URLs above. A CORS preflight from `https://learnoncue.itqandev.com` to `/api/settings` must include that origin. After deploy, verify headers with curl (not PHPUnit):
