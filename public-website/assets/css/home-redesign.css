@@ -96,7 +96,7 @@
   box-sizing: border-box;
   width: 100%;
   padding: 64px 16px 20px;
-  background: linear-gradient(to bottom, transparent 0%, rgba(3, 37, 83, 0.95) 65%, rgba(3, 37, 83, 0.95) 100%);
+  background: linear-gradient(to bottom, transparent 0%, rgba(3, 37, 83, 0.98) 35%, rgba(3, 37, 83, 0.98) 100%);
   color: #fff;
   font-size: 18px;
   font-weight: 800;
