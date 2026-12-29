@@ -83,7 +83,7 @@ import EditableLocaleSwitcher from '@/components/base/EditableLocaleSwitcher.vue
 import { chromeAPI, educationalStagesAPI } from '@/services/api'
 import { useEditableContentLocale } from '@/composables/useEditableContentLocale'
 import { useToast } from '@/composables/useToast'
-import { apiErrorMessage } from '@/utils/apiError'
+import { apiErrorMessage } from '@/composables/useFormErrors'
 import { localizedName } from '@/utils/format'
 import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 

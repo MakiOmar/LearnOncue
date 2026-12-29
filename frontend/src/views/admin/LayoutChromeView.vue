@@ -82,7 +82,7 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import { chromeAPI } from '@/services/api'
 import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 import { useToast } from '@/composables/useToast'
-import { apiErrorMessage } from '@/utils/apiError'
+import { apiErrorMessage } from '@/composables/useFormErrors'
 
 const props = defineProps<{ regionKey: 'header' | 'footer' }>()
 
