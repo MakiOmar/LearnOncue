@@ -37,7 +37,7 @@ Site branding lives in `site_settings`. Translated text is stored in `site_setti
 
 Currency settings are read with `GET /api/currencies/settings` and updated with `PUT /api/currencies/settings`. The payload includes `default_currency_id` and `api_key_set`. The stored `api_key` is never returned. Sending a blank `api_key` leaves the saved key unchanged.
 
-When `search_indexing_enabled` is `false`, the public site sends `noindex, nofollow` in the robots meta tag and `X-Robots-Tag`, and `/robots.txt` returns `Disallow: /`. The dashboard stays `noindex` in every case.
+When `search_indexing_enabled` is `false`, the public site sends `noindex, nofollow` in the robots meta tag and `X-Robots-Tag`, and `/robots.txt` returns `Disallow: /`. The dashboard stays `noindex` in every case. `GET /api/settings` is not edge-cacheable (private `Cache-Control`) so toggling indexing updates the header immediately rather than after a CDN TTL.
 
 Public catalog helpers:
 

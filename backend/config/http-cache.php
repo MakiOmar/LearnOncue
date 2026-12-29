@@ -16,7 +16,7 @@ return [
         'api/levels',
         'api/currencies',
         'api/currencies/frontend',
-        'api/settings',
+        // Settings include search_indexing_enabled; edge caching caused stale noindex headers.
         'api/languages',
         'api/languages/default',
         'api/languages/rtl',

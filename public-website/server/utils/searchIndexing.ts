@@ -12,7 +12,8 @@ export const isSearchIndexingEnabled = async (locale = 'ar'): Promise<boolean> =
         },
       },
     )
-    return response?.data?.search_indexing_enabled !== false
+    // Fail closed: only an explicit true allows indexing; missing/invalid → noindex header.
+    return response?.data?.search_indexing_enabled === true
   } catch {
     return false
   }
