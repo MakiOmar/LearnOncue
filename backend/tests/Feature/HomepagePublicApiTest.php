@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\EducationalStage;
+use App\Models\EducationalStageTranslation;
 use App\Models\HomepageSection;
 use App\Models\HomepageSectionTranslation;
 use Database\Seeders\HomepageChromeSeeder;
@@ -105,6 +106,29 @@ class HomepagePublicApiTest extends TestCase
         $this->assertNotNull($section);
         $returnedIds = collect($section['selection']['records'])->pluck('id')->all();
         $this->assertNotContains($removeId, $returnedIds);
+    }
+
+    public function test_stage_records_include_translated_description(): void
+    {
+        $stagesSection = HomepageSection::where('key', 'stages')->firstOrFail();
+        $stageId = (int) ($stagesSection->config['selection']['record_ids'][0] ?? 0);
+        $this->assertGreaterThan(0, $stageId);
+
+        EducationalStageTranslation::query()->updateOrCreate(
+            ['educational_stage_id' => $stageId, 'locale' => 'ar'],
+            ['name' => 'مرحلة تجريبية', 'description' => 'ابدأ رحلتك التعليمية'],
+        );
+
+        $records = collect(
+            collect($this->withHeader('X-Content-Locale', 'ar')
+                ->getJson('/api/public/home')
+                ->json('data.sections'))
+                ->firstWhere('key', 'stages')['selection']['records'] ?? [],
+        );
+
+        $record = $records->firstWhere('id', $stageId);
+        $this->assertNotNull($record);
+        $this->assertSame('ابدأ رحلتك التعليمية', $record['description']);
     }
 
     public function test_unknown_section_type_is_skipped_and_logged(): void

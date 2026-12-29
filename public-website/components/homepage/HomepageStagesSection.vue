@@ -33,6 +33,7 @@
         </div>
         <div class="p-5 text-center">
           <h3 class="text-lg font-extrabold text-navy">{{ stage.name }}</h3>
+          <p v-if="stage.description" class="text-sm text-slate-600 mt-2">{{ stage.description }}</p>
         </div>
       </NuxtLink>
     </div>
@@ -46,6 +47,12 @@ const props = defineProps<{ section: HomepageSection }>()
 const { localePath } = useLocalizedRoute()
 const fields = computed(() => props.section.fields || {})
 const stages = computed(
-  () => (props.section.selection?.records || []) as Array<{ id: number; name?: string; image_url?: string | null }>,
+  () =>
+    (props.section.selection?.records || []) as Array<{
+      id: number
+      name?: string
+      description?: string
+      image_url?: string | null
+    }>,
 )
 </script>
