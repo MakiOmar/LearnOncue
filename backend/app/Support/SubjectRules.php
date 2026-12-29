@@ -20,6 +20,8 @@ class SubjectRules
             'name_en' => 'prohibited',
             'code' => $code,
             'description' => 'prohibited',
+            'thumbnail' => 'nullable|url:http,https|max:500',
+            'thumbnail_alt' => 'nullable|string|max:500',
             'is_active' => 'boolean',
             'level_ids' => 'nullable|array',
             'level_ids.*' => 'exists:levels,id',

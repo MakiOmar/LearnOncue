@@ -187,8 +187,22 @@ class EntityTranslationPresenter
     public function attachCourseTranslation(Course $course, bool $adminExactLocale, bool $forPublic = true): Course
     {
         $this->applyResolvedToModel($course, $this->presentCourse($course, $adminExactLocale, $forPublic), ['title', 'description'], $adminExactLocale);
+        if ($forPublic) {
+            $this->applyFeaturedImageAlt($course, 'title');
+        }
 
         return $course;
+    }
+
+    public function applyFeaturedImageAlt(Model $model, string $titleAttribute): void
+    {
+        if (! array_key_exists('thumbnail', $model->getAttributes()) && ! $model->offsetExists('thumbnail')) {
+            return;
+        }
+
+        $stored = trim((string) ($model->getAttributes()['thumbnail_alt'] ?? ''));
+        $fallback = trim((string) ($model->getAttribute($titleAttribute) ?? ''));
+        $model->setAttribute('thumbnail_alt', $stored !== '' ? $stored : $fallback);
     }
 
     public function attachLessonTranslation(Lesson $lesson, ?string $courseLanguageCode, bool $adminExactLocale, bool $forPublic = true): Lesson

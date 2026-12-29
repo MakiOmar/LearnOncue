@@ -17,6 +17,8 @@ class Subject extends Model
         'name',
         'code',
         'description',
+        'thumbnail',
+        'thumbnail_alt',
         'category',
         'semester_id',
         'path_id',

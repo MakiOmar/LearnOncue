@@ -17,6 +17,7 @@ class Course extends Model
         'description',
         'slug',
         'thumbnail',
+        'thumbnail_alt',
         'cover_image',
         'instructor_id',
         'educational_stage_id',

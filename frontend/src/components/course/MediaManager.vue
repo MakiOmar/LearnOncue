@@ -27,18 +27,33 @@
               </svg>
               {{ $t('courses.select_from_library') }}
             </button>
+            <button v-if="thumbnail" type="button" class="btn-ghost whitespace-nowrap" @click="clearThumbnail">
+              {{ $t('common.remove') }}
+            </button>
           </div>
           <p class="mt-1 text-xs text-slate-600">{{ $t('courses.recommended_size') }}: 400x300px</p>
+          <label v-if="showThumbnailAlt" for="course-thumbnail-alt" class="form-label mt-4">
+            {{ $t('media.alt_text') }}
+          </label>
+          <input
+            v-if="showThumbnailAlt"
+            id="course-thumbnail-alt"
+            :value="thumbnailAlt"
+            @input="$emit('update:thumbnailAlt', ($event.target as HTMLInputElement).value)"
+            type="text"
+            class="input-field"
+            :placeholder="$t('media.alt_text')"
+          />
         </div>
         <div v-if="thumbnail" class="border border-gray-200 rounded-lg p-4 bg-gray-50">
           <p class="text-sm font-medium text-gray-700 mb-2">{{ $t('courses.preview') }}</p>
-          <img :src="thumbnail" alt="Thumbnail" class="w-full h-48 object-cover rounded-lg" />
+          <img :src="thumbnail" :alt="thumbnailAlt || $t('courses.thumbnail')" class="w-full h-48 object-cover rounded-lg" />
         </div>
       </div>
     </div>
 
     <!-- Cover Image -->
-    <div>
+    <div v-if="showCover">
       <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('courses.cover_image') }}</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -64,6 +79,9 @@
               </svg>
               {{ $t('courses.select_from_library') }}
             </button>
+            <button v-if="cover" type="button" class="btn-ghost whitespace-nowrap" @click="emit('update:cover', '')">
+              {{ $t('common.remove') }}
+            </button>
           </div>
           <p class="mt-1 text-xs text-slate-600">{{ $t('courses.recommended_size') }}: 1200x630px</p>
         </div>
@@ -74,7 +92,6 @@
       </div>
     </div>
 
-    <!-- Media Library Picker Modal -->
     <MediaLibraryPicker
       v-if="showMediaPicker"
       @close="showMediaPicker = false"
@@ -89,12 +106,23 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MediaLibraryPicker from '@/components/MediaLibraryPicker.vue'
 
-const props = defineProps<{
-  thumbnail: string
-  cover: string
-}>()
+withDefaults(
+  defineProps<{
+    thumbnail: string
+    cover?: string
+    thumbnailAlt?: string
+    showCover?: boolean
+    showThumbnailAlt?: boolean
+  }>(),
+  {
+    cover: '',
+    thumbnailAlt: '',
+    showCover: true,
+    showThumbnailAlt: true,
+  },
+)
 
-const emit = defineEmits(['update:thumbnail', 'update:cover'])
+const emit = defineEmits(['update:thumbnail', 'update:cover', 'update:thumbnailAlt'])
 
 const { t } = useI18n()
 
@@ -106,13 +134,18 @@ const openMediaLibrary = (field: 'thumbnail' | 'cover') => {
   showMediaPicker.value = true
 }
 
-const handleMediaSelect = (media: any) => {
+const clearThumbnail = () => {
+  emit('update:thumbnail', '')
+  emit('update:thumbnailAlt', '')
+}
+
+const handleMediaSelect = (media: { url: string; alt_text?: string | null }) => {
   if (currentField.value === 'thumbnail') {
     emit('update:thumbnail', media.url)
+    emit('update:thumbnailAlt', media.alt_text?.trim() || '')
   } else {
     emit('update:cover', media.url)
   }
   showMediaPicker.value = false
 }
 </script>
-

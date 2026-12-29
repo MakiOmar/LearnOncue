@@ -9,6 +9,14 @@
     <form novalidate class="space-y-6" @submit.prevent="save()" @input="onInput">
       <FormErrorSummary :errors="errors" />
       <CourseForm v-model="form" :errors="errors" :is-teacher="isTeacher" />
+      <div class="card">
+        <MediaManager
+          v-model:thumbnail="form.thumbnail"
+          v-model:cover="form.cover_image"
+          v-model:thumbnail-alt="form.thumbnail_alt"
+          :show-cover="false"
+        />
+      </div>
       <SaveBar :dirty="dirty">
         <button v-if="form.status !== 'draft'" type="button" class="btn-secondary" :disabled="saving" @click="save('draft')">
           {{ $t('courses.save_as_draft') }}
@@ -27,6 +35,7 @@ import FormErrorSummary from '@/components/base/FormErrorSummary.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import SaveBar from '@/components/base/SaveBar.vue'
 import CourseForm from '@/components/course/CourseForm.vue'
+import MediaManager from '@/components/course/MediaManager.vue'
 import { blankCourse, coursePayload, courseSchema } from '@/composables/useCourseForm'
 import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'

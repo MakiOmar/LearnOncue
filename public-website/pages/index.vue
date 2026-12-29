@@ -62,7 +62,12 @@
         <div v-else-if="featuredCourses.length === 0" class="text-slate-500">{{ $t('home.no_published_courses') }}</div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <article v-for="course in featuredCourses" :key="course.id" class="bg-slate-50 rounded-2xl overflow-hidden border border-slate-100">
-            <img :src="course.thumbnail || '/placeholder-course.svg'" :alt="course.title" class="w-full h-44 object-cover" />
+            <img
+              :src="courseThumbnailSrc(course.thumbnail)"
+              :alt="courseThumbnailAlt(course)"
+              class="w-full h-44 object-cover"
+              @error="onCourseThumbnailError"
+            />
             <div class="p-5">
               <h3 class="font-bold text-lg mb-1">{{ course.title }}</h3>
               <p class="text-sm text-slate-500 mb-3">{{ course.instructor?.name }}</p>

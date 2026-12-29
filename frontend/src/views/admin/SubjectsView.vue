@@ -43,6 +43,10 @@
           </template>
         </EmptyState>
       </template>
+      <template #cell-thumbnail="{ row }">
+        <img v-if="row.thumbnail" :src="row.thumbnail" alt="" class="h-10 w-10 shrink-0 rounded-control object-cover" />
+        <span v-else class="text-slate-400">—</span>
+      </template>
       <template #cell-name="{ row }"><BilingualName :record="row" /></template>
       <template #cell-code="{ row }">{{ row.code || '—' }}</template>
       <template #cell-stages="{ row }">{{ stageNames(row) || '—' }}</template>
@@ -109,6 +113,13 @@
           :options="pathOptions"
           :error="errors.educational_path_ids"
         />
+        <div class="form-grid-full">
+          <MediaManager
+            v-model:thumbnail="form.thumbnail"
+            v-model:thumbnail-alt="form.thumbnail_alt"
+            :show-cover="false"
+          />
+        </div>
       </div>
       <CheckboxField v-model="form.is_active" name="is_active" :label="$t('common.active')" />
     </FormDialog>
@@ -134,6 +145,7 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import RelationPicker from '@/components/base/RelationPicker.vue'
 import RowActions, { type RowAction } from '@/components/base/RowActions.vue'
 import StatusChip from '@/components/base/StatusChip.vue'
+import MediaManager from '@/components/course/MediaManager.vue'
 import { apiErrorMessage, rules } from '@/composables/useFormErrors'
 import { matchesSearch, relationIds, requiredIds, toOptions, useLookup, useReferenceCrud } from '@/composables/useReferenceCrud'
 import { confirmAction } from '@/composables/useSwal'
@@ -179,6 +191,8 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
         required_levels: [] as number[],
         educational_path_ids: relationIds(pathsFor(levelIds)) as number[],
         required_paths: [] as number[],
+        thumbnail: '',
+        thumbnail_alt: '',
         is_active: true,
       }
     },
@@ -196,6 +210,8 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       required_levels: requiredIds(row.levels),
       educational_path_ids: relationIds(row.educational_paths),
       required_paths: requiredIds(row.educational_paths),
+      thumbnail: row.thumbnail || '',
+      thumbnail_alt: row.thumbnail_alt || '',
       is_active: !!row.is_active,
     }),
     schema: {
@@ -299,6 +315,7 @@ const bulk = async (action: 'activate' | 'deactivate' | 'delete') => {
 }
 
 const columns = computed(() => [
+  { key: 'thumbnail', label: t('courses.thumbnail'), class: 'w-14' },
   { key: 'name', label: t('common.name') },
   { key: 'code', label: t('subjects.subject_code') },
   { key: 'stages', label: t('subjects.stage') },
