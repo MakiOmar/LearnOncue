@@ -5,35 +5,24 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
-use App\Models\Lesson;
 use App\Models\User;
+use App\Services\PublicHomepageService;
 use App\Traits\ApiResponse;
 
 class PublicCatalogController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(private PublicHomepageService $homepage)
+    {
+    }
+
     public function home()
     {
-        $publishedCourseIds = Course::query()->publiclyListed()->pluck('id');
-
-        return $this->successResponse([
-            'teachers' => User::query()
-                ->where('role', 'teacher')
-                ->where('approval_status', 'approved')
-                ->where('is_active', true)
-                ->count(),
-            'courses' => $publishedCourseIds->count(),
-            'lessons' => Lesson::query()
-                ->whereIn('course_id', $publishedCourseIds)
-                ->published()
-                ->count(),
-            'students' => CourseEnrollment::query()
-                ->whereIn('course_id', $publishedCourseIds)
-                ->where('status', 'active')
-                ->distinct()
-                ->count('user_id'),
-        ], 'Home statistics retrieved successfully');
+        return $this->successResponse(
+            $this->homepage->payload(),
+            'Home statistics retrieved successfully',
+        );
     }
 
     public function teachers()

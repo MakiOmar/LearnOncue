@@ -56,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Models\MenuItemTranslation::class,
             \App\Models\LayoutVariant::class,
             \App\Models\LayoutVariantTranslation::class,
+            \App\Models\HomepageSection::class,
+            \App\Models\HomepageSectionTranslation::class,
+            \App\Models\HomepageItem::class,
+            \App\Models\HomepageItemTranslation::class,
         ] as $model) {
             $model::saved(fn () => \App\Support\PublicCache::bump());
             $model::deleted(fn () => \App\Support\PublicCache::bump());

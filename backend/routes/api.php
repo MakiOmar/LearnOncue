@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\PublicCatalogController;
 use App\Http\Controllers\Api\PublicChromeController;
 use App\Http\Controllers\Api\AdminMenuController;
 use App\Http\Controllers\Api\AdminLayoutVariantController;
+use App\Http\Controllers\Api\AdminHomepageSectionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -272,6 +273,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'update']);
         Route::post('/layout-variants/{layoutVariant}/activate', [AdminLayoutVariantController::class, 'activate']);
         Route::delete('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'destroy']);
+
+        Route::get('/homepage-sections', [AdminHomepageSectionController::class, 'index']);
+        Route::post('/homepage-sections', [AdminHomepageSectionController::class, 'store']);
+        Route::get('/homepage-sections/{homepageSection}', [AdminHomepageSectionController::class, 'show']);
+        Route::put('/homepage-sections/{homepageSection}', [AdminHomepageSectionController::class, 'update']);
+        Route::put('/homepage-sections/{homepageSection}/locale', [AdminHomepageSectionController::class, 'saveLocale']);
+        Route::put('/homepage-sections-reorder', [AdminHomepageSectionController::class, 'reorder']);
     });
 
     // Admin-only routes with full capabilities
