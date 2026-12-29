@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\SettingsService;
 use App\Services\TranslationWriteService;
+use App\Support\ActiveSiteLocales;
 use App\Support\RoleHelper;
+use Illuminate\Validation\Rule;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -44,7 +46,7 @@ class SettingsController extends Controller
             'social_instagram' => 'nullable|string|max:500',
             'contact_email' => 'nullable|email|max:255',
             'contact_phone' => 'nullable|string|max:40',
-            'default_language' => 'nullable|in:ar,en',
+            'default_language' => ['nullable', Rule::in(ActiveSiteLocales::codes())],
             'video_providers' => 'nullable|array',
             'video_providers.*' => 'in:self_hosted,gumlet',
             'search_indexing_enabled' => 'sometimes|boolean',
@@ -62,8 +64,47 @@ class SettingsController extends Controller
             $validated['search_indexing_enabled'] = $request->boolean('search_indexing_enabled');
         }
 
+        if ($request->has('translations')) {
+            $validated['translations'] = $this->settingsTranslationInput($request->input('translations'));
+        }
+
         $this->settings->setMany($validated);
 
         return $this->successResponse($this->settings->publicSettings(true), 'Settings updated successfully');
+    }
+
+    /**
+     * Preserve explicit empty strings from the request body (middleware may null them before validation).
+     *
+     * @return array<string, array<string, string>>|null
+     */
+    private function settingsTranslationInput(mixed $raw): ?array
+    {
+        if (! is_array($raw)) {
+            return null;
+        }
+
+        app(TranslationWriteService::class)->assertActiveLocales($raw);
+
+        $out = [];
+        foreach ($raw as $locale => $fields) {
+            if (! is_array($fields)) {
+                continue;
+            }
+
+            $localeKey = strtolower((string) $locale);
+            $row = [];
+            foreach (SettingsService::TRANSLATED_FIELDS as $field) {
+                if (array_key_exists($field, $fields)) {
+                    $row[$field] = $fields[$field] === null ? '' : (string) $fields[$field];
+                }
+            }
+
+            if ($row !== []) {
+                $out[$localeKey] = $row;
+            }
+        }
+
+        return $out;
     }
 }
