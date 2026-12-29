@@ -180,6 +180,12 @@ const router = createRouter({
           meta: { titleKey: 'navigation.menus' }
         },
         {
+          path: 'homepage',
+          name: 'admin-homepage',
+          component: () => import('@/views/admin/HomepageView.vue'),
+          meta: { titleKey: 'navigation.homepage' }
+        },
+        {
           path: 'chrome/header',
           name: 'admin-chrome-header',
           component: () => import('@/views/admin/LayoutChromeView.vue'),

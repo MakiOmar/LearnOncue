@@ -330,6 +330,18 @@ export const mediaAPI = {
   deleteFolder: (id: number) => api.delete(`/media/folders/${id}`),
 }
 
+export const homepageAPI = {
+  list: () => api.get('/homepage-sections'),
+  show: (id: number) => api.get(`/homepage-sections/${id}`),
+  create: (data: { type: string; key?: string; sort_order?: number; config?: unknown }) =>
+    api.post('/homepage-sections', data),
+  update: (id: number, data: { sort_order?: number; is_visible?: boolean; config?: unknown }) =>
+    api.put(`/homepage-sections/${id}`, data),
+  saveLocale: (id: number, payload: { locale: string; fields: Record<string, string>; items?: unknown[] }) =>
+    api.put(`/homepage-sections/${id}/locale`, payload),
+  reorder: (order: { id: number; sort_order: number }[]) => api.put('/homepage-sections-reorder', { order }),
+}
+
 export const chromeAPI = {
   meta: () => api.get('/chrome/meta'),
   listMenus: () => api.get('/menus'),
