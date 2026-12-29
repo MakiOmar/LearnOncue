@@ -7,11 +7,8 @@
       <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
           <div class="flex items-center gap-3">
-            <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brandName" class="h-9 w-9 rounded-xl object-cover" />
-            <div v-else class="h-9 w-9 rounded-xl flex items-center justify-center font-bold" :style="{ background: tileColor }">
-              {{ brandName.charAt(0) }}
-            </div>
-            <span class="text-xl font-extrabold">{{ brandName }}</span>
+            <SiteLogo :settings="brand" :alt="brandName" :tile-background="tileColor" />
+            <span v-if="showBrandNameInHeader" class="text-xl font-extrabold">{{ brandName }}</span>
             <span class="px-2 py-1 text-xs bg-white/15 rounded-full font-medium">{{ $t('roles.teacher') }}</span>
           </div>
           <div class="flex items-center gap-4">
@@ -78,16 +75,19 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
 import { useSiteBrand } from '@/composables/useSiteBrand'
+import SiteLogo from '@/components/SiteLogo.vue'
+import { shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
 
 const authStore = useAuthStore()
 const router = useRouter()
 const { brand, brandName, tileColor, headerForeground, load } = useSiteBrand()
+const showBrandNameInHeader = computed(() => shouldShowSiteNameBesideLogo(brand.value))
 
 const logout = async () => {
   await authStore.logout()

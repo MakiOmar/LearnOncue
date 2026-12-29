@@ -4,16 +4,12 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 gap-4">
           <NuxtLink :to="localePath('/')" class="flex items-center gap-3 min-w-0" :class="headerOnDark ? 'text-white' : ''">
-            <img
-              v-if="settings.logo_url"
-              :src="settings.logo_url"
+            <SiteLogo
+              :settings="settings"
               :alt="brandName"
-              class="h-10 w-10 rounded-xl object-cover"
+              :tile-background="settings.primary_color || '#1E1B4B'"
             />
-            <div v-else class="h-10 w-10 rounded-xl flex items-center justify-center text-white font-bold" :style="{ background: settings.primary_color || '#1E1B4B' }">
-              {{ brandName.charAt(0) }}
-            </div>
-            <div class="min-w-0">
+            <div v-if="showBrandTextBesideLogo" class="min-w-0">
               <div class="font-extrabold text-lg truncate" :class="headerOnDark ? 'text-white' : ''" :style="headerOnDark ? undefined : { color: settings.primary_color || '#1E1B4B' }">{{ brandName }}</div>
               <div v-if="displayTagline" class="text-xs truncate hidden sm:block" :class="headerOnDark ? 'text-white/70' : 'text-slate-500'">{{ displayTagline }}</div>
             </div>
@@ -152,6 +148,8 @@
 </template>
 
 <script setup lang="ts">
+import { shouldShowSiteNameBesideLogo } from '~/lib/siteLogo'
+
 const { user, isAuthenticated, isAdmin, isTeacher, isStudent, logout } = useAuth()
 const { settings, brandName, tagline, footerText, applyColors } = useSiteSettings()
 const { chrome, primaryNav, mobileNav, legalLinks, socialLinks, headerTagline, load: loadChrome } = useSiteChrome()
@@ -159,6 +157,8 @@ const { localePath } = useLocalizedRoute()
 const { t } = useLocale()
 
 const displayTagline = computed(() => headerTagline.value || tagline.value)
+
+const showBrandTextBesideLogo = computed(() => shouldShowSiteNameBesideLogo(settings.value))
 
 const headerOnDark = computed(() => {
   const style = chrome.value.header?.style || {}

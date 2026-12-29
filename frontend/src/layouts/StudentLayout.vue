@@ -7,20 +7,17 @@
           <!-- Logo and Brand -->
           <div class="flex items-center">
             <div class="flex-shrink-0 flex items-center">
-              <img
-                v-if="brand.logo_url"
-                :src="brand.logo_url"
+              <SiteLogo
+                :settings="brand"
                 :alt="brandName"
-                class="h-8 w-8 shrink-0 rounded-lg object-cover"
+                :tile-background="tileColor"
+                tile-class="shrink-0 flex items-center justify-center rounded-lg text-sm font-bold text-white"
               />
-              <div
-                v-else
-                class="h-8 w-8 rounded-lg flex items-center justify-center text-sm font-bold text-white shrink-0"
-                :style="{ background: tileColor }"
-              >
-                {{ brandInitial }}
-              </div>
-              <span :class="{ 'mr-3 ml-0': isRTL, 'ml-3': !isRTL }" class="text-xl font-bold text-secondary-900">{{ brandName }}</span>
+              <span
+                v-if="showBrandNameInHeader"
+                :class="{ 'mr-3 ml-0': isRTL, 'ml-3': !isRTL }"
+                class="text-xl font-bold text-secondary-900"
+              >{{ brandName }}</span>
               <span :class="{ 'mr-2 ml-0': isRTL, 'ml-2': !isRTL }" class="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full font-medium">{{ $t('roles.student') }}</span>
             </div>
           </div>
@@ -143,11 +140,13 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { useSiteBrand } from '@/composables/useSiteBrand'
+import SiteLogo from '@/components/SiteLogo.vue'
+import { shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
 
 const { brand, brandName, tileColor } = useSiteBrand()
-const brandInitial = computed(() => (brandName.value || '?').trim().charAt(0))
+const showBrandNameInHeader = computed(() => shouldShowSiteNameBesideLogo(brand.value))
 
 const authStore = useAuthStore()
 const router = useRouter()
