@@ -51,7 +51,15 @@ const fields = computed(() => props.section.fields || {})
 const isRtl = computed(() => (locale.value || 'ar') === 'ar')
 const eyebrow = computed(() => fields.value.badge || fields.value.eyebrow || '')
 const benefitItems = computed(() => props.section.items || [])
+const config = computed(() => props.section.config || {})
 const teacher = computed(() => props.section.selection?.records?.[0] as { name?: string; profile_image?: string } | undefined)
-const teacherPhoto = computed(() => teacher.value?.profile_image || '')
+const teacherPhoto = computed(() => {
+  const fromSection = String(config.value.image_url || '').trim()
+  if (fromSection !== '') {
+    return fromSection
+  }
+
+  return teacher.value?.profile_image || ''
+})
 const teacherName = computed(() => teacher.value?.name || fields.value.title || '')
 </script>

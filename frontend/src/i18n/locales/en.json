@@ -2073,6 +2073,7 @@
     "item_description": "Description",
     "field_promo_subline": "Promo card subline",
     "config_video_url": "Video URL (watch video button)",
+    "config_image_url": "Section image",
     "video_url_placeholder": "https://youtube.com/watch?v=...",
     "item_icon": "Icon",
     "icon_default": "Default (play)",

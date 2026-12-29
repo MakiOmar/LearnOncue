@@ -32,6 +32,7 @@ final class SectionTypeRegistry
                 'has_items' => true,
                 'record_type' => 'teacher',
                 'section_fields' => ['badge', 'eyebrow', 'title', 'body', 'primary_button_label'],
+                'section_config_fields' => ['image_url'],
                 'item_fields' => ['title', 'description'],
             ],
             'stages' => [
