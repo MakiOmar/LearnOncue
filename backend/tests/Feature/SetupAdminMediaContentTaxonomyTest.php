@@ -57,6 +57,9 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
             ->assertJsonPath('data.contact_email', 'hidden@example.com');
 
         $this->app['auth']->forgetGuards();
+        $this->getJson('/api/settings?locale=ar')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
         $this->getJson('/api/settings')
             ->assertOk()
             ->assertJsonPath('data.site_name', 'منصة جديدة')
