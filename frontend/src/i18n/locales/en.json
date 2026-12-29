@@ -480,6 +480,8 @@
     "inactive": "Inactive",
     "description": "Description",
     "order": "Order",
+    "card_image": "Card image",
+    "card_image_help": "Shown on the public homepage stage card. Leave empty to use the initial letter instead.",
     "status": "Status",
     "subjects": "Subjects",
     "students": "Students",

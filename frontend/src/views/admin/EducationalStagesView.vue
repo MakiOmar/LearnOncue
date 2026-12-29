@@ -61,6 +61,13 @@
         <FormField v-slot="{ attrs }" name="order" :label="$t('educational_stages.order')" required :error="errors.order">
           <input v-model.number="form.order" v-bind="attrs" type="number" min="1" class="input-field" />
         </FormField>
+        <div class="form-grid-full">
+          <SettingsImageField
+            v-model="form.image_url"
+            :label="$t('educational_stages.card_image')"
+            :help="$t('educational_stages.card_image_help')"
+          />
+        </div>
       </div>
       <RelationPicker
         v-model="form.school_type_ids"
@@ -119,6 +126,7 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import RelationPicker from '@/components/base/RelationPicker.vue'
 import RowActions, { type RowAction } from '@/components/base/RowActions.vue'
 import StatusChip from '@/components/base/StatusChip.vue'
+import SettingsImageField from '@/components/settings/SettingsImageField.vue'
 import { apiErrorMessage, rules } from '@/composables/useFormErrors'
 import { listFrom, matchesSearch, relationIds, requiredIds, toOptions, useLookup, useReferenceCrud } from '@/composables/useReferenceCrud'
 import { confirmAction } from '@/composables/useSwal'
@@ -143,6 +151,7 @@ const blank = () => ({
   school_type_ids: relationIds(schoolTypes.value) as number[],
   required_school_types: [] as number[],
   is_active: true,
+  image_url: '',
 })
 
 const { rows, loading, loadError, search, open, saving, editing, form, load, startCreate, startEdit, save, remove, count, errors, clearError } =
@@ -158,6 +167,7 @@ const { rows, loading, loadError, search, open, saving, editing, form, load, sta
       school_type_ids: relationIds(row.school_types),
       required_school_types: requiredIds(row.school_types),
       is_active: !!row.is_active,
+      image_url: row.image_url || '',
     }),
     schema: {
       name_ar: [rules.required, rules.maxLength(255)],

@@ -54,11 +54,15 @@ class EducationalStageController extends Controller
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'required|integer|min:1',
             'is_active' => 'boolean',
+            'image_url' => 'nullable|url:http,https|max:500',
         ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535, true, ['name'])));
 
         $translations = NestedTranslations::pull($validated);
         $validated['sort_order'] = $validated['order'];
         $validated['name'] = NestedTranslations::defaultText($translations, 'name');
+        if (array_key_exists('image_url', $validated) && $validated['image_url'] === '') {
+            $validated['image_url'] = null;
+        }
 
         $stage = EducationalStage::create($validated);
         app(TranslationWriteService::class)->syncEducationalStage($stage, $translations);
@@ -128,12 +132,16 @@ class EducationalStageController extends Controller
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'sometimes|required|integer|min:1',
             'is_active' => 'boolean',
+            'image_url' => 'nullable|url:http,https|max:500',
         ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535)));
 
         $translations = NestedTranslations::pull($validated);
 
         if (isset($validated['order'])) {
             $validated['sort_order'] = $validated['order'];
+        }
+        if (array_key_exists('image_url', $validated) && $validated['image_url'] === '') {
+            $validated['image_url'] = null;
         }
 
         $educationalStage->update($validated);

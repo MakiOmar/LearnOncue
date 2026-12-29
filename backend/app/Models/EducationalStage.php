@@ -17,6 +17,7 @@ class EducationalStage extends Model
         'age_min',
         'age_max',
         'sort_order',
+        'image_url',
         'is_active',
         'education_type',
     ];
