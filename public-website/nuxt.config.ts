@@ -30,7 +30,7 @@ export default defineNuxtConfig({
   },
 
   // CSS Configuration
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/home-redesign.css'],
 
   // App Configuration
   app: {

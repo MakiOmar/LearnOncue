@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen bg-slate-50 text-slate-900">
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
+    <header :class="headerShellClass">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 gap-4">
-          <NuxtLink :to="localePath('/')" class="flex items-center gap-3 min-w-0">
+          <NuxtLink :to="localePath('/')" class="flex items-center gap-3 min-w-0" :class="headerOnDark ? 'text-white' : ''">
             <img
               v-if="settings.logo_url"
               :src="settings.logo_url"
@@ -14,8 +14,8 @@
               {{ brandName.charAt(0) }}
             </div>
             <div class="min-w-0">
-              <div class="font-extrabold text-lg truncate" :style="{ color: settings.primary_color || '#1E1B4B' }">{{ brandName }}</div>
-              <div v-if="displayTagline" class="text-xs text-slate-500 truncate hidden sm:block">{{ displayTagline }}</div>
+              <div class="font-extrabold text-lg truncate" :class="headerOnDark ? 'text-white' : ''" :style="headerOnDark ? undefined : { color: settings.primary_color || '#1E1B4B' }">{{ brandName }}</div>
+              <div v-if="displayTagline" class="text-xs truncate hidden sm:block" :class="headerOnDark ? 'text-white/70' : 'text-slate-500'">{{ displayTagline }}</div>
             </div>
           </NuxtLink>
 
@@ -29,7 +29,11 @@
           </form>
 
           <nav class="hidden md:flex items-center gap-1">
-            <ChromeNavLinks v-if="primaryNav.length" :items="primaryNav" link-class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950" />
+            <ChromeNavLinks
+              v-if="primaryNav.length"
+              :items="primaryNav"
+              :link-class="headerOnDark ? 'px-3 py-2 text-sm font-medium text-white/90 hover:text-gold transition' : 'px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950'"
+            />
             <template v-else>
               <NuxtLink :to="localePath('/courses')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.courses') }}</NuxtLink>
               <NuxtLink :to="localePath('/teachers')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.teachers') }}</NuxtLink>
@@ -150,11 +154,21 @@
 <script setup lang="ts">
 const { user, isAuthenticated, isAdmin, isTeacher, isStudent, logout } = useAuth()
 const { settings, brandName, tagline, footerText, applyColors } = useSiteSettings()
-const { primaryNav, mobileNav, legalLinks, socialLinks, headerTagline, load: loadChrome } = useSiteChrome()
+const { chrome, primaryNav, mobileNav, legalLinks, socialLinks, headerTagline, load: loadChrome } = useSiteChrome()
 const { localePath } = useLocalizedRoute()
 const { t } = useLocale()
 
 const displayTagline = computed(() => headerTagline.value || tagline.value)
+
+const headerOnDark = computed(() => {
+  const style = chrome.value.header?.style || {}
+  return style.transparent !== true
+})
+
+const headerShellClass = computed(() => [
+  headerOnDark.value ? 'bg-navy text-white shadow-md' : 'bg-white/95 backdrop-blur border-b border-slate-100',
+  chrome.value.header?.style?.sticky === false ? '' : 'sticky top-0 z-50',
+])
 
 const socialLinkLabel = (item: { provider?: string | null; label: string }) => {
   const key = item.provider
