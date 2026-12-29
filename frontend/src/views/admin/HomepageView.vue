@@ -67,8 +67,15 @@
             />
           </div>
           <div v-for="cfgKey in sectionConfigFieldKeys" :key="`cfg-${cfgKey}`" class="sm:col-span-2">
-            <label class="form-label">{{ $t(`homepage.config_${cfgKey}`, cfgKey) }}</label>
-            <input v-model="sectionConfig[cfgKey]" class="input-field" dir="ltr" type="url" :placeholder="$t('homepage.video_url_placeholder')" />
+            <SettingsImageField
+              v-if="cfgKey === 'image_url'"
+              v-model="sectionConfig[cfgKey]"
+              :label="$t(`homepage.config_${cfgKey}`, cfgKey)"
+            />
+            <template v-else>
+              <label class="form-label">{{ $t(`homepage.config_${cfgKey}`, cfgKey) }}</label>
+              <input v-model="sectionConfig[cfgKey]" class="input-field" dir="ltr" type="url" :placeholder="$t('homepage.video_url_placeholder')" />
+            </template>
           </div>
         </div>
 
@@ -157,6 +164,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TrashIcon } from '@heroicons/vue/24/outline'
 import PageHeader from '@/components/base/PageHeader.vue'
+import SettingsImageField from '@/components/settings/SettingsImageField.vue'
 import CheckboxField from '@/components/base/CheckboxField.vue'
 import EditableLocaleSwitcher from '@/components/base/EditableLocaleSwitcher.vue'
 import { coursesAPI, educationalStagesAPI, homepageAPI, usersAPI } from '@/services/api'

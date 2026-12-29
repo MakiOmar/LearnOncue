@@ -2073,6 +2073,7 @@
     "item_description": "الوصف",
     "field_promo_subline": "سطر بطاقة العرض",
     "config_video_url": "رابط الفيديو (زر شاهد الفيديو)",
+    "config_image_url": "صورة القسم",
     "video_url_placeholder": "https://youtube.com/watch?v=...",
     "item_icon": "الأيقونة",
     "icon_default": "افتراضي (تشغيل)",

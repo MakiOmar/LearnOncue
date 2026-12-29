@@ -12,6 +12,7 @@ class HomepageSectionTranslation extends Model
         'locale',
         'title',
         'subtitle',
+        'promo_subline',
         'eyebrow',
         'badge',
         'body',
