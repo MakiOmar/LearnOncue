@@ -330,6 +330,20 @@ export const mediaAPI = {
   deleteFolder: (id: number) => api.delete(`/media/folders/${id}`),
 }
 
+export const chromeAPI = {
+  meta: () => api.get('/chrome/meta'),
+  listMenus: () => api.get('/menus'),
+  getMenu: (id: number) => api.get(`/menus/${id}`),
+  saveMenuItems: (id: number, items: unknown[]) => api.put(`/menus/${id}/items`, { items }),
+  linkCheck: (id: number) => api.post(`/menus/${id}/link-check`),
+  listRegions: () => api.get('/layout-regions'),
+  getVariant: (id: number) => api.get(`/layout-variants/${id}`),
+  createVariant: (regionId: number, data: unknown) => api.post(`/layout-regions/${regionId}/variants`, data),
+  updateVariant: (id: number, data: unknown) => api.put(`/layout-variants/${id}`, data),
+  activateVariant: (id: number) => api.post(`/layout-variants/${id}/activate`),
+  deleteVariant: (id: number) => api.delete(`/layout-variants/${id}`),
+}
+
 // General API service for direct axios calls
 export const apiService = api
 

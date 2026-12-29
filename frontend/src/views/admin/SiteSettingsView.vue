@@ -213,18 +213,6 @@
                   :dir="fieldDirection"
                 />
               </SettingsField>
-              <SettingsField id="social_facebook" :label="$t('site_settings.social_facebook')" :error="errors.social_facebook">
-                <input dir="ltr" v-bind="attrs('social_facebook')" v-model="form.social_facebook" type="url" class="input-field" />
-              </SettingsField>
-              <SettingsField id="social_x" :label="$t('site_settings.social_x')" :error="errors.social_x">
-                <input dir="ltr" v-bind="attrs('social_x')" v-model="form.social_x" type="url" class="input-field" />
-              </SettingsField>
-              <SettingsField id="social_youtube" :label="$t('site_settings.social_youtube')" :error="errors.social_youtube">
-                <input dir="ltr" v-bind="attrs('social_youtube')" v-model="form.social_youtube" type="url" class="input-field" />
-              </SettingsField>
-              <SettingsField id="social_instagram" :label="$t('site_settings.social_instagram')" :error="errors.social_instagram">
-                <input dir="ltr" v-bind="attrs('social_instagram')" v-model="form.social_instagram" type="url" class="input-field" />
-              </SettingsField>
           </div>
         </SettingsSection>
 
@@ -324,10 +312,6 @@ type SiteSettingsScalars = {
   primary_color: string
   accent_color: string
   hero_image_url: string
-  social_facebook: string
-  social_x: string
-  social_youtube: string
-  social_instagram: string
   contact_phone: string
   contact_email: string
   default_language: string
@@ -349,10 +333,6 @@ const emptyScalars = (): SiteSettingsScalars => ({
   primary_color: PLATFORM_COLOR_DEFAULTS.primary,
   accent_color: PLATFORM_COLOR_DEFAULTS.accent,
   hero_image_url: '',
-  social_facebook: '',
-  social_x: '',
-  social_youtube: '',
-  social_instagram: '',
   contact_phone: '',
   contact_email: '',
   default_language: 'ar',
@@ -364,7 +344,7 @@ const SECTION_SCALAR_FIELDS: Record<string, (keyof SiteSettingsScalars)[]> = {
   identity: ['default_language'],
   appearance: ['logo_url', 'mobile_logo_url', 'primary_color', 'accent_color'],
   homepage: ['hero_image_url'],
-  footer: ['social_facebook', 'social_x', 'social_youtube', 'social_instagram'],
+  footer: [],
   contact: ['contact_phone', 'contact_email'],
   'video-search': ['video_providers', 'search_indexing_enabled'],
 }
@@ -516,10 +496,6 @@ const applyData = (data: Record<string, any>) => {
     primary_color: data.primary_color || PLATFORM_COLOR_DEFAULTS.primary,
     accent_color: data.accent_color || PLATFORM_COLOR_DEFAULTS.accent,
     hero_image_url: data.hero_image_url || '',
-    social_facebook: data.social_facebook || '',
-    social_x: data.social_x || '',
-    social_youtube: data.social_youtube || '',
-    social_instagram: data.social_instagram || '',
     contact_phone: data.contact_phone || '',
     contact_email: data.contact_email || '',
     default_language: data.default_language || 'ar',
@@ -600,10 +576,6 @@ const buildSchema = (): Record<string, Rule[]> => {
     hero_title: [rules.maxLength(255)],
     hero_subtitle: [rules.maxLength(500)],
     footer_text: [rules.maxLength(500)],
-    social_facebook: [rules.maxLength(500)],
-    social_x: [rules.maxLength(500)],
-    social_youtube: [rules.maxLength(500)],
-    social_instagram: [rules.maxLength(500)],
     contact_phone: [rules.maxLength(40)],
     contact_email: [rules.email, rules.maxLength(255)],
   }
@@ -657,10 +629,6 @@ const save = async () => {
       primary_color: form.primary_color,
       accent_color: form.accent_color,
       hero_image_url: form.hero_image_url,
-      social_facebook: form.social_facebook,
-      social_x: form.social_x,
-      social_youtube: form.social_youtube,
-      social_instagram: form.social_instagram,
       contact_phone: form.contact_phone,
       contact_email: form.contact_email,
       default_language: form.default_language,

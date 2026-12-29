@@ -15,7 +15,7 @@
             </div>
             <div class="min-w-0">
               <div class="font-extrabold text-lg truncate" :style="{ color: settings.primary_color || '#1E1B4B' }">{{ brandName }}</div>
-              <div v-if="tagline" class="text-xs text-slate-500 truncate hidden sm:block">{{ tagline }}</div>
+              <div v-if="displayTagline" class="text-xs text-slate-500 truncate hidden sm:block">{{ displayTagline }}</div>
             </div>
           </NuxtLink>
 
@@ -29,9 +29,12 @@
           </form>
 
           <nav class="hidden md:flex items-center gap-1">
-            <NuxtLink :to="localePath('/courses')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.courses') }}</NuxtLink>
-            <NuxtLink :to="localePath('/teachers')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.teachers') }}</NuxtLink>
-            <NuxtLink :to="localePath('/contact')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.contact') }}</NuxtLink>
+            <ChromeNavLinks v-if="primaryNav.length" :items="primaryNav" link-class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950" />
+            <template v-else>
+              <NuxtLink :to="localePath('/courses')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.courses') }}</NuxtLink>
+              <NuxtLink :to="localePath('/teachers')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.teachers') }}</NuxtLink>
+              <NuxtLink :to="localePath('/contact')" class="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-950">{{ $t('navigation.contact') }}</NuxtLink>
+            </template>
           </nav>
 
           <div class="flex items-center gap-2">
@@ -68,9 +71,17 @@
         <form @submit.prevent="goSearch">
           <input v-model="search" type="search" class="form-input" :placeholder="$t('navigation.search_placeholder')" />
         </form>
-        <NuxtLink :to="localePath('/courses')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.courses') }}</NuxtLink>
-        <NuxtLink :to="localePath('/teachers')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.teachers') }}</NuxtLink>
-        <NuxtLink :to="localePath('/contact')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.contact') }}</NuxtLink>
+        <ChromeNavLinks
+          v-if="mobileNav.length"
+          :items="mobileNav"
+          link-class="block py-2"
+          @navigate="showMobileMenu = false"
+        />
+        <template v-else>
+          <NuxtLink :to="localePath('/courses')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.courses') }}</NuxtLink>
+          <NuxtLink :to="localePath('/teachers')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.teachers') }}</NuxtLink>
+          <NuxtLink :to="localePath('/contact')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.contact') }}</NuxtLink>
+        </template>
         <NuxtLink v-if="!isAuthenticated" :to="localePath('/login')" class="block py-2" @click="showMobileMenu = false">{{ $t('auth.login') }}</NuxtLink>
         <NuxtLink v-if="!isAuthenticated" :to="localePath('/register')" class="block py-2" @click="showMobileMenu = false">{{ $t('auth.register') }}</NuxtLink>
         <NuxtLink v-if="isStudent" :to="localePath('/student')" class="block py-2" @click="showMobileMenu = false">{{ $t('navigation.student_panel') }}</NuxtLink>
@@ -106,16 +117,25 @@
           <div>
             <h3 class="text-lg font-semibold mb-4 text-white">{{ $t('footer.quick_links') }}</h3>
             <ul class="space-y-2">
-              <li><NuxtLink :to="localePath('/courses')" class="text-slate-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink></li>
-              <li><NuxtLink :to="localePath('/teachers')" class="text-slate-300 hover:text-white">{{ $t('navigation.teachers') }}</NuxtLink></li>
-              <li><NuxtLink :to="localePath('/privacy')" class="text-slate-300 hover:text-white">{{ $t('footer.privacy_policy') }}</NuxtLink></li>
-              <li><NuxtLink :to="localePath('/terms')" class="text-slate-300 hover:text-white">{{ $t('footer.terms_of_service') }}</NuxtLink></li>
+              <li v-for="item in legalLinks" :key="item.id">
+                <NuxtLink :to="localePath(item.href)" class="text-slate-300 hover:text-white">{{ item.label }}</NuxtLink>
+              </li>
+              <template v-if="!legalLinks.length">
+                <li><NuxtLink :to="localePath('/courses')" class="text-slate-300 hover:text-white">{{ $t('navigation.courses') }}</NuxtLink></li>
+                <li><NuxtLink :to="localePath('/teachers')" class="text-slate-300 hover:text-white">{{ $t('navigation.teachers') }}</NuxtLink></li>
+                <li><NuxtLink :to="localePath('/privacy')" class="text-slate-300 hover:text-white">{{ $t('footer.privacy_policy') }}</NuxtLink></li>
+                <li><NuxtLink :to="localePath('/terms')" class="text-slate-300 hover:text-white">{{ $t('footer.terms_of_service') }}</NuxtLink></li>
+              </template>
             </ul>
             <div class="flex gap-3 mt-4">
-              <a v-if="settings.social_facebook" :href="settings.social_facebook" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.facebook') }}</a>
-              <a v-if="settings.social_x" :href="settings.social_x" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.x') }}</a>
-              <a v-if="settings.social_youtube" :href="settings.social_youtube" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.youtube') }}</a>
-              <a v-if="settings.social_instagram" :href="settings.social_instagram" class="text-slate-300 hover:text-white" rel="noopener noreferrer" target="_blank">{{ $t('footer.instagram') }}</a>
+              <a
+                v-for="item in socialLinks"
+                :key="item.id"
+                :href="item.href"
+                class="text-slate-300 hover:text-white"
+                rel="noopener noreferrer"
+                target="_blank"
+              >{{ socialLinkLabel(item) }}</a>
             </div>
           </div>
         </div>
@@ -130,7 +150,20 @@
 <script setup lang="ts">
 const { user, isAuthenticated, isAdmin, isTeacher, isStudent, logout } = useAuth()
 const { settings, brandName, tagline, footerText, applyColors } = useSiteSettings()
+const { primaryNav, mobileNav, legalLinks, socialLinks, headerTagline, load: loadChrome } = useSiteChrome()
 const { localePath } = useLocalizedRoute()
+const { t } = useLocale()
+
+const displayTagline = computed(() => headerTagline.value || tagline.value)
+
+const socialLinkLabel = (item: { provider?: string | null; label: string }) => {
+  const key = item.provider
+  if (key === 'facebook') return t('footer.facebook')
+  if (key === 'x') return t('footer.x')
+  if (key === 'youtube') return t('footer.youtube')
+  if (key === 'instagram') return t('footer.instagram')
+  return item.label
+}
 
 const showMobileMenu = ref(false)
 const showUserMenu = ref(false)
@@ -152,6 +185,7 @@ const handleLogout = async () => {
 
 onMounted(async () => {
   applyColors()
+  await loadChrome()
   try {
     const api = useApi()
     const response = await api.get('/educational-stages')

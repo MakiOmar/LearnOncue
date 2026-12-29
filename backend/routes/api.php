@@ -25,6 +25,9 @@ use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\PaymentRequestController;
 use App\Http\Controllers\Api\VideoController;
 use App\Http\Controllers\Api\PublicCatalogController;
+use App\Http\Controllers\Api\PublicChromeController;
+use App\Http\Controllers\Api\AdminMenuController;
+use App\Http\Controllers\Api\AdminLayoutVariantController;
 
 /*
 |--------------------------------------------------------------------------
@@ -68,6 +71,7 @@ Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:w
 Route::get('/courses/enrolled', [CourseController::class, 'enrolledIndex'])->middleware('auth:sanctum');
 Route::middleware(['throttle:public'])->withoutMiddleware('throttle:api')->group(function () {
     Route::get('/public/home', [PublicCatalogController::class, 'home']);
+    Route::get('/public/chrome', [PublicChromeController::class, 'show']);
     Route::get('/teachers', [PublicCatalogController::class, 'teachers']);
 
     // Public course catalog routes
@@ -254,6 +258,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/languages', [SiteLanguageController::class, 'store']);
         Route::put('/languages/{siteLanguage}', [SiteLanguageController::class, 'update']);
         Route::delete('/languages/{siteLanguage}', [SiteLanguageController::class, 'destroy']);
+
+        Route::get('/chrome/meta', [AdminLayoutVariantController::class, 'meta']);
+        Route::get('/menus', [AdminMenuController::class, 'index']);
+        Route::get('/menus/{menu}', [AdminMenuController::class, 'show']);
+        Route::put('/menus/{menu}/items', [AdminMenuController::class, 'syncItems']);
+        Route::post('/menus/{menu}/link-check', [AdminMenuController::class, 'linkCheck']);
+        Route::delete('/menus/{menu}', [AdminMenuController::class, 'destroy']);
+
+        Route::get('/layout-regions', [AdminLayoutVariantController::class, 'index']);
+        Route::get('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'show']);
+        Route::post('/layout-regions/{layoutRegion}/variants', [AdminLayoutVariantController::class, 'store']);
+        Route::put('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'update']);
+        Route::post('/layout-variants/{layoutVariant}/activate', [AdminLayoutVariantController::class, 'activate']);
+        Route::delete('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'destroy']);
     });
 
     // Admin-only routes with full capabilities

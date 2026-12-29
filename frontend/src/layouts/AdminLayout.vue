@@ -165,6 +165,9 @@ const groups: NavGroup[] = [
     key: 'settings',
     items: [
       { to: '/admin/settings', label: 'site_settings', icon: Cog6ToothIcon },
+      { to: '/admin/menus', label: 'menus', icon: RectangleStackIcon },
+      { to: '/admin/chrome/header', label: 'header_chrome', icon: Bars3Icon },
+      { to: '/admin/chrome/footer', label: 'footer_chrome', icon: DocumentTextIcon },
       { to: '/admin/language-settings', label: 'language_settings', icon: LanguageIcon },
     ],
   },

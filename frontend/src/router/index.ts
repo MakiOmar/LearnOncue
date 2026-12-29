@@ -174,6 +174,26 @@ const router = createRouter({
           meta: { titleKey: 'navigation.site_settings' }
         },
         {
+          path: 'menus',
+          name: 'admin-menus',
+          component: () => import('@/views/admin/MenusView.vue'),
+          meta: { titleKey: 'navigation.menus' }
+        },
+        {
+          path: 'chrome/header',
+          name: 'admin-chrome-header',
+          component: () => import('@/views/admin/LayoutChromeView.vue'),
+          props: { regionKey: 'header' },
+          meta: { titleKey: 'navigation.header_chrome' }
+        },
+        {
+          path: 'chrome/footer',
+          name: 'admin-chrome-footer',
+          component: () => import('@/views/admin/LayoutChromeView.vue'),
+          props: { regionKey: 'footer' },
+          meta: { titleKey: 'navigation.footer_chrome' }
+        },
+        {
           path: 'payment-requests',
           name: 'admin-payment-requests',
           component: () => import('@/views/PaymentRequestsView.vue'),

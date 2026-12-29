@@ -84,28 +84,15 @@ class HomepageChromeSeeder extends Seeder
     {
         $menu->items()->delete();
 
-        $coursesParent = $this->createMenuItem($menu, null, 10, 'page', 'courses', null, [], [
+        $this->createMenuItem($menu, null, 10, 'page', 'courses', null, [], [
             'ar' => 'الدورات',
             'en' => 'Courses',
         ]);
-
-        $stageSort = 1;
-        foreach ($this->catalogStageIds() as $stageId) {
-            $this->createMenuItem($menu, $coursesParent->id, $stageSort++, 'stage', (string) $stageId, null, [], [
-                'ar' => '',
-                'en' => '',
-            ], useStageLabels: true, stageId: $stageId);
-        }
-
         $this->createMenuItem($menu, null, 20, 'page', 'teachers', null, [], [
             'ar' => 'المعلمون',
             'en' => 'Teachers',
         ]);
-        $this->createMenuItem($menu, null, 30, 'page', 'about', null, [], [
-            'ar' => 'من نحن',
-            'en' => 'About',
-        ]);
-        $this->createMenuItem($menu, null, 40, 'page', 'contact', null, [], [
+        $this->createMenuItem($menu, null, 30, 'page', 'contact', null, [], [
             'ar' => 'اتصل بنا',
             'en' => 'Contact',
         ]);
@@ -115,27 +102,15 @@ class HomepageChromeSeeder extends Seeder
     {
         $menu->items()->delete();
 
-        $this->createMenuItem($menu, null, 10, 'page', 'home', null, [], [
-            'ar' => 'الرئيسية',
-            'en' => 'Home',
-        ]);
-        $this->createMenuItem($menu, null, 20, 'page', 'courses', null, [], [
+        $this->createMenuItem($menu, null, 10, 'page', 'courses', null, [], [
             'ar' => 'الدورات',
             'en' => 'Courses',
         ]);
-        $this->createMenuItem($menu, null, 30, 'page', 'teachers', null, [], [
+        $this->createMenuItem($menu, null, 20, 'page', 'teachers', null, [], [
             'ar' => 'المعلمون',
             'en' => 'Teachers',
         ]);
-        $this->createMenuItem($menu, null, 40, 'page', 'courses', null, [], [
-            'ar' => 'المراحل التعليمية',
-            'en' => 'Educational stages',
-        ]);
-        $this->createMenuItem($menu, null, 50, 'page', 'about', null, [], [
-            'ar' => 'من نحن',
-            'en' => 'About',
-        ]);
-        $this->createMenuItem($menu, null, 60, 'page', 'contact', null, [], [
+        $this->createMenuItem($menu, null, 30, 'page', 'contact', null, [], [
             'ar' => 'اتصل بنا',
             'en' => 'Contact',
         ]);
@@ -155,8 +130,11 @@ class HomepageChromeSeeder extends Seeder
 
         $sort = 1;
         foreach ($networks as $network) {
-            $url = (string) $settings->get($network['key'], '');
-            $this->createMenuItem($menu, null, $sort++, 'custom', null, $url !== '' ? $url : 'https://example.com', [
+            $url = trim((string) $settings->get($network['key'], ''));
+            if ($url === '') {
+                continue;
+            }
+            $this->createMenuItem($menu, null, $sort++, 'custom', null, $url, [
                 'provider' => $network['provider'],
             ], [
                 'ar' => $network['ar'],
@@ -170,12 +148,10 @@ class HomepageChromeSeeder extends Seeder
         $menu->items()->delete();
 
         $pages = [
+            ['ref' => 'courses', 'ar' => 'الدورات', 'en' => 'Courses'],
+            ['ref' => 'teachers', 'ar' => 'المعلمون', 'en' => 'Teachers'],
             ['ref' => 'privacy', 'ar' => 'سياسة الخصوصية', 'en' => 'Privacy Policy'],
             ['ref' => 'terms', 'ar' => 'شروط الخدمة', 'en' => 'Terms of Service'],
-            ['ref' => 'contact', 'ar' => 'اتصل بنا', 'en' => 'Contact'],
-            ['ref' => 'about', 'ar' => 'من نحن', 'en' => 'About'],
-            ['ref' => 'faq', 'ar' => 'الأسئلة الشائعة', 'en' => 'FAQ'],
-            ['ref' => 'help', 'ar' => 'المساعدة', 'en' => 'Help'],
         ];
 
         $sort = 1;
