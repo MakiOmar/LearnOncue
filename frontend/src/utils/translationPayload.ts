@@ -207,6 +207,38 @@ export function quizOptionTranslationsPayload(
   }, activeLocales)
 }
 
+/**
+ * Build API `translations` for a single locale edit. Sends explicit empty strings so clears persist.
+ * Other locales are omitted so the backend merge leaves them untouched.
+ */
+export function singleLocaleTranslationsPayload(
+  locale: string,
+  fields: TranslationLocalePayload,
+  activeLocales: string[],
+): NestedTranslationsPayload | undefined {
+  const code = locale.trim().toLowerCase()
+  if (!code || !activeLocales.includes(code)) {
+    return undefined
+  }
+
+  const cleaned: TranslationLocalePayload = {}
+  for (const [key, value] of Object.entries(fields)) {
+    cleaned[key] = typeof value === 'string' ? value.trim() : ''
+  }
+
+  return { [code]: cleaned }
+}
+
+export const SETTINGS_TRANSLATED_FIELD_KEYS = [
+  'site_name',
+  'site_tagline',
+  'hero_title',
+  'hero_subtitle',
+  'footer_text',
+] as const
+
+export type SettingsTranslatedFieldKey = (typeof SETTINGS_TRANSLATED_FIELD_KEYS)[number]
+
 export function settingsTranslationsPayload(
   input: {
     site_name_ar?: string

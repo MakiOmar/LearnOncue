@@ -5,6 +5,7 @@ import {
   courseTranslationsPayload,
   namedTranslationsPayload,
   quizOptionTranslationsPayload,
+  singleLocaleTranslationsPayload,
   translationField,
 } from './translationPayload'
 
@@ -41,6 +42,18 @@ describe('translationPayload', () => {
     const result = quizOptionTranslationsPayload({ option_text: 'نعم', option_text_en: 'Yes' })
     expect(result?.en?.option_text).toBe('Yes')
     expect(result?.ar?.option_text).toBe('نعم')
+  })
+
+  it('sends explicit empties for single-locale settings saves', () => {
+    const result = singleLocaleTranslationsPayload(
+      'en',
+      { site_name: '', site_tagline: 'Tag', hero_title: '', hero_subtitle: '', footer_text: '' },
+      ['ar', 'en'],
+    )
+    expect(result).toEqual({
+      en: { site_name: '', site_tagline: 'Tag', hero_title: '', hero_subtitle: '', footer_text: '' },
+    })
+    expect(singleLocaleTranslationsPayload('fr', { site_name: 'x' }, ['ar', 'en'])).toBeUndefined()
   })
 
   it('reads named fields from the translations map', () => {
