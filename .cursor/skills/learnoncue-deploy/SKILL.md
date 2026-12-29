@@ -54,9 +54,9 @@ Local checkout may be on `master`. The server tracks `main`. Push the commit to 
    - copy `deploy/learnoncue-public.htaccess` over `public_html/.htaccess` (includes dashboard security headers for `/dashboard`)
    - keep the `public_html/dashboard` symlink pointed at `frontend/dist`
    - `mkdir -p public-website/tmp && touch public-website/tmp/restart.txt`
-6. **Smoke test** the URLs above. Homepage must return `x-powered-by: Nuxt`. A CORS preflight from `https://learnoncue.itqandev.com` to `/api/settings` must include that origin. After deploy, verify headers with curl (PHPUnit cannot prove `X-Powered-By` on the wire when `expose_php` is on):
+6. **Smoke test** the URLs above. A CORS preflight from `https://learnoncue.itqandev.com` to `/api/settings` must include that origin. After deploy, verify headers with curl (not PHPUnit):
    - `curl -sI https://learnoncue.itqandev.com/dashboard/login` must include `x-frame-options: DENY` and the other dashboard headers from `deploy/learnoncue-public.htaccess`
-   - `curl -sI https://learnoncueapi.itqandev.com/up` — if `x-powered-by` is still present, set `expose_php=Off` in the API host php.ini (Laravel already strips it from the app response)
+   - `curl -sI https://learnoncue.itqandev.com/` and `curl -sI https://learnoncueapi.itqandev.com/up` should not include `x-powered-by` (Nitro plugin on the site; `backend/public/.user.ini` sets `expose_php=Off` on the API — if the header persists, set `expose_php=Off` in hPanel PHP settings for the API domain)
    Do not create the first admin; the operator completes `/dashboard/setup`.
 
 Skip the public rebuild when the change is API-only.
