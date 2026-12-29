@@ -285,15 +285,20 @@ class HomepageSectionResolver
             return null;
         }
 
-        $name = $stage->translations->firstWhere('locale', $locale)?->name;
+        $translation = $stage->translations->firstWhere('locale', $locale);
+        $name = $translation?->name;
         if (! is_string($name) || trim($name) === '') {
             return null;
         }
+
+        $description = $translation?->description;
+        $description = is_string($description) ? trim($description) : '';
 
         return [
             'id' => $stage->id,
             'type' => 'educational_stage',
             'name' => $name,
+            'description' => $description,
             'image_url' => $stage->image_url,
         ];
     }
