@@ -12,6 +12,11 @@ import {
 const defaultBrand = {
   site_name: '',
   logo_url: '',
+  mobile_logo_url: '',
+  logo_display_mode: 'image',
+  logo_height_desktop: 40,
+  logo_height_mobile: 28,
+  logo_show_site_name: false,
   primary_color: PLATFORM_COLOR_DEFAULTS.primary,
   accent_color: PLATFORM_COLOR_DEFAULTS.accent,
 }

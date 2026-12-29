@@ -98,11 +98,53 @@
           :title="$t('site_settings.appearance')"
           :description="$t('site_settings.appearance_help')"
         >
-          <SettingsImageField v-model="form.logo_url" :label="$t('site_settings.logo')" :help="$t('site_settings.logo_help')" />
+          <SettingsField id="logo_display_mode" :label="$t('site_settings.logo_display_mode')" :error="errors.logo_display_mode">
+            <select v-bind="attrs('logo_display_mode')" v-model="form.logo_display_mode" class="input-field">
+              <option value="image">{{ $t('site_settings.logo_display_image') }}</option>
+              <option value="text">{{ $t('site_settings.logo_display_text') }}</option>
+            </select>
+          </SettingsField>
           <SettingsImageField
+            v-show="form.logo_display_mode === 'image'"
+            v-model="form.logo_url"
+            :label="$t('site_settings.logo')"
+            :help="$t('site_settings.logo_help')"
+          />
+          <SettingsImageField
+            v-show="form.logo_display_mode === 'image'"
             v-model="form.mobile_logo_url"
             :label="$t('site_settings.mobile_logo')"
             :help="$t('site_settings.mobile_logo_help')"
+          />
+          <div v-show="form.logo_display_mode === 'image'" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <SettingsField id="logo_height_desktop" :label="$t('site_settings.logo_height_desktop')" :error="errors.logo_height_desktop">
+              <input
+                v-bind="attrs('logo_height_desktop')"
+                v-model.number="form.logo_height_desktop"
+                type="number"
+                min="16"
+                max="96"
+                class="input-field"
+                dir="ltr"
+              />
+            </SettingsField>
+            <SettingsField id="logo_height_mobile" :label="$t('site_settings.logo_height_mobile')" :error="errors.logo_height_mobile">
+              <input
+                v-bind="attrs('logo_height_mobile')"
+                v-model.number="form.logo_height_mobile"
+                type="number"
+                min="16"
+                max="96"
+                class="input-field"
+                dir="ltr"
+              />
+            </SettingsField>
+          </div>
+          <SettingsToggle
+            v-show="form.logo_display_mode === 'image'"
+            v-model="form.logo_show_site_name"
+            :label="$t('site_settings.logo_show_site_name')"
+            :help="$t('site_settings.logo_show_site_name_help')"
           />
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SettingsField id="primary_color" :label="$t('site_settings.primary_color')" :error="errors.primary_color">
@@ -309,6 +351,10 @@ type LocaleFields = Record<SettingsTranslatedFieldKey, string>
 type SiteSettingsScalars = {
   logo_url: string
   mobile_logo_url: string
+  logo_display_mode: 'image' | 'text'
+  logo_height_desktop: number
+  logo_height_mobile: number
+  logo_show_site_name: boolean
   primary_color: string
   accent_color: string
   hero_image_url: string
@@ -330,6 +376,10 @@ const emptyLocaleFields = (): LocaleFields => ({
 const emptyScalars = (): SiteSettingsScalars => ({
   logo_url: '',
   mobile_logo_url: '',
+  logo_display_mode: 'image',
+  logo_height_desktop: 40,
+  logo_height_mobile: 28,
+  logo_show_site_name: false,
   primary_color: PLATFORM_COLOR_DEFAULTS.primary,
   accent_color: PLATFORM_COLOR_DEFAULTS.accent,
   hero_image_url: '',
@@ -342,7 +392,16 @@ const emptyScalars = (): SiteSettingsScalars => ({
 
 const SECTION_SCALAR_FIELDS: Record<string, (keyof SiteSettingsScalars)[]> = {
   identity: ['default_language'],
-  appearance: ['logo_url', 'mobile_logo_url', 'primary_color', 'accent_color'],
+  appearance: [
+    'logo_url',
+    'mobile_logo_url',
+    'logo_display_mode',
+    'logo_height_desktop',
+    'logo_height_mobile',
+    'logo_show_site_name',
+    'primary_color',
+    'accent_color',
+  ],
   homepage: ['hero_image_url'],
   footer: [],
   contact: ['contact_phone', 'contact_email'],
@@ -493,6 +552,10 @@ const applyData = (data: Record<string, any>) => {
   Object.assign(form, emptyScalars(), {
     logo_url: data.logo_url || '',
     mobile_logo_url: data.mobile_logo_url || '',
+    logo_display_mode: data.logo_display_mode === 'text' ? 'text' : 'image',
+    logo_height_desktop: Number(data.logo_height_desktop) || 40,
+    logo_height_mobile: Number(data.logo_height_mobile) || 28,
+    logo_show_site_name: data.logo_show_site_name === true,
     primary_color: data.primary_color || PLATFORM_COLOR_DEFAULTS.primary,
     accent_color: data.accent_color || PLATFORM_COLOR_DEFAULTS.accent,
     hero_image_url: data.hero_image_url || '',
@@ -626,6 +689,10 @@ const save = async () => {
     await api.put('/settings', {
       logo_url: form.logo_url,
       mobile_logo_url: form.mobile_logo_url,
+      logo_display_mode: form.logo_display_mode,
+      logo_height_desktop: form.logo_height_desktop,
+      logo_height_mobile: form.logo_height_mobile,
+      logo_show_site_name: form.logo_show_site_name,
       primary_color: form.primary_color,
       accent_color: form.accent_color,
       hero_image_url: form.hero_image_url,

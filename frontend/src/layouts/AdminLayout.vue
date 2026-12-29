@@ -22,11 +22,8 @@
           >
             <Bars3Icon class="h-5 w-5" aria-hidden="true" />
           </button>
-          <img v-if="brand.logo_url" :src="brand.logo_url" :alt="brandName" class="h-9 w-9 shrink-0 rounded-xl object-cover" />
-          <div v-else class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold" :style="{ background: tileColor }" aria-hidden="true">
-            {{ brandName.charAt(0) }}
-          </div>
-          <span class="truncate text-lg font-extrabold max-sm:sr-only sm:text-xl">{{ brandName }}</span>
+          <SiteLogo :settings="brand" :alt="brandName" :tile-background="tileColor" />
+          <span v-if="showBrandNameInHeader" class="truncate text-lg font-extrabold max-sm:sr-only sm:text-xl">{{ brandName }}</span>
           <span class="hidden shrink-0 rounded-full bg-white/15 px-2 py-1 text-xs font-medium sm:inline">{{ $t('roles.admin') }}</span>
         </div>
 
@@ -121,6 +118,8 @@ import {
 } from '@heroicons/vue/24/outline'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
+import SiteLogo from '@/components/SiteLogo.vue'
+import { shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
 import { useQueueCounts, type QueueCounts } from '@/composables/useQueueReview'
 import { useSiteBrand } from '@/composables/useSiteBrand'
 import { useAuthStore } from '@/stores/auth'
@@ -179,6 +178,7 @@ const authStore = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 const { brand, brandName, tileColor, headerForeground, load } = useSiteBrand()
+const showBrandNameInHeader = computed(() => shouldShowSiteNameBesideLogo(brand.value))
 const { counts, refresh } = useQueueCounts()
 const sidebarOpen = ref(false)
 const menuFilter = ref('')

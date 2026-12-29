@@ -8,19 +8,14 @@
     <div class="max-w-md w-full space-y-8">
       <!-- Header -->
       <div class="text-center">
-        <img
-          v-if="brand.logo_url"
-          :src="brand.logo_url"
+        <SiteLogo
+          :settings="brand"
           :alt="brandName"
-          class="mx-auto h-16 w-16 rounded-full object-cover"
+          single-size
+          :tile-background="tileColor"
+          img-class="mx-auto shrink-0 object-contain"
+          tile-class="mx-auto shrink-0 flex items-center justify-center rounded-2xl text-2xl font-bold text-white"
         />
-        <div
-          v-else
-          class="mx-auto h-16 w-16 rounded-full flex items-center justify-center text-2xl font-bold text-white"
-          :style="{ background: tileColor }"
-        >
-          {{ brandInitial }}
-        </div>
         <h1 class="mt-6 text-3xl font-bold text-secondary-900">
           {{ brandName }}
         </h1>
@@ -139,10 +134,10 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { openStudentArea } from '@/utils/publicSite'
 import { useSiteBrand } from '@/composables/useSiteBrand'
+import SiteLogo from '@/components/SiteLogo.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
 const { brand, brandName, tileColor } = useSiteBrand()
-const brandInitial = computed(() => (brandName.value || '?').trim().charAt(0))
 
 const router = useRouter()
 const authStore = useAuthStore()
