@@ -16,6 +16,7 @@ export type CourseFields = {
   educational_path_ids: number[]
   pricing_type: string
   price: number | string
+  currency_id: number | '' | null
   status: string
   duration_hours: number | string | null
   is_featured: boolean
@@ -39,6 +40,7 @@ export const blankCourse = (language = 'ar'): CourseFields => ({
   educational_path_ids: [],
   pricing_type: 'free',
   price: 0,
+  currency_id: '',
   status: 'draft',
   duration_hours: null,
   is_featured: false,
@@ -62,6 +64,7 @@ export const courseFields = (course: any): CourseFields => ({
   educational_path_ids: (course.educational_paths || []).map((path: any) => path.id),
   pricing_type: course.pricing_type || 'free',
   price: course.price ?? 0,
+  currency_id: course.currency_id ?? '',
   status: course.status || 'draft',
   duration_hours: course.duration_hours ?? null,
   is_featured: !!course.is_featured,
@@ -103,6 +106,7 @@ export const coursePayload = <T extends CourseFields>(
     ...omitKeys(form as Record<string, unknown>, ['title', 'title_en', 'description', 'description_en']),
     slug: form.slug || null,
     price: form.pricing_type === 'free' ? 0 : Number(form.price),
+    currency_id: form.currency_id === '' || form.currency_id === null ? null : Number(form.currency_id),
     duration_hours: Number(form.duration_hours) || 0,
     ...(translations ? { translations } : {}),
   }

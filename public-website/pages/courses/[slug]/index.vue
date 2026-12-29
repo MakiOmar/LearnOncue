@@ -387,6 +387,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatMoneyAmount } from '~/utils/formatMoney'
+
 const route = useRoute()
 const { locale: contentLocale } = useContentLocale()
 const { localePath } = useLocalizedRoute()
@@ -515,17 +517,7 @@ const addToWishlist = async () => {
   }
 }
 
-const formatPrice = (price: number, currency: any) => {
-  if (!currency) return `$${price}`
-  
-  const formattedPrice = price.toFixed(currency.decimal_places || 2)
-  
-  if (currency.position === 'before') {
-    return `${currency.symbol}${formattedPrice}`
-  } else {
-    return `${formattedPrice} ${currency.symbol}`
-  }
-}
+const formatPrice = (price: number, currency: any) => formatMoneyAmount(price, currency)
 
 const formatDate = (date: string) => {
   const lang = getLanguageCode() === 'ar' ? 'ar-EG' : 'en-US'

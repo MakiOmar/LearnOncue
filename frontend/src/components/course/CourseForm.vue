@@ -125,6 +125,21 @@
       <FormField v-if="form.pricing_type !== 'free'" v-slot="{ attrs }" name="price" :label="$t('courses.price')" required :error="errors.price">
         <input v-model="form.price" v-bind="attrs" type="number" min="0" step="0.01" class="input-field" :placeholder="$t('courses.price_placeholder')" />
       </FormField>
+      <FormField
+        v-if="form.pricing_type !== 'free'"
+        v-slot="{ attrs }"
+        name="currency_id"
+        :label="$t('courses.currency')"
+        :error="errors.currency_id"
+        :help="$t('courses.currency_help')"
+      >
+        <select v-model="form.currency_id" v-bind="attrs" class="form-select">
+          <option value="">{{ $t('courses.currency_site_default') }}</option>
+          <option v-for="currency in currencies" :key="currency.id" :value="currency.id">
+            {{ currency.code }} — {{ currency.symbol }}
+          </option>
+        </select>
+      </FormField>
       <FormField v-slot="{ attrs }" name="duration_hours" :label="$t('courses.duration_hours')" :error="errors.duration_hours">
         <input v-model="form.duration_hours" v-bind="attrs" type="number" min="0" step="1" class="input-field" placeholder="10" />
       </FormField>
@@ -161,6 +176,7 @@ const { items: allLevels } = useLookup(levelsAPI.getAll)
 const { items: allSubjects } = useLookup(subjectsAPI.getAll)
 const { items: allPaths } = useLookup(educationalPathsAPI.getAll)
 const { items: languages } = useLookup(() => api.get('/languages'))
+const { items: currencies } = useLookup(() => api.get('/currencies', { params: { per_page: 100 } }))
 const { loadLanguages } = useSiteLanguages()
 
 onMounted(() => {

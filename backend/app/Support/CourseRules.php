@@ -40,6 +40,7 @@ class CourseRules
             'language_code' => $required.'|exists:site_languages,code',
             'price' => $required.'|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
+            'currency_id' => 'nullable|integer|exists:currencies,id',
             'pricing_type' => $required.'|in:free,paid,subscription',
             'status' => ($partial ? 'sometimes|' : 'nullable|').'required|in:draft,published,archived',
             'duration_hours' => 'nullable|integer|min:0',
