@@ -20,6 +20,12 @@
           <p v-if="fields.body" class="text-slate-600 text-lg leading-8 mb-7 max-w-2xl mx-auto lg:mx-0 whitespace-pre-line">
             {{ fields.body }}
           </p>
+          <ul v-if="benefitItems.length" class="space-y-4 mb-7 max-w-2xl mx-auto lg:mx-0 text-start">
+            <li v-for="item in benefitItems" :key="item.id" class="text-slate-700">
+              <p v-if="item.fields?.title" class="font-bold text-navy">{{ item.fields.title }}</p>
+              <p v-if="item.fields?.description" class="text-sm leading-7 text-slate-600 mt-1">{{ item.fields.description }}</p>
+            </li>
+          </ul>
           <NuxtLink
             v-if="fields.primary_button_label"
             :to="localePath('/teachers')"
@@ -44,6 +50,7 @@ const { locale } = useContentLocale()
 const fields = computed(() => props.section.fields || {})
 const isRtl = computed(() => (locale.value || 'ar') === 'ar')
 const eyebrow = computed(() => fields.value.badge || fields.value.eyebrow || '')
+const benefitItems = computed(() => props.section.items || [])
 const teacher = computed(() => props.section.selection?.records?.[0] as { name?: string; profile_image?: string } | undefined)
 const teacherPhoto = computed(() => teacher.value?.profile_image || '')
 const teacherName = computed(() => teacher.value?.name || fields.value.title || '')

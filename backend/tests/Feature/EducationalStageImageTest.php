@@ -58,9 +58,9 @@ class EducationalStageImageTest extends TestCase
         $stage = EducationalStage::query()->firstOrFail();
         $stage->update(['image_url' => null]);
 
-        $page = file_get_contents(dirname(__DIR__, 3).'/public-website/pages/index.vue');
-        $this->assertIsString($page);
-        $this->assertStringContainsString('v-if="stage.image_url"', $page);
-        $this->assertStringContainsString('v-else', $page);
+        $component = file_get_contents(dirname(__DIR__, 3).'/public-website/components/homepage/HomepageStagesSection.vue');
+        $this->assertIsString($component);
+        $this->assertStringContainsString('v-if="stage.image_url"', $component);
+        $this->assertStringNotContainsString('src=""', $component);
     }
 }

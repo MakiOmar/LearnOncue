@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Menu;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -24,6 +25,10 @@ class DatabaseSeeder extends Seeder
         $schoolTypeIds = \App\Models\SchoolType::pluck('id');
         foreach (\App\Models\EducationalStage::all() as $stage) {
             $stage->schoolTypes()->syncWithoutDetaching($schoolTypeIds);
+        }
+
+        if (! Menu::query()->exists()) {
+            $this->call(HomepageChromeSeeder::class);
         }
     }
 }

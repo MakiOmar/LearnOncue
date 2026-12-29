@@ -9,6 +9,7 @@
         class="bg-navy text-white rounded-3xl p-7 flex flex-col items-center justify-center text-center shadow-card hover:shadow-card-hover transition-all duration-300"
       >
         <h3 v-if="fields.subtitle" class="text-xl font-extrabold leading-snug mb-2">{{ fields.subtitle }}</h3>
+        <p v-if="fields.promo_subline" class="text-sm text-white/85 leading-snug mb-2">{{ fields.promo_subline }}</p>
         <NuxtLink
           v-if="fields.primary_button_label"
           :to="localePath('/courses')"
@@ -23,9 +24,8 @@
         :to="{ path: localePath('/courses'), query: { educational_stage_id: stage.id } }"
         class="bg-white rounded-3xl overflow-hidden shadow-card border border-slate-100 flex flex-col hover:shadow-card-hover transition"
       >
-        <div class="relative aspect-video bg-slate-50 flex items-center justify-center text-5xl">
+        <div v-if="stage.image_url" class="relative aspect-video bg-slate-50">
           <img
-            v-if="stage.image_url"
             :src="stage.image_url"
             :alt="stage.name || ''"
             class="absolute inset-0 w-full h-full object-cover"

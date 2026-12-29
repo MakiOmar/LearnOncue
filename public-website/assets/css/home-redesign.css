@@ -53,19 +53,19 @@
   display: none;
 }
 
-.subj-track > article {
+.subj-track > a {
   flex: 0 0 78%;
   scroll-snap-align: start;
 }
 
 @media (min-width: 640px) {
-  .subj-track > article {
+  .subj-track > a {
     flex-basis: calc((100% - 20px) / 2);
   }
 }
 
 @media (min-width: 1024px) {
-  .subj-track > article {
+  .subj-track > a {
     flex-basis: calc((100% - 40px) / 3);
   }
 }

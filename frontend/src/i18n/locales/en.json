@@ -2070,7 +2070,16 @@
     "field_primary_button_label": "Primary button label",
     "field_secondary_button_label": "Secondary button label",
     "item_title": "Title",
-    "item_description": "Description"
+    "item_description": "Description",
+    "field_promo_subline": "Promo card subline",
+    "config_video_url": "Video URL (watch video button)",
+    "video_url_placeholder": "https://youtube.com/watch?v=...",
+    "item_icon": "Icon",
+    "icon_default": "Default (play)",
+    "icon_play": "Play / video",
+    "icon_chart": "Chart / progress",
+    "icon_document": "Document / files",
+    "icon_clipboard": "Quiz / checklist"
   },
   "chrome": {
     "menus_title": "Menus",
@@ -2093,6 +2102,7 @@
     "custom_url": "URL",
     "label": "Label",
     "link_check_failed": "Link check failed on {date}: {message}",
+    "target_missing": "The linked course or stage is missing or unpublished; it will not appear in the live menu.",
     "layout_subtitle": "Choose which menu fills each slot. Edit items on the Menus screen.",
     "variants": "Variants",
     "active": "Active",

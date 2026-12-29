@@ -66,6 +66,9 @@
             <TrashIcon class="h-5 w-5" />
           </button>
         </div>
+        <p v-if="item.target_missing" class="text-sm text-amber-800 font-medium">
+          {{ $t('chrome.target_missing') }}
+        </p>
         <p v-if="item.config?.link_check && item.config.link_check.ok === false" class="text-sm text-amber-700">
           {{ $t('chrome.link_check_failed', { date: item.config.link_check.checked_at, message: item.config.link_check.message || '' }) }}
         </p>
@@ -95,6 +98,7 @@ type MenuItemForm = {
   target_type: string
   target_ref: string | null
   custom_url: string | null
+  target_missing?: boolean
   config: Record<string, unknown>
   translations: Record<string, { label: string }>
 }
@@ -133,6 +137,7 @@ const mapItems = (rows: any[]): MenuItemForm[] =>
     target_type: row.target_type,
     target_ref: row.target_ref,
     custom_url: row.custom_url,
+    target_missing: Boolean(row.target_missing),
     config: row.config || {},
     translations: {
       ...blankTranslations(),

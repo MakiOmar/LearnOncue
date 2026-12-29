@@ -23,22 +23,23 @@ final class SectionTypeRegistry
                 'has_items' => false,
                 'record_type' => null,
                 'section_fields' => ['title', 'subtitle', 'primary_button_label', 'secondary_button_label'],
+                'section_config_fields' => ['video_url'],
                 'item_fields' => [],
             ],
             'teachers' => [
                 'label' => 'Teachers spotlight',
                 'is_singleton' => true,
-                'has_items' => false,
+                'has_items' => true,
                 'record_type' => 'teacher',
                 'section_fields' => ['badge', 'eyebrow', 'title', 'body', 'primary_button_label'],
-                'item_fields' => [],
+                'item_fields' => ['title', 'description'],
             ],
             'stages' => [
                 'label' => 'Educational stages',
                 'is_singleton' => false,
                 'has_items' => false,
                 'record_type' => 'educational_stage',
-                'section_fields' => ['title', 'subtitle', 'primary_button_label'],
+                'section_fields' => ['title', 'subtitle', 'promo_subline', 'primary_button_label'],
                 'item_fields' => [],
             ],
             'subjects' => [
@@ -56,6 +57,7 @@ final class SectionTypeRegistry
                 'record_type' => null,
                 'section_fields' => ['title'],
                 'item_fields' => ['title', 'description'],
+                'item_config_fields' => ['icon'],
             ],
         ];
     }

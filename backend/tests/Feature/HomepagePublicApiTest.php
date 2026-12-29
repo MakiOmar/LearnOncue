@@ -186,4 +186,34 @@ class HomepagePublicApiTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['type']);
     }
+
+    public function test_admin_can_set_hero_video_url_and_feature_item_icons(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $hero = HomepageSection::where('key', 'hero')->firstOrFail();
+        $features = HomepageSection::where('key', 'features')->firstOrFail();
+
+        $this->putJson("/api/homepage-sections/{$hero->id}", [
+            'config' => array_merge($hero->config ?? [], ['video_url' => 'https://www.youtube.com/watch?v=test123']),
+        ])->assertOk()->assertJsonPath('data.config.video_url', 'https://www.youtube.com/watch?v=test123');
+
+        $itemId = $features->items()->orderBy('sort_order')->value('id');
+        $this->assertNotNull($itemId);
+
+        $this->putJson("/api/homepage-sections/{$features->id}/locale", [
+            'locale' => 'ar',
+            'fields' => ['title' => 'لماذا؟'],
+            'items' => [
+                [
+                    'id' => $itemId,
+                    'sort_order' => 10,
+                    'is_visible' => true,
+                    'icon' => 'chart',
+                    'fields' => ['title' => 'عنوان', 'description' => 'وصف'],
+                ],
+            ],
+        ])->assertOk();
+
+        $this->assertSame('chart', $features->items()->whereKey($itemId)->value('icon'));
+    }
 }

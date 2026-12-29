@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Course;
+use App\Models\EducationalStage;
 use App\Models\LayoutVariant;
 use App\Models\Menu;
 use App\Models\MenuItem;
@@ -218,8 +220,24 @@ class MenuAdminService
             'custom_url' => $item->custom_url,
             'icon' => $item->icon,
             'config' => $item->config ?? (object) [],
+            'target_missing' => $this->targetRecordMissing($item),
             'translations' => $translations,
             'children' => $item->children->map(fn (MenuItem $child) => $this->itemPayload($child))->values()->all(),
         ];
+    }
+
+    private function targetRecordMissing(MenuItem $item): bool
+    {
+        return match ($item->target_type) {
+            'course' => ! Course::query()
+                ->whereKey((int) $item->target_ref)
+                ->where('status', 'published')
+                ->exists(),
+            'stage' => ! EducationalStage::query()
+                ->whereKey((int) $item->target_ref)
+                ->where('is_active', true)
+                ->exists(),
+            default => false,
+        };
     }
 }
