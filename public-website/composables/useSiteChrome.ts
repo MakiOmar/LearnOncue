@@ -8,6 +8,7 @@ export type ChromeMenuItem = {
 }
 
 type ChromeRegion = {
+  style?: Record<string, unknown>
   menus?: {
     primary?: ChromeMenuItem[]
     mobile?: ChromeMenuItem[]
