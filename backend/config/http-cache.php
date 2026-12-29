@@ -5,6 +5,7 @@ return [
     'stale_while_revalidate' => (int) env('HTTP_CACHE_STALE_WHILE_REVALIDATE', 30),
     'public_gets' => [
         'api/public/home',
+        'api/public/chrome',
         'api/teachers',
         'api/courses',
         'api/courses/featured',

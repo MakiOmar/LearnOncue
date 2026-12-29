@@ -10,10 +10,6 @@ const defaultsByLocale = {
     hero_subtitle: 'دورات منشورة من معلمين معتمدين، مع دروس واختبارات ومتابعة للتقدم.',
     hero_image_url: '',
     footer_text: 'منصة تعليمية تربط الطلاب بالمعلمين المعتمدين في كتالوج واحد.',
-    social_facebook: '',
-    social_x: '',
-    social_youtube: '',
-    social_instagram: '',
     contact_phone: '',
     default_language: 'ar',
     search_indexing_enabled: true
@@ -29,10 +25,6 @@ const defaultsByLocale = {
     hero_subtitle: 'Published courses from approved teachers, with lessons, quizzes, and progress tracking.',
     hero_image_url: '',
     footer_text: 'An education platform that connects students with approved teachers in one catalog.',
-    social_facebook: '',
-    social_x: '',
-    social_youtube: '',
-    social_instagram: '',
     contact_phone: '',
     default_language: 'ar',
     search_indexing_enabled: true

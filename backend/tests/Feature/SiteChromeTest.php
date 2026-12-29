@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\MenuItemTranslation;
+use Database\Seeders\HomepageChromeSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Support\LmsWorld;
+use Tests\TestCase;
+
+class SiteChromeTest extends TestCase
+{
+    use LmsWorld;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedWorld();
+        $this->seed(HomepageChromeSeeder::class);
+    }
+
+    public function test_public_chrome_endpoint_returns_menus_for_locale(): void
+    {
+        $response = $this->withHeader('X-Content-Locale', 'en')
+            ->getJson('/api/public/chrome');
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.header.menus.primary.0.label', 'Courses');
+    }
+
+    public function test_menu_item_without_translation_is_not_rendered(): void
+    {
+        $menu = Menu::where('key', 'primary')->firstOrFail();
+        $item = MenuItem::create([
+            'menu_id' => $menu->id,
+            'sort_order' => 99,
+            'is_visible' => true,
+            'target_type' => 'page',
+            'target_ref' => 'home',
+        ]);
+        MenuItemTranslation::create([
+            'menu_item_id' => $item->id,
+            'locale' => 'ar',
+            'label' => 'الرئيسية',
+        ]);
+
+        $english = $this->withHeader('X-Content-Locale', 'en')
+            ->getJson('/api/public/chrome')
+            ->json('data.header.menus.primary');
+
+        $ids = collect($english)->pluck('id');
+        $this->assertFalse($ids->contains($item->id));
+    }
+
+    public function test_invalid_custom_url_is_refused(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $menu = Menu::where('key', 'footer_social')->firstOrFail();
+
+        $response = $this->putJson("/api/menus/{$menu->id}/items", [
+            'items' => [
+                [
+                    'sort_order' => 1,
+                    'is_visible' => true,
+                    'target_type' => 'custom',
+                    'custom_url' => 'javascript:alert(1)',
+                    'config' => ['provider' => 'facebook'],
+                    'translations' => [
+                        'ar' => ['label' => 'فيسبوك'],
+                        'en' => ['label' => 'Facebook'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(422);
+    }
+}
