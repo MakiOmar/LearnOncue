@@ -14,6 +14,6 @@ export const isSearchIndexingEnabled = async (locale = 'ar'): Promise<boolean> =
     )
     return response?.data?.search_indexing_enabled !== false
   } catch {
-    return true
+    return false
   }
 }
