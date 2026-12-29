@@ -19,6 +19,9 @@ export type CourseFields = {
   status: string
   duration_hours: number | string | null
   is_featured: boolean
+  thumbnail: string
+  cover_image: string
+  thumbnail_alt: string
 }
 
 export const blankCourse = (language = 'ar'): CourseFields => ({
@@ -39,6 +42,9 @@ export const blankCourse = (language = 'ar'): CourseFields => ({
   status: 'draft',
   duration_hours: null,
   is_featured: false,
+  thumbnail: '',
+  cover_image: '',
+  thumbnail_alt: '',
 })
 
 export const courseFields = (course: any): CourseFields => ({
@@ -59,6 +65,9 @@ export const courseFields = (course: any): CourseFields => ({
   status: course.status || 'draft',
   duration_hours: course.duration_hours ?? null,
   is_featured: !!course.is_featured,
+  thumbnail: course.thumbnail || '',
+  cover_image: course.cover_image || '',
+  thumbnail_alt: course.thumbnail_alt || '',
 })
 
 export const courseSchema = (form: CourseFields, isTeacher: boolean): Record<string, Rule[]> => ({

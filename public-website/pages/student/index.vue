@@ -77,9 +77,10 @@
                 >
                   <div class="aspect-video bg-slate-100 relative">
                     <img
-                      :src="course.thumbnail || '/placeholder-course.svg'"
-                      :alt="course.title"
+                      :src="courseThumbnailSrc(course.thumbnail)"
+                      :alt="courseThumbnailAlt(course)"
                       class="w-full h-full object-cover"
+                      @error="onCourseThumbnailError"
                     />
                   </div>
                   <div class="p-4">

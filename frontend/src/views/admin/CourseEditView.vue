@@ -59,7 +59,12 @@
           <QuizzesManager v-else-if="activeTab === 'quizzes'" :course-id="courseId" />
           <PrerequisitesManager v-else-if="activeTab === 'prerequisites'" v-model:prerequisites="form.prerequisites" v-model:requirements="form.learning_objectives" />
           <FAQsManager v-else-if="activeTab === 'faqs'" v-model:faqs="form.faqs" :course-id="courseId" />
-          <MediaManager v-else-if="activeTab === 'media'" v-model:thumbnail="form.thumbnail" v-model:cover="form.cover_image" />
+          <MediaManager
+            v-else-if="activeTab === 'media'"
+            v-model:thumbnail="form.thumbnail"
+            v-model:cover="form.cover_image"
+            v-model:thumbnail-alt="form.thumbnail_alt"
+          />
           <SEOManager v-else-if="activeTab === 'seo'" v-model="form.seo" />
           <CourseSettingsManager
             v-else-if="activeTab === 'settings'"
@@ -130,6 +135,7 @@ const toForm = (course: any) => ({
   is_certificate_available: !!course?.is_certificate_available,
   certificate_template: course?.certificate_template || '',
   thumbnail: course?.thumbnail || '',
+  thumbnail_alt: course?.thumbnail_alt || '',
   cover_image: course?.cover_image || '',
   prerequisites: (course?.prerequisites || []) as string[],
   learning_objectives: (course?.learning_objectives || []) as string[],

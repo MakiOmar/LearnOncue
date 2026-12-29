@@ -254,7 +254,20 @@ class TranslationApiHelper
      */
     public static function presentSubjects(Collection $subjects, Request $request, bool $forPublic = true): void
     {
-        self::presentNamed($subjects, $request, \App\Support\TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $forPublic);
+        $presenter = app(EntityTranslationPresenter::class);
+        $locales = $presenter->localesToEagerLoadForReference();
+        $eloquent = \Illuminate\Database\Eloquent\Collection::make($subjects->all());
+        if ($locales !== [] && $eloquent->isNotEmpty()) {
+            $eloquent->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
+        }
+        $adminExact = self::adminExactReference($request);
+        $eloquent->each(function (Subject $row) use ($presenter, $adminExact, $forPublic): void {
+            $presenter->attachNamed($row, \App\Support\TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $adminExact, $forPublic);
+            if ($forPublic) {
+                $presenter->applyFeaturedImageAlt($row, 'name');
+            }
+        });
+        $subjects->splice(0, $subjects->count(), $eloquent->all());
     }
 
     /**
