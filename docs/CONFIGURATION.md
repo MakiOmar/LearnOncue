@@ -26,14 +26,14 @@ Hostinger turns an Apache `[P]` rewrite into a cross-origin redirect, so product
 Site branding lives in `site_settings`. Translated text is stored in `site_setting_translations`. `GET /api/settings` returns the requested content locale on the public keys:
 
 - `site_name`, `site_tagline`
-- `logo_url`, `primary_color`, `accent_color`
+- `logo_url`, `mobile_logo_url`, `primary_color`, `accent_color`
 - `hero_title`, `hero_subtitle`, `hero_image_url`
 - `footer_text`
 - `social_facebook`, `social_x`, `social_youtube`, `social_instagram`
 - `contact_phone`, `default_language`, `video_providers`
 - `search_indexing_enabled` (boolean, default `true`)
 
-`contact_email` stays admin-only and is not included in the public payload. Admins also receive a `translations` map keyed by locale. `PUT /api/settings` accepts that `translations` object for the text fields. Locale-suffixed keys such as `site_name_ar` return `422`. Logo and hero image URLs can be chosen from the media library on the site settings screen.
+`contact_email` stays admin-only and is not included in the public payload. Admins also receive a `translations` map keyed by locale. `PUT /api/settings` accepts that `translations` object for the text fields. Locale-suffixed keys such as `site_name_ar` return `422`. Logo, mobile logo, and hero image URLs can be chosen from the media library on the site settings screen. `mobile_logo_url` is stored for small-screen branding; the public site still uses `logo_url` until a follow-up wires the mobile asset.
 
 Currency settings are read with `GET /api/currencies/settings` and updated with `PUT /api/currencies/settings`. The payload includes `default_currency_id` and `api_key_set`. The stored `api_key` is never returned. Sending a blank `api_key` leaves the saved key unchanged.
 

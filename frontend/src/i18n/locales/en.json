@@ -907,6 +907,8 @@
     "default_language": "Default language",
     "logo": "Logo",
     "logo_help": "Choose an image from the media library, or paste a URL.",
+    "mobile_logo": "Mobile logo",
+    "mobile_logo_help": "Optional compact logo for small screens. Choose from the media library or paste a URL. The main logo is used when this is empty.",
     "primary_color": "Primary color",
     "accent_color": "Accent color",
     "color_preview": "Header preview",

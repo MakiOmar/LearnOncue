@@ -34,6 +34,7 @@ class SettingsController extends Controller
         $writer = app(TranslationWriteService::class);
         $validated = $request->validate(array_merge([
             'logo_url' => 'nullable|string|max:500',
+            'mobile_logo_url' => 'nullable|string|max:500',
             'primary_color' => 'nullable|string|max:20',
             'accent_color' => 'nullable|string|max:20',
             'hero_image_url' => 'nullable|string|max:500',
