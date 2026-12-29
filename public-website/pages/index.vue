@@ -43,7 +43,17 @@
             :to="{ path: localePath('/courses'), query: { educational_stage_id: stage.id } }"
             class="bg-white rounded-2xl border border-slate-100 p-6 hover:shadow-md transition-shadow"
           >
-            <div class="h-12 w-12 rounded-xl mb-4 flex items-center justify-center text-white" :style="{ background: settings.accent_color || '#0D9488' }">
+            <img
+              v-if="stage.image_url"
+              :src="stage.image_url"
+              :alt="stage.name || ''"
+              class="w-full h-32 object-cover rounded-xl mb-4"
+            />
+            <div
+              v-else
+              class="h-12 w-12 rounded-xl mb-4 flex items-center justify-center text-white"
+              :style="{ background: settings.accent_color || '#0D9488' }"
+            >
               {{ (stage.name || '').charAt(0) }}
             </div>
             <h3 class="font-bold text-lg">{{ stage.name }}</h3>
