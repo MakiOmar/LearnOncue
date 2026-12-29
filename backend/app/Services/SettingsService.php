@@ -18,6 +18,7 @@ class SettingsService
 
     public const DEFAULTS = [
         'logo_url' => '',
+        'mobile_logo_url' => '',
         'primary_color' => '#0C2C58',
         'accent_color' => '#34841C',
         'hero_image_url' => '',
@@ -162,6 +163,7 @@ class SettingsService
             'site_name' => $text['site_name'],
             'site_tagline' => $text['site_tagline'],
             'logo_url' => $all['logo_url'],
+            'mobile_logo_url' => $all['mobile_logo_url'],
             'primary_color' => $all['primary_color'],
             'accent_color' => $all['accent_color'],
             'hero_title' => $text['hero_title'],

@@ -62,6 +62,7 @@
 
         <SettingsSection id="appearance" :title="$t('site_settings.appearance')" :description="$t('site_settings.appearance_help')">
           <SettingsImageField v-model="form.logo_url" :label="$t('site_settings.logo')" :help="$t('site_settings.logo_help')" />
+          <SettingsImageField v-model="form.mobile_logo_url" :label="$t('site_settings.mobile_logo')" :help="$t('site_settings.mobile_logo_help')" />
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <SettingsField id="primary_color" :label="$t('site_settings.primary_color')" :error="errors.primary_color">
               <div class="flex items-center gap-3">
@@ -198,6 +199,7 @@ type SiteSettingsForm = {
   site_tagline: string
   site_tagline_ar: string
   logo_url: string
+  mobile_logo_url: string
   primary_color: string
   accent_color: string
   hero_title: string
@@ -224,6 +226,7 @@ const emptyForm = (): SiteSettingsForm => ({
   site_tagline: '',
   site_tagline_ar: '',
   logo_url: '',
+  mobile_logo_url: '',
   primary_color: PLATFORM_COLOR_DEFAULTS.primary,
   accent_color: PLATFORM_COLOR_DEFAULTS.accent,
   hero_title: '',
@@ -246,7 +249,7 @@ const emptyForm = (): SiteSettingsForm => ({
 
 const SECTION_FIELDS: Record<string, (keyof SiteSettingsForm)[]> = {
   identity: ['site_name', 'site_name_ar', 'site_tagline', 'site_tagline_ar', 'default_language'],
-  appearance: ['logo_url', 'primary_color', 'accent_color'],
+  appearance: ['logo_url', 'mobile_logo_url', 'primary_color', 'accent_color'],
   homepage: ['hero_title', 'hero_title_ar', 'hero_subtitle', 'hero_subtitle_ar', 'hero_image_url'],
   footer: ['footer_text', 'footer_text_ar', 'social_facebook', 'social_x', 'social_youtube', 'social_instagram'],
   contact: ['contact_phone', 'contact_email'],
@@ -304,6 +307,7 @@ const applyData = (data: Record<string, any>) => {
     site_tagline: translationField(data, 'en', 'site_tagline'),
     site_tagline_ar: translationField(data, 'ar', 'site_tagline'),
     logo_url: data.logo_url || '',
+    mobile_logo_url: data.mobile_logo_url || '',
     primary_color: data.primary_color || PLATFORM_COLOR_DEFAULTS.primary,
     accent_color: data.accent_color || PLATFORM_COLOR_DEFAULTS.accent,
     hero_title: translationField(data, 'en', 'hero_title'),
@@ -404,6 +408,7 @@ const save = async () => {
   try {
     await api.put('/settings', {
       logo_url: form.logo_url,
+      mobile_logo_url: form.mobile_logo_url,
       primary_color: form.primary_color,
       accent_color: form.accent_color,
       hero_image_url: form.hero_image_url,

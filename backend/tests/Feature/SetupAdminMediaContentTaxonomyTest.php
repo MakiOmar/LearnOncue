@@ -49,6 +49,7 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
                 ],
             ],
             'accent_color' => '#0D9488',
+            'mobile_logo_url' => 'https://cdn.example.test/mobile-logo.svg',
             'social_youtube' => 'https://youtube.com/example',
             'contact_email' => 'hidden@example.com',
         ])->assertOk();
@@ -68,6 +69,7 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
             ->assertJsonPath('data.hero_title', 'عنوان جديد')
             ->assertJsonPath('data.footer_text', 'تذييل')
             ->assertJsonPath('data.social_youtube', 'https://youtube.com/example')
+            ->assertJsonPath('data.mobile_logo_url', 'https://cdn.example.test/mobile-logo.svg')
             ->assertJsonPath('data.search_indexing_enabled', true)
             ->assertJsonMissingPath('data.contact_email');
 
