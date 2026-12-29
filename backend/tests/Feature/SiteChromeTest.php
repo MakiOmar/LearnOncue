@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Course;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\MenuItemTranslation;
@@ -79,5 +80,33 @@ class SiteChromeTest extends TestCase
         ]);
 
         $response->assertStatus(422);
+    }
+
+    public function test_admin_menu_detail_flags_missing_course_target(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $menu = Menu::where('key', 'primary')->firstOrFail();
+        $ghostCourseId = (int) Course::query()->max('id') + 9999;
+
+        MenuItem::create([
+            'menu_id' => $menu->id,
+            'sort_order' => 88,
+            'is_visible' => true,
+            'target_type' => 'course',
+            'target_ref' => (string) $ghostCourseId,
+        ]);
+        MenuItemTranslation::create([
+            'menu_item_id' => MenuItem::query()->where('menu_id', $menu->id)->where('target_ref', (string) $ghostCourseId)->firstOrFail()->id,
+            'locale' => 'ar',
+            'label' => 'دورة وهمية',
+        ]);
+
+        $detail = $this->getJson("/api/menus/{$menu->id}")
+            ->assertOk()
+            ->json('data.items');
+
+        $flagged = collect($detail)->firstWhere('target_ref', (string) $ghostCourseId);
+        $this->assertIsArray($flagged);
+        $this->assertTrue($flagged['target_missing']);
     }
 }

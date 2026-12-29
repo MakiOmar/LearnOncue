@@ -186,12 +186,17 @@ class HomepageSectionAdminService
                 'is_visible' => (bool) ($row['is_visible'] ?? true),
                 'image_url' => $row['image_url'] ?? null,
                 'link_url' => $row['link_url'] ?? null,
-                'icon' => $row['icon'] ?? null,
                 'config' => $row['config'] ?? null,
             ];
+            if (array_key_exists('icon', $row)) {
+                $payload['icon'] = $row['icon'] !== '' && $row['icon'] !== null ? (string) $row['icon'] : null;
+            }
 
             if ($itemId) {
                 $item = HomepageItem::query()->where('homepage_section_id', $section->id)->whereKey($itemId)->firstOrFail();
+                if (! array_key_exists('icon', $row)) {
+                    $payload['icon'] = $item->icon;
+                }
                 $item->fill($payload);
                 $item->save();
             } else {

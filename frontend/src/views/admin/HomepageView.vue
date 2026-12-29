@@ -66,6 +66,10 @@
               :dir="selectedLanguage?.is_rtl ? 'rtl' : 'ltr'"
             />
           </div>
+          <div v-for="cfgKey in sectionConfigFieldKeys" :key="`cfg-${cfgKey}`" class="sm:col-span-2">
+            <label class="form-label">{{ $t(`homepage.config_${cfgKey}`, cfgKey) }}</label>
+            <input v-model="sectionConfig[cfgKey]" class="input-field" dir="ltr" type="url" :placeholder="$t('homepage.video_url_placeholder')" />
+          </div>
         </div>
 
         <div v-if="recordType" class="space-y-3 border-t pt-4">
@@ -124,6 +128,13 @@
                 <TrashIcon class="h-5 w-5" />
               </button>
             </div>
+            <div v-if="showItemIconPicker" class="grid gap-1">
+              <label class="form-label">{{ $t('homepage.item_icon') }}</label>
+              <select v-model="item.icon" class="input-field max-w-xs">
+                <option value="">{{ $t('homepage.icon_default') }}</option>
+                <option v-for="opt in featureIconOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+              </select>
+            </div>
             <div v-for="fk in itemFieldKeys" :key="fk" class="grid gap-1">
               <label class="form-label">{{ $t(`homepage.item_${fk}`, fk) }}</label>
               <input
@@ -169,6 +180,7 @@ type ItemForm = {
   id?: number
   sort_order: number
   is_visible: boolean
+  icon?: string
   translations: Record<string, Record<string, string>>
 }
 
@@ -202,9 +214,18 @@ const teacherOptions = ref<{ id: number; label: string }[]>([])
 const courseOptions = ref<{ id: number; label: string }[]>([])
 
 const sectionFieldKeys = computed(() => detail.value?.type_meta?.section_fields ?? [])
+const sectionConfigFieldKeys = computed(() => detail.value?.type_meta?.section_config_fields ?? [])
 const itemFieldKeys = computed(() => detail.value?.type_meta?.item_fields ?? [])
 const hasItems = computed(() => Boolean(detail.value?.type_meta?.has_items))
+const showItemIconPicker = computed(() => Boolean(detail.value?.type_meta?.item_config_fields?.includes('icon')))
 const recordType = computed(() => detail.value?.type_meta?.record_type as string | null)
+const sectionConfig = ref<Record<string, string>>({})
+const featureIconOptions = computed(() => [
+  { value: 'play', label: t('homepage.icon_play') },
+  { value: 'chart', label: t('homepage.icon_chart') },
+  { value: 'document', label: t('homepage.icon_document') },
+  { value: 'clipboard', label: t('homepage.icon_clipboard') },
+])
 
 const recordOptions = computed(() => {
   if (detail.value?.type === 'teachers') return teacherOptions.value
@@ -275,6 +296,11 @@ function hydrateEditor() {
   const keys = sectionFieldKeys.value as string[]
   currentFields.value = Object.fromEntries(keys.map((k) => [k, String(tr[k] ?? '')]))
 
+  const cfgKeys = sectionConfigFieldKeys.value as string[]
+  sectionConfig.value = Object.fromEntries(
+    cfgKeys.map((k) => [k, String(detail.value?.config?.[k] ?? '')]),
+  )
+
   const sel = detail.value.config?.selection
   selectionMode.value = sel?.mode === 'auto' ? 'auto' : 'manual'
   manualRecordIds.value = [...(sel?.record_ids ?? [])].map((x: number) => Number(x))
@@ -287,6 +313,7 @@ function hydrateEditor() {
     id: item.id,
     sort_order: item.sort_order,
     is_visible: item.is_visible,
+    icon: item.icon ?? '',
     translations: {
       ...blankItemTranslations(iKeys),
       ...Object.fromEntries(
@@ -351,12 +378,16 @@ function addItem() {
     sort_order: (items.value.length + 1) * 10,
     is_visible: true,
     translations: blankItemTranslations(itemFieldKeys.value as string[]),
+    icon: '',
   })
 }
 
 function buildSelectionConfig() {
-  if (!recordType.value) return detail.value?.config ?? {}
-  const base = { ...(detail.value?.config ?? {}) }
+  const base: Record<string, unknown> = { ...(detail.value?.config ?? {}) }
+  for (const [key, value] of Object.entries(sectionConfig.value)) {
+    base[key] = value
+  }
+  if (!recordType.value) return base
   if (selectionMode.value === 'auto') {
     base.selection = {
       mode: 'auto',
@@ -372,7 +403,7 @@ function buildSelectionConfig() {
       limit: null,
     }
   }
-  return base
+  return base as Record<string, unknown>
 }
 
 async function saveLocale() {
@@ -389,6 +420,7 @@ async function saveLocale() {
         id: item.id,
         sort_order: item.sort_order ?? (index + 1) * 10,
         is_visible: item.is_visible,
+        icon: item.icon ?? '',
         fields: item.translations[selectedLocale.value],
       }))
     }

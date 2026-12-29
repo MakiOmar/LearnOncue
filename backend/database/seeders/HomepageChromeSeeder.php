@@ -289,18 +289,22 @@ class HomepageChromeSeeder extends Seeder
                 'en' => ['title' => 'Why LearnOnCue?'],
                 'items' => [
                     [
+                        'icon' => 'play',
                         'ar' => ['title' => 'دروس مسجلة', 'description' => 'شاهد الدروس في أي وقت مع متابعة تقدمك.'],
                         'en' => ['title' => 'Recorded lessons', 'description' => 'Watch lessons anytime while tracking your progress.'],
                     ],
                     [
+                        'icon' => 'clipboard',
                         'ar' => ['title' => 'اختبارات', 'description' => 'اختبارات مرتبطة بالدورات لقياس الفهم.'],
                         'en' => ['title' => 'Quizzes', 'description' => 'Course-linked quizzes to measure understanding.'],
                     ],
                     [
+                        'icon' => 'document',
                         'ar' => ['title' => 'دورات يملكها المعلمون', 'description' => 'كل دورة يديرها معلمها المعتمد.'],
                         'en' => ['title' => 'Teacher-owned courses', 'description' => 'Each course is managed by its certified instructor.'],
                     ],
                     [
+                        'icon' => 'chart',
                         'ar' => ['title' => 'طلب دفع يدوي', 'description' => 'الاشتراك في الدورات المدفوعة عبر طلب دفع يراجعه المعلم أو الإدارة.'],
                         'en' => ['title' => 'Manual payment requests', 'description' => 'Paid courses use payment requests reviewed by the teacher or admin.'],
                     ],
@@ -333,6 +337,7 @@ class HomepageChromeSeeder extends Seeder
                         'homepage_section_id' => $section->id,
                         'sort_order' => $sort++,
                         'is_visible' => true,
+                        'icon' => $itemDef['icon'] ?? null,
                     ]);
                     $this->writeSeedTranslations($item, $itemDef['ar'], $itemDef['en']);
                 }
