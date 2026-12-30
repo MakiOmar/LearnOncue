@@ -46,6 +46,7 @@ class AdminChangeUserPasswordTest extends TestCase
         $user = $this->makeUser('student');
         $this->withToken($admin->createToken('test')->plainTextToken)->change($user)->assertOk();
         $this->withoutToken();
+        $this->app['auth']->shouldUse('web');
         $this->app['auth']->forgetGuards();
 
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertUnauthorized();
