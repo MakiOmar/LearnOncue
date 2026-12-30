@@ -428,7 +428,7 @@
     "change_password_description": "تعمل كلمة المرور الجديدة فورًا، وسيتم تسجيل خروج هذا المستخدم من جميع الأجهزة.",
     "change_own_password_description": "تعمل كلمة المرور الجديدة فورًا. ستبقى مسجلًا هنا وسيتم تسجيل خروجك من الأجهزة الأخرى.",
     "new_password": "كلمة المرور الجديدة",
-    "confirm_new_password": "تأكيد كلمة المرور الجديدة",
+    "confirm_new_password": "تأكيد كلمة المرور",
     "show_password": "إظهار كلمة المرور",
     "password_changed": "تم تغيير كلمة المرور لـ {name}",
     "account_actions": "إجراءات الحساب",
