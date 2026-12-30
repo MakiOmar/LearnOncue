@@ -207,18 +207,17 @@ const headerOnDark = computed(() => {
 const headerSticky = computed(() => chrome.value.header?.style?.sticky !== false)
 
 const headerShellClass = computed(() => [
-  headerOnDark.value ? 'bg-navy text-white shadow-md' : 'bg-white/95 backdrop-blur border-b border-slate-100 text-navy',
+  headerOnDark.value ? 'bg-navy text-white shadow-md' : 'bg-white/95 backdrop-blur shadow-[inset_0_-1px_0_#f1f5f9] text-navy',
   headerSticky.value ? 'sticky top-0 z-50' : 'relative z-50',
 ])
 
 const shellStyle = computed(() => {
   const heights = logoHeights(settings.value)
-  const border = headerOnDark.value ? 0 : 1
   const mobile = Math.max(72, heights.mobile + 16)
   const desktop = Math.max(72, heights.desktop + 16)
   return {
-    '--site-header-mobile': `${mobile + border}px`,
-    '--site-header-desktop': `${desktop + border}px`,
+    '--site-header-mobile': `${mobile}px`,
+    '--site-header-desktop': `${desktop}px`,
     '--site-header-offset': headerSticky.value ? 'var(--site-header-h)' : '0px',
   }
 })
