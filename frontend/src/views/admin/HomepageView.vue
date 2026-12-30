@@ -59,7 +59,7 @@
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div v-for="fieldKey in sectionFieldKeys" :key="fieldKey">
-            <label class="form-label">{{ $t(`homepage.field_${fieldKey}`, fieldKey) }}</label>
+            <label class="form-label">{{ fieldLabel('field', fieldKey) }}</label>
             <input
               v-model="currentFields[fieldKey]"
               class="input-field"
@@ -70,8 +70,18 @@
             <SettingsImageField
               v-if="cfgKey === 'image_url'"
               v-model="sectionConfig[cfgKey]"
-              :label="$t(`homepage.config_${cfgKey}`, cfgKey)"
+              :label="fieldLabel('config', cfgKey)"
             />
+            <template v-else-if="cfgKey === 'primary_button_route'">
+              <label class="form-label">{{ fieldLabel('config', cfgKey) }}</label>
+              <input
+                v-model.trim="sectionConfig[cfgKey]"
+                class="input-field"
+                dir="ltr"
+                type="text"
+                :placeholder="detail.type === 'teachers' ? '/teachers' : '/courses'"
+              />
+            </template>
             <template v-else>
               <label class="form-label">{{ $t(`homepage.config_${cfgKey}`, cfgKey) }}</label>
               <input v-model="sectionConfig[cfgKey]" class="input-field" dir="ltr" type="url" :placeholder="$t('homepage.video_url_placeholder')" />
@@ -192,7 +202,7 @@ type ItemForm = {
   translations: Record<string, Record<string, string>>
 }
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { showToast } = useToast()
 const {
   selectedLocale,
@@ -226,6 +236,11 @@ const sectionConfigFieldKeys = computed(() => detail.value?.type_meta?.section_c
 const itemFieldKeys = computed(() => detail.value?.type_meta?.item_fields ?? [])
 const hasItems = computed(() => Boolean(detail.value?.type_meta?.has_items))
 const showItemIconPicker = computed(() => Boolean(detail.value?.type_meta?.item_config_fields?.includes('icon')))
+function fieldLabel(kind: 'field' | 'config', key: string) {
+  const specific = `homepage.${kind}_${detail.value?.type}_${key}`
+  return te(specific) ? t(specific) : t(`homepage.${kind}_${key}`, key)
+}
+
 const recordType = computed(() => detail.value?.type_meta?.record_type as string | null)
 const sectionConfig = ref<Record<string, string>>({})
 const featureIconOptions = computed(() => [

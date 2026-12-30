@@ -9,6 +9,7 @@ use App\Models\HomepageSectionTranslation;
 use App\Services\HomepageSectionService;
 use App\Support\ActiveSiteLocales;
 use App\Support\Homepage\SectionTypeRegistry;
+use App\Support\MenuCustomUrlValidator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -115,6 +116,11 @@ class HomepageSectionAdminService
      */
     public function update(HomepageSection $section, array $data): HomepageSection
     {
+        $route = $data['config']['primary_button_route'] ?? null;
+        if ($route !== null && $route !== '') {
+            MenuCustomUrlValidator::validate(is_string($route) ? $route : null, 'config.primary_button_route');
+        }
+
         $section->fill([
             'sort_order' => $data['sort_order'] ?? $section->sort_order,
             'is_visible' => array_key_exists('is_visible', $data) ? (bool) $data['is_visible'] : $section->is_visible,

@@ -1,34 +1,35 @@
 <template>
   <section id="levels" class="py-10 pb-16 bg-white">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-center gap-4 mb-10">
-        <span class="h-0.5 w-14 sm:w-28 bg-olive/70 rounded-full" />
-        <h2 v-if="fields.title" class="text-2xl sm:text-3xl font-extrabold text-navy whitespace-nowrap">
+      <div v-if="fields.title" class="flex items-center justify-center gap-4 mb-10">
+        <span class="h-[2.5px] w-14 sm:w-28 bg-olive/70 rounded-full" />
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-navy text-center sm:whitespace-nowrap">
           {{ fields.title }}
         </h2>
-        <span class="h-0.5 w-14 sm:w-28 bg-olive/70 rounded-full" />
+        <span class="h-[2.5px] w-14 sm:w-28 bg-olive/70 rounded-full" />
       </div>
       <div ref="trackEl" class="subj-track" :dir="isRtl ? 'rtl' : 'ltr'">
         <NuxtLink
-          v-for="course in courses"
-          :key="course.id"
-          :to="localePath(`/courses/${course.slug}`)"
+          v-for="card in cards"
+          :key="card.key"
+          :to="card.to"
           class="subj-bg rounded-3xl overflow-hidden shadow-card block"
         >
           <img
-            v-if="course.thumbnail"
-            :src="courseThumbnailSrc(course.thumbnail)"
-            :alt="course.title || ''"
-            @error="onThumbError"
+            v-if="card.image && !failedImages[card.key]"
+            :src="card.image"
+            alt=""
+            loading="lazy"
+            @error="failedImages[card.key] = true"
           />
-          <h3>{{ course.title }}</h3>
+          <h3>{{ card.title }}</h3>
         </NuxtLink>
       </div>
-      <div v-if="courses.length > 1" class="flex items-center justify-center gap-4 mt-2" :dir="isRtl ? 'rtl' : 'ltr'">
-        <button type="button" class="subj-nav rounded-full border border-slate-200 w-10 h-10 font-bold text-navy" @click="scrollBy(-1)">
+      <div v-if="cards.length > 1" class="flex items-center justify-center gap-4" :dir="isRtl ? 'rtl' : 'ltr'">
+        <button type="button" class="subj-nav" :aria-label="$t('common.previous')" @click="move(-1)">
           {{ isRtl ? '→' : '←' }}
         </button>
-        <button type="button" class="subj-nav rounded-full border border-slate-200 w-10 h-10 font-bold text-navy" @click="scrollBy(1)">
+        <button type="button" class="subj-nav" :aria-label="$t('common.next')" @click="move(1)">
           {{ isRtl ? '←' : '→' }}
         </button>
       </div>
@@ -38,29 +39,80 @@
 
 <script setup lang="ts">
 import type { HomepageSection } from '~/composables/usePublicHomepage'
+import { courseThumbnailSrc } from '~/composables/useCourseThumbnail'
+import { prefersReducedMotion } from '~/utils/homepageDesign'
+
+type SubjectRecord = {
+  id: number
+  type?: string
+  slug?: string
+  title?: string
+  name?: string
+  thumbnail?: string | null
+  image_url?: string | null
+}
+
+const GAP = 20
+const EDGE = 8
 
 const props = defineProps<{ section: HomepageSection }>()
 const { localePath } = useLocalizedRoute()
 const { locale } = useContentLocale()
-import { courseThumbnailSrc } from '~/composables/useCourseThumbnail'
 
 const fields = computed(() => props.section.fields || {})
 const isRtl = computed(() => (locale.value || 'ar') === 'ar')
-const courses = computed(
-  () => (props.section.selection?.records || []) as Array<{ id: number; slug?: string; title?: string; thumbnail?: string | null }>,
-)
-
+const offset = ref(0)
+const failedImages = reactive<Record<string, boolean>>({})
 const trackEl = ref<HTMLElement | null>(null)
 
-const scrollBy = (dir: number) => {
-  const el = trackEl.value
-  if (!el) return
-  const amount = el.clientWidth * 0.75 * dir * (isRtl.value ? -1 : 1)
-  el.scrollBy({ left: amount, behavior: 'smooth' })
-}
+const cards = computed(() => {
+  const list = ((props.section.selection?.records || []) as SubjectRecord[]).map((record) => {
+    const image = record.thumbnail || record.image_url
+    return {
+      key: `${record.type || 'course'}-${record.id}`,
+      title: record.title || record.name || '',
+      image: image ? courseThumbnailSrc(image) : '',
+      to: record.slug
+        ? localePath(`/courses/${record.slug}`)
+        : { path: localePath('/courses'), query: { category: record.id } },
+    }
+  })
+  if (!list.length) return list
+  const start = ((offset.value % list.length) + list.length) % list.length
+  return [...list.slice(start), ...list.slice(0, start)]
+})
 
-const onThumbError = (event: Event) => {
-  const img = event.target as HTMLImageElement
-  img.remove()
+const move = async (dir: 1 | -1) => {
+  const el = trackEl.value
+  const first = el?.firstElementChild as HTMLElement | null
+  if (!el || !first) return
+
+  // A running rotation transform inflates scrollWidth.
+  for (const child of Array.from(el.children)) child.getAnimations().forEach((animation) => animation.cancel())
+
+  const sign = isRtl.value ? -1 : 1
+  const step = first.offsetWidth + GAP
+  const max = el.scrollWidth - el.clientWidth
+  const calm = prefersReducedMotion()
+  const behavior: ScrollBehavior = calm ? 'auto' : 'smooth'
+
+  // Every card already fits, so rotate the order instead of scrolling.
+  if (max < EDGE) {
+    offset.value += dir
+    await nextTick()
+    if (calm) return
+    for (const child of Array.from(el.children)) {
+      child.animate([{ transform: `translateX(${dir * sign * step}px)` }, { transform: 'none' }], {
+        duration: 350,
+        easing: 'ease',
+      })
+    }
+    return
+  }
+
+  const position = Math.abs(el.scrollLeft)
+  if (dir > 0 && position > max - EDGE) el.scrollTo({ left: 0, behavior })
+  else if (dir < 0 && position < EDGE) el.scrollTo({ left: sign * max, behavior })
+  else el.scrollBy({ left: dir * sign * step, behavior })
 }
 </script>
