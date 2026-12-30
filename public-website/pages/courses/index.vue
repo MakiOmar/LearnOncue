@@ -399,6 +399,7 @@
 
 <script setup lang="ts">
 import { getLocalizedLevelName } from '@/utils/levelUtils'
+import { formatMoneyAmount } from '~/utils/formatMoney'
 
 const { locale: contentLocale } = useContentLocale()
 const { localePath } = useLocalizedRoute()
@@ -605,17 +606,7 @@ const clearFilters = () => {
   currentPage.value = 1
 }
 
-const formatPrice = (price: number, currency: any) => {
-  if (!currency) return `$${price}`
-  
-  const formattedPrice = price.toFixed(currency.decimal_places || 2)
-  
-  if (currency.position === 'before') {
-    return `${currency.symbol}${formattedPrice}`
-  } else {
-    return `${formattedPrice} ${currency.symbol}`
-  }
-}
+const formatPrice = (price: number, currency: any) => formatMoneyAmount(price, currency)
 
 const getPageNumbers = () => {
   const pages = []

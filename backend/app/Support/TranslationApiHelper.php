@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Content;
 use App\Models\ContentTopic;
 use App\Models\Course;
+use App\Services\CourseCurrencyResolver;
 use App\Models\Currency;
 use App\Models\EducationalPath;
 use App\Models\EducationalStage;
@@ -368,6 +369,8 @@ class TranslationApiHelper
                 fn (Quiz $quiz) => $presenter->attachQuizTranslation($quiz, $course->language_code, $adminExact, $forPublic)
             ));
         }
+
+        CourseCurrencyResolver::applyToCourse($course);
     }
 
     /**
@@ -379,6 +382,7 @@ class TranslationApiHelper
     public static function presentNestedLoaded(mixed $roots, Request $request, bool $forPublic = true): void
     {
         $items = self::modelsFrom($roots);
+        CourseCurrencyResolver::applyToCourses($items);
         $nested = [];
         $seen = [];
         $languages = [];
@@ -417,8 +421,11 @@ class TranslationApiHelper
     private static function collectNested(Model $model, array &$nested, array &$seen, array &$languages, bool $isRoot, ?string $courseLanguage): void
     {
         $language = $courseLanguage;
-        if ($model instanceof Course && is_string($model->language_code) && $model->language_code !== '') {
-            $language = $model->language_code;
+        if ($model instanceof Course) {
+            CourseCurrencyResolver::applyToCourse($model);
+            if (is_string($model->language_code) && $model->language_code !== '') {
+                $language = $model->language_code;
+            }
         } elseif (($model instanceof Lesson || $model instanceof Quiz) && $model->relationLoaded('course') && $model->course) {
             $language = $model->course->language_code ?: $language;
         }

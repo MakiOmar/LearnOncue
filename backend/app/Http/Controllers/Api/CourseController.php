@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Traits\ApiResponse;
 use App\Rules\EducationalStageBelongsToSchoolType;
+use App\Services\CourseCurrencyResolver;
 use App\Services\LessonAccessService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
@@ -39,7 +40,7 @@ class CourseController extends Controller
             'level:id,name,level_number',
             'subject:id,name',
             'language:code,name,native_name,is_rtl',
-            'currency:id,code,symbol',
+            'currency:'.CourseCurrencyResolver::API_COLUMNS,
         ]);
 
         if (! RoleHelper::isAdmin($user)) {
@@ -298,6 +299,7 @@ class CourseController extends Controller
             'subject:id,name',
             'language:code,name,native_name,is_rtl',
             'educationalPaths:id,name,educational_stage_id',
+            'currency:'.CourseCurrencyResolver::API_COLUMNS,
             'lessons' => function ($query) use ($manager) {
                 $query->orderBy('order_index');
                 if (! $manager) {

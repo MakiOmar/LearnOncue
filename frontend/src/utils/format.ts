@@ -10,6 +10,34 @@ export function formatNumber(value: number | string | null | undefined, options:
   return Number.isFinite(number) ? new Intl.NumberFormat(intlLocale(), options).format(number) : '—'
 }
 
+type MoneyCurrency = {
+  symbol?: string | null
+  code?: string | null
+  position?: string | null
+  decimal_places?: number | null
+}
+
+export function formatMoney(
+  value: number | string | null | undefined,
+  currency?: MoneyCurrency | string | null,
+) {
+  if (value === null || value === undefined || value === '') return '—'
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return '—'
+
+  if (typeof currency === 'string' && currency) {
+    return formatCurrency(value, currency)
+  }
+
+  const meta = currency as MoneyCurrency | null | undefined
+  const decimals = typeof meta?.decimal_places === 'number' ? meta.decimal_places : 2
+  const formatted = formatNumber(amount, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  const symbol = (meta?.symbol || meta?.code || '').trim()
+  if (!symbol) return formatted
+  if (meta?.position === 'before') return `${symbol}${formatted}`
+  return `${formatted} ${symbol}`
+}
+
 export function formatCurrency(value: number | string | null | undefined, currency?: string | null) {
   const amount = formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 })
   return currency && amount !== '—' ? `${amount} ${currency}` : amount

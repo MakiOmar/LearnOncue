@@ -114,7 +114,7 @@ import { confirmAction, confirmDelete } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { coursesAPI, educationalStagesAPI, subjectsAPI, usersAPI } from '@/services/api'
 import { optimizedApiService } from '@/services/optimizedApi'
-import { formatCurrency, formatDate, formatNumber, localizedName } from '@/utils/format'
+import { formatDate, formatMoney, formatNumber, localizedName } from '@/utils/format'
 import { courseTranslationsPayload } from '@/utils/translationPayload'
 import { publicCourseUrl } from '@/utils/publicSite'
 
@@ -141,7 +141,7 @@ const { search, filters, page, perPage, sort, rows, total, lastPage, loading, er
 })
 
 const title = (row: any) => localizedName(row, 'title')
-const money = (row: any, value: any) => formatCurrency(value, row.currency?.code)
+const money = (row: any, value: any) => formatMoney(value, row.currency)
 
 const instructorOptions = computed(() => instructors.value.map((user) => ({ value: user.id, label: user.name })))
 const stageOptions = computed(() => toOptions(stages.value))
