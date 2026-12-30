@@ -10,35 +10,25 @@ use App\Support\RoleHelper;
 
 class LessonAccessService
 {
-    public function canReadLesson(?User $user, Lesson $lesson): bool
+    public function __construct(
+        private EnrollmentService $enrollments,
+        private StudentCatalogService $catalog,
+        private AcademicYearService $years,
+    ) {
+    }
+
+    public function canManageCourse(?User $user, ?Course $course): bool
     {
-        $lesson->loadMissing('course');
-
-        if ($this->canManageCourse($user, $lesson->course)) {
-            return true;
-        }
-
-        if ($lesson->is_preview || $lesson->is_free) {
-            return true;
-        }
-
-        if ($user === null) {
+        if ($course === null || $user === null) {
             return false;
         }
 
-        return $this->isEnrolled($user, $lesson->course);
+        return RoleHelper::isAdmin($user) || RoleHelper::ownsCourse($user, $course->instructor_id);
     }
 
-    public function canReadQuiz(?User $user, Quiz $quiz): bool
+    public function studentCourseVisible(?User $user, ?Course $course): bool
     {
-        $quiz->loadMissing(['course', 'lesson.course']);
-
-        if ($quiz->lesson) {
-            return $this->canReadLesson($user, $quiz->lesson);
-        }
-
-        $course = $quiz->course;
-        if (! $course) {
+        if ($course === null) {
             return false;
         }
 
@@ -46,35 +36,70 @@ class LessonAccessService
             return true;
         }
 
-        if ($user === null) {
+        if (! RoleHelper::isStudent($user)) {
+            return $course->status === 'published';
+        }
+
+        if ($this->years->current() === null) {
             return false;
         }
 
-        return $this->isEnrolled($user, $course);
+        return $course->status === 'published'
+            && $course->published_at
+            && $course->published_at->lte(now())
+            && $this->catalog->studentMatchesCourse($user, $course);
     }
 
-    public function canManageCourse(?User $user, ?Course $course): bool
+    public function canReadLesson(?User $user, Lesson $lesson): bool
+    {
+        $lesson->loadMissing('course');
+        $course = $lesson->course;
+
+        if ($this->canManageCourse($user, $course)) {
+            return true;
+        }
+
+        if ($user && RoleHelper::isStudent($user) && ! $this->studentCourseVisible($user, $course)) {
+            return false;
+        }
+
+        if ($lesson->is_preview || $lesson->is_free) {
+            return true;
+        }
+
+        return $user !== null && $course !== null && $this->enrollments->hasCurrentYearAccess($user, $course);
+    }
+
+    public function canReadQuiz(?User $user, Quiz $quiz): bool
+    {
+        $quiz->loadMissing(['course', 'lesson.course', 'lesson']);
+        $course = $quiz->course ?: $quiz->lesson?->course;
+
+        if ($this->canManageCourse($user, $course)) {
+            return true;
+        }
+
+        if ($user && RoleHelper::isStudent($user) && ! $this->studentCourseVisible($user, $course)) {
+            return false;
+        }
+
+        if ($quiz->lesson && ($quiz->lesson->is_preview || $quiz->lesson->is_free)) {
+            return true;
+        }
+
+        return $user !== null && $course !== null && $this->enrollments->hasCurrentYearAccess($user, $course);
+    }
+
+    public function isEnrolled(?User $user, ?Course $course): bool
     {
         if ($user === null || $course === null) {
             return false;
         }
 
-        if (RoleHelper::isAdmin($user)) {
-            return true;
-        }
-
-        return RoleHelper::isTeacher($user) && RoleHelper::ownsCourse($user, $course->instructor_id);
-    }
-
-    public function isEnrolled(User $user, ?Course $course): bool
-    {
-        if ($course === null) {
+        if (RoleHelper::isStudent($user) && ! $this->catalog->studentMatchesCourse($user, $course)) {
             return false;
         }
 
-        return $course->enrollments()
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->exists();
+        return $this->enrollments->hasCurrentYearAccess($user, $course);
     }
 }

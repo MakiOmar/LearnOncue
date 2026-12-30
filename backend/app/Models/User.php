@@ -29,6 +29,8 @@ class User extends Authenticatable
         'approval_status',
         'language_preference',
         'educational_stage_id',
+        'level_id',
+        'level_confirmed_year',
         'school_id',
         'phone',
         'birth_date',
@@ -65,6 +67,11 @@ class User extends Authenticatable
     public function educationalStage(): BelongsTo
     {
         return $this->belongsTo(EducationalStage::class);
+    }
+
+    public function level(): BelongsTo
+    {
+        return $this->belongsTo(Level::class);
     }
 
     public function school(): BelongsTo

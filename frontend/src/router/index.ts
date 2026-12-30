@@ -349,6 +349,11 @@ router.beforeEach((to, from, next) => {
     return
   }
 
+  if (authStore.isStudent && to.path.startsWith('/student')) {
+    window.location.href = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:3000'
+    return
+  }
+
   // Routes that require guest (not authenticated)
   if (to.meta.requiresGuest && authStore.isAuthenticated) {
     // Redirect based on user role

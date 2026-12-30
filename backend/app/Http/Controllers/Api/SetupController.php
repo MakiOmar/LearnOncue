@@ -80,6 +80,7 @@ class SetupController extends Controller
                     'site_name_ar' => $request->site_name_ar ?: $request->site_name,
                     'default_language' => $request->default_language ?: 'ar',
                     'install_completed_at' => now()->toIso8601String(),
+                    'current_academic_year' => '2026/2027',
                 ]);
 
                 return $admin;

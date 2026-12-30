@@ -38,10 +38,13 @@ export const useApi = () => {
       if (error.response?.status === 401) {
         const authToken = useCookie('auth_token')
         const authUser = useState<unknown | null>('auth.user', () => null)
+        const sessionReplaced = useState('auth.sessionReplaced', () => false)
 
+        const hadToken = !!authToken.value
         if (authToken.value) {
           authToken.value = null
           authUser.value = null
+          sessionReplaced.value = true
         }
 
         if (import.meta.client) {
@@ -49,7 +52,8 @@ export const useApi = () => {
           const authPaths = ['/login', '/register', '/forgot-password']
           if (!authPaths.includes(route.path)) {
             const redirect = encodeURIComponent(route.fullPath)
-            navigateTo(`/login?redirect=${redirect}`)
+            const replaced = hadToken ? '&session=replaced' : ''
+            navigateTo(`/login?redirect=${redirect}${replaced}`)
           }
         }
       }

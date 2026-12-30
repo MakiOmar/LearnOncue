@@ -235,12 +235,21 @@ onMounted(async () => {
   await init()
 
   if (!user.value) {
-    await navigateTo('/login?redirect=/student')
+    const sessionReplaced = useState('auth.sessionReplaced', () => false)
+    const replaced = sessionReplaced.value ? '&session=replaced' : ''
+    await navigateTo(`/login?redirect=/student${replaced}`)
     return
   }
 
   if (!isStudent.value) {
     await navigateTo(getRoleHome(user.value.role))
+    return
+  }
+
+  const settings = await useApi().get('/settings')
+  const year = settings.data.data?.current_academic_year
+  if (!user.value.educational_stage_id || !user.value.level_id || user.value.level_confirmed_year !== year) {
+    await navigateTo('/profile')
     return
   }
 

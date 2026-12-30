@@ -326,7 +326,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { lessonsAPI } from '@/services/api'
+import api, { lessonsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 
 const route = useRoute()
@@ -376,6 +376,12 @@ const loadLesson = async () => {
     lesson.value = response.data?.data || response.data
     
     if (lesson.value) {
+      if (lesson.value.type === 'video' || lesson.value.video_provider) {
+        const started = await api.post(`/lessons/${lessonId}/playback/start`, { takeover: true })
+        const sessionId = started.data?.data?.playback_session_id
+        const playback = await api.get(`/lessons/${lessonId}/playback`, { params: { playback_session_id: sessionId } })
+        lesson.value.video_url = playback.data?.data?.url
+      }
       await loadCourseLessons()
       await loadLessonProgress()
     }

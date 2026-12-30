@@ -91,6 +91,21 @@
             </p>
           </div>
 
+          <div v-if="form.role === 'student'">
+            <label class="block text-sm font-medium text-gray-700">{{ $t('courses.educational_stage') }}</label>
+            <select v-model="form.educational_stage_id" class="form-select mt-1" @change="loadLevels">
+              <option value="">{{ $t('courses.all_stages') }}</option>
+              <option v-for="stage in stages" :key="stage.id" :value="stage.id">{{ stage.name }}</option>
+            </select>
+          </div>
+          <div v-if="form.role === 'student'">
+            <label class="block text-sm font-medium text-gray-700">{{ $t('courses.level') }}</label>
+            <select v-model="form.level_id" class="form-select mt-1">
+              <option value="">{{ $t('courses.all_levels') }}</option>
+              <option v-for="level in levels" :key="level.id" :value="level.id">{{ level.name }}</option>
+            </select>
+          </div>
+
           <!-- Role -->
           <div>
             <label for="role" class="block text-sm font-medium text-gray-700">
@@ -321,10 +336,29 @@ const brandPrimary = computed(() => settings.value.primary_color || '#1E1B4B')
 // Redirect if already authenticated (client only — avoids SSR API calls)
 const { isAuthenticated, user, getRoleHome, init } = useAuth()
 
+const stages = ref<any[]>([])
+const levels = ref<any[]>([])
+const loadLevels = async () => {
+  if (!form.value.educational_stage_id) {
+    levels.value = []
+    return
+  }
+  const api = useApi()
+  const response = await api.get(`/levels/by-stage/${form.value.educational_stage_id}`)
+  levels.value = response.data.data || response.data || []
+}
+
 onMounted(async () => {
   await init()
   if (isAuthenticated.value && user.value) {
     await navigateTo(getRoleHome(user.value.role))
+  }
+  try {
+    const api = useApi()
+    const response = await api.get('/educational-stages')
+    stages.value = response.data.data?.data || response.data.data || []
+  } catch (error) {
+    console.error(error)
   }
 })
 
@@ -338,6 +372,8 @@ const form = ref({
   name: '',
   email: '',
   phone: '',
+  educational_stage_id: '',
+  level_id: '',
   role: '',
   password: '',
   password_confirmation: '',

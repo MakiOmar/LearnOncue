@@ -34,6 +34,9 @@ class QuizController extends Controller
         ]);
 
         $user = $request->user();
+        if (! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user)) {
+            return $this->errorResponse('Access denied. Insufficient permissions.', 403);
+        }
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
             $query->where(function ($q) use ($user) {
                 $q->whereHas('course', fn ($course) => $course->where('instructor_id', $user->id))
@@ -385,6 +388,10 @@ class QuizController extends Controller
             return $this->errorResponse('Quiz attempt not found', 404);
         }
 
+        if (! $this->gradingService->userCanAccessQuiz($quiz, $userId)) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
         if ($attempt->status !== 'in_progress') {
             return $this->errorResponse('Quiz attempt is not in progress', 400);
         }
@@ -451,6 +458,10 @@ class QuizController extends Controller
             return $this->errorResponse('Quiz attempt not found', 404);
         }
 
+        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) auth()->id())) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
         if ($attempt->status !== 'in_progress') {
             return $this->errorResponse('Quiz attempt is not in progress', 400);
         }
@@ -473,6 +484,10 @@ class QuizController extends Controller
             return $this->errorResponse('Quiz attempt not found', 404);
         }
 
+        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) auth()->id())) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
         if ($attempt->status !== 'in_progress') {
             return $this->errorResponse('Quiz attempt is not in progress', 400);
         }
@@ -487,6 +502,11 @@ class QuizController extends Controller
      */
     public function attempts(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) $request->user()->id)
+            && ! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
         $attempts = $quiz->getUserAttempts($request->user()->id);
 
         return $this->successResponse($attempts, 'Quiz attempts retrieved successfully');
@@ -497,6 +517,11 @@ class QuizController extends Controller
      */
     public function results(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) $request->user()->id)
+            && ! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied to this quiz', 403);
+        }
+
         $userId = $request->user()->id;
         $attemptId = $request->get('attempt_id');
         $attempt = $attemptId
@@ -611,8 +636,12 @@ class QuizController extends Controller
     /**
      * Get quiz statistics.
      */
-    public function stats(Quiz $quiz)
+    public function stats(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. Insufficient permissions.', 403);
+        }
+
         $stats = [
             'total_attempts' => $quiz->attempts()->count(),
             'completed_attempts' => $quiz->attempts()->where('status', 'completed')->count(),
@@ -632,19 +661,53 @@ class QuizController extends Controller
         return $this->successResponse($stats, 'Quiz statistics retrieved successfully');
     }
 
-    public function byCourse($courseId)
+    public function byCourse(Request $request, $courseId)
     {
-        $quizzes = Quiz::with(['lesson:id,title,title_ar,title_en'])
+        $course = Course::findOrFail($courseId);
+        $user = $request->user('sanctum') ?? $request->user();
+        $manager = $this->gradingService->userCanManageQuiz($this->makeCourseQuizStub($course), (int) ($user?->id ?? 0));
+        if (! $manager && ! app(\App\Services\LessonAccessService::class)->studentCourseVisible($user, $course) && $user) {
+            if (\App\Support\RoleHelper::isStudent($user)) {
+                return $this->errorResponse('Course not found', 404);
+            }
+        }
+
+        $quizzes = Quiz::query()
             ->where('course_id', $courseId)
             ->orderBy('created_at', 'desc')
             ->get();
 
+        if (! $user || ! app(\App\Services\LessonAccessService::class)->canManageCourse($user, $course)) {
+            $quizzes = $quizzes->map(fn (Quiz $quiz) => \App\Support\CourseOutline::quiz($quiz));
+        } else {
+            $quizzes->load(['lesson:id,title,title_ar,title_en']);
+        }
+
         return $this->successResponse($quizzes, 'Course quizzes retrieved successfully');
     }
 
-    public function byLesson($lessonId)
+    private function makeCourseQuizStub(Course $course): Quiz
     {
+        $quiz = new Quiz();
+        $quiz->setRelation('course', $course);
+
+        return $quiz;
+    }
+
+    public function byLesson(Request $request, $lessonId)
+    {
+        $lesson = \App\Models\Lesson::with('course')->findOrFail($lessonId);
+        $user = $request->user('sanctum') ?? $request->user();
+        if (! app(\App\Services\LessonAccessService::class)->canManageCourse($user, $lesson->course)
+            && \App\Support\RoleHelper::isStudent($user)
+            && ! app(\App\Services\LessonAccessService::class)->studentCourseVisible($user, $lesson->course)) {
+            return $this->errorResponse('Course not found', 404);
+        }
+
         $quizzes = Quiz::where('lesson_id', $lessonId)->orderBy('created_at', 'desc')->get();
+        if (! app(\App\Services\LessonAccessService::class)->canManageCourse($user, $lesson->course)) {
+            $quizzes = $quizzes->map(fn (Quiz $quiz) => \App\Support\CourseOutline::quiz($quiz));
+        }
 
         return $this->successResponse($quizzes, 'Lesson quizzes retrieved successfully');
     }

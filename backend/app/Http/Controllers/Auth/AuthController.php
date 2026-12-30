@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Level;
 use App\Models\User;
+use App\Services\AcademicYearService;
+use App\Services\StudentTokenService;
+use App\Support\EgyptianPhone;
+use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
@@ -27,6 +31,7 @@ class AuthController extends Controller
             'role' => 'required|in:student,teacher',
             'language_preference' => 'nullable|string|in:Arabic,English',
             'educational_stage_id' => 'nullable|exists:educational_stages,id',
+            'level_id' => 'nullable|exists:levels,id',
             'school_id' => 'nullable|exists:schools,id',
             'phone' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date',
@@ -36,6 +41,17 @@ class AuthController extends Controller
             return $this->validationErrorResponse($validator->errors());
         }
 
+        $levelId = $request->level_id;
+        if ($request->role === 'student' && $levelId && $request->educational_stage_id) {
+            $level = Level::find($levelId);
+            if (! $level || (int) $level->educational_stage_id !== (int) $request->educational_stage_id) {
+                return $this->validationErrorResponse(['level_id' => ['Level must belong to the selected stage.']]);
+            }
+        }
+
+        $phone = $request->phone ? (EgyptianPhone::normalize($request->phone) ?: $request->phone) : null;
+        $year = app(AcademicYearService::class)->current();
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
@@ -44,15 +60,17 @@ class AuthController extends Controller
             'approval_status' => $request->role === 'teacher' ? 'pending' : 'approved',
             'language_preference' => $request->language_preference ?? 'Arabic',
             'educational_stage_id' => $request->educational_stage_id,
+            'level_id' => $request->role === 'student' ? $levelId : null,
+            'level_confirmed_year' => ($request->role === 'student' && $request->educational_stage_id && $levelId) ? $year : null,
             'school_id' => null,
-            'phone' => $request->phone,
+            'phone' => $phone,
             'birth_date' => $request->birth_date,
         ]);
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
 
         return $this->createdResponse([
-            'user' => $user->load(['educationalStage', 'school']),
+            'user' => $user->load(['educationalStage', 'level', 'school']),
             'token' => $token,
             'token_type' => 'Bearer'
         ], 'User registered successfully');
@@ -72,20 +90,20 @@ class AuthController extends Controller
             return $this->validationErrorResponse($validator->errors());
         }
 
-        if (!Auth::attempt($request->only('email', 'password'))) {
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
             return $this->unauthorizedResponse('Invalid credentials');
         }
 
-        $user = User::where('email', $request->email)->first();
-        
         if (!$user->is_active) {
             return $this->forbiddenResponse('Account is deactivated');
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
 
         return $this->successResponse([
-            'user' => $user->load(['educationalStage', 'school']),
+            'user' => $user->load(['educationalStage', 'level', 'school']),
             'token' => $token,
             'token_type' => 'Bearer'
         ], 'Login successful');
@@ -106,7 +124,7 @@ class AuthController extends Controller
      */
     public function profile(Request $request): JsonResponse
     {
-        $user = $request->user()->load(['educationalStage', 'school']);
+        $user = $request->user()->load(['educationalStage', 'level', 'school']);
 
         return $this->successResponse(['user' => $user]);
     }
@@ -122,6 +140,8 @@ class AuthController extends Controller
             'name' => 'nullable|string|max:255',
             'language_preference' => 'nullable|string|in:Arabic,English',
             'educational_stage_id' => 'nullable|exists:educational_stages,id',
+            'level_id' => 'nullable|exists:levels,id',
+            'confirm_level' => 'sometimes|boolean',
             'phone' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date',
             'profile_image' => 'nullable|string',
@@ -131,13 +151,42 @@ class AuthController extends Controller
             return $this->validationErrorResponse($validator->errors());
         }
 
-        $user->update($request->only([
-            'name', 'language_preference', 'educational_stage_id', 
-            'phone', 'birth_date', 'profile_image'
-        ]));
+        $payload = $request->only(['name', 'language_preference', 'phone', 'birth_date', 'profile_image']);
+        if ($request->filled('phone')) {
+            $payload['phone'] = EgyptianPhone::normalize($request->phone) ?: $request->phone;
+        }
+
+        if (RoleHelper::isStudent($user)) {
+            $year = app(AcademicYearService::class)->current();
+            $alreadySet = $user->educational_stage_id && $user->level_id;
+            $yearConfirmed = $year && $user->level_confirmed_year === $year;
+            $wantsLevelChange = $request->exists('educational_stage_id') || $request->exists('level_id') || $request->boolean('confirm_level');
+
+            if ($wantsLevelChange) {
+                if ($alreadySet && $yearConfirmed) {
+                    return $this->errorResponse('Stage and level cannot be changed after they are set.', 422);
+                }
+
+                $stageId = $request->input('educational_stage_id', $user->educational_stage_id);
+                $levelId = $request->input('level_id', $user->level_id);
+                if (! $stageId || ! $levelId) {
+                    return $this->validationErrorResponse(['level_id' => ['Stage and level are required.']]);
+                }
+                $level = Level::find($levelId);
+                if (! $level || (int) $level->educational_stage_id !== (int) $stageId) {
+                    return $this->validationErrorResponse(['level_id' => ['Level must belong to the selected stage.']]);
+                }
+
+                $payload['educational_stage_id'] = $stageId;
+                $payload['level_id'] = $levelId;
+                $payload['level_confirmed_year'] = $year;
+            }
+        }
+
+        $user->update($payload);
 
         return $this->successResponse([
-            'user' => $user->load(['educationalStage', 'school'])
+            'user' => $user->load(['educationalStage', 'level', 'school'])
         ], 'Profile updated successfully');
     }
 
@@ -165,6 +214,11 @@ class AuthController extends Controller
             'password' => Hash::make($request->new_password)
         ]);
 
+        if (RoleHelper::isStudent($user)) {
+            $currentId = $user->currentAccessToken()?->id;
+            $user->tokens()->when($currentId, fn ($q) => $q->where('id', '!=', $currentId))->delete();
+        }
+
         return $this->successResponse(null, 'Password changed successfully');
     }
 
@@ -176,10 +230,7 @@ class AuthController extends Controller
         $user = $request->user();
         
         // Revoke current token
-        $request->user()->currentAccessToken()->delete();
-        
-        // Create new token
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
 
         return $this->successResponse([
             'token' => $token,

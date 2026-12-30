@@ -25,6 +25,12 @@ use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\PaymentRequestController;
 use App\Http\Controllers\Api\VideoController;
 use App\Http\Controllers\Api\PublicCatalogController;
+use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\StudentPaymentController;
+use App\Http\Controllers\Api\FawryWebhookController;
+use App\Http\Controllers\Api\AcademicYearController;
+use App\Http\Controllers\Api\PlaybackLockController;
+use App\Http\Controllers\Api\AdminPaymentReviewController;
 
 /*
 |--------------------------------------------------------------------------
@@ -47,8 +53,9 @@ Route::get('/test', function () {
 });
 
 // Public routes
-Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:login');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/payments/fawry/webhook', FawryWebhookController::class)->middleware('throttle:fawry-webhook');
 
 // Password reset routes
 Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendResetLink']);
@@ -279,6 +286,7 @@ Route::middleware('auth:sanctum')->group(function () {
         
         // Course enrollment
         Route::post('/{course}/enroll', [CourseController::class, 'enroll']);
+        Route::post('/{course}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
         
         // Nested lesson routes for better REST API
         Route::get('/{course}/lessons', [LessonController::class, 'byCourse']);
@@ -311,6 +319,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/by-course/{courseId}', [LessonController::class, 'byCourse']);
         Route::get('/by-type/{type}', [LessonController::class, 'byType']);
         Route::get('/{lesson}/progress', [LessonController::class, 'progress']);
+        Route::post('/{lesson}/playback/start', [PlaybackLockController::class, 'start'])->middleware('throttle:playback-start');
+        Route::post('/playback/heartbeat', [PlaybackLockController::class, 'heartbeat']);
         Route::get('/{lesson}/next', [LessonController::class, 'next']);
         Route::get('/{lesson}/previous', [LessonController::class, 'previous']);
         
@@ -381,6 +391,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/quiz-attempts/{attempt}/grade-essay', [QuizController::class, 'gradeEssay'])->middleware('role:admin,teacher');
 
     Route::put('/settings', [SettingsController::class, 'update'])->middleware('role:admin');
+    Route::get('/admin/academic-year', [AcademicYearController::class, 'show'])->middleware('role:admin');
+    Route::post('/admin/academic-year/start-next', [AcademicYearController::class, 'startNext'])->middleware('role:admin');
+    Route::get('/admin/payments/needs-review', [AdminPaymentReviewController::class, 'needsReview'])->middleware('role:admin');
+    Route::post('/admin/purchases/{purchase}/grant-review', [AdminPaymentReviewController::class, 'grant'])->middleware('role:admin');
+    Route::post('/admin/purchases/{purchase}/offline-refund', [AdminPaymentReviewController::class, 'offlineRefund'])->middleware('role:admin');
+    Route::post('/admin/users/{user}/reset-sessions', [AdminPaymentReviewController::class, 'resetSessions'])->middleware('role:admin');
 
     Route::prefix('payment-requests')->group(function () {
         Route::get('/', [PaymentRequestController::class, 'index']);
@@ -389,7 +405,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{paymentRequest}/reject', [PaymentRequestController::class, 'reject'])->middleware('role:admin,teacher');
         Route::post('/{paymentRequest}/release-reference', [PaymentRequestController::class, 'releaseReference'])->middleware('role:admin,teacher');
     });
-    Route::post('/courses/{course}/payment-requests', [PaymentRequestController::class, 'store']);
+    Route::post('/courses/{course}/payment-requests', [PaymentRequestController::class, 'store'])->middleware('throttle:checkout');
+
+    Route::get('/payments/{payment}', [StudentPaymentController::class, 'show'])->whereNumber('payment');
+    Route::post('/payments/{payment}/refresh', [StudentPaymentController::class, 'refresh'])->whereNumber('payment')->middleware('throttle:payment-refresh');
+    Route::post('/payments/{payment}/cancel', [StudentPaymentController::class, 'cancel'])->whereNumber('payment');
+    Route::get('/teacher/fawry-payments', [AdminPaymentReviewController::class, 'fawryPayments'])->middleware('role:admin,teacher');
 
     Route::post('/lessons/{lesson}/video/start', [VideoController::class, 'startUpload'])->middleware('role:admin,teacher');
     Route::post('/lessons/{lesson}/video/self-hosted', [VideoController::class, 'storeSelfHosted'])->middleware(['role:admin,teacher', 'large.uploads']);

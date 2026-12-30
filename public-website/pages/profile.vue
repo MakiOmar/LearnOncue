@@ -48,6 +48,23 @@
               <p class="mt-1 text-xs text-gray-500">{{ $t('profile.email_readonly') }}</p>
             </div>
 
+            <div v-if="isStudent">
+              <label class="block text-sm font-medium text-gray-700">{{ $t('courses.educational_stage') }}</label>
+              <select v-model="profileForm.educational_stage_id" class="form-select mt-1" :disabled="levelLocked" @change="loadLevels">
+                <option value="">{{ $t('courses.all_stages') }}</option>
+                <option v-for="stage in stages" :key="stage.id" :value="stage.id">{{ stage.name }}</option>
+              </select>
+            </div>
+            <div v-if="isStudent">
+              <label class="block text-sm font-medium text-gray-700">{{ $t('courses.level') }}</label>
+              <select v-model="profileForm.level_id" class="form-select mt-1" :disabled="levelLocked">
+                <option value="">{{ $t('courses.all_levels') }}</option>
+                <option v-for="level in levels" :key="level.id" :value="level.id">{{ level.name }}</option>
+              </select>
+              <p v-if="needsYearConfirm" class="mt-1 text-xs text-amber-700">{{ $t('profile.confirm_year_level') }}</p>
+              <p v-else-if="levelLocked" class="mt-1 text-xs text-gray-500">{{ $t('profile.level_locked') }}</p>
+            </div>
+
             <div>
               <label for="phone" class="block text-sm font-medium text-gray-700">{{ $t('auth.phone') }}</label>
               <input
@@ -161,8 +178,29 @@ const passwordError = ref('')
 
 const profileForm = ref({
   name: '',
-  phone: ''
+  phone: '',
+  educational_stage_id: '' as string | number,
+  level_id: '' as string | number
 })
+const stages = ref<any[]>([])
+const levels = ref<any[]>([])
+const academicYear = ref('')
+const levelLocked = computed(() => {
+  return !!(user.value?.educational_stage_id && user.value?.level_id && user.value?.level_confirmed_year === academicYear.value)
+})
+const needsYearConfirm = computed(() => {
+  return !!(isStudent.value && user.value?.educational_stage_id && user.value?.level_id && user.value?.level_confirmed_year !== academicYear.value)
+})
+
+const loadLevels = async () => {
+  if (!profileForm.value.educational_stage_id) {
+    levels.value = []
+    return
+  }
+  const api = useApi()
+  const response = await api.get(`/levels/by-stage/${profileForm.value.educational_stage_id}`)
+  levels.value = response.data.data || response.data || []
+}
 
 const passwordForm = ref({
   current_password: '',
@@ -174,7 +212,9 @@ const syncProfileForm = () => {
   if (!user.value) return
   profileForm.value = {
     name: user.value.name || '',
-    phone: user.value.phone || ''
+    phone: user.value.phone || '',
+    educational_stage_id: user.value.educational_stage_id || '',
+    level_id: user.value.level_id || ''
   }
 }
 
@@ -186,7 +226,14 @@ const handleUpdateProfile = async () => {
   try {
     await updateProfile({
       name: profileForm.value.name,
-      phone: profileForm.value.phone || undefined
+      phone: profileForm.value.phone || undefined,
+      ...(isStudent.value && (!levelLocked.value || needsYearConfirm.value)
+        ? {
+            educational_stage_id: profileForm.value.educational_stage_id || undefined,
+            level_id: profileForm.value.level_id || undefined,
+            confirm_level: needsYearConfirm.value
+          }
+        : {})
     })
     profileMessage.value = t('profile.profile_updated')
   } catch (error: any) {
@@ -220,11 +267,25 @@ onMounted(async () => {
   await init()
 
   if (!user.value) {
-    await navigateTo('/login?redirect=/profile')
+    const sessionReplaced = useState('auth.sessionReplaced', () => false)
+    const replaced = sessionReplaced.value ? '&session=replaced' : ''
+    await navigateTo(`/login?redirect=/profile${replaced}`)
     return
   }
 
   syncProfileForm()
+  try {
+    const api = useApi()
+    const [stagesRes, settingsRes] = await Promise.all([
+      api.get('/educational-stages'),
+      api.get('/settings')
+    ])
+    stages.value = stagesRes.data.data?.data || stagesRes.data.data || []
+    academicYear.value = settingsRes.data.data?.current_academic_year || ''
+    await loadLevels()
+  } catch (error) {
+    console.error(error)
+  }
   pageLoading.value = false
 })
 </script>

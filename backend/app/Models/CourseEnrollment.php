@@ -13,6 +13,8 @@ class CourseEnrollment extends Model
     protected $fillable = [
         'user_id',
         'course_id',
+        'academic_year',
+        'level_id',
         'status',
         'progress_percentage',
         'lessons_completed',
@@ -22,6 +24,18 @@ class CourseEnrollment extends Model
         'last_accessed_at',
         'progress_data',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (CourseEnrollment $enrollment) {
+            if (! $enrollment->academic_year) {
+                $enrollment->academic_year = app(\App\Services\AcademicYearService::class)->current() ?? '2026/2027';
+            }
+            if (! $enrollment->level_id && $enrollment->course_id) {
+                $enrollment->level_id = \App\Models\Course::query()->whereKey($enrollment->course_id)->value('level_id');
+            }
+        });
+    }
 
     protected $casts = [
         'progress_percentage' => 'decimal:2',

@@ -278,6 +278,8 @@ class PaymentController extends Controller
      */
     public function refund(Request $request, CoursePurchase $purchase)
     {
+        return $this->errorResponse('Simulated refunds are disabled.', 422);
+
         $user = $request->user();
 
         // Security check: Only allow refunds for user's own purchases

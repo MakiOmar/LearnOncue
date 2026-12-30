@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\PaymentRequest;
+use App\Services\CheckoutService;
 use App\Services\LessonAccessService;
-use App\Support\PaymentReference;
+use App\Services\PaymentFulfilmentService;
 use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -17,8 +18,11 @@ class PaymentRequestController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private LessonAccessService $access)
-    {
+    public function __construct(
+        private LessonAccessService $access,
+        private CheckoutService $checkout,
+        private PaymentFulfilmentService $fulfilment,
+    ) {
     }
 
     public function index(Request $request)
@@ -49,49 +53,17 @@ class PaymentRequestController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        $user = $request->user();
-        if (! RoleHelper::isStudent($user)) {
-            return $this->errorResponse('Only students can submit payment requests', 403);
-        }
-
-        if ($course->status !== 'published' || $course->pricing_type === 'free') {
-            return $this->errorResponse('Course is not available for paid enrollment', 422);
-        }
-
-        if ($course->isEnrolledBy($user->id)) {
-            return $this->errorResponse('You are already enrolled in this course', 409);
-        }
-
-        $existingPending = PaymentRequest::where('user_id', $user->id)
-            ->where('course_id', $course->id)
-            ->where('status', 'pending')
-            ->exists();
-
-        if ($existingPending) {
-            return $this->errorResponse('You already have a pending payment request for this course', 409);
-        }
-
-        $normalized = PaymentReference::normalize($validated['reference']);
-        if ($normalized === '') {
-            return $this->validationErrorResponse(['reference' => ['The payment reference is invalid.']]);
-        }
-
         try {
-            $paymentRequest = PaymentRequest::create([
-                'user_id' => $user->id,
-                'course_id' => $course->id,
-                'status' => 'pending',
-                'payment_method' => $validated['payment_method'],
-                'raw_reference' => $validated['reference'],
-                'normalized_reference' => $normalized,
-                'amount' => $course->sale_price ?: $course->price,
-                'notes' => $validated['notes'] ?? null,
-            ]);
+            $result = $this->checkout->checkout($request->user(), $course, array_merge($validated, ['method' => 'manual']));
         } catch (\Illuminate\Database\QueryException $e) {
             return $this->errorResponse('This payment reference has already been used', 409);
+        } catch (\RuntimeException $e) {
+            $code = in_array($e->getCode(), [400, 403, 404, 409, 422], true) ? $e->getCode() : 422;
+
+            return $this->errorResponse($e->getMessage(), $code);
         }
 
-        return $this->successResponse($paymentRequest, 'Payment request submitted successfully', 201);
+        return $this->successResponse($result['payment_request'], 'Payment request submitted successfully', 201);
     }
 
     public function show(Request $request, PaymentRequest $paymentRequest)
@@ -109,39 +81,25 @@ class PaymentRequestController extends Controller
             return $this->errorResponse('Access denied', 403);
         }
 
-        $enrollment = DB::transaction(function () use ($request, $paymentRequest) {
-            $locked = PaymentRequest::whereKey($paymentRequest->id)->lockForUpdate()->first();
-            if (! $locked) {
-                return null;
+        try {
+            if ($paymentRequest->status === 'approved') {
+                $enrollment = $paymentRequest->course->enrollments()
+                    ->where('user_id', $paymentRequest->user_id)
+                    ->where('academic_year', $paymentRequest->academic_year)
+                    ->first();
+
+                return $this->successResponse($enrollment, 'Payment request approved and student enrolled');
             }
 
-            $course = Course::find($locked->course_id);
-            if ($locked->status !== 'approved') {
-                $locked->update([
-                    'status' => 'approved',
-                    'reviewed_by' => $request->user()->id,
-                    'reviewed_at' => now(),
-                ]);
-            }
+            $this->fulfilment->fulfilManual($paymentRequest, $request->user());
+        } catch (\RuntimeException $e) {
+            return $this->errorResponse($e->getMessage(), 422);
+        }
 
-            $existing = $course->enrollments()->where('user_id', $locked->user_id)->first();
-            if ($existing) {
-                if ($existing->status !== 'active') {
-                    $existing->update(['status' => 'active']);
-                }
-
-                return $existing;
-            }
-
-            $created = $course->enrollments()->create([
-                'user_id' => $locked->user_id,
-                'status' => 'active',
-                'enrolled_at' => now(),
-            ]);
-            $course->increment('students_count');
-
-            return $created;
-        });
+        $enrollment = $paymentRequest->fresh()->course->enrollments()
+            ->where('user_id', $paymentRequest->user_id)
+            ->latest('id')
+            ->first();
 
         return $this->successResponse($enrollment, 'Payment request approved and student enrolled');
     }
@@ -156,12 +114,18 @@ class PaymentRequestController extends Controller
             return $this->errorResponse('Approved requests cannot be rejected', 422);
         }
 
+        if ($paymentRequest->status !== 'pending') {
+            return $this->errorResponse('Only pending requests can be rejected', 422);
+        }
+
         $paymentRequest->update([
             'status' => 'rejected',
+            'open_slot' => null,
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
             'notes' => $request->input('notes', $paymentRequest->notes),
         ]);
+        $paymentRequest->purchase?->update(['payment_status' => 'failed', 'open_slot' => null]);
 
         return $this->successResponse($paymentRequest->fresh(), 'Payment request rejected');
     }

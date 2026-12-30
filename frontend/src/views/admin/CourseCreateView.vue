@@ -321,12 +321,20 @@
                   <option value="">{{ $t('courses.select_pricing_type') }}</option>
                   <option value="free">{{ $t('courses.free') }}</option>
                   <option value="paid">{{ $t('courses.paid') }}</option>
-                  <option value="subscription">{{ $t('courses.subscription') }}</option>
+                </select>
+              </div>
+
+              <div v-if="form.pricing_type === 'paid'">
+                <label class="block text-sm font-medium text-gray-700 mb-2">طرق الدفع</label>
+                <select v-model="form.checkout_methods" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                  <option value="manual">تحويل يدوي فقط</option>
+                  <option value="fawry">فوري فقط</option>
+                  <option value="both">فوري والتحويل اليدوي</option>
                 </select>
               </div>
 
               <!-- Price -->
-              <div v-if="form.pricing_type === 'paid' || form.pricing_type === 'subscription'">
+              <div v-if="form.pricing_type === 'paid'">
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   {{ $t('courses.price') }} <span class="text-red-500">*</span>
                 </label>
@@ -459,6 +467,7 @@ const form = ref({
   subject_id: '',
   educational_path_ids: [],
   pricing_type: '',
+  checkout_methods: 'manual',
   price: 0,
   status: 'draft',
   duration_hours: null,

@@ -30,5 +30,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="FAWRY_MERCHANT_CODE" value="TESTMERCHANT"/>
+        <env name="FAWRY_SECURITY_KEY" value="test-fawry-key"/>
+        <env name="FAWRY_STAGING" value="true"/>
     </php>
 </phpunit>

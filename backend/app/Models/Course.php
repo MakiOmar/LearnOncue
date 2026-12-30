@@ -31,6 +31,7 @@ class Course extends Model
         'price',
         'sale_price',
         'pricing_type',
+        'checkout_methods',
         'status',
         'duration_hours',
         'lessons_count',
@@ -282,12 +283,19 @@ class Course extends Model
 
     public function getFinalPriceAttribute()
     {
-        return $this->sale_price ?? $this->price;
+        return \App\Support\CoursePrice::chargeAmount($this);
     }
 
     public function getIsOnSaleAttribute()
     {
-        return $this->sale_price && $this->sale_price < $this->price;
+        $sale = $this->sale_price;
+        if ($sale === null || ! is_numeric($sale)) {
+            return false;
+        }
+
+        $saleValue = (float) $sale;
+
+        return $saleValue > 0 && $saleValue < (float) $this->price;
     }
 
     public function getDiscountPercentageAttribute()
@@ -313,9 +321,9 @@ class Course extends Model
     // Methods
     public function updateStats()
     {
+        app(\App\Services\EnrollmentService::class)->recountStudents($this);
         $this->update([
             'lessons_count' => $this->lessons()->count(),
-            'students_count' => $this->enrollments()->where('status', 'active')->count(),
         ]);
     }
 
@@ -328,16 +336,22 @@ class Course extends Model
 
     public function isEnrolledBy($userId)
     {
+        $year = app(\App\Services\AcademicYearService::class)->current();
+
         return $this->enrollments()
             ->where('user_id', $userId)
-            ->where('status', 'active')
+            ->when($year, fn ($q) => $q->where('academic_year', $year))
+            ->whereIn('status', ['active', 'completed'])
             ->exists();
     }
 
     public function isPurchasedBy($userId)
     {
+        $year = app(\App\Services\AcademicYearService::class)->current();
+
         return $this->purchases()
             ->where('user_id', $userId)
+            ->when($year, fn ($q) => $q->where('academic_year', $year))
             ->where('payment_status', 'completed')
             ->exists();
     }

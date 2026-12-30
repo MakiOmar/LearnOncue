@@ -194,6 +194,9 @@ interface User {
   role: 'admin' | 'teacher' | 'student' | 'parent' | 'school_student' | 'school_teacher' | 'school_admin' | 'platform_admin' | 'content_moderator' | 'support_staff'
   avatar?: string
   phone?: string
+  educational_stage_id?: number | null
+  level_id?: number | null
+  level_confirmed_year?: string | null
   birth_date?: string
   language_preference?: string
   is_active: boolean

@@ -63,6 +63,15 @@ class CourseLessonQuizAccessTest extends TestCase
         $this->getJson('/api/quizzes/'.$quiz->id)->assertOk();
         $this->getJson('/api/courses/enrolled')->assertOk();
         $this->postJson('/api/payments/courses/'.$paidCourse->id.'/purchase', ['payment_method' => 'cash'])->assertStatus(422);
+        $purchase = \App\Models\CoursePurchase::create([
+            'user_id' => $student->id,
+            'course_id' => $paidCourse->id,
+            'amount' => 100,
+            'final_amount' => 100,
+            'payment_status' => 'completed',
+            'currency' => 'EGP',
+        ]);
+        $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'no'])->assertStatus(422);
     }
 
     public function test_course_and_lesson_crud_for_owner(): void

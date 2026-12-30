@@ -41,11 +41,21 @@ trait LmsWorld
 
     protected function makeUser(string $role, array $overrides = []): User
     {
-        return User::factory()->create(array_merge([
+        $defaults = [
             'role' => $role,
             'approval_status' => $role === 'teacher' ? 'approved' : 'approved',
             'is_active' => true,
-        ], $overrides));
+        ];
+
+        if ($role === 'student') {
+            $tax = $this->taxonomy();
+            $defaults['educational_stage_id'] = $tax['stage']->id;
+            $defaults['level_id'] = $tax['level']->id;
+            $defaults['level_confirmed_year'] = '2026/2027';
+            $defaults['phone'] = '01012345678';
+        }
+
+        return User::factory()->create(array_merge($defaults, $overrides));
     }
 
     protected function makeCourse(User $teacher, array $overrides = []): Course

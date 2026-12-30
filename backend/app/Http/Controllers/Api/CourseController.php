@@ -6,7 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Traits\ApiResponse;
 use App\Rules\EducationalStageBelongsToSchoolType;
+use App\Jobs\CancelUnpaidCoursePaymentsJob;
+use App\Models\Level;
+use App\Models\Payment;
+use App\Models\PaymentRequest;
+use App\Services\AcademicYearService;
+use App\Services\EnrollmentService;
 use App\Services\LessonAccessService;
+use App\Services\StudentCatalogService;
+use App\Support\CourseOutline;
 use App\Support\RoleHelper;
 use App\Support\Slug;
 use Illuminate\Http\Request;
@@ -23,7 +31,7 @@ class CourseController extends Controller
     public function index(Request $request)
     {
         $query = Course::with([
-            'instructor:id,name,email',
+            'instructor:id,name,profile_image',
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
@@ -32,12 +40,21 @@ class CourseController extends Controller
         ]);
 
         $user = $request->user('sanctum');
+        $catalog = app(StudentCatalogService::class);
+        if (RoleHelper::isStudent($user) && app(AcademicYearService::class)->current() === null) {
+            return $this->errorResponse('Current academic year is not configured.', 422);
+        }
+
         if (! RoleHelper::isAdmin($user)) {
             if (RoleHelper::isTeacher($user) && $request->boolean('mine')) {
                 $query->where('instructor_id', $user->id);
             } else {
-                $query->where('status', 'published');
+                $query->published();
             }
+        }
+
+        if ($catalog->shouldScope($user)) {
+            $catalog->applyStudentScope($query, $user);
         }
 
         // Filters - only apply if value is not null/empty
@@ -45,7 +62,7 @@ class CourseController extends Controller
             $query->where('instructor_id', $request->instructor_id);
         }
 
-        if ($request->filled('educational_stage_id')) {
+        if ($request->filled('educational_stage_id') && ! $catalog->shouldScope($user)) {
             $query->where('educational_stage_id', $request->educational_stage_id);
         }
 
@@ -53,7 +70,7 @@ class CourseController extends Controller
             $query->where('school_type_id', $request->school_type_id);
         }
 
-        if ($request->filled('level_id')) {
+        if ($request->filled('level_id') && ! $catalog->shouldScope($user)) {
             $query->where('level_id', $request->level_id);
         }
 
@@ -96,8 +113,11 @@ class CourseController extends Controller
             if (!$user) {
                 return $this->errorResponse('Authentication required to view enrolled courses', 401);
             }
-            $query->whereHas('enrollments', function ($q) use ($user) {
-                $q->where('user_id', $user->id);
+            $year = app(AcademicYearService::class)->current();
+            $query->whereHas('enrollments', function ($q) use ($user, $year) {
+                $q->where('user_id', $user->id)
+                    ->whereIn('status', ['active', 'completed'])
+                    ->when($year, fn ($inner) => $inner->where('academic_year', $year));
             });
         }
 
@@ -110,7 +130,7 @@ class CourseController extends Controller
         }
 
         // Pagination
-        $perPage = $request->get('per_page', 15);
+        $perPage = min(max((int) $request->get('per_page', 15), 1), 50);
         $courses = $query->paginate($perPage);
 
         // For public listings, exclude description fields to reduce payload
@@ -122,7 +142,12 @@ class CourseController extends Controller
             });
         }
 
-        return $this->successResponse($courses, 'Courses retrieved successfully');
+        $response = $this->successResponse($courses, 'Courses retrieved successfully');
+        if (RoleHelper::isStudent($user)) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
     }
 
     /**
@@ -158,7 +183,8 @@ class CourseController extends Controller
             'language_code' => 'required|exists:site_languages,code',
             'price' => 'required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
-            'pricing_type' => 'required|in:free,paid,subscription',
+            'pricing_type' => 'required|in:free,paid',
+            'checkout_methods' => 'nullable|in:manual,fawry,both',
             'status' => 'nullable|in:draft,published,archived',
             'duration_hours' => 'nullable|integer|min:0',
             'is_featured' => 'boolean',
@@ -205,6 +231,18 @@ class CourseController extends Controller
             if (($validated['status'] ?? 'draft') === 'published' && RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
                 return $this->errorResponse('Teacher account is pending approval', 403);
             }
+
+            if ($error = $this->assertLevelMatchesStage((int) $validated['level_id'], (int) $validated['educational_stage_id'])) {
+                DB::rollBack();
+
+                return $error;
+            }
+            if (($validated['pricing_type'] ?? 'free') === 'paid' && (float) $validated['price'] <= 0) {
+                DB::rollBack();
+
+                return $this->errorResponse('Paid courses require a price greater than zero.', 422);
+            }
+            $validated['checkout_methods'] = $validated['checkout_methods'] ?? 'manual';
 
             $slugSource = $validated['slug'] ?? ($validated['title_ar'] ?? $validated['title']);
             $validated['slug'] = Slug::unique(
@@ -262,22 +300,9 @@ class CourseController extends Controller
             return $this->errorResponse('Course not found', 404);
         }
 
-        $course->load([
-            'instructor:id,name,email,profile_image',
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en',
-            'lessons' => function ($query) {
-                $query->orderBy('order_index');
-            },
-            'quizzes',
-            'enrollments' => function ($query) {
-                $query->where('status', 'active')->count();
-            }
-        ]);
+        $this->loadCourseDetail($request, $course);
 
-        return $this->successResponse($course, 'Course retrieved successfully');
+        return $this->courseDetailResponse($request, $course);
     }
 
     /**
@@ -291,23 +316,9 @@ class CourseController extends Controller
             return $this->errorResponse('Course not found', 404);
         }
 
-        $course->load([
-            'instructor:id,name,email,profile_image',
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en',
-            'language:code,name,native_name,is_rtl',
-            'lessons' => function ($query) {
-                $query->orderBy('order_index');
-            },
-            'quizzes',
-            'enrollments' => function ($query) {
-                $query->where('status', 'active')->count();
-            }
-        ]);
+        $this->loadCourseDetail($request, $course, true);
 
-        return $this->successResponse($course, 'Course retrieved successfully');
+        return $this->courseDetailResponse($request, $course);
     }
 
     /**
@@ -315,6 +326,7 @@ class CourseController extends Controller
      */
     public function related(Request $request)
     {
+        $user = $request->user('sanctum');
         $courseId = $request->get('course_id');
         $limit = $request->get('limit', 5);
         $include = $request->get('include', '');
@@ -329,17 +341,16 @@ class CourseController extends Controller
             return $this->errorResponse('Course not found', 404);
         }
 
-        $query = Course::where('id', '!=', $courseId)
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
-            ->where('published_at', '<=', now());
+        if (! $this->canViewCourse($request, $currentCourse)) {
+            return $this->errorResponse('Course not found', 404);
+        }
 
-        // Find related courses by subject, level, or educational stage
-        $query->where(function ($q) use ($currentCourse) {
-            $q->where('subject_id', $currentCourse->subject_id)
-              ->orWhere('level_id', $currentCourse->level_id)
-              ->orWhere('educational_stage_id', $currentCourse->educational_stage_id);
-        });
+        $query = Course::where('id', '!=', $courseId)->published();
+
+        $query->where('level_id', $currentCourse->level_id)
+            ->where('educational_stage_id', $currentCourse->educational_stage_id);
+
+        app(StudentCatalogService::class)->applyStudentScope($query, $user);
 
         // Include relationships if requested
         if ($include) {
@@ -380,7 +391,8 @@ class CourseController extends Controller
             'language_code' => 'sometimes|required|exists:site_languages,code',
             'price' => 'sometimes|required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
-            'pricing_type' => 'sometimes|required|in:free,paid,subscription',
+            'pricing_type' => 'sometimes|required|in:free,paid',
+            'checkout_methods' => 'nullable|in:manual,fawry,both',
             'status' => 'sometimes|required|in:draft,published,archived',
             'duration_hours' => 'nullable|integer|min:0',
             'is_featured' => 'boolean',
@@ -430,6 +442,29 @@ class CourseController extends Controller
                 }
             }
 
+            $nextStage = $validated['educational_stage_id'] ?? $course->educational_stage_id;
+            $nextLevel = $validated['level_id'] ?? $course->level_id;
+            if ($error = $this->assertLevelMatchesStage((int) $nextLevel, (int) $nextStage)) {
+                DB::rollBack();
+
+                return $error;
+            }
+            if ($this->courseHasCurrentYearLocks($course)
+                && ((isset($validated['educational_stage_id']) && (int) $validated['educational_stage_id'] !== (int) $course->educational_stage_id)
+                    || (isset($validated['level_id']) && (int) $validated['level_id'] !== (int) $course->level_id))) {
+                DB::rollBack();
+
+                return $this->errorResponse('Stage and level cannot change after current-year enrollments or open invoices.', 422);
+            }
+            $priceChanged = isset($validated['price']) || array_key_exists('sale_price', $validated) || isset($validated['checkout_methods']);
+            $pricingType = $validated['pricing_type'] ?? $course->pricing_type;
+            $price = $validated['price'] ?? $course->price;
+            if ($pricingType === 'paid' && (float) $price <= 0) {
+                DB::rollBack();
+
+                return $this->errorResponse('Paid courses require a price greater than zero.', 422);
+            }
+
             if (isset($validated['slug'])) {
                 $validated['slug'] = Slug::unique(
                     $validated['slug'],
@@ -451,6 +486,9 @@ class CourseController extends Controller
 
             $course->update($validated);
             $course->updateStats();
+            if ($priceChanged) {
+                CancelUnpaidCoursePaymentsJob::dispatch($course->id)->afterCommit();
+            }
 
             // Update educational paths if provided
             if (isset($validated['educational_path_ids'])) {
@@ -515,16 +553,19 @@ class CourseController extends Controller
         $user = $request->user('sanctum');
         $queryPublishedOnly = ! RoleHelper::isAdmin($user) && (! RoleHelper::isTeacher($user) || (int) $user->id !== (int) $instructorId);
 
-        $courses = Course::with([
+        $query = Course::with([
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en'
-        ])
-        ->where('instructor_id', $instructorId)
-        ->when($queryPublishedOnly, fn ($query) => $query->where('status', 'published'))
-        ->orderBy('created_at', 'desc')
-        ->get();
+        ]);
+        $query->where('instructor_id', $instructorId)
+            ->when($queryPublishedOnly, fn ($inner) => $inner->published())
+            ->orderBy('created_at', 'desc');
+        if ($queryPublishedOnly) {
+            app(StudentCatalogService::class)->applyStudentScope($query, $user);
+        }
+        $courses = $query->get();
 
         return $this->successResponse($courses, 'Instructor courses retrieved successfully');
     }
@@ -532,20 +573,22 @@ class CourseController extends Controller
     /**
      * Get featured courses.
      */
-    public function featured()
+    public function featured(Request $request)
     {
-        $courses = Course::with([
-            'instructor:id,name,email,profile_image',
+        $user = $request->user('sanctum');
+        $query = Course::with([
+            'instructor:id,name,profile_image',
             'educationalStage:id,name,name_ar,name_en',
             'schoolType:id,name,name_ar,name_en',
             'level:id,name,name_ar,name_en,level_number',
             'subject:id,name,name_ar,name_en'
-        ])
-        ->featured()
-        ->published()
-        ->orderBy('sort_order')
-        ->limit(10)
-        ->get();
+        ]);
+        $query->featured()
+            ->published()
+            ->orderBy('sort_order')
+            ->limit(10);
+        app(StudentCatalogService::class)->applyStudentScope($query, $user);
+        $courses = $query->get();
 
         // Exclude description fields for featured courses display
         $courses->transform(function ($course) {
@@ -602,21 +645,23 @@ class CourseController extends Controller
             return $this->errorResponse('This course requires payment approval before enrollment', 403);
         }
 
-        DB::beginTransaction();
+        $user = $request->user();
+        if (! $this->canViewCourse($request, $course)) {
+            return $this->errorResponse('Course not found', 404);
+        }
+        if (app(AcademicYearService::class)->current() === null) {
+            return $this->errorResponse('Current academic year is not configured.', 422);
+        }
+        if (RoleHelper::isStudent($user) && ! app(StudentCatalogService::class)->studentMatchesCourse($user, $course)) {
+            return $this->errorResponse('Course not found', 404);
+        }
+
         try {
-            $enrollment = $course->enrollments()->create([
-                'user_id' => $userId,
-                'status' => 'active',
-                'enrolled_at' => now(),
-            ]);
+            $enrollment = app(EnrollmentService::class)->grantCurrentYear($user, $course);
 
-            $course->update(['students_count' => $course->students_count + 1]);
-
-            DB::commit();
             return $this->successResponse($enrollment, 'User enrolled successfully', 201);
         } catch (\Exception $e) {
-            DB::rollBack();
-            return $this->errorResponse('Failed to enroll user: ' . $e->getMessage(), 500);
+            return $this->errorResponse('Failed to enroll user: '.$e->getMessage(), 500);
         }
     }
 
@@ -648,27 +693,22 @@ class CourseController extends Controller
         ]);
 
         $userId = $validated['user_id'];
+        $student = \App\Models\User::findOrFail($userId);
 
-        // Check if already enrolled
         if ($course->isEnrolledBy($userId)) {
             return $this->errorResponse('User is already enrolled in this course', 400);
         }
 
-        DB::beginTransaction();
         try {
-            $enrollment = $course->enrollments()->create([
-                'user_id' => $userId,
-                'status' => $validated['status'] ?? 'active',
-                'enrolled_at' => now(),
-            ]);
+            $enrollment = app(EnrollmentService::class)->grantCurrentYear(
+                $student,
+                $course,
+                $validated['status'] ?? 'active'
+            );
 
-            $course->update(['students_count' => $course->students_count + 1]);
-
-            DB::commit();
             return $this->successResponse($enrollment, 'User force enrolled successfully', 201);
         } catch (\Exception $e) {
-            DB::rollBack();
-            return $this->errorResponse('Failed to force enroll user: ' . $e->getMessage(), 500);
+            return $this->errorResponse('Failed to force enroll user: '.$e->getMessage(), 500);
         }
     }
 
@@ -717,12 +757,92 @@ class CourseController extends Controller
 
     private function canViewCourse(Request $request, Course $course): bool
     {
-        if ($course->status === 'published') {
+        $user = $request->user('sanctum') ?? $request->user();
+        $access = app(LessonAccessService::class);
+        if ($access->canManageCourse($user, $course)) {
             return true;
         }
 
-        $user = $request->user('sanctum') ?? $request->user();
+        if ($course->status !== 'published' || ! $course->published_at || $course->published_at->isFuture()) {
+            return false;
+        }
 
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        if (RoleHelper::isStudent($user)) {
+            return $access->studentCourseVisible($user, $course);
+        }
+
+        return true;
+    }
+
+    private function loadCourseDetail(Request $request, Course $course, bool $withLanguage = false): void
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+        $manager = app(LessonAccessService::class)->canManageCourse($user, $course);
+        $instructorFields = $manager ? 'instructor:id,name,email,profile_image' : 'instructor:id,name,profile_image';
+
+        $relations = [
+            $instructorFields,
+            'educationalStage:id,name,name_ar,name_en',
+            'schoolType:id,name,name_ar,name_en',
+            'level:id,name,name_ar,name_en,level_number',
+            'subject:id,name,name_ar,name_en',
+            'lessons' => fn ($query) => $query->orderBy('order_index'),
+            'quizzes',
+        ];
+        if ($withLanguage) {
+            $relations[] = 'language:code,name,native_name,is_rtl';
+        }
+
+        $course->load($relations);
+        $year = app(AcademicYearService::class)->current();
+        $course->loadCount(['enrollments as enrollments_count' => function ($query) use ($year) {
+            $query->whereIn('status', ['active', 'completed'])
+                ->when($year, fn ($inner) => $inner->where('academic_year', $year));
+        }]);
+        $course->setAttribute('enrollments', $course->enrollments_count);
+    }
+
+    private function courseDetailResponse(Request $request, Course $course)
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+        $manager = app(LessonAccessService::class)->canManageCourse($user, $course);
+        CourseOutline::applyToCourse($course, ! $manager);
+
+        $response = $this->successResponse($course, 'Course retrieved successfully');
+        if (RoleHelper::isStudent($user)) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
+    }
+
+    private function assertLevelMatchesStage(?int $levelId, ?int $stageId): ?\Illuminate\Http\JsonResponse
+    {
+        if (! $levelId || ! $stageId) {
+            return null;
+        }
+        $level = Level::find($levelId);
+        if (! $level || (int) $level->educational_stage_id !== (int) $stageId) {
+            return $this->errorResponse('Level must belong to the selected educational stage.', 422);
+        }
+
+        return null;
+    }
+
+    private function courseHasCurrentYearLocks(Course $course): bool
+    {
+        $year = app(AcademicYearService::class)->current();
+        if (! $year) {
+            return false;
+        }
+
+        $hasEnrollments = $course->enrollments()
+            ->where('academic_year', $year)
+            ->whereIn('status', ['active', 'completed'])
+            ->exists();
+        $hasInvoices = Payment::query()->where('course_id', $course->id)->where('academic_year', $year)->where('status', 'pending')->exists()
+            || PaymentRequest::query()->where('course_id', $course->id)->where('academic_year', $year)->where('status', 'pending')->exists();
+
+        return $hasEnrollments || $hasInvoices;
     }
 }

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\EducationalStage;
+use App\Models\Level;
 use App\Models\School;
 use App\Models\SchoolType;
 use App\Models\User;
@@ -33,6 +34,10 @@ class UserSeeder extends Seeder
         ]);
 
         $primaryStage = EducationalStage::where('name', 'Primary School')->first();
+        $primaryLevel = $primaryStage
+            ? Level::where('educational_stage_id', $primaryStage->id)->orderBy('level_number')->first()
+            : null;
+        $academicYear = '2026/2027';
 
         // Create Platform Admin
         User::create([
@@ -80,6 +85,8 @@ class UserSeeder extends Seeder
             'language_preference' => 'Arabic',
             'school_id' => $demoSchool->id,
             'educational_stage_id' => $primaryStage->id,
+            'level_id' => $primaryLevel?->id,
+            'level_confirmed_year' => $primaryLevel ? $academicYear : null,
             'phone' => '+201234567894',
             'birth_date' => '2012-03-20',
             'is_active' => true,

@@ -90,6 +90,8 @@
     "quizzes": "Quizzes",
     "certificate": "Certificate",
     "lifetime_access": "Lifetime Access",
+    "year_access": "Access for the current academic year",
+    "playback_busy": "This lesson is already playing on another device.",
     "mobile_access": "Mobile Access",
     "instructor_bio": "Instructor Bio",
     "related_courses": "Related Courses",
@@ -207,7 +209,9 @@
     "password_update_failed": "Failed to update password",
     "email_readonly": "Email cannot be changed",
     "loading_profile": "Loading profile...",
-    "back_to_dashboard": "Back to Dashboard"
+    "back_to_dashboard": "Back to Dashboard",
+    "confirm_year_level": "Confirm your stage and level for the new academic year.",
+    "level_locked": "Stage and level can be changed by an admin after they are set."
   },
   "dashboard": {
     "student_dashboard": "Student Dashboard",
@@ -353,5 +357,31 @@
     "answer2": "Yes! LearnOnCue is fully responsive and works on all devices including smartphones and tablets. You can learn anywhere, anytime.",
     "question3": "Do I get a certificate after completing a course?",
     "answer3": "Yes, upon successful completion of a course, you will receive a certificate that you can download and share."
+  },
+  "checkout": {
+    "title": "Course checkout",
+    "year_access": "Access is granted for academic year {year}.",
+    "fawry": "Pay at Fawry",
+    "manual": "Manual transfer",
+    "manual_method": "Transfer method",
+    "bank_transfer": "Bank transfer",
+    "reference": "Transfer reference",
+    "notes": "Notes",
+    "submit": "Continue",
+    "load_failed": "Could not load checkout",
+    "submit_failed": "Checkout failed",
+    "pending_title": "Pay this Fawry code",
+    "pay_at_fawry": "Pay this reference at any Fawry outlet. Access starts after Fawry confirms payment.",
+    "amount": "Amount",
+    "fees": "Fawry fees",
+    "expires": "Expires",
+    "status": "Status",
+    "refresh": "Refresh status",
+    "copy": "Copy code",
+    "cancel": "Cancel code",
+    "refresh_failed": "Could not refresh payment status"
+  },
+  "session": {
+    "replaced": "Your session was replaced by a new login. Sign in again to continue."
   }
 }

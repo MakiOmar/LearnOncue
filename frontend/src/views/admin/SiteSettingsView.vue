@@ -62,14 +62,26 @@
       <p v-if="saved" class="text-teal-700">تم حفظ الإعدادات.</p>
       <button class="btn-primary">حفظ</button>
     </form>
+
+    <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+      <h2 class="text-lg font-bold text-slate-900">العام الدراسي</h2>
+      <p>العام الحالي: <strong>{{ academicYear || 'غير محدد' }}</strong></p>
+      <p v-if="rolloverStatus" class="text-sm text-slate-600">حالة الترحيل: {{ rolloverStatus }}</p>
+      <button class="btn-outline" type="button" @click="startNextYear">بدء العام الدراسي التالي</button>
+      <p v-if="yearMessage" class="text-sm">{{ yearMessage }}</p>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import api from '@/services/api'
+import Swal from 'sweetalert2'
 
 const saved = ref(false)
+const academicYear = ref('')
+const rolloverStatus = ref('')
+const yearMessage = ref('')
 const form = reactive({
   site_name: '',
   site_name_ar: '',
@@ -123,7 +135,31 @@ onMounted(async () => {
     video_providers: data.video_providers || [],
     search_indexing_enabled: data.search_indexing_enabled !== false
   })
+  const year = await api.get('/admin/academic-year')
+  academicYear.value = year.data.data?.current_academic_year || data.current_academic_year || ''
+  rolloverStatus.value = year.data.data?.rollover?.status || ''
 })
+
+const startNextYear = async () => {
+  const result = await Swal.fire({
+    title: 'بدء العام الدراسي التالي',
+    text: 'سيتم قفل وصول العام السابق وبدء العام التالي.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'متابعة',
+    cancelButtonText: 'إلغاء'
+  })
+  if (!result.isConfirmed) return
+  yearMessage.value = ''
+  try {
+    const response = await api.post('/admin/academic-year/start-next', { confirm: true })
+    academicYear.value = response.data.data.current_academic_year
+    rolloverStatus.value = response.data.data.rollover?.status || 'pending'
+    yearMessage.value = 'تم بدء ترحيل العام الدراسي.'
+  } catch (error: any) {
+    yearMessage.value = error.response?.data?.message || 'تعذر بدء العام الدراسي التالي'
+  }
+}
 
 const save = async () => {
   saved.value = false

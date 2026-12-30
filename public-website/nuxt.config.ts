@@ -100,9 +100,15 @@ export default defineNuxtConfig({
     },
     // Local `nuxt dev` proxies /api and /dashboard. Production Apache/Passenger
     // serves those paths, so the built server must not forward them to localhost.
-    routeRules: process.env.NODE_ENV === 'production' ? {} : {
-      '/api/**': { proxy: 'http://127.0.0.1:8000/api/**' },
-      '/dashboard/**': { proxy: 'http://127.0.0.1:5173/dashboard/**' }
+    routeRules: {
+      ...(process.env.NODE_ENV === 'production' ? {} : {
+        '/api/**': { proxy: 'http://127.0.0.1:8000/api/**' },
+        '/dashboard/**': { proxy: 'http://127.0.0.1:5173/dashboard/**' }
+      }),
+      '/courses/*/checkout': { headers: { 'Cache-Control': 'private, no-store' } },
+      '/payments/**': { headers: { 'Cache-Control': 'private, no-store' } },
+      '/student/**': { headers: { 'Cache-Control': 'private, no-store' } },
+      '/profile': { headers: { 'Cache-Control': 'private, no-store' } }
     }
   },
 

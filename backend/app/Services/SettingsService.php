@@ -33,6 +33,7 @@ class SettingsService
         'video_providers' => 'self_hosted,gumlet',
         'search_indexing_enabled' => '1',
         'install_completed_at' => '',
+        'current_academic_year' => '2026/2027',
     ];
 
     public function all(): array
@@ -127,6 +128,7 @@ class SettingsService
             'video_providers' => $this->enabledVideoProviders(),
             'search_indexing_enabled' => $this->isSearchIndexingEnabled(),
             'install_completed' => $this->isInstallCompleted(),
+            'current_academic_year' => app(AcademicYearService::class)->current(),
         ];
     }
 }

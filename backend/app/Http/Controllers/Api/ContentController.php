@@ -21,6 +21,13 @@ class ContentController extends Controller
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
             $query->where('teacher_id', $user->id);
         }
+        if (\App\Support\RoleHelper::isStudent($user)) {
+            if (! $user->educational_stage_id) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where('educational_stage_id', $user->educational_stage_id);
+            }
+        }
 
         // Filter by subject
         if ($request->has('subject_id')) {

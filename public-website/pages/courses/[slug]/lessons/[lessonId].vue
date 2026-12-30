@@ -139,9 +139,21 @@ const loadLesson = async () => {
     const api = useApi()
     const lessonResponse = await api.get(`/lessons/${lessonId}`)
     lesson.value = lessonResponse.data.data
-    if (lesson.value?.video_provider) {
-      const playback = await api.get(`/lessons/${lessonId}/playback`)
+    if (lesson.value?.type === 'video' || lesson.value?.video_provider) {
+      const started = await api.post(`/lessons/${lessonId}/playback/start`, { takeover: true })
+      const sessionId = started.data.data?.playback_session_id
+      const playback = await api.get(`/lessons/${lessonId}/playback`, {
+        params: { playback_session_id: sessionId }
+      })
       lesson.value.video_url = playback.data.data?.url
+      if (sessionId) {
+        const beat = setInterval(() => {
+          api.post('/lessons/playback/heartbeat', { playback_session_id: sessionId }).catch(() => {
+            clearInterval(beat)
+            error.value = t('courses.playback_busy')
+          })
+        }, 30000)
+      }
     }
   } catch (err: any) {
     if (err.response?.status === 401) {
@@ -149,7 +161,9 @@ const loadLesson = async () => {
       await navigateTo(`/login?redirect=${encodeURIComponent(redirectUrl)}`)
       return
     }
-    if (err.response?.status === 403) {
+    if (err.response?.status === 409) {
+      error.value = t('courses.playback_busy')
+    } else if (err.response?.status === 403) {
       error.value = t('courses.lesson_access_denied')
     } else {
       error.value = err.response?.data?.message || t('courses.lesson_load_failed')

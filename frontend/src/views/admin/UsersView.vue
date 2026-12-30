@@ -489,6 +489,18 @@
                   />
                 </div>
 
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">المرحلة</label>
+                  <input v-model="userForm.educational_stage_id" type="number" class="w-full px-4 py-3 border border-gray-300 rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">المستوى</label>
+                  <input v-model="userForm.level_id" type="number" class="w-full px-4 py-3 border border-gray-300 rounded-lg" />
+                </div>
+                <div v-if="showEditModal && (userForm.role === 'student' || userForm.role === 'school_student')">
+                  <button type="button" class="btn-outline" @click="resetSessions">إعادة تعيين جلسات الطالب</button>
+                </div>
+
                 <!-- Role -->
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -687,6 +699,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLanguage } from '@/composables/useLanguage'
 import { optimizedApiService } from '@/services/optimizedApi'
+import api from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import Swal from 'sweetalert2'
 
@@ -730,7 +743,9 @@ const userForm = ref({
   email: '',
   role: '',
   password: '',
-  phone: ''
+  phone: '',
+  educational_stage_id: '',
+  level_id: ''
 })
 
 // Computed
@@ -883,9 +898,17 @@ const editUser = (user: any) => {
     email: user.email,
     role: user.role,
     password: '',
-    phone: user.phone || ''
+    phone: user.phone || '',
+    educational_stage_id: user.educational_stage_id || '',
+    level_id: user.level_id || ''
   }
   showEditModal.value = true
+}
+
+const resetSessions = async () => {
+  if (!editingUser.value) return
+  await api.post(`/admin/users/${editingUser.value.id}/reset-sessions`)
+  showToast('تم إعادة تعيين جلسات الطالب', 'success')
 }
 
 const updateUser = async () => {

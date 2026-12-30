@@ -265,10 +265,10 @@
             <div class="text-center mb-6">
               <div class="text-3xl font-bold text-gray-900 mb-2">
                 <span v-if="course.pricing_type === 'free'">{{ $t('courses.free') }}</span>
-                <span v-else>{{ formatPrice(course.price, course.currency) }}</span>
+                <span v-else>{{ formatPrice(displayPrice) }}</span>
               </div>
-              <div v-if="course.sale_price && course.sale_price < course.price" class="text-lg text-gray-500 line-through">
-                {{ formatPrice(course.sale_price, course.currency) }}
+              <div v-if="Number(course.sale_price) > 0 && Number(course.sale_price) < Number(course.price)" class="text-lg text-gray-500 line-through">
+                {{ formatPrice(course.price) }}
               </div>
             </div>
 
@@ -326,7 +326,7 @@
                   <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                   </svg>
-                  {{ $t('courses.lifetime_access') }}
+                  {{ $t('courses.year_access') }}
                 </li>
                 <li class="flex items-center gap-2">
                   <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -376,7 +376,7 @@
                       {{ $t('courses.free') }}
                     </span>
                     <span v-else>
-                      {{ formatPrice(relatedCourse.price, relatedCourse.currency) }}
+                      {{ formatPrice(relatedCourse.sale_price && Number(relatedCourse.sale_price) > 0 && Number(relatedCourse.sale_price) < Number(relatedCourse.price) ? relatedCourse.sale_price : relatedCourse.price) }}
                     </span>
                   </p>
                 </div>
@@ -475,28 +475,15 @@ const enrollCourse = async () => {
   }
 }
 
+const displayPrice = computed(() => {
+  const price = Number(course.value?.price || 0)
+  const sale = Number(course.value?.sale_price || 0)
+  return sale > 0 && sale < price ? sale : price
+})
+
 const purchaseCourse = async () => {
   if (!course.value) return
-  
-  purchasing.value = true
-  try {
-    const api = useApi()
-    const reference = window.prompt('أدخل رقم عملية التحويل (إنستاباي / فودافون كاش)')
-    if (!reference) {
-      purchasing.value = false
-      return
-    }
-    await api.post(`/courses/${course.value.id}/payment-requests`, {
-      payment_method: 'instapay',
-      reference
-    })
-    window.alert('تم إرسال طلب الدفع وبانتظار موافقة المعلم')
-  } catch (error) {
-    console.error('Failed to purchase course:', error)
-    // Show error message
-  } finally {
-    purchasing.value = false
-  }
+  await navigateTo(`/courses/${route.params.slug}/checkout`)
 }
 
 const addToWishlist = async () => {
@@ -517,16 +504,8 @@ const addToWishlist = async () => {
   }
 }
 
-const formatPrice = (price: number, currency: any) => {
-  if (!currency) return `$${price}`
-  
-  const formattedPrice = price.toFixed(currency.decimal_places || 2)
-  
-  if (currency.position === 'before') {
-    return `${currency.symbol}${formattedPrice}`
-  } else {
-    return `${formattedPrice} ${currency.symbol}`
-  }
+const formatPrice = (price: number) => {
+  return `${Number(price || 0).toFixed(2)} EGP`
 }
 
 const formatDate = (date: string) => {

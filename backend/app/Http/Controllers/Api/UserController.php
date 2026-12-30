@@ -127,9 +127,23 @@ class UserController extends Controller
             'subject_ids.*' => 'exists:subjects,id',
             'is_active' => 'boolean',
             'approval_status' => 'nullable|in:pending,approved,rejected',
+            'educational_stage_id' => 'nullable|exists:educational_stages,id',
+            'level_id' => 'nullable|exists:levels,id',
         ]);
 
+        if (! empty($validated['level_id'])) {
+            $level = \App\Models\Level::find($validated['level_id']);
+            $stageId = $validated['educational_stage_id'] ?? $user->educational_stage_id;
+            if (! $level || ! $stageId || (int) $level->educational_stage_id !== (int) $stageId) {
+                return $this->errorResponse('Level must belong to the selected educational stage.', 422);
+            }
+            $validated['level_confirmed_year'] = app(\App\Services\AcademicYearService::class)->current();
+        }
+
         $user->update($validated);
+        if (array_key_exists('is_active', $validated) && ! $validated['is_active'] && \App\Support\RoleHelper::isStudent($user)) {
+            $user->tokens()->delete();
+        }
 
         // Sync educational stages
         if (isset($validated['educational_stage_ids'])) {

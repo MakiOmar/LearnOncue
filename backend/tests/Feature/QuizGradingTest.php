@@ -43,7 +43,13 @@ class QuizGradingTest extends TestCase
         ]);
 
         $instructor = User::factory()->create(['role' => 'school_teacher']);
-        $this->student = User::factory()->create(['role' => 'school_student']);
+        $this->student = User::factory()->create([
+            'role' => 'school_student',
+            'educational_stage_id' => $stage->id,
+            'level_id' => $level->id,
+            'level_confirmed_year' => '2026/2027',
+            'is_active' => true,
+        ]);
 
         $course = Course::create([
             'title' => 'Test Course',
@@ -58,9 +64,12 @@ class QuizGradingTest extends TestCase
             'published_at' => now(),
         ]);
 
-        $course->enrolledUsers()->attach($this->student->id, [
+        $course->enrollments()->create([
+            'user_id' => $this->student->id,
             'status' => 'active',
             'enrolled_at' => now(),
+            'academic_year' => '2026/2027',
+            'level_id' => $level->id,
         ]);
 
         $this->quiz = Quiz::create([

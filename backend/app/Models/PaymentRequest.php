@@ -10,6 +10,9 @@ class PaymentRequest extends Model
     protected $fillable = [
         'user_id',
         'course_id',
+        'academic_year',
+        'course_purchase_id',
+        'open_slot',
         'reviewed_by',
         'status',
         'payment_method',
@@ -33,6 +36,11 @@ class PaymentRequest extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(CoursePurchase::class, 'course_purchase_id');
     }
 
     public function reviewer(): BelongsTo

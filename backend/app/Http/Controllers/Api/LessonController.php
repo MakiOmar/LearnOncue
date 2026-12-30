@@ -25,6 +25,9 @@ class LessonController extends Controller
         $query = Lesson::with(['course:id,title,title_ar,title_en,instructor_id']);
 
         $user = $request->user();
+        if (! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user)) {
+            return $this->errorResponse('Access denied. Insufficient permissions.', 403);
+        }
         if (RoleHelper::isTeacher($user) && ! RoleHelper::isAdmin($user)) {
             $query->whereHas('course', fn ($q) => $q->where('instructor_id', $user->id));
         }
@@ -166,7 +169,10 @@ class LessonController extends Controller
             return $this->errorResponse('User does not have access to this lesson', 403);
         }
 
-        if ($lesson->video_provider && $lesson->video_asset_id) {
+        $manager = app(LessonAccessService::class)->canManageCourse($user, $lesson->course ?? $lesson->loadMissing('course')->course);
+        if (! $manager) {
+            $lesson->makeHidden(['video_url']);
+        } elseif ($lesson->video_provider && $lesson->video_asset_id) {
             $lesson->makeHidden(['video_url']);
         }
 
@@ -302,15 +308,18 @@ class LessonController extends Controller
     {
         $course = Course::findOrFail($courseId);
         $user = $request->user('sanctum') ?? $request->user();
+        if (RoleHelper::isStudent($user) && ! app(LessonAccessService::class)->studentCourseVisible($user, $course)) {
+            return $this->errorResponse('Course not found', 404);
+        }
         $lessons = Lesson::with(['quiz:id,lesson_id,title,title_ar,title_en,type'])
             ->where('course_id', $courseId)
             ->orderBy('order_index')
             ->get()
-            ->map(function (Lesson $lesson) use ($user) {
-                if (! app(LessonAccessService::class)->canReadLesson($user, $lesson) && ! $lesson->is_preview && ! $lesson->is_free) {
-                    $lesson->makeHidden(['content', 'video_url', 'audio_url', 'document_url', 'file_url']);
-                }
-                if ($lesson->video_provider && $lesson->video_asset_id) {
+            ->map(function (Lesson $lesson) use ($user, $course) {
+                $manager = app(LessonAccessService::class)->canManageCourse($user, $course);
+                if (! $manager) {
+                    $lesson->makeHidden(['content', 'video_url', 'audio_url', 'document_url', 'file_url', 'attachments', 'interactive_content']);
+                } elseif ($lesson->video_provider && $lesson->video_asset_id) {
                     $lesson->makeHidden(['video_url']);
                 }
 
@@ -323,8 +332,13 @@ class LessonController extends Controller
     /**
      * Get lessons by type.
      */
-    public function byType($type)
+    public function byType(Request $request, $type)
     {
+        $user = $request->user();
+        if (! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user)) {
+            return $this->errorResponse('Access denied. Insufficient permissions.', 403);
+        }
+
         $lessons = Lesson::with(['course:id,title,title_ar,title_en'])
             ->where('type', $type)
             ->orderBy('created_at', 'desc')
@@ -369,6 +383,11 @@ class LessonController extends Controller
      */
     public function progress(Request $request, Lesson $lesson)
     {
+        if (! app(LessonAccessService::class)->canReadLesson($request->user(), $lesson)
+            && ! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+            return $this->errorResponse('User does not have access to this lesson', 403);
+        }
+
         $userId = $request->user()->id;
         $progress = $lesson->getProgressForUser($userId);
 
@@ -451,7 +470,10 @@ class LessonController extends Controller
         }
 
         $nextLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
-        
+        if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course)) {
+            $nextLesson->makeHidden(['content', 'video_url', 'audio_url', 'document_url', 'file_url', 'attachments']);
+        }
+
         return $this->successResponse($nextLesson, 'Next lesson retrieved successfully');
     }
 
@@ -472,7 +494,10 @@ class LessonController extends Controller
         }
 
         $previousLesson->load(['quiz:id,lesson_id,title,title_ar,title_en,type']);
-        
+        if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course)) {
+            $previousLesson->makeHidden(['content', 'video_url', 'audio_url', 'document_url', 'file_url', 'attachments']);
+        }
+
         return $this->successResponse($previousLesson, 'Previous lesson retrieved successfully');
     }
 

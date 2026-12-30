@@ -84,6 +84,13 @@ class VideoController extends Controller
             return $this->errorResponse('User does not have access to this lesson', 403);
         }
 
+        if ($user && \App\Support\RoleHelper::isStudent($user)) {
+            $sessionId = (string) $request->query('playback_session_id', $request->header('X-Playback-Session', ''));
+            if ($sessionId !== '' && ! app(\App\Services\PlaybackLockService::class)->heartbeat($user, $sessionId)) {
+                return $this->errorResponse('Playback is already active on another device.', 409);
+            }
+        }
+
         if (! $lesson->video_provider || ! $lesson->video_asset_id) {
             return $this->successResponse([
                 'provider' => null,

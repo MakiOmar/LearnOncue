@@ -68,7 +68,7 @@
             </div>
 
             <!-- Educational Stage Filter -->
-            <div class="mb-6">
+            <div v-if="!isStudent" class="mb-6">
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 {{ $t('courses.educational_stage') }}
               </label>
@@ -89,7 +89,7 @@
             </div>
 
             <!-- Level Filter -->
-            <div class="mb-6">
+            <div v-if="!isStudent" class="mb-6">
               <label class="block text-sm font-medium text-gray-700 mb-2">
                 {{ $t('courses.level') }}
               </label>
@@ -271,7 +271,7 @@
                       {{ $t('courses.free') }}
                     </span>
                     <span v-else>
-                      {{ formatPrice(course.price, course.currency) }}
+                      {{ formatPrice(course.sale_price && Number(course.sale_price) > 0 && Number(course.sale_price) < Number(course.price) ? course.sale_price : course.price) }}
                     </span>
                   </div>
                 </div>
@@ -341,7 +341,7 @@
                           {{ $t('courses.free') }}
                         </span>
                         <span v-else class="text-primary-600 font-bold text-lg">
-                          {{ formatPrice(course.price, course.currency) }}
+                          {{ formatPrice(course.sale_price && Number(course.sale_price) > 0 && Number(course.sale_price) < Number(course.price) ? course.sale_price : course.price) }}
                         </span>
                       </div>
                       <NuxtLink 
@@ -403,6 +403,7 @@
 
 <script setup lang="ts">
 import { getLocalizedLevelName } from '@/utils/levelUtils'
+const { isStudent, init, user } = useAuth()
 
 // SEO Meta
 useHead({
@@ -587,16 +588,8 @@ const clearFilters = () => {
   currentPage.value = 1
 }
 
-const formatPrice = (price: number, currency: any) => {
-  if (!currency) return `$${price}`
-  
-  const formattedPrice = price.toFixed(currency.decimal_places || 2)
-  
-  if (currency.position === 'before') {
-    return `${currency.symbol}${formattedPrice}`
-  } else {
-    return `${formattedPrice} ${currency.symbol}`
-  }
+const formatPrice = (price: number) => {
+  return `${Number(price || 0).toFixed(2)} EGP`
 }
 
 const getPageNumbers = () => {
@@ -646,6 +639,15 @@ const debounceSearch = (() => {
 
 // Load data on mount
 onMounted(async () => {
+  await init()
+  if (isStudent.value) {
+    const settings = await useApi().get('/settings')
+    const year = settings.data.data?.current_academic_year
+    if (!user.value?.educational_stage_id || !user.value?.level_id || user.value?.level_confirmed_year !== year) {
+      await navigateTo('/profile')
+      return
+    }
+  }
   await Promise.all([
     loadCourses(),
     loadSubjects(),

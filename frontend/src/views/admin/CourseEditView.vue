@@ -198,12 +198,20 @@
                 <select v-model="form.pricing_type" required class="w-full px-4 py-3 border border-gray-300 rounded-lg">
                   <option value="free">{{ $t('courses.free') }}</option>
                   <option value="paid">{{ $t('courses.paid') }}</option>
-                  <option value="subscription">{{ $t('courses.subscription') }}</option>
+                </select>
+              </div>
+
+              <div v-if="form.pricing_type === 'paid'">
+                <label class="block text-sm font-medium text-gray-700 mb-2">طرق الدفع</label>
+                <select v-model="form.checkout_methods" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                  <option value="manual">تحويل يدوي فقط</option>
+                  <option value="fawry">فوري فقط</option>
+                  <option value="both">فوري والتحويل اليدوي</option>
                 </select>
               </div>
 
               <!-- Price -->
-              <div v-if="form.pricing_type === 'paid' || form.pricing_type === 'subscription'">
+              <div v-if="form.pricing_type === 'paid'">
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                   {{ $t('courses.price') }}
                 </label>
@@ -404,6 +412,7 @@ const form = ref({
   language_code: '',
   educational_path_ids: [],
   pricing_type: 'free',
+  checkout_methods: 'manual',
   price: 0,
   status: 'draft',
   duration_hours: null,
@@ -594,6 +603,7 @@ const loadCourse = async (forceRefresh = false) => {
       language_code: course.value.language_code || '',
       educational_path_ids: course.value.educational_paths?.map((p: any) => p.id) || [],
       pricing_type: course.value.pricing_type || 'free',
+      checkout_methods: course.value.checkout_methods || 'manual',
       price: course.value.price || 0,
       status: course.value.status || 'draft',
       duration_hours: course.value.duration_hours || null,

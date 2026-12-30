@@ -26,7 +26,12 @@ class CoursePurchase extends Model
         'purchased_at',
         'expires_at',
         'metadata',
+        'academic_year',
+        'instructor_id',
+        'open_slot',
     ];
+
+    public const OPEN_SLOT = 'open';
 
     protected $casts = [
         'amount' => 'decimal:2',
@@ -35,6 +40,7 @@ class CoursePurchase extends Model
         'purchased_at' => 'datetime',
         'expires_at' => 'datetime',
         'metadata' => 'array',
+        'payment_details' => 'array',
     ];
 
     // Relationships

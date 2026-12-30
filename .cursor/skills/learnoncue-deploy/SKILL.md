@@ -23,7 +23,7 @@ Git-only. Never edit code on the server or upload a local build. Never paste the
 | Hosting type | shared (git pull + build) |
 | Backup folder | `~/tmp-learnoncue-deploy/` |
 | Node | `export PATH=/opt/alt/alt-nodejs20/root/bin:$PATH` |
-| Auth | Prefer an SSH key. On Windows, Pageant or the gitignored `E:\xampp\htdocs\credocode\docs\secrets.txt` (`ssh root pass:` line). On Linux or a Cloud Agent, use the key or the `LEARNONCUE_SSH_PASSWORD` secret. Never print the password. |
+| Auth | Prefer an SSH key. On Windows, Pageant or the gitignored Credocode `docs/secrets.txt` (`ssh root pass:` line). On Linux or a Cloud Agent, use the key or the `LEARNONCUE_SSH_PASSWORD` secret. Never print the password. |
 | Smoke tests | `https://learnoncueapi.itqandev.com/up`, `https://learnoncue.itqandev.com/`, `https://learnoncue.itqandev.com/dashboard/login`, `https://learnoncue.itqandev.com/dashboard/setup` |
 
 Local checkout may be on `master`. The server tracks `main`. Push the commit to `main` before pulling.
@@ -32,6 +32,8 @@ Local checkout may be on `master`. The server tracks `main`. Push the commit to 
 
 - Browsers call `https://learnoncueapi.itqandev.com/api` directly. A same-origin Apache `[P]` proxy on this host redirects to the API subdomain and breaks browser `fetch`.
 - API `.env`: `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com`. Then `php artisan config:cache`.
+- API `.env` also needs `FAWRY_MERCHANT_CODE`, `FAWRY_SECURITY_KEY`, `FAWRY_STAGING`, `FAWRY_CALLBACK_URL`, `QUEUE_CONNECTION=database`, and `DB_QUEUE_RETRY_AFTER=120`.
+- Hostinger cron, every minute: `php artisan schedule:run` in the API clone, and a locked `php artisan queue:work --stop-when-empty --max-time=50` so workers do not overlap.
 - Dashboard build: `VITE_API_URL=https://learnoncueapi.itqandev.com/api npm run build-only`. `npm run build` still fails `vue-tsc`; do not use it until that is fixed.
 - Nuxt production env comes from the Passenger file: `NUXT_PUBLIC_API_BASE` and `NUXT_PUBLIC_API_SERVER_BASE` are the API subdomain. Restart with `mkdir -p tmp && touch tmp/restart.txt` in `public-website`.
 - Local development still uses same-origin `/api`.
@@ -64,7 +66,7 @@ Skip the public rebuild when the change is API-only.
 ## Linux and Cloud Agent tooling
 
 - Use `ssh -p 65002` and `scp -P 65002`. Prefer a key. If password auth is required, read `LEARNONCUE_SSH_PASSWORD` from the environment or Cloud Agent secrets.
-- Do not use the Windows `secrets.txt` path from a Linux VM.
+- Do not use a Windows secrets-file path from a Linux VM.
 - Temp scripts stay outside the repo, use LF endings, and are deleted after the run.
 
 ## Never

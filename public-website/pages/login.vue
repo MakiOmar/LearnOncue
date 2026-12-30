@@ -22,6 +22,7 @@
 
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
       <div class="bg-white py-8 px-4 shadow-sm border border-slate-100 sm:rounded-2xl sm:px-10">
+        <p v-if="route.query.session === 'replaced'" class="mb-4 text-sm text-amber-700">{{ $t('session.replaced') }}</p>
         <form @submit.prevent="handleLogin" class="space-y-6">
           <!-- Email -->
           <div>

@@ -81,13 +81,19 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
+        $year = app(\App\Services\AcademicYearService::class)->current();
+        $enrollments = $user->enrollments()->when($year, fn ($q) => $q->where('academic_year', $year));
         $stats = [
             'subjects' => $user->subjects()->count(),
-            'enrollments' => $user->enrollments()->count(),
-            'completed' => $user->enrollments()->where('status', 'completed')->count(),
+            'enrollments' => (clone $enrollments)->count(),
+            'completed' => (clone $enrollments)->where('status', 'completed')->count(),
             'hours' => 0,
             'score' => 0,
-            'recent_courses' => $user->enrolledCourses()->latest('course_enrollments.created_at')->take(5)->get(),
+            'recent_courses' => $user->enrolledCourses()
+                ->when($year, fn ($q) => $q->where('course_enrollments.academic_year', $year))
+                ->latest('course_enrollments.created_at')
+                ->take(5)
+                ->get(),
         ];
 
         return $this->successResponse($stats, 'Student dashboard statistics retrieved successfully');

@@ -32,6 +32,7 @@ Site branding lives in `site_settings`. `GET /api/settings` returns the public k
 - `social_facebook`, `social_x`, `social_youtube`, `social_instagram`
 - `contact_phone`, `default_language`, `video_providers`
 - `search_indexing_enabled` (boolean, default `true`)
+- `current_academic_year` (`YYYY/YYYY`, default `2026/2027`)
 
 `contact_email` stays admin-only and is not included in the public payload. Admins update the values with `PUT /api/settings`.
 
@@ -50,6 +51,27 @@ Gumlet secrets stay on the server:
 - `GUMLET_PLAYBACK_BASE`
 
 Self-hosted lesson videos use the private `lesson_videos` disk.
+
+## Academic year, payments, and sessions
+
+Admin sets the current academic year as `YYYY/YYYY`. Student catalog, enroll, and checkout fail closed if the year is missing. After the first stage and level are saved, students cannot change them until the next academic year is started. Admins can update a student's stage and level from user management.
+
+Paid courses are one-time for the current academic year. Teachers choose `checkout_methods`: `manual`, `fawry`, or `both`. Default is `manual`. Fawry charges in EGP only.
+
+Fawry keys live in the API `.env` and `config/fawry.php`:
+
+- `FAWRY_MERCHANT_CODE`
+- `FAWRY_SECURITY_KEY`
+- `FAWRY_STAGING` (`true` uses `https://atfawry.fawrystaging.com`)
+- `FAWRY_CALLBACK_URL=https://learnoncueapi.itqandev.com/api/payments/fawry/webhook`
+
+Register the callback with Fawry. Access is granted only after Notification V2 signature verification and Get Payment Status V2 `PAID`. Simulated purchase and refund stay disabled.
+
+Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. One student playback lock lasts about 120 seconds without a heartbeat.
+
+Named rate limits: checkout, payment refresh, Fawry webhook, login, and playback start. Numbers come from `config/http-rate-limits.php` and the matching `*_RATE_LIMIT_PER_MINUTE` env keys. Trusted proxies are enabled so limiter keys use the client IP.
+
+Bulk year rollover, pending expiry, and Fawry cancel run on the queue. Set `QUEUE_CONNECTION=database` and `DB_QUEUE_RETRY_AFTER=120`.
 
 ## CORS
 

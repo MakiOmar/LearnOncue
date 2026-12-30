@@ -125,7 +125,6 @@
             <option value="">{{ $t('courses.all_pricing_types') }}</option>
             <option value="free">{{ $t('courses.free') }}</option>
             <option value="paid">{{ $t('courses.paid') }}</option>
-            <option value="subscription">{{ $t('courses.subscription') }}</option>
           </select>
         </div>
 
@@ -750,7 +749,6 @@
                     <option value="">{{ $t('courses.select_pricing_type') }}</option>
                     <option value="free">{{ $t('courses.free') }}</option>
                     <option value="paid">{{ $t('courses.paid') }}</option>
-                    <option value="subscription">{{ $t('courses.subscription') }}</option>
                   </select>
                 </div>
 
