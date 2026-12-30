@@ -31,7 +31,17 @@ export default {
           600: '#0D9488',
           700: '#0f766e',
         },
-        navy: '#0F172A',
+        navy: '#032553',
+        'navy-dark': '#071B33',
+        olive: {
+          DEFAULT: '#46841F',
+          hover: '#38691A',
+        },
+        gold: {
+          DEFAULT: '#E1B959',
+          light: '#F0D278',
+          soft: '#FDF6E2',
+        },
         indigoDeep: '#1E1B4B',
         secondary: {
           50: '#f8fafc',
@@ -98,6 +108,10 @@ export default {
       maxWidth: {
         '8xl': '88rem',
         '9xl': '96rem',
+      },
+      boxShadow: {
+        card: '0 8px 24px -4px rgba(11, 37, 69, 0.07), 0 2px 6px -1px rgba(11, 37, 69, 0.03)',
+        'card-hover': '0 16px 32px -6px rgba(11, 37, 69, 0.12), 0 4px 10px -2px rgba(11, 37, 69, 0.05)',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in',

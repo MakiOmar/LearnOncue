@@ -1,3 +1,8 @@
+# Strip SAPI X-Powered-By when expose_php is still on (.user.ini may lag per worker).
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+</IfModule>
+
 # PHP Upload Limits for Media Library
 <IfModule mod_php7.c>
     php_value upload_max_filesize 100M

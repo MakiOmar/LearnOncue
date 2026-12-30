@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\EducationalStage;
+use App\Models\Subject;
 use App\Traits\ApiResponse;
+use App\Services\TranslationWriteService;
+use App\Support\NestedTranslations;
+use App\Support\TranslationApiHelper;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -15,16 +19,21 @@ class EducationalStageController extends Controller
     /**
      * Display a listing of educational stages.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $stages = EducationalStage::with(['schoolTypes', 'semesters', 'subjects'])
-            ->withCount(['subjects'])
+        $stageQuery = EducationalStage::query();
+        \App\Support\LocaleListing::constrainReference($stageQuery);
+        $stages = $stageQuery->with(['schoolTypes', 'semesters', 'subjects'])
+            ->addSelect(['subjects_count' => Subject::countForStageSubquery()])
             ->withCount(['userEducationalStages as students_count' => function($query) {
                 $query->whereHas('user', function($q) {
                     $q->whereIn('role', ['student', 'school_student']);
                 });
             }])
             ->get();
+        TranslationApiHelper::presentEducationalStages($stages, $request);
+        TranslationApiHelper::presentNestedLoaded($stages, $request);
+
         return $this->successResponse($stages, 'Educational stages retrieved successfully');
     }
 
@@ -33,20 +42,30 @@ class EducationalStageController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'name_ar' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'required|integer|min:1',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+            'image_url' => 'nullable|url:http,https|max:500',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535, true, ['name'])));
+
+        $translations = NestedTranslations::pull($validated);
+        $validated['sort_order'] = $validated['order'];
+        $validated['name'] = NestedTranslations::defaultText($translations, 'name');
+        if (array_key_exists('image_url', $validated) && $validated['image_url'] === '') {
+            $validated['image_url'] = null;
+        }
 
         $stage = EducationalStage::create($validated);
+        app(TranslationWriteService::class)->syncEducationalStage($stage, $translations);
 
         // Attach school types if provided, otherwise attach all school types by default
         if (isset($validated['school_type_ids']) && is_array($validated['school_type_ids'])) {
@@ -84,10 +103,14 @@ class EducationalStageController extends Controller
     /**
      * Display the specified educational stage.
      */
-    public function show(EducationalStage $educationalStage)
+    public function show(Request $request, EducationalStage $educationalStage)
     {
+        $educationalStage->load(['schoolTypes', 'semesters', 'subjects']);
+        TranslationApiHelper::presentEducationalStages(collect([$educationalStage]), $request);
+        TranslationApiHelper::presentNestedLoaded($educationalStage, $request);
+
         return $this->successResponse(
-            $educationalStage->load(['schoolTypes', 'semesters', 'subjects']),
+            $educationalStage,
             'Educational stage retrieved successfully'
         );
     }
@@ -97,20 +120,32 @@ class EducationalStageController extends Controller
      */
     public function update(Request $request, EducationalStage $educationalStage)
     {
-        $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'name_ar' => 'sometimes|required|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
             'school_type_ids' => 'nullable|array',
             'school_type_ids.*' => 'exists:school_types,id',
             'required_school_types' => 'nullable|array',
             'required_school_types.*' => 'exists:school_types,id',
             'order' => 'sometimes|required|integer|min:1',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+            'image_url' => 'nullable|url:http,https|max:500',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535)));
+
+        $translations = NestedTranslations::pull($validated);
+
+        if (isset($validated['order'])) {
+            $validated['sort_order'] = $validated['order'];
+        }
+        if (array_key_exists('image_url', $validated) && $validated['image_url'] === '') {
+            $validated['image_url'] = null;
+        }
 
         $educationalStage->update($validated);
+        app(TranslationWriteService::class)->syncEducationalStage($educationalStage, $translations);
 
         // Update school types if provided
         if (isset($validated['school_type_ids'])) {
@@ -212,9 +247,10 @@ class EducationalStageController extends Controller
         } catch (\Exception $e) {
             // Rollback the transaction on any error
             \DB::rollBack();
+            report($e);
             
             return $this->errorResponse(
-                'Failed to delete educational stage: ' . $e->getMessage(),
+                'Failed to delete educational stage',
                 500
             );
         }
@@ -225,18 +261,20 @@ class EducationalStageController extends Controller
      */
     public function bySchoolType($schoolTypeId)
     {
-        $stages = EducationalStage::whereHas('schoolTypes', function($query) use ($schoolTypeId) {
+        $stageQuery = EducationalStage::whereHas('schoolTypes', function($query) use ($schoolTypeId) {
                 $query->where('school_types.id', $schoolTypeId);
             })
             ->with(['schoolTypes', 'semesters', 'subjects'])
-            ->withCount(['subjects'])
+            ->addSelect(['subjects_count' => Subject::countForStageSubquery()])
             ->withCount(['userEducationalStages as students_count' => function($query) {
                 $query->whereHas('user', function($q) {
                     $q->whereIn('role', ['student', 'school_student']);
                 });
             }])
-            ->orderBy('sort_order')
-            ->get();
+            ->orderBy('sort_order');
+        \App\Support\LocaleListing::constrainReference($stageQuery);
+        $stages = $stageQuery->get();
+        TranslationApiHelper::presentEducationalStages($stages, request());
 
         return $this->successResponse($stages, 'Educational stages retrieved successfully');
     }

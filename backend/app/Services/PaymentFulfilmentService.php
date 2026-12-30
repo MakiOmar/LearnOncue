@@ -129,6 +129,10 @@ class PaymentFulfilmentService
             }
 
             $year = $this->years->requireCurrent();
+            if (! $locked->academic_year) {
+                $locked->academic_year = $year;
+                $locked->save();
+            }
             if ($locked->academic_year !== $year) {
                 throw new \RuntimeException('This payment request is not for the current academic year.');
             }

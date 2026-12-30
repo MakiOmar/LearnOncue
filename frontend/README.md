@@ -59,20 +59,6 @@ src/
 
 ## 🔐 Authentication
 
-### Demo Credentials
-
-#### Admin
-- Email: `admin@learnoncue.com`
-- Password: `password`
-
-#### Teacher
-- Email: `teacher@learnoncue.com`
-- Password: `password`
-
-#### Student
-- Email: `student@learnoncue.com`
-- Password: `password`
-
 ### Features
 - Login/Register
 - Password Reset

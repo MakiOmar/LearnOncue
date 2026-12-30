@@ -5,9 +5,12 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use App\Models\Currency;
 use App\Models\CurrencySetting;
+use Database\Seeders\Concerns\WritesSeedTranslations;
 
 class CurrencySeeder extends Seeder
 {
+    use WritesSeedTranslations;
+
     /**
      * Run the database seeds.
      */
@@ -108,9 +111,21 @@ class CurrencySeeder extends Seeder
         ];
 
         foreach ($currencies as $currencyData) {
-            Currency::firstOrCreate(
+            $arabicName = $currencyData['name_ar'];
+            $arabicSymbol = $currencyData['symbol_ar'];
+            unset($currencyData['name_ar'], $currencyData['symbol_ar']);
+            $englishName = $currencyData['name'];
+            $englishSymbol = $currencyData['symbol'];
+            $currencyData['name'] = $arabicName;
+            $currencyData['symbol'] = $arabicSymbol;
+            $currency = Currency::firstOrCreate(
                 ['code' => $currencyData['code']],
                 $currencyData
+            );
+            $this->writeSeedTranslations(
+                $currency,
+                ['name' => $arabicName, 'symbol' => $arabicSymbol],
+                ['name' => $englishName, 'symbol' => $englishSymbol],
             );
         }
 

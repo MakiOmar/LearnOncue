@@ -23,27 +23,33 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
             'admin_email' => 'owner@test.com',
             'admin_password' => 'password',
             'admin_password_confirmation' => 'password',
-            'site_name' => 'LearnOnCue',
-            'site_name_ar' => 'تعلم',
+            'translations' => [
+                'ar' => ['site_name' => 'تعلم'],
+                'en' => ['site_name' => 'LearnOnCue'],
+            ],
         ])->assertCreated();
         $this->postJson('/api/setup', [
             'admin_name' => 'Admin2',
             'admin_email' => 'owner2@test.com',
             'admin_password' => 'password',
             'admin_password_confirmation' => 'password',
-            'site_name' => 'Other',
+            'translations' => ['ar' => ['site_name' => 'Other']],
         ])->assertStatus(409);
         $this->assertSame(1, User::where('role', 'admin')->count());
 
         $admin = User::where('email', 'owner@test.com')->first();
         Sanctum::actingAs($admin);
         $this->putJson('/api/settings', [
-            'site_name' => 'منصة جديدة',
-            'site_tagline_ar' => 'شعار جديد',
+            'translations' => [
+                'ar' => [
+                    'site_name' => 'منصة جديدة',
+                    'site_tagline' => 'شعار جديد',
+                    'hero_title' => 'عنوان جديد',
+                    'footer_text' => 'تذييل',
+                ],
+            ],
             'accent_color' => '#0D9488',
-            'hero_title_ar' => 'عنوان جديد',
-            'footer_text_ar' => 'تذييل',
-            'social_youtube' => 'https://youtube.com/example',
+            'mobile_logo_url' => 'https://cdn.example.test/mobile-logo.svg',
             'contact_email' => 'hidden@example.com',
         ])->assertOk();
         $this->getJson('/api/settings')
@@ -51,14 +57,18 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
             ->assertJsonPath('data.contact_email', 'hidden@example.com');
 
         $this->app['auth']->forgetGuards();
+        $this->getJson('/api/settings?locale=ar')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
         $this->getJson('/api/settings')
             ->assertOk()
             ->assertJsonPath('data.site_name', 'منصة جديدة')
-            ->assertJsonPath('data.site_tagline_ar', 'شعار جديد')
+            ->assertJsonPath('data.site_tagline', 'شعار جديد')
             ->assertJsonPath('data.accent_color', '#0D9488')
-            ->assertJsonPath('data.hero_title_ar', 'عنوان جديد')
-            ->assertJsonPath('data.footer_text_ar', 'تذييل')
-            ->assertJsonPath('data.social_youtube', 'https://youtube.com/example')
+            ->assertJsonPath('data.hero_title', 'عنوان جديد')
+            ->assertJsonPath('data.footer_text', 'تذييل')
+            ->assertJsonMissingPath('data.social_youtube')
+            ->assertJsonPath('data.mobile_logo_url', 'https://cdn.example.test/mobile-logo.svg')
             ->assertJsonPath('data.search_indexing_enabled', true)
             ->assertJsonMissingPath('data.contact_email');
 
@@ -82,7 +92,7 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
             'admin_email' => 'owner3@test.com',
             'admin_password' => 'password',
             'admin_password_confirmation' => 'password',
-            'site_name' => 'Other',
+            'translations' => ['ar' => ['site_name' => 'Other']],
         ])->assertStatus(409);
     }
 
@@ -105,14 +115,15 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
         $this->getJson('/api/currencies/frontend')->assertOk();
 
         Sanctum::actingAs($teacher);
-        $this->postJson('/api/school-types', ['name' => 'X', 'name_ar' => 'س'])->assertStatus(403);
+        $this->postJson('/api/school-types', ['translations' => ['ar' => ['name' => 'س']]])->assertStatus(403);
         $this->getJson('/api/users')->assertStatus(403);
 
         Sanctum::actingAs($admin);
         $this->postJson('/api/subjects', [
-            'name' => 'Math',
-            'name_ar' => 'رياضيات',
-            'name_en' => 'Math',
+            'translations' => [
+                'ar' => ['name' => 'رياضيات'],
+                'en' => ['name' => 'Math'],
+            ],
         ]);
         $this->getJson('/api/users')->assertOk();
         $created = $this->postJson('/api/users', [
@@ -135,9 +146,10 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
         ])->assertCreated();
         $this->postJson('/api/currencies', [
             'code' => 'USD',
-            'name' => 'US Dollar',
-            'name_ar' => 'دولار',
-            'symbol' => '$',
+            'translations' => [
+                'ar' => ['name' => 'دولار', 'symbol' => '$'],
+                'en' => ['name' => 'US Dollar', 'symbol' => '$'],
+            ],
             'position' => 'before',
         ]);
 
@@ -157,14 +169,12 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
 
         $tax = $this->taxonomy();
         $content = $this->postJson('/api/content', [
-            'title' => 'درس محتوى',
-            'title_ar' => 'درس محتوى',
-            'content' => 'نص المحتوى',
+            'translations' => [
+                'ar' => ['title' => 'درس محتوى', 'description' => 'نص المحتوى'],
+            ],
             'subject_id' => $tax['subject']->id,
             'educational_stage_id' => $tax['stage']->id,
-            'content_type' => 'lesson',
-            'language' => 'arabic',
-            'difficulty_level' => 'beginner',
+            'teaching_language' => 'Arabic',
             'status' => 'published',
         ]);
         if ($content->status() === 201 || $content->status() === 200) {
@@ -173,7 +183,7 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
             $this->getJson('/api/content/search?q=درس')->assertOk();
             $this->getJson('/api/content/by-subject/'.$tax['subject']->id)->assertOk();
             $this->getJson('/api/content/by-stage/'.$tax['stage']->id)->assertOk();
-            $this->putJson('/api/content/'.$contentId, ['title_ar' => 'محدث'])->assertOk();
+            $this->putJson('/api/content/'.$contentId, ['translations' => ['ar' => ['title' => 'محدث']]])->assertOk();
             $this->deleteJson('/api/content/'.$contentId)->assertOk();
         } else {
             $content->assertSuccessful();

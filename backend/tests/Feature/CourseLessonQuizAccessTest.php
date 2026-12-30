@@ -85,15 +85,14 @@ class CourseLessonQuizAccessTest extends TestCase
         $this->assertNotSame('', $create->json('data.slug'));
 
         $this->getJson('/api/courses/'.$courseId)->assertOk();
-        $this->putJson('/api/courses/'.$courseId, ['title' => 'محدث'])->assertOk();
+        $this->putJson('/api/courses/'.$courseId, ['translations' => ['ar' => ['title' => 'محدث']]])->assertOk();
 
         $lesson = $this->postJson('/api/courses/'.$courseId.'/lessons', [
-            'title' => 'الدرس الأول',
+            'translations' => ['ar' => ['title' => 'الدرس الأول', 'content' => 'نص']],
             'type' => 'text',
-            'content' => 'نص',
         ])->assertCreated();
         $lessonId = $lesson->json('data.id');
-        $this->putJson('/api/courses/'.$courseId.'/lessons/'.$lessonId, ['title' => 'محدث الدرس'])->assertOk();
+        $this->putJson('/api/courses/'.$courseId.'/lessons/'.$lessonId, ['translations' => ['ar' => ['title' => 'محدث الدرس']]])->assertOk();
         $this->postJson('/api/lessons/reorder/'.$courseId, [
             'lesson_orders' => [['id' => $lessonId, 'order_index' => 1]],
         ]);
@@ -125,23 +124,23 @@ class CourseLessonQuizAccessTest extends TestCase
 
         Sanctum::actingAs($teacher);
         $quizResponse = $this->postJson('/api/courses/'.$course->id.'/quizzes', [
-            'title' => 'اختبار قصير',
+            'translations' => ['ar' => ['title' => 'اختبار قصير']],
             'type' => 'practice',
             'max_attempts' => 1,
             'passing_score' => 50,
         ])->assertCreated();
         $quizId = $quizResponse->json('data.id');
         $question = $this->postJson('/api/quizzes/'.$quizId.'/questions', [
-            'question' => 'سؤال',
+            'translations' => ['ar' => ['question' => 'سؤال']],
             'type' => 'multiple_choice',
             'points' => 10,
             'order_index' => 1,
             'options' => [
-                ['option_text' => 'أ', 'is_correct' => true, 'order_index' => 1],
-                ['option_text' => 'ب', 'is_correct' => false, 'order_index' => 2],
+                ['translations' => ['ar' => ['option_text' => 'أ']], 'is_correct' => true, 'order_index' => 1],
+                ['translations' => ['ar' => ['option_text' => 'ب']], 'is_correct' => false, 'order_index' => 2],
             ],
         ])->assertCreated();
-        $this->putJson('/api/quizzes/'.$quizId, ['title' => 'اختبار محدث', 'status' => 'published'])->assertOk();
+        $this->putJson('/api/quizzes/'.$quizId, ['translations' => ['ar' => ['title' => 'اختبار محدث']], 'status' => 'published'])->assertOk();
 
         Sanctum::actingAs($student);
         $this->getJson('/api/quizzes/'.$quizId.'/take')->assertOk();

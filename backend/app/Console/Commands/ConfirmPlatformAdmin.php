@@ -29,7 +29,7 @@ class ConfirmPlatformAdmin extends Command
         ]);
 
         User::where('id', '!=', $admin->id)
-            ->whereIn('role', ['admin', 'platform_admin', 'school_admin', 'content_moderator', 'support_staff'])
+            ->whereIn('role', ['admin', 'platform_admin', 'school_admin', 'content_moderator', 'support_staff', 'parent'])
             ->update([
                 'role' => 'student',
                 'is_active' => false,
@@ -37,7 +37,10 @@ class ConfirmPlatformAdmin extends Command
 
         User::where('role', 'school_teacher')->update([
             'role' => 'teacher',
-            'approval_status' => 'approved',
+        ]);
+
+        User::where('role', 'school_student')->update([
+            'role' => 'student',
         ]);
 
         $this->info('Platform admin confirmed. Existing courses and enrollments were left unchanged.');

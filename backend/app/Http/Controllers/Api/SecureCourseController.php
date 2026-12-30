@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use App\Rules\EducationalStageBelongsToSchoolType;
 use Illuminate\Http\Request;
@@ -21,7 +22,6 @@ class SecureCourseController extends Controller
         $this->middleware('auth:sanctum');
         $this->middleware('sanitize.input');
         $this->middleware('role:admin,instructor')->only(['store', 'update', 'destroy']);
-        $this->middleware('course.ownership')->only(['update', 'destroy']);
     }
 
     /**
@@ -32,10 +32,10 @@ class SecureCourseController extends Controller
         $user = $request->user();
         $query = Course::with([
             'instructor:id,name,email',
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en'
+            'educationalStage:id,name',
+            'schoolType:id,name',
+            'level:id,name,level_number',
+            'subject:id,name'
         ]);
 
         // Non-admin users can only see published courses or their own courses
@@ -58,7 +58,7 @@ class SecureCourseController extends Controller
         }
 
         // Pagination with limits
-        $perPage = min($request->get('per_page', 15), 100); // Max 100 per page
+        $perPage = Pagination::perPage($request);
         $courses = $query->paginate($perPage);
 
         return $this->successResponse($courses, 'Courses retrieved successfully');
@@ -70,13 +70,17 @@ class SecureCourseController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'title' => 'required|string|max:255|min:3',
-            'title_ar' => 'nullable|string|max:255|min:3',
-            'title_en' => 'nullable|string|max:255|min:3',
-            'description' => 'nullable|string|max:5000',
-            'description_ar' => 'nullable|string|max:5000',
-            'description_en' => 'nullable|string|max:5000',
+            'title' => 'prohibited',
+            'title_ar' => 'prohibited',
+            'title_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
+            'description_en' => 'prohibited',
+            'translations' => 'required|array',
+            'translations.*.title' => 'nullable|string|max:255',
+            'translations.*.description' => 'nullable|string|max:5000',
             'thumbnail' => 'nullable|url|max:500',
+            'thumbnail_alt' => 'nullable|string|max:500',
             'cover_image' => 'nullable|url|max:500',
             'instructor_id' => 'required|exists:users,id',
             'educational_stage_id' => ['required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id)],
@@ -113,6 +117,9 @@ class SecureCourseController extends Controller
 
         DB::beginTransaction();
         try {
+            $translations = $validated['translations'] ?? [];
+            unset($validated['translations']);
+            $validated['title'] = \App\Support\NestedTranslations::defaultText($translations, 'title');
             // Generate secure slug
             $baseSlug = Str::slug($validated['title']);
             $slug = $baseSlug;
@@ -128,19 +135,21 @@ class SecureCourseController extends Controller
             $validated['published_at'] = null;
 
             $course = Course::create($validated);
+            app(\App\Services\TranslationWriteService::class)->syncCourse($course, $translations);
             $course->load([
                 'instructor:id,name,email',
-                'educationalStage:id,name,name_ar,name_en',
-                'schoolType:id,name,name_ar,name_en',
-                'level:id,name,name_ar,name_en,level_number',
-                'subject:id,name,name_ar,name_en'
+                'educationalStage:id,name',
+                'schoolType:id,name',
+                'level:id,name,level_number',
+                'subject:id,name'
             ]);
 
             DB::commit();
             return $this->successResponse($course, 'Course created successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create course', 500);
         }
     }
 
@@ -158,10 +167,10 @@ class SecureCourseController extends Controller
 
         $course->load([
             'instructor:id,name,email,profile_image',
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en',
+            'educationalStage:id,name',
+            'schoolType:id,name',
+            'level:id,name,level_number',
+            'subject:id,name',
             'lessons' => function ($query) use ($user) {
                 $query->where(function ($q) use ($user) {
                     $q->where('status', 'published')
@@ -199,13 +208,17 @@ class SecureCourseController extends Controller
         }
 
         $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255|min:3',
-            'title_ar' => 'nullable|string|max:255|min:3',
-            'title_en' => 'nullable|string|max:255|min:3',
-            'description' => 'nullable|string|max:5000',
-            'description_ar' => 'nullable|string|max:5000',
-            'description_en' => 'nullable|string|max:5000',
+            'title' => 'prohibited',
+            'title_ar' => 'prohibited',
+            'title_en' => 'prohibited',
+            'description' => 'prohibited',
+            'description_ar' => 'prohibited',
+            'description_en' => 'prohibited',
+            'translations' => 'sometimes|array',
+            'translations.*.title' => 'nullable|string|max:255',
+            'translations.*.description' => 'nullable|string|max:5000',
             'thumbnail' => 'nullable|url|max:500',
+            'thumbnail_alt' => 'nullable|string|max:500',
             'cover_image' => 'nullable|url|max:500',
             'instructor_id' => 'sometimes|required|exists:users,id',
             'educational_stage_id' => ['sometimes', 'required', 'exists:educational_stages,id', new EducationalStageBelongsToSchoolType($request->school_type_id ?: $course->school_type_id)],
@@ -248,8 +261,11 @@ class SecureCourseController extends Controller
         DB::beginTransaction();
         try {
             // Update slug if title changed
-            if (isset($validated['title']) && $validated['title'] !== $course->title) {
-                $baseSlug = Str::slug($validated['title']);
+            $translations = $validated['translations'] ?? null;
+            unset($validated['translations']);
+            $defaultTitle = \App\Support\NestedTranslations::defaultText(is_array($translations) ? $translations : null, 'title');
+            if ($defaultTitle !== '' && $defaultTitle !== $course->title) {
+                $baseSlug = Str::slug($defaultTitle);
                 $slug = $baseSlug;
                 $counter = 1;
                 
@@ -267,21 +283,23 @@ class SecureCourseController extends Controller
             }
 
             $course->update($validated);
+            app(\App\Services\TranslationWriteService::class)->syncCourse($course, is_array($translations) ? $translations : null);
             $course->updateStats();
             
             $course->load([
                 'instructor:id,name,email',
-                'educationalStage:id,name,name_ar,name_en',
-                'schoolType:id,name,name_ar,name_en',
-                'level:id,name,name_ar,name_en,level_number',
-                'subject:id,name,name_ar,name_en'
+                'educationalStage:id,name',
+                'schoolType:id,name',
+                'level:id,name,level_number',
+                'subject:id,name'
             ]);
 
             DB::commit();
             return $this->successResponse($course, 'Course updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update course', 500);
         }
     }
 
@@ -309,7 +327,8 @@ class SecureCourseController extends Controller
             return $this->successResponse(null, 'Course deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete course: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete course', 500);
         }
     }
 
@@ -380,12 +399,7 @@ class SecureCourseController extends Controller
 
         if ($request->has('search') && strlen($request->search) >= 2) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('title_ar', 'like', "%{$search}%")
-                  ->orWhere('title_en', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
+            \App\Support\LocaleListing::searchAnyTranslation($query, ['title', 'description'], (string) $search);
         }
     }
 }

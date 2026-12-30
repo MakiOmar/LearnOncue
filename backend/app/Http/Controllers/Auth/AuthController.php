@@ -32,7 +32,7 @@ class AuthController extends Controller
             'language_preference' => 'nullable|string|in:Arabic,English',
             'educational_stage_id' => 'nullable|exists:educational_stages,id',
             'level_id' => 'nullable|exists:levels,id',
-            'school_id' => 'nullable|exists:schools,id',
+            'school_id' => 'prohibited',
             'phone' => 'nullable|string|max:20',
             'birth_date' => 'nullable|date',
         ]);
@@ -62,7 +62,6 @@ class AuthController extends Controller
             'educational_stage_id' => $request->educational_stage_id,
             'level_id' => $request->role === 'student' ? $levelId : null,
             'level_confirmed_year' => ($request->role === 'student' && $request->educational_stage_id && $levelId) ? $year : null,
-            'school_id' => null,
             'phone' => $phone,
             'birth_date' => $request->birth_date,
         ]);
@@ -70,7 +69,7 @@ class AuthController extends Controller
         $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
 
         return $this->createdResponse([
-            'user' => $user->load(['educationalStage', 'level', 'school']),
+            'user' => $user->load(['educationalStage', 'level']),
             'token' => $token,
             'token_type' => 'Bearer'
         ], 'User registered successfully');
@@ -103,7 +102,7 @@ class AuthController extends Controller
         $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
 
         return $this->successResponse([
-            'user' => $user->load(['educationalStage', 'level', 'school']),
+            'user' => $user->load(['educationalStage', 'level']),
             'token' => $token,
             'token_type' => 'Bearer'
         ], 'Login successful');
@@ -124,7 +123,7 @@ class AuthController extends Controller
      */
     public function profile(Request $request): JsonResponse
     {
-        $user = $request->user()->load(['educationalStage', 'level', 'school']);
+        $user = $request->user()->load(['educationalStage', 'level']);
 
         return $this->successResponse(['user' => $user]);
     }
@@ -186,7 +185,7 @@ class AuthController extends Controller
         $user->update($payload);
 
         return $this->successResponse([
-            'user' => $user->load(['educationalStage', 'level', 'school'])
+            'user' => $user->load(['educationalStage', 'level'])
         ], 'Profile updated successfully');
     }
 

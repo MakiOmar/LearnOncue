@@ -35,15 +35,18 @@ class CurrencyController extends Controller
 
         // Search
         if ($request->has('search')) {
-            $search = $request->search;
+            $search = (string) $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('code', 'like', "%{$search}%")
-                  ->orWhere('name', 'like', "%{$search}%")
-                  ->orWhere('name_ar', 'like', "%{$search}%");
+                $q->where('code', 'like', '%'.$search.'%');
+                $q->orWhere(function ($translated) use ($search) {
+                    \App\Support\LocaleListing::searchTranslation($translated, 'name', $search);
+                });
             });
         }
 
+        \App\Support\LocaleListing::constrainReference($query);
         $currencies = $query->ordered()->get();
+        \App\Support\TranslationApiHelper::presentCurrencies($currencies, $request, false);
 
         return $this->successResponse($currencies, 'Currencies retrieved successfully');
     }
@@ -53,12 +56,12 @@ class CurrencyController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'code' => 'required|string|max:3|unique:currencies,code',
-            'name' => 'required|string|max:255',
-            'name_ar' => 'required|string|max:255',
-            'symbol' => 'required|string|max:10',
-            'symbol_ar' => 'nullable|string|max:10',
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'symbol' => 'prohibited',
+            'symbol_ar' => 'prohibited',
             'position' => 'required|in:before,after',
             'decimal_places' => 'integer|min:0|max:4',
             'decimal_separator' => 'string|max:1',
@@ -67,7 +70,10 @@ class CurrencyController extends Controller
             'is_default' => 'boolean',
             'is_base' => 'boolean',
             'sort_order' => 'integer|min:0',
-        ]);
+        ], app(\App\Services\TranslationWriteService::class)->nestedTranslationRules(['name', 'symbol'], 255, true, ['name', 'symbol'])));
+        $translations = \App\Support\NestedTranslations::pull($validated);
+        $validated['name'] = \App\Support\NestedTranslations::defaultText($translations, 'name');
+        $validated['symbol'] = \App\Support\NestedTranslations::defaultText($translations, 'symbol');
 
         DB::beginTransaction();
         try {
@@ -82,21 +88,25 @@ class CurrencyController extends Controller
             }
 
             $currency = Currency::create($validated);
+            app(\App\Services\TranslationWriteService::class)->syncCurrency($currency, $translations);
 
             DB::commit();
+            \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
             return $this->successResponse($currency, 'Currency created successfully', 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to create currency: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create currency', 500);
         }
     }
 
     /**
      * Display the specified currency.
      */
-    public function show(Currency $currency)
+    public function show(Request $request, Currency $currency)
     {
         $currency->load(['fromExchangeRates.toCurrency', 'toExchangeRates.fromCurrency']);
+        \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
         return $this->successResponse($currency, 'Currency retrieved successfully');
     }
 
@@ -105,12 +115,12 @@ class CurrencyController extends Controller
      */
     public function update(Request $request, Currency $currency)
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'code' => ['sometimes', 'required', 'string', 'max:3', Rule::unique('currencies')->ignore($currency->id)],
-            'name' => 'sometimes|required|string|max:255',
-            'name_ar' => 'sometimes|required|string|max:255',
-            'symbol' => 'sometimes|required|string|max:10',
-            'symbol_ar' => 'nullable|string|max:10',
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'symbol' => 'prohibited',
+            'symbol_ar' => 'prohibited',
             'position' => 'sometimes|required|in:before,after',
             'decimal_places' => 'integer|min:0|max:4',
             'decimal_separator' => 'string|max:1',
@@ -119,7 +129,8 @@ class CurrencyController extends Controller
             'is_default' => 'boolean',
             'is_base' => 'boolean',
             'sort_order' => 'integer|min:0',
-        ]);
+        ], app(\App\Services\TranslationWriteService::class)->nestedTranslationRules(['name', 'symbol'], 255)));
+        $translations = \App\Support\NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
@@ -134,12 +145,15 @@ class CurrencyController extends Controller
             }
 
             $currency->update($validated);
+            app(\App\Services\TranslationWriteService::class)->syncCurrency($currency, $translations);
 
             DB::commit();
+            \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
             return $this->successResponse($currency, 'Currency updated successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to update currency: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update currency', 500);
         }
     }
 
@@ -175,7 +189,8 @@ class CurrencyController extends Controller
             return $this->successResponse(null, 'Currency deleted successfully');
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Failed to delete currency: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete currency', 500);
         }
     }
 
@@ -221,9 +236,14 @@ class CurrencyController extends Controller
             }
         }
 
-        $settings = CurrencySetting::updateSettings($validated);
-        
-        return $this->successResponse($settings, 'Currency settings updated successfully');
+        // A blank key means keep the stored secret. The key is never returned to the browser.
+        if (!array_key_exists('api_key', $validated) || $validated['api_key'] === null || $validated['api_key'] === '') {
+            unset($validated['api_key']);
+        }
+
+        CurrencySetting::updateSettings($validated);
+
+        return $this->successResponse(CurrencySetting::getForFrontend(), 'Currency settings updated successfully');
     }
 
     /**
@@ -268,7 +288,7 @@ class CurrencyController extends Controller
         $exchangeRate->update([
             'rate' => $validated['rate'],
             'source' => $validated['source'],
-            'api_provider' => $validated['api_provider'],
+            'api_provider' => $validated['api_provider'] ?? null,
             'last_updated' => now(),
             'is_active' => true,
         ]);

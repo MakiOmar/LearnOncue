@@ -4,8 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Content;
+use App\Services\TranslationWriteService;
+use App\Support\NestedTranslations;
+use App\Support\Pagination;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ContentController extends Controller
 {
@@ -20,6 +25,8 @@ class ContentController extends Controller
         $user = $request->user();
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
             $query->where('teacher_id', $user->id);
+        } elseif (! \App\Support\RoleHelper::isAdmin($user)) {
+            $query->where('status', 'published');
         }
         if (\App\Support\RoleHelper::isStudent($user)) {
             if (! $user->educational_stage_id) {
@@ -29,64 +36,48 @@ class ContentController extends Controller
             }
         }
 
-        // Filter by subject
-        if ($request->has('subject_id')) {
-            $query->where('subject_id', $request->subject_id);
+        foreach (['subject_id', 'educational_stage_id', 'status', 'teaching_language'] as $filter) {
+            if ($request->filled($filter) && is_scalar($request->input($filter))) {
+                $query->where($filter, $request->input($filter));
+            }
         }
 
-        // Filter by educational stage
-        if ($request->has('educational_stage_id')) {
-            $query->where('educational_stage_id', $request->educational_stage_id);
+        $like = Pagination::like(is_string($request->input('search')) ? $request->input('search') : null);
+        if ($like) {
+            \App\Support\LocaleListing::searchTranslation($query, 'title', (string) $request->input('search'));
         }
 
-        // Filter by content type
-        if ($request->has('content_type')) {
-            $query->where('content_type', $request->content_type);
-        }
+        \App\Support\LocaleListing::constrainContent($query);
 
-        // Filter by language
-        if ($request->has('language')) {
-            $query->where('language', $request->language);
-        }
+        Pagination::sort($query, $request, ['status', 'duration', 'created_at']);
 
-        // Filter by status
-        if ($request->has('status')) {
-            $query->where('status', $request->status);
-        }
+        $content = $query->paginate(Pagination::perPage($request));
+        $forPublic = ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user);
+        TranslationApiHelper::presentContent($content, $request, $forPublic);
+        TranslationApiHelper::presentNestedLoaded($content, $request, $forPublic);
 
-        $content = $query->orderBy('created_at', 'desc')->paginate(15);
         return $this->successResponse($content, 'Content retrieved successfully');
     }
 
     /**
      * Store a newly created content.
      */
-    public function store(Request $request)
+    public function store(\App\Http\Requests\StoreContentRequest $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'content' => 'required|string',
-            'content_ar' => 'nullable|string',
-            'subject_id' => 'required|exists:subjects,id',
-            'educational_stage_id' => 'required|exists:educational_stages,id',
-            'content_type' => 'required|in:lesson,exercise,quiz,exam,resource',
-            'language' => 'required|in:arabic,english,french',
-            'difficulty_level' => 'required|in:beginner,intermediate,advanced',
-            'estimated_duration' => 'nullable|integer|min:1',
-            'tags' => 'nullable|array',
-            'tags.*' => 'string',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'status' => 'required|in:draft,published,archived'
-        ]);
+        $validated = $request->validated();
+        $translations = NestedTranslations::pull($validated);
+        $validated['teacher_id'] = $this->ownerId($request, $validated) ?? $request->user()->id;
 
-        $validated['teacher_id'] = auth()->id();
-        $validated['tags'] = $validated['tags'] ?? [];
+        DB::beginTransaction();
+        try {
+            $content = Content::create($validated);
+            app(TranslationWriteService::class)->syncContent($content, $translations);
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
 
-        $content = Content::create($validated);
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
             'Content created successfully',
@@ -103,40 +94,29 @@ class ContentController extends Controller
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
             return $this->errorResponse('Content not found', 404);
         }
+        if (! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user) && $content->status !== 'published') {
+            return $this->errorResponse('Content not found', 404);
+        }
 
-        return $this->successResponse(
-            $content->load(['subject', 'educationalStage', 'teacher']),
-            'Content retrieved successfully'
-        );
+        $content->load(['subject', 'educationalStage', 'teacher']);
+        $adminExact = TranslationApiHelper::adminExactContent($request, $content);
+        TranslationApiHelper::presentContent(collect([$content]), $request, ! $adminExact);
+        TranslationApiHelper::presentNestedLoaded($content, $request, ! $adminExact);
+
+        return $this->successResponse($content, 'Content retrieved successfully');
     }
 
     /**
      * Update the specified content.
      */
-    public function update(Request $request, Content $content)
+    public function update(\App\Http\Requests\UpdateContentRequest $request, Content $content)
     {
-        $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'sometimes|required|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'content' => 'sometimes|required|string',
-            'content_ar' => 'nullable|string',
-            'subject_id' => 'sometimes|required|exists:subjects,id',
-            'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
-            'content_type' => 'sometimes|required|in:lesson,exercise,quiz,exam,resource',
-            'language' => 'sometimes|required|in:arabic,english,french',
-            'difficulty_level' => 'sometimes|required|in:beginner,intermediate,advanced',
-            'estimated_duration' => 'nullable|integer|min:1',
-            'tags' => 'nullable|array',
-            'tags.*' => 'string',
-            'is_free' => 'boolean',
-            'price' => 'nullable|numeric|min:0',
-            'status' => 'sometimes|required|in:draft,published,archived'
-        ]);
-
-        if (isset($validated['tags'])) {
-            $validated['tags'] = $validated['tags'] ?? [];
+        $validated = $request->validated();
+        $translations = NestedTranslations::pull($validated);
+        $owner = $this->ownerId($request, $validated);
+        unset($validated['teacher_id']);
+        if ($owner) {
+            $validated['teacher_id'] = $owner;
         }
 
         $user = $request->user();
@@ -144,7 +124,16 @@ class ContentController extends Controller
             return $this->errorResponse('Access denied. You can only manage your own content.', 403);
         }
 
-        $content->update($validated);
+        DB::beginTransaction();
+        try {
+            $content->update($validated);
+            app(TranslationWriteService::class)->syncContent($content, $translations);
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
             'Content updated successfully'
@@ -156,8 +145,7 @@ class ContentController extends Controller
      */
     public function destroy(Request $request, Content $content)
     {
-        $user = $request->user();
-        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
+        if ($request->user()->cannot('delete', $content)) {
             return $this->errorResponse('Access denied. You can only manage your own content.', 403);
         }
 
@@ -170,11 +158,14 @@ class ContentController extends Controller
      */
     public function bySubject($subjectId)
     {
-        $content = Content::where('subject_id', $subjectId)
+        $contentQuery = Content::where('subject_id', $subjectId)
             ->with(['subject', 'educationalStage', 'teacher'])
             ->where('status', 'published')
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->orderBy('created_at', 'desc');
+        \App\Support\LocaleListing::constrainContent($contentQuery);
+        $content = $contentQuery->get();
+        TranslationApiHelper::presentContent($content, request(), true);
+        TranslationApiHelper::presentNestedLoaded($content, request(), true);
 
         return $this->successResponse($content, 'Content retrieved successfully');
     }
@@ -184,11 +175,14 @@ class ContentController extends Controller
      */
     public function byStage($stageId)
     {
-        $content = Content::where('educational_stage_id', $stageId)
+        $contentQuery = Content::where('educational_stage_id', $stageId)
             ->with(['subject', 'educationalStage', 'teacher'])
             ->where('status', 'published')
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->orderBy('created_at', 'desc');
+        \App\Support\LocaleListing::constrainContent($contentQuery);
+        $content = $contentQuery->get();
+        TranslationApiHelper::presentContent($content, request(), true);
+        TranslationApiHelper::presentNestedLoaded($content, request(), true);
 
         return $this->successResponse($content, 'Content retrieved successfully');
     }
@@ -204,18 +198,23 @@ class ContentController extends Controller
             return $this->errorResponse('Search query is required', 400);
         }
 
-        $content = Content::where('status', 'published')
-            ->where(function($q) use ($query) {
-                $q->where('title', 'like', "%{$query}%")
-                  ->orWhere('title_ar', 'like', "%{$query}%")
-                  ->orWhere('description', 'like', "%{$query}%")
-                  ->orWhere('description_ar', 'like', "%{$query}%")
-                  ->orWhere('tags', 'like', "%{$query}%");
-            })
+        $contentQuery = Content::where('status', 'published')
             ->with(['subject', 'educationalStage', 'teacher'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
+            ->orderBy('created_at', 'desc');
+        \App\Support\LocaleListing::constrainContent($contentQuery);
+        \App\Support\LocaleListing::searchAnyTranslation($contentQuery, ['title', 'description'], (string) $query);
+        $content = $contentQuery->paginate(Pagination::perPage($request));
+
+        TranslationApiHelper::presentContent($content, $request, true);
+        TranslationApiHelper::presentNestedLoaded($content, $request, true);
 
         return $this->successResponse($content, 'Search results retrieved successfully');
     }
-} 
+
+    private function ownerId(Request $request, array $validated): ?int
+    {
+        return \App\Support\RoleHelper::isAdmin($request->user()) && ! empty($validated['teacher_id'])
+            ? (int) $validated['teacher_id']
+            : null;
+    }
+}

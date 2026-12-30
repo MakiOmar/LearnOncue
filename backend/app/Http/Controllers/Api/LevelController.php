@@ -6,6 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Level;
 use App\Models\EducationalStage;
 use App\Traits\ApiResponse;
+use App\Http\Middleware\SetValidationLocale;
+use App\Services\TranslationWriteService;
+use App\Support\NestedTranslations;
+use App\Support\TranslationApiHelper;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -35,7 +40,10 @@ class LevelController extends Controller
             $query->where('level_number', $request->level_number);
         }
 
+        \App\Support\LocaleListing::constrainReference($query);
         $levels = $query->ordered()->get();
+        TranslationApiHelper::presentLevels($levels, $request);
+        TranslationApiHelper::presentNestedLoaded($levels, $request);
 
         return $this->successResponse($levels, 'Levels retrieved successfully');
     }
@@ -45,15 +53,17 @@ class LevelController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'name_ar' => 'nullable|string|max:255',
-            'name_en' => 'nullable|string|max:255',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
             'educational_stage_id' => 'required|exists:educational_stages,id',
             'level_number' => 'required|integer|min:1',
             'sort_order' => 'integer|min:0',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255, true, ['name'])));
+        $translations = NestedTranslations::pull($validated);
+        $validated['name'] = NestedTranslations::defaultText($translations, 'name');
 
         // Check if level number already exists for this educational stage
         $existing = Level::where('educational_stage_id', $validated['educational_stage_id'])
@@ -61,10 +71,11 @@ class LevelController extends Controller
             ->first();
 
         if ($existing) {
-            return $this->errorResponse('Level number already exists for this educational stage', 422);
+            throw ValidationException::withMessages(['level_number' => SetValidationLocale::message('level_number_taken')]);
         }
 
         $level = Level::create($validated);
+        app(TranslationWriteService::class)->syncLevel($level, $translations);
 
         return $this->successResponse(
             $level->load('educationalStage'),
@@ -76,10 +87,14 @@ class LevelController extends Controller
     /**
      * Display the specified level.
      */
-    public function show(Level $level)
+    public function show(Request $request, Level $level)
     {
+        $level->load('educationalStage');
+        TranslationApiHelper::presentLevels(collect([$level]), $request);
+        TranslationApiHelper::presentNestedLoaded($level, $request);
+
         return $this->successResponse(
-            $level->load('educationalStage'),
+            $level,
             'Level retrieved successfully'
         );
     }
@@ -89,15 +104,16 @@ class LevelController extends Controller
      */
     public function update(Request $request, Level $level)
     {
-        $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'name_ar' => 'nullable|string|max:255',
-            'name_en' => 'nullable|string|max:255',
+        $validated = $request->validate(array_merge([
+            'name' => 'prohibited',
+            'name_ar' => 'prohibited',
+            'name_en' => 'prohibited',
             'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
             'level_number' => 'sometimes|required|integer|min:1',
             'sort_order' => 'integer|min:0',
-            'is_active' => 'boolean'
-        ]);
+            'is_active' => 'boolean',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255)));
+        $translations = NestedTranslations::pull($validated);
 
         // Check if level number already exists for this educational stage (excluding current record)
         if (isset($validated['level_number']) || isset($validated['educational_stage_id'])) {
@@ -107,11 +123,12 @@ class LevelController extends Controller
                 ->first();
 
             if ($existing) {
-                return $this->errorResponse('Level number already exists for this educational stage', 422);
+                throw ValidationException::withMessages(['level_number' => SetValidationLocale::message('level_number_taken')]);
             }
         }
 
         $level->update($validated);
+        app(TranslationWriteService::class)->syncLevel($level, $translations);
 
         return $this->successResponse(
             $level->load('educationalStage'),
@@ -124,9 +141,9 @@ class LevelController extends Controller
      */
     public function destroy(Level $level)
     {
-        // Check if level has associated subjects or content
-        if ($level->subjects()->count() > 0 || $level->content()->count() > 0) {
-            return $this->errorResponse('Cannot delete level with associated subjects or content', 422);
+        // Check if level has associated subjects or courses
+        if ($level->subjects()->count() > 0 || $level->courses()->count() > 0) {
+            return $this->errorResponse('Cannot delete level with associated subjects or courses', 422);
         }
 
         $level->delete();
@@ -139,10 +156,13 @@ class LevelController extends Controller
      */
     public function byStage($stageId)
     {
-        $levels = Level::where('educational_stage_id', $stageId)
+        $levelsQuery = Level::where('educational_stage_id', $stageId)
             ->with(['educationalStage'])
-            ->ordered()
-            ->get();
+            ->ordered();
+        \App\Support\LocaleListing::constrainReference($levelsQuery);
+        $levels = $levelsQuery->get();
+        TranslationApiHelper::presentLevels($levels, request());
+        TranslationApiHelper::presentNestedLoaded($levels, request());
 
         return $this->successResponse($levels, 'Levels retrieved successfully');
     }
@@ -152,10 +172,13 @@ class LevelController extends Controller
      */
     public function byNumber($number)
     {
-        $levels = Level::where('level_number', $number)
+        $levelsQuery = Level::where('level_number', $number)
             ->with(['educationalStage'])
-            ->ordered()
-            ->get();
+            ->ordered();
+        \App\Support\LocaleListing::constrainReference($levelsQuery);
+        $levels = $levelsQuery->get();
+        TranslationApiHelper::presentLevels($levels, request());
+        TranslationApiHelper::presentNestedLoaded($levels, request());
 
         return $this->successResponse($levels, 'Levels retrieved successfully');
     }
@@ -174,12 +197,12 @@ class LevelController extends Controller
         $levelsWithData = Level::whereIn('id', $validated['ids'])
             ->where(function ($query) {
                 $query->whereHas('subjects')
-                    ->orWhereHas('content');
+                    ->orWhereHas('courses');
             })
             ->count();
 
         if ($levelsWithData > 0) {
-            return $this->errorResponse('Cannot delete levels with associated subjects or content', 422);
+            return $this->errorResponse('Cannot delete levels with associated subjects or courses', 422);
         }
 
         $deletedCount = Level::whereIn('id', $validated['ids'])->delete();

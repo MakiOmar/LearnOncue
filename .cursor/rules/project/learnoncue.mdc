@@ -13,4 +13,6 @@ Follow `AGENTS.md` and `.cursor/rules/core/00-router.mdc`.
 - Dashboard code is under `frontend/src/`. Apply the `admin/` pack to `frontend/src/views/`, `frontend/src/layouts/`, and `frontend/src/components/`, even though those paths are not `pages/admin/`.
 - Dashboard production builds use `npm run build-only`.
 - Cloud agents must read committed `.cursor/rules` and `.cursor/skills`. Use Linux `ssh`/`scp` for Hostinger deploys.
-- Dump the production database only when the user explicitly asks for a backup.
+- Deploys dump the production database before any migration, following `learnoncue-deploy`. Do not dump production outside a deploy unless the user explicitly asks for a backup.
+- Dashboard lists clear the bulk selection whenever the search, filters, or page change, so bulk actions only reach visible rows. This overrides the keep-selection guidance in `admin/listings.mdc`.
+- Dashboard pages use the shared components in `frontend/src/components/base/` (`PageHeader`, `DataTable`, `FilterBar`, `RowActions`, `BaseDialog`, `FormDialog`, `FormField`) and the `.btn-*` classes in `frontend/src/assets/main.css`.

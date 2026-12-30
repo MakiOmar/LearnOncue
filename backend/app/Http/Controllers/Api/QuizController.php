@@ -3,16 +3,22 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetValidationLocale;
 use App\Models\Course;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
 use App\Services\QuizGradingService;
+use App\Support\NestedTranslations;
+use App\Support\Pagination;
+use App\Support\TranslationApiHelper;
+use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class QuizController extends Controller
 {
@@ -27,20 +33,33 @@ class QuizController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Quiz::with([
-            'course:id,title,title_ar,title_en,instructor_id',
-            'lesson:id,title,title_ar,title_en',
-            'questions:id,quiz_id,question,type,points,order_index',
-        ]);
-
         $user = $request->user();
-        if (! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user)) {
-            return $this->errorResponse('Access denied. Insufficient permissions.', 403);
+        $with = [
+            'course:id,title,instructor_id,language_code',
+            'lesson:id,title',
+        ];
+        if (\App\Support\RoleHelper::isAdmin($user) || \App\Support\RoleHelper::isTeacher($user)) {
+            $with[] = 'questions:id,quiz_id,question,type,points,order_index';
         }
+        $query = Quiz::with($with);
+
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
             $query->where(function ($q) use ($user) {
                 $q->whereHas('course', fn ($course) => $course->where('instructor_id', $user->id))
                     ->orWhereHas('lesson.course', fn ($course) => $course->where('instructor_id', $user->id));
+            });
+        } elseif (! \App\Support\RoleHelper::isAdmin($user)) {
+            $year = app(\App\Services\AcademicYearService::class)->current();
+            $query->published()->where(function ($visible) use ($user, $year) {
+                $visible->whereHas('course.enrollments', function ($enrollment) use ($user, $year) {
+                    $enrollment->where('user_id', $user->id)
+                        ->whereIn('status', ['active', 'completed'])
+                        ->when($year, fn ($inner) => $inner->where('academic_year', $year));
+                })->orWhereHas('lesson.course.enrollments', function ($enrollment) use ($user, $year) {
+                    $enrollment->where('user_id', $user->id)
+                        ->whereIn('status', ['active', 'completed'])
+                        ->when($year, fn ($inner) => $inner->where('academic_year', $year));
+                });
             });
         }
 
@@ -62,13 +81,10 @@ class QuizController extends Controller
 
         if ($request->has('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('title_ar', 'like', "%{$search}%")
-                    ->orWhere('title_en', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
+            \App\Support\LocaleListing::searchAnyTranslation($query, ['title', 'description'], (string) $search);
         }
+
+        \App\Support\LocaleListing::constrainQuizzes($query);
 
         $sortBy = $request->get('sort_by', 'created_at');
         $sortOrder = $request->get('sort_order', 'desc');
@@ -77,7 +93,10 @@ class QuizController extends Controller
             $query->orderBy($sortBy, $sortOrder);
         }
 
-        $quizzes = $query->paginate($request->get('per_page', 15));
+        $quizzes = $query->paginate(Pagination::perPage($request));
+        $forPublic = ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user);
+        TranslationApiHelper::presentQuizzes($quizzes, $request, $forPublic);
+        TranslationApiHelper::presentNestedLoaded($quizzes, $request, $forPublic);
 
         return $this->successResponse($quizzes, 'Quizzes retrieved successfully');
     }
@@ -85,30 +104,9 @@ class QuizController extends Controller
     /**
      * Store a newly created quiz.
      */
-    public function store(Request $request, ?Course $course = null)
+    public function store(\App\Http\Requests\StoreQuizRequest $request, ?Course $course = null)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'course_id' => 'nullable|exists:courses,id',
-            'lesson_id' => 'nullable|exists:lessons,id',
-            'type' => 'required|in:lesson,course,final_exam,practice,graded,survey,assessment',
-            'time_limit_minutes' => 'nullable|integer|min:0',
-            'max_attempts' => 'nullable|integer|min:-1',
-            'passing_score' => 'nullable|numeric|min:0|max:100',
-            'shuffle_questions' => 'boolean',
-            'shuffle_options' => 'boolean',
-            'show_correct_answers' => 'boolean',
-            'show_explanations' => 'boolean',
-            'allow_review' => 'boolean',
-            'settings' => 'nullable|array',
-            'available_from' => 'nullable|date',
-            'available_until' => 'nullable|date|after:available_from',
-        ]);
+        $validated = $request->validated();
 
         if ($course) {
             $validated['course_id'] = $course->id;
@@ -117,6 +115,8 @@ class QuizController extends Controller
         if (empty($validated['course_id']) && empty($validated['lesson_id'])) {
             return $this->errorResponse('Either course_id or lesson_id must be provided', 400);
         }
+
+        $translations = NestedTranslations::pull($validated);
 
         $courseModel = ! empty($validated['course_id'])
             ? Course::find($validated['course_id'])
@@ -128,27 +128,31 @@ class QuizController extends Controller
 
         DB::beginTransaction();
         try {
+            $validated['title'] = NestedTranslations::defaultText($translations, 'title');
             $quiz = Quiz::create($validated);
-            $quiz->load(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en']);
+            app(TranslationWriteService::class)->syncQuiz($quiz, $translations);
+            $quiz->load(['course:id,title', 'lesson:id,title']);
 
             DB::commit();
 
             return $this->successResponse($quiz, 'Quiz created successfully', 201);
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to create quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to create quiz', 500);
         }
     }
 
     /**
      * Display the specified quiz.
      */
-    public function show(Quiz $quiz)
+    public function show(Request $request, Quiz $quiz)
     {
-        $this->ensureLessonQuizPublished($quiz);
-
-        $user = request()->user('sanctum') ?? auth()->user();
+        $user = $request->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
 
         if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
@@ -156,13 +160,15 @@ class QuizController extends Controller
         }
 
         $quiz->load([
-            'course:id,title,title_ar,title_en',
-            'lesson:id,title,title_ar,title_en',
+            'course:id,title,language_code,instructor_id',
+            'lesson:id,title',
             'questions' => function ($query) {
                 $query->with(['options' => fn ($q) => $q->orderBy('order_index')])
                     ->orderBy('order_index');
             },
         ]);
+
+        $quiz = TranslationApiHelper::presentQuizModel($quiz, $request, $isManager, ! $isManager);
 
         if (! $isManager) {
             $quizData = $quiz->toArray();
@@ -185,34 +191,15 @@ class QuizController extends Controller
     /**
      * Update the specified quiz.
      */
-    public function update(Request $request, Quiz $quiz)
+    public function update(\App\Http\Requests\UpdateQuizRequest $request, Quiz $quiz)
     {
-        $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
-            'title_ar' => 'nullable|string|max:255',
-            'title_en' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'description_ar' => 'nullable|string',
-            'description_en' => 'nullable|string',
-            'type' => 'sometimes|required|in:lesson,course,final_exam,practice,graded,survey,assessment',
-            'time_limit_minutes' => 'nullable|integer|min:0',
-            'max_attempts' => 'nullable|integer|min:-1',
-            'passing_score' => 'nullable|numeric|min:0|max:100',
-            'shuffle_questions' => 'boolean',
-            'shuffle_options' => 'boolean',
-            'show_correct_answers' => 'boolean',
-            'show_explanations' => 'boolean',
-            'allow_review' => 'boolean',
-            'status' => 'sometimes|required|in:draft,published,archived',
-            'settings' => 'nullable|array',
-            'available_from' => 'nullable|date',
-            'available_until' => 'nullable|date|after:available_from',
-            'lesson_id' => 'nullable|exists:lessons,id',
-        ]);
+        $validated = $request->validated();
 
         if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
+
+        $translations = NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
@@ -221,15 +208,20 @@ class QuizController extends Controller
             }
 
             $quiz->update($validated);
-            $quiz->load(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en']);
+            app(TranslationWriteService::class)->syncQuiz($quiz, $translations);
+            $quiz->load(['course:id,title', 'lesson:id,title']);
 
             DB::commit();
 
             return $this->successResponse($quiz, 'Quiz updated successfully');
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to update quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to update quiz', 500);
         }
     }
 
@@ -238,7 +230,7 @@ class QuizController extends Controller
      */
     public function destroy(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+        if ($request->user()->cannot('delete', $quiz)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 
@@ -251,7 +243,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to delete quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to delete quiz', 500);
         }
     }
 
@@ -260,8 +253,6 @@ class QuizController extends Controller
      */
     public function take(Quiz $quiz)
     {
-        $this->ensureLessonQuizPublished($quiz);
-
         $user = request()->user('sanctum') ?? auth()->user();
 
         if (! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
@@ -277,6 +268,13 @@ class QuizController extends Controller
         }
 
         $questions = $quiz->getQuestionsForAttempt();
+        $quiz->loadMissing(['course:id,language_code']);
+        $questions = TranslationApiHelper::presentQuizQuestions(
+            $questions,
+            $quiz->course?->language_code,
+            false,
+            true,
+        );
 
         return $this->successResponse(
             $this->gradingService->sanitizeQuestionsForStudent($questions),
@@ -287,16 +285,26 @@ class QuizController extends Controller
     /**
      * Get quiz questions (student-safe unless manager).
      */
-    public function questions(Quiz $quiz)
+    public function questions(Request $request, Quiz $quiz)
     {
-        $user = request()->user('sanctum') ?? auth()->user();
+        $user = $request->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
+        if (! $isManager && ! $quiz->isPublished()) {
+            return $this->errorResponse('Quiz not found', 404);
+        }
 
         if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
             return $this->errorResponse('Access denied to this quiz', 403);
         }
 
         $questions = $quiz->getQuestionsForAttempt();
+        $quiz->loadMissing(['course:id,language_code,instructor_id']);
+        $questions = TranslationApiHelper::presentQuizQuestions(
+            $questions,
+            $quiz->course?->language_code,
+            $isManager,
+            ! $isManager,
+        );
 
         if ($isManager) {
             return $this->successResponse($questions, 'Quiz questions retrieved successfully');
@@ -313,7 +321,9 @@ class QuizController extends Controller
      */
     public function start(Request $request, Quiz $quiz)
     {
-        $this->ensureLessonQuizPublished($quiz);
+        if (! $quiz->isPublished()) {
+            return $this->errorResponse('Quiz not found', 404);
+        }
 
         $userId = $request->user()->id;
 
@@ -362,7 +372,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to start quiz attempt: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to start quiz attempt', 500);
         }
     }
 
@@ -386,10 +397,6 @@ class QuizController extends Controller
 
         if (! $attempt) {
             return $this->errorResponse('Quiz attempt not found', 404);
-        }
-
-        if (! $this->gradingService->userCanAccessQuiz($quiz, $userId)) {
-            return $this->errorResponse('Access denied to this quiz', 403);
         }
 
         if ($attempt->status !== 'in_progress') {
@@ -445,7 +452,8 @@ class QuizController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            return $this->errorResponse('Failed to submit quiz: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Failed to submit quiz', 500);
         }
     }
 
@@ -456,10 +464,6 @@ class QuizController extends Controller
     {
         if ((int) $attempt->quiz_id !== (int) $quiz->id || (int) $attempt->user_id !== (int) auth()->id()) {
             return $this->errorResponse('Quiz attempt not found', 404);
-        }
-
-        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) auth()->id())) {
-            return $this->errorResponse('Access denied to this quiz', 403);
         }
 
         if ($attempt->status !== 'in_progress') {
@@ -484,10 +488,6 @@ class QuizController extends Controller
             return $this->errorResponse('Quiz attempt not found', 404);
         }
 
-        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) auth()->id())) {
-            return $this->errorResponse('Access denied to this quiz', 403);
-        }
-
         if ($attempt->status !== 'in_progress') {
             return $this->errorResponse('Quiz attempt is not in progress', 400);
         }
@@ -502,11 +502,6 @@ class QuizController extends Controller
      */
     public function attempts(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) $request->user()->id)
-            && ! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
-            return $this->errorResponse('Access denied to this quiz', 403);
-        }
-
         $attempts = $quiz->getUserAttempts($request->user()->id);
 
         return $this->successResponse($attempts, 'Quiz attempts retrieved successfully');
@@ -517,11 +512,6 @@ class QuizController extends Controller
      */
     public function results(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanAccessQuiz($quiz, (int) $request->user()->id)
-            && ! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
-            return $this->errorResponse('Access denied to this quiz', 403);
-        }
-
         $userId = $request->user()->id;
         $attemptId = $request->get('attempt_id');
         $attempt = $attemptId
@@ -554,8 +544,12 @@ class QuizController extends Controller
             })->all();
         }
 
+        $quizPayload = $quiz->show_correct_answers
+            ? $quiz->load('questions.options')
+            : $quiz->load(['questions' => fn ($query) => $query->select('id', 'quiz_id', 'question', 'type', 'points', 'order_index')]);
+
         return $this->successResponse([
-            'quiz' => $quiz->load('questions.options'),
+            'quiz' => $quizPayload,
             'attempt' => $attempt,
             'detailed_results' => $detailedResults,
             'result' => [
@@ -571,8 +565,12 @@ class QuizController extends Controller
     /**
      * Essay grading queue for a quiz.
      */
-    public function gradeQueue(Quiz $quiz)
+    public function gradeQueue(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $attempts = $quiz->attempts()
             ->where('status', 'completed')
             ->with(['user:id,name,email', 'quiz.questions'])
@@ -585,6 +583,40 @@ class QuizController extends Controller
             ->values();
 
         return $this->successResponse($attempts, 'Essay grading queue retrieved');
+    }
+
+    public function essayQueue(Request $request)
+    {
+        $filters = $request->validate([
+            'status' => 'nullable|in:ungraded,graded',
+            'search' => 'nullable|string|max:100',
+            'quiz_id' => 'nullable|integer',
+        ]);
+
+        $query = $this->gradingService->essayAttempts($request->user())->with([
+            'user:id,name,email',
+            'quiz:id,title,course_id,lesson_id',
+            'quiz.course:id,title',
+            'quiz.lesson:id,course_id',
+            'quiz.lesson.course:id,title',
+            'quiz.questions' => fn ($q) => $q->where('type', 'essay')->select('id', 'quiz_id', 'question', 'type', 'points', 'order_index'),
+        ]);
+
+        if (! empty($filters['status'])) {
+            $this->gradingService->whereNeedsReview($query, $filters['status'] === 'ungraded');
+        }
+        if (! empty($filters['quiz_id'])) {
+            $query->where('quiz_id', $filters['quiz_id']);
+        }
+        if ($like = Pagination::like($filters['search'] ?? null)) {
+            $query->where(fn ($q) => $q
+                ->whereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like))
+                ->orWhereHas('quiz', fn ($quiz) => $quiz->where('title', 'like', $like)));
+        }
+
+        Pagination::sort($query, $request, ['completed_at', 'created_at'], 'completed_at', 'asc');
+
+        return $this->successResponse($query->paginate(Pagination::perPage($request)), 'Essay grading queue retrieved');
     }
 
     /**
@@ -605,6 +637,12 @@ class QuizController extends Controller
 
         if (! $this->gradingService->userCanManageQuiz($attempt->quiz, (int) $request->user()->id)) {
             return $this->errorResponse('Access denied. You can only grade quizzes on your own courses.', 403);
+        }
+
+        if ($question->type !== 'essay' || $validated['points_earned'] > (float) $question->points) {
+            throw ValidationException::withMessages([
+                'points_earned' => SetValidationLocale::message('essay_points_invalid', ['max' => (float) $question->points]),
+            ]);
         }
 
         $results = $attempt->results ?? [];
@@ -639,7 +677,7 @@ class QuizController extends Controller
     public function stats(Request $request, Quiz $quiz)
     {
         if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
-            return $this->errorResponse('Access denied. Insufficient permissions.', 403);
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
 
         $stats = [
@@ -663,51 +701,48 @@ class QuizController extends Controller
 
     public function byCourse(Request $request, $courseId)
     {
-        $course = Course::findOrFail($courseId);
         $user = $request->user('sanctum') ?? $request->user();
-        $manager = $this->gradingService->userCanManageQuiz($this->makeCourseQuizStub($course), (int) ($user?->id ?? 0));
-        if (! $manager && ! app(\App\Services\LessonAccessService::class)->studentCourseVisible($user, $course) && $user) {
-            if (\App\Support\RoleHelper::isStudent($user)) {
+        $course = Course::findOrFail($courseId);
+        $manager = $user && $this->gradingService->userCanManageQuiz(
+            Quiz::make(['course_id' => $course->id]),
+            (int) $user->id
+        );
+        if (! $manager) {
+            $manager = app(\App\Services\LessonAccessService::class)->canManageCourse($user, $course);
+        }
+        $query = Quiz::with(['lesson:id,title', 'course:id,language_code,instructor_id'])
+            ->where('course_id', $courseId)
+            ->orderBy('created_at', 'desc');
+        if (! $manager) {
+            if (! $user || ! app(\App\Services\LessonAccessService::class)->isEnrolled($user, $course) || ! $course->isPublished()) {
                 return $this->errorResponse('Course not found', 404);
             }
+            $query->published();
         }
-
-        $quizzes = Quiz::query()
-            ->where('course_id', $courseId)
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        if (! $user || ! app(\App\Services\LessonAccessService::class)->canManageCourse($user, $course)) {
-            $quizzes = $quizzes->map(fn (Quiz $quiz) => \App\Support\CourseOutline::quiz($quiz));
-        } else {
-            $quizzes->load(['lesson:id,title,title_ar,title_en']);
-        }
+        $quizzes = $query->get();
+        TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
+        TranslationApiHelper::presentNestedLoaded($quizzes, $request, $user === null);
 
         return $this->successResponse($quizzes, 'Course quizzes retrieved successfully');
     }
 
-    private function makeCourseQuizStub(Course $course): Quiz
-    {
-        $quiz = new Quiz();
-        $quiz->setRelation('course', $course);
-
-        return $quiz;
-    }
-
     public function byLesson(Request $request, $lessonId)
     {
-        $lesson = \App\Models\Lesson::with('course')->findOrFail($lessonId);
         $user = $request->user('sanctum') ?? $request->user();
-        if (! app(\App\Services\LessonAccessService::class)->canManageCourse($user, $lesson->course)
-            && \App\Support\RoleHelper::isStudent($user)
-            && ! app(\App\Services\LessonAccessService::class)->studentCourseVisible($user, $lesson->course)) {
-            return $this->errorResponse('Course not found', 404);
+        $lesson = \App\Models\Lesson::with('course')->findOrFail($lessonId);
+        $manager = app(\App\Services\LessonAccessService::class)->canManageCourse($user, $lesson->course);
+        if (! $manager && ! app(\App\Services\LessonAccessService::class)->canReadLesson($user, $lesson)) {
+            return $this->errorResponse('Lesson not found', 404);
         }
-
-        $quizzes = Quiz::where('lesson_id', $lessonId)->orderBy('created_at', 'desc')->get();
-        if (! app(\App\Services\LessonAccessService::class)->canManageCourse($user, $lesson->course)) {
-            $quizzes = $quizzes->map(fn (Quiz $quiz) => \App\Support\CourseOutline::quiz($quiz));
+        $query = Quiz::with(['course:id,language_code,instructor_id'])
+            ->where('lesson_id', $lessonId)
+            ->orderBy('created_at', 'desc');
+        if (! $manager) {
+            $query->published();
         }
+        $quizzes = $query->get();
+        TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
+        TranslationApiHelper::presentNestedLoaded($quizzes, $request, $user === null);
 
         return $this->successResponse($quizzes, 'Lesson quizzes retrieved successfully');
     }
@@ -739,7 +774,7 @@ class QuizController extends Controller
 
     public function getAllAttempts(Quiz $quiz)
     {
-        $attempts = $quiz->attempts()->with(['user:id,name,email'])->orderBy('started_at', 'desc')->paginate(15);
+        $attempts = $quiz->attempts()->with(['user:id,name,email'])->orderBy('started_at', 'desc')->paginate(Pagination::perPage(request()));
 
         return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
     }
@@ -754,19 +789,22 @@ class QuizController extends Controller
         }
 
         $validated = $this->validateQuestionPayload($request);
+        $translations = NestedTranslations::pull($validated);
 
+        $validated['question'] = NestedTranslations::defaultText($translations, 'question');
         $question = $quiz->questions()->create($validated);
+        app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
 
         if ($request->has('options') && is_array($request->options)) {
             foreach ($request->options as $index => $optionData) {
-                $question->options()->create([
-                    'option_text' => $optionData['option_text'],
-                    'option_text_ar' => $optionData['option_text_ar'] ?? null,
-                    'option_text_en' => $optionData['option_text_en'] ?? null,
+                $optionTranslations = is_array($optionData['translations'] ?? null) ? $optionData['translations'] : null;
+                $option = $question->options()->create([
+                    'option_text' => NestedTranslations::defaultText($optionTranslations, 'option_text'),
                     'is_correct' => $optionData['is_correct'] ?? false,
                     'order_index' => $optionData['order_index'] ?? ($index + 1),
-                    'explanation' => $optionData['explanation'] ?? null,
+                    'explanation' => NestedTranslations::defaultText($optionTranslations, 'explanation') ?: null,
                 ]);
+                app(TranslationWriteService::class)->syncQuizOption($option, $optionTranslations);
             }
         }
 
@@ -784,19 +822,21 @@ class QuizController extends Controller
         }
 
         $validated = $this->validateQuestionPayload($request, false);
+        $translations = NestedTranslations::pull($validated);
         $question->update($validated);
+        app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
 
         if ($request->has('options') && is_array($request->options)) {
             $question->options()->delete();
             foreach ($request->options as $index => $optionData) {
-                $question->options()->create([
-                    'option_text' => $optionData['option_text'],
-                    'option_text_ar' => $optionData['option_text_ar'] ?? null,
-                    'option_text_en' => $optionData['option_text_en'] ?? null,
+                $optionTranslations = is_array($optionData['translations'] ?? null) ? $optionData['translations'] : null;
+                $option = $question->options()->create([
+                    'option_text' => NestedTranslations::defaultText($optionTranslations, 'option_text'),
                     'is_correct' => $optionData['is_correct'] ?? false,
                     'order_index' => $optionData['order_index'] ?? ($index + 1),
-                    'explanation' => $optionData['explanation'] ?? null,
+                    'explanation' => NestedTranslations::defaultText($optionTranslations, 'explanation') ?: null,
                 ]);
+                app(TranslationWriteService::class)->syncQuizOption($option, $optionTranslations);
             }
         }
 
@@ -824,6 +864,10 @@ class QuizController extends Controller
      */
     public function reorderQuestions(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $validated = $request->validate([
             'order' => 'required|array',
             'order.*' => 'integer|exists:quiz_questions,id',
@@ -838,38 +882,58 @@ class QuizController extends Controller
 
     public function storeOption(Request $request, $questionId)
     {
-        $request->validate([
-            'option_text' => 'required|string|max:500',
+        $validated = $request->validate(array_merge([
+            'option_text' => 'prohibited',
+            'option_text_ar' => 'prohibited',
+            'option_text_en' => 'prohibited',
             'is_correct' => 'required|boolean',
             'order_index' => 'required|integer|min:1',
-            'explanation' => 'nullable|string|max:500',
-        ]);
+            'explanation' => 'prohibited',
+            'explanation_ar' => 'prohibited',
+            'explanation_en' => 'prohibited',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['option_text', 'explanation'], 500, true, ['option_text'])));
 
         $question = QuizQuestion::findOrFail($questionId);
         $question->loadMissing('quiz');
         if (! $this->gradingService->userCanManageQuiz($question->quiz, (int) $request->user()->id)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
-        $option = $question->options()->create($request->only(['option_text', 'is_correct', 'order_index', 'explanation']));
+        $translations = NestedTranslations::pull($validated);
+        $option = $question->options()->create([
+            'option_text' => NestedTranslations::defaultText($translations, 'option_text'),
+            'is_correct' => $validated['is_correct'],
+            'order_index' => $validated['order_index'],
+            'explanation' => NestedTranslations::defaultText($translations, 'explanation') ?: null,
+        ]);
+        app(TranslationWriteService::class)->syncQuizOption($option, $translations);
 
         return $this->successResponse($option, 'Option created successfully', 201);
     }
 
     public function updateOption(Request $request, $optionId)
     {
-        $request->validate([
-            'option_text' => 'required|string|max:500',
+        $validated = $request->validate(array_merge([
+            'option_text' => 'prohibited',
+            'option_text_ar' => 'prohibited',
+            'option_text_en' => 'prohibited',
             'is_correct' => 'required|boolean',
             'order_index' => 'required|integer|min:1',
-            'explanation' => 'nullable|string|max:500',
-        ]);
+            'explanation' => 'prohibited',
+            'explanation_ar' => 'prohibited',
+            'explanation_en' => 'prohibited',
+        ], app(TranslationWriteService::class)->nestedTranslationRules(['option_text', 'explanation'], 500)));
 
         $option = QuizOption::findOrFail($optionId);
         $option->loadMissing('question.quiz');
         if (! $this->gradingService->userCanManageQuiz($option->question->quiz, (int) $request->user()->id)) {
             return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
         }
-        $option->update($request->only(['option_text', 'is_correct', 'order_index', 'explanation']));
+        $translations = NestedTranslations::pull($validated);
+        $option->update([
+            'is_correct' => $validated['is_correct'],
+            'order_index' => $validated['order_index'],
+        ]);
+        app(TranslationWriteService::class)->syncQuizOption($option, $translations);
 
         return $this->successResponse($option, 'Option updated successfully');
     }
@@ -889,8 +953,12 @@ class QuizController extends Controller
     /**
      * Export completed attempts as CSV (admin/teacher).
      */
-    public function exportAttempts(Quiz $quiz)
+    public function exportAttempts(Request $request, Quiz $quiz)
     {
+        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+        }
+
         $attempts = $quiz->attempts()
             ->with('user:id,name,email')
             ->where('status', 'completed')
@@ -940,20 +1008,23 @@ class QuizController extends Controller
     private function validateQuestionPayload(Request $request, bool $requireAll = true): array
     {
         $rules = [
-            'question' => ($requireAll ? 'required' : 'sometimes') . '|string|max:2000',
-            'question_ar' => 'nullable|string|max:2000',
-            'question_en' => 'nullable|string|max:2000',
+            'question' => 'prohibited',
+            'question_ar' => 'prohibited',
+            'question_en' => 'prohibited',
             'type' => ($requireAll ? 'required' : 'sometimes') . '|in:multiple_choice,true_false,fill_blank,essay,matching,ordering,drag_drop',
             'points' => ($requireAll ? 'required' : 'sometimes') . '|numeric|min:0|max:1000',
-            'explanation' => 'nullable|string|max:2000',
-            'explanation_ar' => 'nullable|string|max:2000',
-            'explanation_en' => 'nullable|string|max:2000',
+            'explanation' => 'prohibited',
+            'explanation_ar' => 'prohibited',
+            'explanation_en' => 'prohibited',
             'order_index' => ($requireAll ? 'required' : 'sometimes') . '|integer|min:1',
             'settings' => 'nullable|array',
             'media' => 'nullable|array',
             'is_required' => 'boolean',
         ];
 
-        return $request->validate($rules);
+        return $request->validate(array_merge(
+            $rules,
+            app(TranslationWriteService::class)->nestedTranslationRules(['question', 'explanation'], 2000, $requireAll, ['question']),
+        ));
     }
 }

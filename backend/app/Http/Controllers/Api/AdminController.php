@@ -11,6 +11,7 @@ use App\Models\CourseEnrollment;
 use App\Models\CoursePurchase;
 use App\Models\QuizAttempt;
 use App\Models\LessonProgress;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,10 +48,17 @@ class AdminController extends Controller
                     ->groupBy('pricing_type')
                     ->pluck('count', 'pricing_type'),
                 'total_revenue' => CoursePurchase::where('payment_status', 'completed')->sum('final_amount'),
-                'recent_courses' => Course::with(['instructor:id,name,email'])
-                    ->latest()
-                    ->take(10)
-                    ->get(['id', 'title', 'instructor_id', 'status', 'price', 'created_at']),
+                'recent_courses' => tap(
+                    Course::with(['instructor:id,name,email'])
+                        ->tap(fn ($query) => \App\Support\LocaleListing::constrainCourses($query))
+                        ->latest()
+                        ->take(10)
+                        ->get(['id', 'title', 'instructor_id', 'status', 'price', 'created_at']),
+                    function ($courses) {
+                        \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
+                        \App\Support\TranslationApiHelper::presentCourses($courses, request(), false);
+                    }
+                ),
             ],
 
             // Lesson Statistics
@@ -142,10 +150,10 @@ class AdminController extends Controller
     {
         $query = Course::with([
             'instructor:id,name,email',
-            'educationalStage:id,name,name_ar,name_en',
-            'schoolType:id,name,name_ar,name_en',
-            'level:id,name,name_ar,name_en,level_number',
-            'subject:id,name,name_ar,name_en',
+            'educationalStage:id,name',
+            'schoolType:id,name',
+            'level:id,name,level_number',
+            'subject:id,name',
             'enrollments' => function ($q) {
                 $q->selectRaw('course_id, COUNT(*) as total_enrollments')
                   ->groupBy('course_id');
@@ -157,20 +165,29 @@ class AdminController extends Controller
             }
         ]);
 
+        \App\Support\LocaleListing::constrainCourses($query);
+
         // Apply filters
         $this->applyCourseFilters($query, $request);
 
         // Sorting
         $sortBy = $request->get('sort_by', 'created_at');
         $sortOrder = $request->get('sort_order', 'desc');
-        
-        if (in_array($sortBy, ['title', 'price', 'rating', 'students_count', 'created_at', 'status'])) {
+
+        if ($sortBy === 'title') {
+            \App\Support\LocaleListing::orderByTranslation($query, 'course_translations', 'course_id', 'title', (string) $sortOrder);
+        } elseif (in_array($sortBy, ['price', 'rating', 'students_count', 'created_at', 'status'])) {
             $query->orderBy($sortBy, $sortOrder);
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $courses = $query->paginate($perPage);
+        \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
+        $courses->setCollection(
+            \App\Support\TranslationApiHelper::presentCourses($courses->getCollection(), $request, false)
+        );
+        \App\Support\TranslationApiHelper::presentNestedLoaded($courses, $request, false);
 
         return $this->successResponse($courses, 'All courses retrieved successfully');
     }
@@ -181,8 +198,7 @@ class AdminController extends Controller
     public function getAllUsers(Request $request)
     {
         $query = User::with([
-            'educationalStage:id,name,name_ar,name_en',
-            'school:id,name',
+            'educationalStage:id,name',
             'enrollments' => function ($q) {
                 $q->selectRaw('user_id, COUNT(*) as total_enrollments')
                   ->groupBy('user_id');
@@ -224,7 +240,7 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $users = $query->paginate($perPage);
 
         return $this->successResponse($users, 'All users retrieved successfully');
@@ -271,8 +287,9 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $enrollments = $query->paginate($perPage);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($enrollments, $request, false);
 
         return $this->successResponse($enrollments, 'All enrollments retrieved successfully');
     }
@@ -318,8 +335,9 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $purchases = $query->paginate($perPage);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($purchases, $request, false);
 
         return $this->successResponse($purchases, 'All purchases retrieved successfully');
     }
@@ -366,8 +384,9 @@ class AdminController extends Controller
         }
 
         // Pagination
-        $perPage = min($request->get('per_page', 15), 100);
+        $perPage = Pagination::perPage($request);
         $attempts = $query->paginate($perPage);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($attempts, $request, false);
 
         return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
     }
@@ -437,7 +456,8 @@ class AdminController extends Controller
             ], "Bulk {$validated['action']} operation completed successfully");
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Bulk operation failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Bulk operation failed', 500);
         }
     }
 
@@ -484,7 +504,8 @@ class AdminController extends Controller
             ], "Bulk {$validated['action']} operation completed successfully");
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Bulk operation failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Bulk operation failed', 500);
         }
     }
 
@@ -529,7 +550,8 @@ class AdminController extends Controller
 
             return $this->successResponse([], "System maintenance action '{$validated['action']}' completed successfully");
         } catch (\Exception $e) {
-            return $this->errorResponse('System maintenance failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('System maintenance failed', 500);
         }
     }
 
@@ -574,14 +596,8 @@ class AdminController extends Controller
             $query->whereBetween('price', [$request->min_price, $request->max_price]);
         }
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('title_ar', 'like', "%{$search}%")
-                  ->orWhere('title_en', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
+        if ($request->filled('search')) {
+            \App\Support\LocaleListing::searchAnyTranslation($query, ['title', 'description'], (string) $request->search);
         }
     }
 }

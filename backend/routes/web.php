@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -11,6 +12,9 @@ Route::get('/login', function () {
     return response()->json(['message' => 'Please use API authentication endpoints'], 401);
 })->name('login');
 
-Route::get('/reset-password/{token}', function (string $token) {
-    return redirect('/reset-password?token='.$token);
+Route::get('/reset-password/{token}', function (Request $request, string $token) {
+    return redirect(config('app.dashboard_url').'/reset-password?'.http_build_query([
+        'token' => $token,
+        'email' => (string) $request->query('email', ''),
+    ]));
 })->name('password.reset');

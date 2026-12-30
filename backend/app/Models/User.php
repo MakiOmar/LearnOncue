@@ -27,11 +27,11 @@ class User extends Authenticatable
         'password',
         'role',
         'approval_status',
+        'rejection_reason',
         'language_preference',
         'educational_stage_id',
         'level_id',
         'level_confirmed_year',
-        'school_id',
         'phone',
         'birth_date',
         'profile_image',
@@ -72,11 +72,6 @@ class User extends Authenticatable
     public function level(): BelongsTo
     {
         return $this->belongsTo(Level::class);
-    }
-
-    public function school(): BelongsTo
-    {
-        return $this->belongsTo(School::class);
     }
 
     // Many-to-many relationships for educational stages and subjects
@@ -204,12 +199,7 @@ class User extends Authenticatable
 
     public function scopeAdmins($query)
     {
-        return $query->whereIn('role', ['admin', 'platform_admin', 'school_admin']);
-    }
-
-    public function scopeBySchool($query, $schoolId)
-    {
-        return $query->where('school_id', $schoolId);
+        return $query->whereIn('role', ['admin', 'platform_admin']);
     }
 
     public function scopeByStage($query, $stageId)

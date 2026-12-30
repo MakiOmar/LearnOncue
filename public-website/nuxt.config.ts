@@ -30,15 +30,11 @@ export default defineNuxtConfig({
   },
 
   // CSS Configuration
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/home-redesign.css'],
 
   // App Configuration
   app: {
     head: {
-      htmlAttrs: {
-        dir: 'rtl',
-        lang: 'ar'
-      },
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -101,7 +97,17 @@ export default defineNuxtConfig({
     // Local `nuxt dev` proxies /api and /dashboard. Production Apache/Passenger
     // serves those paths, so the built server must not forward them to localhost.
     routeRules: {
-      ...(process.env.NODE_ENV === 'production' ? {} : {
+      ...(process.env.NODE_ENV === 'production' ? {
+        '/**': {
+          headers: {
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'SAMEORIGIN',
+            'Referrer-Policy': 'strict-origin-when-cross-origin',
+            'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+            'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'
+          }
+        }
+      } : {
         '/api/**': { proxy: 'http://127.0.0.1:8000/api/**' },
         '/dashboard/**': { proxy: 'http://127.0.0.1:5173/dashboard/**' }
       }),
@@ -113,5 +119,19 @@ export default defineNuxtConfig({
   },
 
   // Compatibility settings
-  compatibilityDate: '2024-11-01'
+  compatibilityDate: '2024-11-01',
+
+  hooks: {
+    'pages:extend'(pages) {
+      const englishMirrors = pages
+        .filter((page) => page.path && !page.path.startsWith('/en'))
+        .map((page) => ({
+          ...page,
+          path: page.path === '/' ? '/en' : `/en${page.path}`,
+          name: page.name ? `${String(page.name)}___en` : undefined,
+        }))
+
+      pages.push(...englishMirrors)
+    },
+  },
 })

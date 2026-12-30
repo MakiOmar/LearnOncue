@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,9 +15,10 @@ class Subject extends Model
 
     protected $fillable = [
         'name',
-        'name_ar',
-        'name_en',
         'code',
+        'description',
+        'thumbnail',
+        'thumbnail_alt',
         'category',
         'semester_id',
         'path_id',
@@ -30,6 +32,11 @@ class Subject extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(SubjectTranslation::class);
+    }
+
     public function educationalStage(): BelongsTo
     {
         return $this->belongsTo(EducationalStage::class);
@@ -71,6 +78,16 @@ class Subject extends Model
         return $this->belongsToMany(Level::class, 'subject_levels')
                     ->withPivot('is_required', 'sort_order')
                     ->withTimestamps();
+    }
+
+    public static function countForStageSubquery(): Builder
+    {
+        return static::query()->selectRaw('count(*)')->where(function (Builder $query) {
+            $query->whereColumn('subjects.educational_stage_id', 'educational_stages.id')
+                ->orWhereExists(fn ($pivot) => $pivot->selectRaw('1')->from('subject_educational_stages')
+                    ->whereColumn('subject_educational_stages.subject_id', 'subjects.id')
+                    ->whereColumn('subject_educational_stages.educational_stage_id', 'educational_stages.id'));
+        });
     }
 
     public function educationalStages(): BelongsToMany
@@ -143,6 +160,6 @@ class Subject extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->name_ar : $this->name_en ?? $this->name;
+        return (string) $this->name;
     }
 } 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CoursePurchase;
 use App\Models\Lesson;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -115,7 +116,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Purchase failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Purchase failed', 500);
         }
     }
 
@@ -217,7 +219,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Purchase failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Purchase failed', 500);
         }
     }
 
@@ -229,9 +232,9 @@ class PaymentController extends Controller
         $user = $request->user();
         
         $purchases = CoursePurchase::where('user_id', $user->id)
-            ->with(['course:id,title,title_ar,title_en', 'lesson:id,title,title_ar,title_en'])
+            ->with(['course:id,title', 'lesson:id,title'])
             ->orderBy('purchased_at', 'desc')
-            ->paginate(15);
+            ->paginate(Pagination::perPage($request));
 
         return $this->successResponse($purchases, 'Purchase history retrieved successfully');
     }
@@ -282,8 +285,7 @@ class PaymentController extends Controller
 
         $user = $request->user();
 
-        // Security check: Only allow refunds for user's own purchases
-        if ($purchase->user_id !== $user->id && !$user->is_admin) {
+        if (! \App\Support\RoleHelper::isAdmin($user)) {
             return $this->errorResponse('Access denied', 403);
         }
 
@@ -315,7 +317,7 @@ class PaymentController extends Controller
                 // Remove course enrollment if applicable
                 if ($purchase->course_id) {
                     $purchase->course->enrollments()
-                        ->where('user_id', $user->id)
+                        ->where('user_id', $purchase->user_id)
                         ->update(['status' => 'cancelled']);
                 }
 
@@ -333,7 +335,8 @@ class PaymentController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            return $this->errorResponse('Refund failed: ' . $e->getMessage(), 500);
+            report($e);
+            return $this->errorResponse('Refund failed', 500);
         }
     }
 

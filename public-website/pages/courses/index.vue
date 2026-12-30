@@ -104,7 +104,7 @@
                   :key="level.id"
                   :value="level.id"
                 >
-                  {{ getLocalizedLevelName(level) }}
+                  {{ levelLabel(level) }}
                 </option>
               </select>
             </div>
@@ -232,9 +232,10 @@
             <div v-for="course in paginatedCourses" :key="course.id" class="course-card rounded-2xl">
               <div class="relative">
                 <img
-                  :src="course.thumbnail || '/placeholder-course.svg'"
-                  :alt="course.title"
+                  :src="courseThumbnailSrc(course.thumbnail)"
+                  :alt="courseThumbnailAlt(course)"
                   class="course-card-image"
+                  @error="onCourseThumbnailError"
                 />
                 <div class="absolute top-4 right-4">
                   <span v-if="course.is_featured" class="badge badge-primary">
@@ -278,10 +279,10 @@
                 
                 <div class="mt-4">
                   <NuxtLink 
-                    :to="`/courses/${course.slug}`" 
+                    :to="localePath(`/courses/${course.slug}`)" 
                     class="btn-primary w-full text-center block"
                   >
-                    عرض الدورة
+                    {{ $t('courses.view_course') }}
                   </NuxtLink>
                 </div>
               </div>
@@ -294,16 +295,11 @@
               <div class="flex flex-col md:flex-row md:items-center">
                 <div class="md:w-48 md:flex-shrink-0 mb-4 md:mb-0">
                   <img
-                    v-if="course.thumbnail"
-                    :src="course.thumbnail"
-                    :alt="course.title"
+                    :src="courseThumbnailSrc(course.thumbnail)"
+                    :alt="courseThumbnailAlt(course)"
                     class="w-full h-32 object-cover rounded-lg"
+                    @error="onCourseThumbnailError"
                   />
-                  <div v-else class="w-full h-32 bg-gray-200 rounded-lg flex items-center justify-center">
-                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                    </svg>
-                  </div>
                 </div>
                 
                 <div class="flex-1 md:ml-6">
@@ -345,10 +341,10 @@
                         </span>
                       </div>
                       <NuxtLink 
-                        :to="`/courses/${course.slug}`" 
+                        :to="localePath(`/courses/${course.slug}`)" 
                         class="btn-primary"
                       >
-                        عرض الدورة
+                        {{ $t('courses.view_course') }}
                       </NuxtLink>
                     </div>
                   </div>
@@ -403,22 +399,71 @@
 
 <script setup lang="ts">
 import { getLocalizedLevelName } from '@/utils/levelUtils'
-const { isStudent, init, user } = useAuth()
+const { isStudent, init, user, token } = useAuth()
+
+const { locale: contentLocale } = useContentLocale()
+const { localePath } = useLocalizedRoute()
+
+const levelLabel = (level: any) => getLocalizedLevelName(level, contentLocale.value)
+
+const { t } = useLocale()
 
 // SEO Meta
 useHead({
-  title: 'All Courses - LearnOnCue',
+  title: () => t('courses.all_courses'),
   meta: [
     { name: 'description', content: 'Browse all available courses on LearnOnCue. Find the perfect course for your educational needs.' },
-    { property: 'og:title', content: 'All Courses - LearnOnCue' },
+    { property: 'og:title', content: () => t('courses.all_courses') },
     { property: 'og:description', content: 'Browse all available courses on LearnOnCue. Find the perfect course for your educational needs.' },
     { property: 'og:type', content: 'website' }
   ]
 })
 
+const runtimeConfig = useRuntimeConfig()
+
+const { data: coursesData, pending: coursesPending } = await useAsyncData(
+  () => `catalog-courses-${contentLocale.value}`,
+  async () => {
+    const baseURL = import.meta.server
+      ? runtimeConfig.public.apiServerBase
+      : runtimeConfig.public.apiBase
+  const localeCode = contentLocale.value
+
+    try {
+      const envelope = await $fetch<{ data?: unknown }>(`${baseURL}/courses`, {
+        params: {
+          status: 'published',
+          locale: localeCode,
+          include: 'instructor,subject,educationalStage,level,currency,language',
+          exclude_description: true,
+        },
+        headers: {
+          Accept: 'application/json',
+          'Accept-Language': localeCode,
+          'X-Content-Locale': localeCode,
+          ...( !import.meta.server && token.value ? { Authorization: `Bearer ${token.value}` } : {}),
+        },
+      })
+      const data = envelope?.data as { data?: unknown[] } | unknown[] | undefined
+      if (Array.isArray(data)) {
+        return data
+      }
+      if (data && Array.isArray((data as { data?: unknown[] }).data)) {
+        return (data as { data: unknown[] }).data
+      }
+      return []
+    } catch (error) {
+      console.error('Failed to load courses:', error)
+      return []
+    }
+  },
+  { watch: [contentLocale] },
+)
+
+const courses = computed(() => coursesData.value ?? [])
+const loading = computed(() => coursesPending.value)
+
 // Reactive data
-const loading = ref(true)
-const courses = ref([])
 const subjects = ref([])
 const educationalStages = ref([])
 const levels = ref([])
@@ -512,32 +557,6 @@ const paginatedCourses = computed(() => {
 })
 
 // Methods
-const loadCourses = async () => {
-  try {
-    const api = useApi()
-    
-    // Get current language from localStorage or default to Arabic
-    const currentLanguage = localStorage.getItem('selectedLanguage') || 'ar'
-    
-    const response = await api.get('/courses', {
-      params: {
-        status: 'published',
-        language_code: currentLanguage,
-        include: 'instructor,subject,educationalStage,level,currency,language',
-        exclude_description: true
-      }
-    })
-    // Ensure courses is always an array
-    const data = response.data.data
-    courses.value = Array.isArray(data) ? data : (data?.data ? data.data : [])
-  } catch (error) {
-    console.error('Failed to load courses:', error)
-    courses.value = []
-  } finally {
-    loading.value = false
-  }
-}
-
 const loadSubjects = async () => {
   try {
     const api = useApi()
@@ -648,12 +667,7 @@ onMounted(async () => {
       return
     }
   }
-  await Promise.all([
-    loadCourses(),
-    loadSubjects(),
-    loadEducationalStages(),
-    loadLevels()
-  ])
+  await Promise.all([loadSubjects(), loadEducationalStages(), loadLevels()])
 })
 
 // Watch for route changes

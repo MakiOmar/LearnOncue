@@ -1,0 +1,59 @@
+<template>
+  <div class="min-h-screen bg-slate-50 flex flex-col" :dir="pageDir">
+    <header class="bg-white border-b border-slate-100">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
+        <NuxtLink to="/" class="font-extrabold text-lg text-primary-900">
+          {{ displayBrand || 'LearnOnCue' }}
+        </NuxtLink>
+      </div>
+    </header>
+    <main class="flex-1 flex items-center justify-center px-4 py-16">
+      <div class="text-center max-w-md">
+        <p class="text-6xl font-extrabold text-slate-300 mb-4">{{ statusCode }}</p>
+        <h1 class="text-2xl font-bold text-slate-900 mb-2">
+          {{ $t('errors.page_not_found_title') }}
+        </h1>
+        <p class="text-slate-600 mb-8">
+          {{ $t('errors.page_not_found_message') }}
+        </p>
+        <NuxtLink to="/" class="btn-primary inline-block">
+          {{ $t('errors.go_home') }}
+        </NuxtLink>
+      </div>
+    </main>
+  </div>
+</template>
+
+<script setup lang="ts">
+const props = defineProps<{
+  error: { statusCode?: number; statusMessage?: string }
+}>()
+
+const statusCode = computed(() => props.error?.statusCode ?? 500)
+const route = useRoute()
+const { settings, load } = useSiteSettings()
+const { localeFromPath } = useContentLocale()
+const { setLocale, t } = useLocale()
+
+/** Route-based locale only — stored UI language must not disagree with dir/lang on errors. */
+const errorLocale = computed(() => localeFromPath(route.path))
+setLocale(errorLocale.value)
+
+await load()
+
+const pageDir = computed(() => (errorLocale.value === 'ar' ? 'rtl' : 'ltr'))
+
+const displayBrand = computed(() => settings.value.site_name || '')
+
+useHead({
+  title: () => {
+    const brand = displayBrand.value
+    const notFound = t('errors.page_not_found_title')
+    return brand ? `${notFound} - ${brand}` : notFound
+  },
+  htmlAttrs: {
+    lang: () => errorLocale.value,
+    dir: () => pageDir.value,
+  },
+})
+</script>

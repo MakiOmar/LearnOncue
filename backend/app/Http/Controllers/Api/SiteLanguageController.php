@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetValidationLocale;
 use App\Models\SiteLanguage;
+use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SiteLanguageController extends Controller
 {
@@ -14,9 +18,11 @@ class SiteLanguageController extends Controller
     /**
      * Display a listing of active languages.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $languages = SiteLanguage::getActive();
+        $languages = $request->boolean('all') && RoleHelper::isAdmin($request->user('sanctum'))
+            ? SiteLanguage::withCount('courses')->ordered()->get()
+            : SiteLanguage::getActive();
         
         return $this->successResponse($languages, 'Languages retrieved successfully');
     }
@@ -85,12 +91,14 @@ class SiteLanguageController extends Controller
             'sort_order' => 'integer|min:0',
         ]);
 
-        // If setting as default, unset other defaults
-        if ($validated['is_default'] ?? false) {
-            SiteLanguage::where('is_default', true)->update(['is_default' => false]);
-        }
+        $language = DB::transaction(function () use ($validated) {
+            if ($validated['is_default'] ?? false) {
+                SiteLanguage::where('is_default', true)->update(['is_default' => false]);
+                $validated['is_active'] = true;
+            }
 
-        $language = SiteLanguage::create($validated);
+            return SiteLanguage::create($validated);
+        });
 
         return $this->createdResponse($language, 'Language created successfully');
     }
@@ -110,12 +118,18 @@ class SiteLanguageController extends Controller
             'sort_order' => 'integer|min:0',
         ]);
 
-        // If setting as default, unset other defaults
-        if ($validated['is_default'] ?? false) {
-            SiteLanguage::where('is_default', true)->where('id', '!=', $siteLanguage->id)->update(['is_default' => false]);
+        if ($siteLanguage->is_default && (array_key_exists('is_default', $validated) && ! $validated['is_default'] || array_key_exists('is_active', $validated) && ! $validated['is_active'])) {
+            throw ValidationException::withMessages(['is_default' => SetValidationLocale::message('default_language_locked')]);
         }
 
-        $siteLanguage->update($validated);
+        DB::transaction(function () use ($validated, $siteLanguage) {
+            if ($validated['is_default'] ?? false) {
+                SiteLanguage::where('is_default', true)->where('id', '!=', $siteLanguage->id)->update(['is_default' => false]);
+                $validated['is_active'] = true;
+            }
+
+            $siteLanguage->update($validated);
+        });
 
         return $this->successResponse($siteLanguage, 'Language updated successfully');
     }
@@ -125,6 +139,10 @@ class SiteLanguageController extends Controller
      */
     public function destroy(SiteLanguage $siteLanguage)
     {
+        if ($siteLanguage->is_default) {
+            throw ValidationException::withMessages(['is_default' => SetValidationLocale::message('default_language_locked')]);
+        }
+
         // Check if language is in use
         if ($siteLanguage->courses()->count() > 0) {
             return $this->errorResponse('Cannot delete language that is in use by courses', 422);

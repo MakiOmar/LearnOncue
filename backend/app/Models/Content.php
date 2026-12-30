@@ -14,10 +14,6 @@ class Content extends Model
     protected $table = 'content';
 
     protected $fillable = [
-        'title_ar',
-        'title_en',
-        'description_ar',
-        'description_en',
         'video_url',
         'hosting_type',
         'hosting_provider',
@@ -26,7 +22,6 @@ class Content extends Model
         'semester_id',
         'path_id',
         'teacher_id',
-        'school_id',
         'teaching_language',
         'status',
         'duration',
@@ -38,7 +33,19 @@ class Content extends Model
         'duration' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (Content $content) {
+            // Descriptions live on content_translations and are sanitized on write.
+        });
+    }
+
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(ContentTranslation::class);
+    }
+
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
@@ -67,11 +74,6 @@ class Content extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
-    }
-
-    public function school(): BelongsTo
-    {
-        return $this->belongsTo(School::class);
     }
 
     public function contentTopics(): HasMany
@@ -130,11 +132,6 @@ class Content extends Model
         return $query->where('teacher_id', $teacherId);
     }
 
-    public function scopeBySchool($query, $schoolId)
-    {
-        return $query->where('school_id', $schoolId);
-    }
-
     public function scopeByLanguage($query, $language)
     {
         return $query->where('teaching_language', $language);
@@ -153,12 +150,12 @@ class Content extends Model
     // Accessors
     public function getDisplayTitleAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->title_ar : $this->title_en ?? $this->title_ar;
+        return (string) ($this->title ?? '');
     }
 
     public function getDisplayDescriptionAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en;
+        return $this->description;
     }
 
     public function getFormattedDurationAttribute()

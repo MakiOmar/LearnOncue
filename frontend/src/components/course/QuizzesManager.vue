@@ -1,24 +1,24 @@
 <template>
   <div class="space-y-6">
-    <div class="flex justify-between items-center">
+    <div class="flex flex-wrap justify-between items-center gap-3">
       <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.quizzes') }}</h3>
-      <div class="flex space-x-3">
+      <div class="flex flex-wrap gap-2">
         <button
           @click="generateDemoQuizzes"
           :disabled="generatingDemo"
-          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+          type="button" class="btn-ghost"
           :title="$t('quizzes.generate_demo_tooltip')"
         >
-          <svg class="h-4 w-4 mr-2" :class="{ 'animate-spin': generatingDemo }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="h-4 w-4" :class="{ 'animate-spin': generatingDemo }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
           </svg>
           {{ generatingDemo ? $t('quizzes.generating') : $t('quizzes.generate_demo') }}
         </button>
         <button
           @click="openCreateModal"
-          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center"
+          type="button" class="btn-secondary"
         >
-          <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
           </svg>
           {{ $t('courses.add_quiz') }}
@@ -40,7 +40,7 @@
       <p class="mt-2 text-sm text-gray-500">{{ $t('quizzes.no_quizzes_yet') }}</p>
       <button
         @click="openCreateModal"
-        class="mt-4 text-primary-600 hover:text-primary-700 text-sm font-medium"
+        type="button" class="btn-secondary mt-4"
       >
         {{ $t('quizzes.add_first_quiz') }}
       </button>
@@ -189,8 +189,23 @@
                 v-model="quizForm.title"
                 type="text"
                 required
+                dir="rtl"
+                lang="ar"
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 :placeholder="$t('quizzes.title_placeholder')"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('courses.title_en', 'Title (English)') }}
+              </label>
+              <input
+                v-model="quizForm.title_en"
+                type="text"
+                dir="ltr"
+                lang="en"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -201,8 +216,23 @@
               <textarea
                 v-model="quizForm.description"
                 rows="3"
+                dir="rtl"
+                lang="ar"
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 :placeholder="$t('quizzes.description_placeholder')"
+              ></textarea>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                {{ $t('courses.description_en', 'Description (English)') }}
+              </label>
+              <textarea
+                v-model="quizForm.description_en"
+                rows="2"
+                dir="ltr"
+                lang="en"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               ></textarea>
             </div>
 
@@ -420,8 +450,22 @@
                     <textarea
                       v-model="question.question"
                       rows="2"
+                      dir="rtl"
+                      lang="ar"
                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                       :placeholder="$t('quizzes.question_text_placeholder')"
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">
+                      {{ $t('quizzes.question_text') }} (EN)
+                    </label>
+                    <textarea
+                      v-model="question.question_en"
+                      rows="2"
+                      dir="ltr"
+                      lang="en"
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     ></textarea>
                   </div>
 
@@ -533,8 +577,18 @@
                         <input
                           v-model="option.option_text"
                           type="text"
+                          dir="rtl"
+                          lang="ar"
                           class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                           :placeholder="$t('quizzes.option_text_placeholder', { number: oIndex + 1 })"
+                        />
+                        <input
+                          v-model="option.option_text_en"
+                          type="text"
+                          dir="ltr"
+                          lang="en"
+                          class="flex-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          placeholder="EN"
                         />
                         <button
                           v-if="question.type === 'multiple_choice' && question.options.length > 2"
@@ -655,6 +709,14 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { quizzesAPI } from '@/services/api'
+import {
+  omitKeys,
+  quizOptionTranslationsPayload,
+  quizQuestionTranslationsPayload,
+  quizTranslationsPayload,
+  translationField,
+} from '@/utils/translationPayload'
+import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 import Swal from 'sweetalert2'
 import QuizMarksSummary from '@/components/quiz/QuizMarksSummary.vue'
 import QuizPreview from '@/components/quiz/QuizPreview.vue'
@@ -674,7 +736,9 @@ const generatingDemo = ref(false)
 
 const quizForm = ref({
   title: '',
+  title_en: '',
   description: '',
+  description_en: '',
   type: 'practice',
   time_limit_minutes: null,
   max_attempts: -1,
@@ -765,7 +829,9 @@ const openCreateModal = () => {
   activeModalTab.value = 'info'
   quizForm.value = {
     title: '',
+    title_en: '',
     description: '',
+    description_en: '',
     type: 'practice',
     time_limit_minutes: null,
     max_attempts: -1,
@@ -786,15 +852,17 @@ const openCreateModal = () => {
 const addQuestion = () => {
   quizForm.value.questions.push({
     question: '',
+    question_en: '',
     type: 'multiple_choice',
     points: 10,
     explanation: '',
+    explanation_en: '',
     settings: {},
     options: [
-      { option_text: '', is_correct: true, order_index: 1 },
-      { option_text: '', is_correct: false, order_index: 2 },
-      { option_text: '', is_correct: false, order_index: 3 },
-      { option_text: '', is_correct: false, order_index: 4 }
+      { option_text: '', option_text_en: '', is_correct: true, order_index: 1 },
+      { option_text: '', option_text_en: '', is_correct: false, order_index: 2 },
+      { option_text: '', option_text_en: '', is_correct: false, order_index: 3 },
+      { option_text: '', option_text_en: '', is_correct: false, order_index: 4 }
     ],
     order_index: quizForm.value.questions.length + 1
   })
@@ -812,6 +880,7 @@ const addOption = (questionIndex: number) => {
   const question = quizForm.value.questions[questionIndex]
   question.options.push({
     option_text: '',
+    option_text_en: '',
     is_correct: false,
     order_index: question.options.length + 1
   })
@@ -851,8 +920,10 @@ const editQuiz = async (quiz: any) => {
     const questions = questionsResponse.data?.data || questionsResponse.data || []
     
     quizForm.value = {
-      title: quizData.title || '',
-      description: quizData.description || '',
+      title: translationField(quizData, 'ar', 'title') || quizData.title || '',
+      title_en: translationField(quizData, 'en', 'title'),
+      description: translationField(quizData, 'ar', 'description') || quizData.description || '',
+      description_en: translationField(quizData, 'en', 'description'),
       type: quizData.type || 'practice',
       time_limit_minutes: quizData.time_limit_minutes,
       max_attempts: quizData.max_attempts ?? -1,
@@ -865,11 +936,17 @@ const editQuiz = async (quiz: any) => {
       status: quizData.status || 'draft',
       settings: quizData.settings || {},
       questions: questions.map((q: any) => ({
-        question: q.question || '',
+        question: translationField(q, 'ar', 'question') || q.question || '',
+        question_en: translationField(q, 'en', 'question'),
         type: q.type || 'multiple_choice',
         points: q.points || 10,
-        explanation: q.explanation || '',
-        options: q.options || [],
+        explanation: translationField(q, 'ar', 'explanation') || q.explanation || '',
+        explanation_en: translationField(q, 'en', 'explanation'),
+        options: (q.options || []).map((o: any) => ({
+          ...o,
+          option_text: translationField(o, 'ar', 'option_text') || o.option_text || '',
+          option_text_en: translationField(o, 'en', 'option_text'),
+        })),
         order_index: q.order_index || 0
       }))
     }
@@ -881,10 +958,6 @@ const editQuiz = async (quiz: any) => {
       icon: 'error',
       title: t('common.error'),
       text: t('quizzes.error_loading'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   }
 }
@@ -899,9 +972,11 @@ const saveQuiz = async () => {
   saving.value = true
   try {
     const { questions, ...quizData } = quizForm.value
+    const translations = quizTranslationsPayload(quizForm.value, activeSiteLocaleCodes())
     const data = {
-      ...quizData,
-      course_id: props.courseId
+      ...omitKeys(quizData as Record<string, unknown>, ['title', 'title_en', 'description', 'description_en']),
+      course_id: props.courseId,
+      ...(translations ? { translations } : {}),
     }
 
     let quizId: number
@@ -920,14 +995,21 @@ const saveQuiz = async () => {
       for (let i = 0; i < questions.length; i++) {
         const questionData = questions[i]
         const { options, id: questionId, ...qData } = questionData
+        const questionTranslations = quizQuestionTranslationsPayload(questionData, activeSiteLocaleCodes())
         const payload = {
-          ...qData,
+          ...omitKeys(qData as Record<string, unknown>, ['question', 'question_en', 'explanation', 'explanation_en']),
           order_index: i + 1,
-          options: (options || []).map((o: any, j: number) => ({
-            ...o,
-            order_index: j + 1,
-            is_correct: questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
-          })),
+          ...(questionTranslations ? { translations: questionTranslations } : {}),
+          options: (options || []).map((o: any, j: number) => {
+            const optionTranslations = quizOptionTranslationsPayload(o, activeSiteLocaleCodes())
+            return {
+              ...omitKeys(o as Record<string, unknown>, ['option_text', 'option_text_en', 'explanation', 'explanation_en']),
+              order_index: j + 1,
+              is_correct:
+                questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
+              ...(optionTranslations ? { translations: optionTranslations } : {}),
+            }
+          }),
         }
 
         try {
@@ -961,10 +1043,6 @@ const saveQuiz = async () => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.error_saving'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   } finally {
     saving.value = false
@@ -979,11 +1057,6 @@ const generateDemoQuizzes = async () => {
     showCancelButton: true,
     confirmButtonText: t('quizzes.generate_demo_confirm'),
     cancelButtonText: t('common.cancel'),
-    customClass: {
-      confirmButton: 'swal2-confirm-custom',
-      cancelButton: 'swal2-cancel-custom'
-    },
-    buttonsStyling: false
   })
 
   if (!result.isConfirmed) return
@@ -1154,8 +1227,6 @@ const generateDemoQuizzes = async () => {
     for (const quizData of demoQuizzes) {
       try {
         const quizResponse = await api.post(`/courses/${props.courseId}/quizzes`, {
-          title: quizData.title,
-          description: quizData.description,
           type: quizData.type,
           course_id: props.courseId,
           time_limit_minutes: quizData.time_limit_minutes,
@@ -1166,7 +1237,8 @@ const generateDemoQuizzes = async () => {
           show_correct_answers: quizData.show_correct_answers,
           show_explanations: quizData.show_explanations,
           allow_review: quizData.allow_review,
-          status: quizData.status
+          status: quizData.status,
+          translations: quizTranslationsPayload(quizData),
         })
 
         const quizId = quizResponse.data?.data?.id || quizResponse.data?.id
@@ -1175,26 +1247,17 @@ const generateDemoQuizzes = async () => {
           for (let i = 0; i < quizData.questions.length; i++) {
             const questionData = quizData.questions[i]
             try {
-              const questionResponse = await api.post(`/quizzes/${quizId}/questions`, {
-                question: questionData.question,
+              await api.post(`/quizzes/${quizId}/questions`, {
                 type: questionData.type,
                 points: questionData.points,
-                explanation: questionData.explanation,
-                order_index: i + 1
+                order_index: i + 1,
+                translations: quizQuestionTranslationsPayload(questionData),
+                options: (questionData.options || []).map((optionData: any, j: number) => ({
+                  is_correct: optionData.is_correct,
+                  order_index: j + 1,
+                  translations: quizOptionTranslationsPayload(optionData),
+                })),
               })
-
-              const questionId = questionResponse.data?.data?.id || questionResponse.data?.id
-
-              if (questionId && questionData.options) {
-                for (let j = 0; j < questionData.options.length; j++) {
-                  const optionData = questionData.options[j]
-                  await api.post(`/quiz-questions/${questionId}/options`, {
-                    option_text: optionData.option_text,
-                    is_correct: optionData.is_correct,
-                    order_index: j + 1
-                  })
-                }
-              }
             } catch (error) {
               console.error('Failed to create question:', questionData.question, error)
             }
@@ -1213,10 +1276,6 @@ const generateDemoQuizzes = async () => {
       icon: 'success',
       title: t('quizzes.demo_generated_title'),
       text: t('quizzes.demo_generated_text', { count: successCount }),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   } catch (error: any) {
     console.error('Failed to generate demo quizzes:', error)
@@ -1224,10 +1283,6 @@ const generateDemoQuizzes = async () => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.demo_generation_failed'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   } finally {
     generatingDemo.value = false
@@ -1236,17 +1291,14 @@ const generateDemoQuizzes = async () => {
 
 const confirmDeleteQuiz = async (quiz: any) => {
   const result = await Swal.fire({
-    title: t('common.confirm'),
+    title: t('common.delete_named', { name: quiz.title }),
     text: t('quizzes.delete_confirm', { title: quiz.title }),
+    focusCancel: true,
+    customClass: { confirmButton: 'swal-confirm-delete' },
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: t('common.delete'),
     cancelButtonText: t('common.cancel'),
-    customClass: {
-      confirmButton: 'swal2-confirm-custom',
-      cancelButton: 'swal2-cancel-custom'
-    },
-    buttonsStyling: false
   })
 
   if (!result.isConfirmed) return
@@ -1271,10 +1323,6 @@ const confirmDeleteQuiz = async (quiz: any) => {
       icon: 'error',
       title: t('common.error'),
       text: error.response?.data?.message || t('quizzes.error_deleting'),
-      customClass: {
-        confirmButton: 'swal2-confirm-custom'
-      },
-      buttonsStyling: false
     })
   }
 }

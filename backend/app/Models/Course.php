@@ -14,13 +14,10 @@ class Course extends Model
 
     protected $fillable = [
         'title',
-        'title_ar',
-        'title_en',
         'description',
-        'description_ar',
-        'description_en',
         'slug',
         'thumbnail',
+        'thumbnail_alt',
         'cover_image',
         'instructor_id',
         'educational_stage_id',
@@ -75,6 +72,26 @@ class Course extends Model
 
     protected $appends = ['html_description', 'clean_learning_objectives', 'clean_prerequisites'];
 
+    protected static function booted(): void
+    {
+        static::saving(function (Course $course) {
+            foreach (['description', 'certificate_template'] as $field) {
+                if (is_string($course->{$field})) {
+                    $course->{$field} = \App\Support\HtmlSanitizer::sanitize($course->{$field});
+                }
+            }
+            if (is_array($course->learning_objectives)) {
+                $course->learning_objectives = \App\Support\HtmlSanitizer::sanitizeList($course->learning_objectives);
+            }
+            if (is_array($course->prerequisites)) {
+                $course->prerequisites = \App\Support\HtmlSanitizer::sanitizeList($course->prerequisites);
+            }
+            if (is_array($course->faqs)) {
+                $course->faqs = \App\Support\HtmlSanitizer::sanitizeFaqs($course->faqs);
+            }
+        });
+    }
+
     // Relationships
     public function instructor(): BelongsTo
     {
@@ -104,6 +121,11 @@ class Course extends Model
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);
+    }
+
+    public function translations(): HasMany
+    {
+        return $this->hasMany(CourseTranslation::class);
     }
 
     public function lessons(): HasMany
@@ -151,6 +173,33 @@ class Course extends Model
         return $query->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
+    }
+
+    public function scopePubliclyListed($query)
+    {
+        return $query->published()->whereHas('instructor', function ($instructor) {
+            $instructor->whereIn('role', ['teacher', 'school_teacher'])
+                ->where('approval_status', 'approved')
+                ->where('is_active', true);
+        });
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
+    }
+
+    public function isPubliclyListed(): bool
+    {
+        $this->loadMissing('instructor');
+
+        return $this->isPublished()
+            && $this->instructor
+            && in_array($this->instructor->role, ['teacher', 'school_teacher'], true)
+            && $this->instructor->approval_status === 'approved'
+            && (bool) $this->instructor->is_active;
     }
 
     public function scopeFeatured($query)
@@ -220,37 +269,19 @@ class Course extends Model
     // Accessors
     public function getDisplayTitleAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->title_ar : $this->title_en ?? $this->title;
+        return (string) $this->title;
     }
 
     public function getDisplayDescriptionAttribute()
     {
-        $description = app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en ?? $this->description;
-        
-        // If the description contains HTML entities, decode them
-        if ($description && (strpos($description, '&lt;') !== false || strpos($description, '&gt;') !== false)) {
-            $description = html_entity_decode($description, ENT_QUOTES, 'UTF-8');
-        }
-        
-        return $description;
+        $description = $this->description;
+
+        return \App\Support\HtmlSanitizer::sanitize($description);
     }
 
     public function getHtmlDescriptionAttribute()
     {
-        $description = $this->getDisplayDescriptionAttribute();
-        
-        // Ensure HTML is properly formatted and not double-escaped
-        if ($description) {
-            // If it contains HTML entities, decode them
-            if (strpos($description, '&lt;') !== false || strpos($description, '&gt;') !== false) {
-                $description = html_entity_decode($description, ENT_QUOTES, 'UTF-8');
-            }
-            
-            // Clean up any double-encoded entities
-            $description = str_replace(['&amp;lt;', '&amp;gt;', '&amp;amp;'], ['&lt;', '&gt;', '&amp;'], $description);
-        }
-        
-        return $description;
+        return $this->getDisplayDescriptionAttribute();
     }
 
     public function getCleanLearningObjectivesAttribute()
@@ -259,12 +290,7 @@ class Course extends Model
             return [];
         }
         
-        return array_map(function($objective) {
-            if (is_string($objective) && (strpos($objective, '&lt;') !== false || strpos($objective, '&gt;') !== false)) {
-                return html_entity_decode($objective, ENT_QUOTES, 'UTF-8');
-            }
-            return $objective;
-        }, $this->learning_objectives);
+        return \App\Support\HtmlSanitizer::sanitizeList($this->learning_objectives);
     }
 
     public function getCleanPrerequisitesAttribute()
@@ -273,12 +299,7 @@ class Course extends Model
             return [];
         }
         
-        return array_map(function($prerequisite) {
-            if (is_string($prerequisite) && (strpos($prerequisite, '&lt;') !== false || strpos($prerequisite, '&gt;') !== false)) {
-                return html_entity_decode($prerequisite, ENT_QUOTES, 'UTF-8');
-            }
-            return $prerequisite;
-        }, $this->prerequisites);
+        return \App\Support\HtmlSanitizer::sanitizeList($this->prerequisites);
     }
 
     public function getFinalPriceAttribute()

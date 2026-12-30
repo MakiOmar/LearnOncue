@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
       <div class="flex justify-center">
-        <NuxtLink to="/" class="flex items-center gap-2">
+        <NuxtLink :to="localePath('/')" class="flex items-center gap-2">
           <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold" :style="{ background: brandPrimary }">
             {{ brandName.charAt(0) }}
           </div>
@@ -14,7 +14,7 @@
       </h2>
       <p class="mt-2 text-center text-sm text-gray-600">
         {{ $t('auth.or') }}
-        <NuxtLink to="/register" class="font-medium text-primary-600 hover:text-primary-500">
+        <NuxtLink :to="localePath('/register')" class="font-medium text-primary-600 hover:text-primary-500">
           {{ $t('auth.create_new_account') }}
         </NuxtLink>
       </p>
@@ -24,6 +24,9 @@
       <div class="bg-white py-8 px-4 shadow-sm border border-slate-100 sm:rounded-2xl sm:px-10">
         <p v-if="route.query.session === 'replaced'" class="mb-4 text-sm text-amber-700">{{ $t('session.replaced') }}</p>
         <form @submit.prevent="handleLogin" class="space-y-6">
+          <p v-if="errors.general" class="rounded-lg border border-error-200 bg-error-50 px-3 py-2 text-sm text-error-700" role="alert">
+            {{ errors.general }}
+          </p>
           <!-- Email -->
           <div>
             <label for="email" class="block text-sm font-medium text-gray-700">
@@ -111,7 +114,7 @@
             </div>
 
             <div class="text-sm">
-              <NuxtLink to="/forgot-password" class="font-medium text-primary-600 hover:text-primary-500">
+              <NuxtLink :to="localePath('/forgot-password')" class="font-medium text-primary-600 hover:text-primary-500">
                 {{ $t('auth.forgot_password') }}
               </NuxtLink>
             </div>
@@ -182,9 +185,11 @@
 </template>
 
 <script setup lang="ts">
+const { t } = useLocale()
+
 // SEO Meta
 useHead({
-  title: 'Sign In - LearnOnCue',
+  title: () => t('auth.login'),
   meta: [
     { name: 'description', content: 'Sign in to your LearnOnCue account to access your courses and learning materials.' },
     { robots: 'noindex, nofollow' }
@@ -192,6 +197,7 @@ useHead({
 })
 
 const route = useRoute()
+const { localePath } = useLocalizedRoute()
 const { brandName, settings } = useSiteSettings()
 const brandPrimary = computed(() => settings.value.primary_color || '#1E1B4B')
 

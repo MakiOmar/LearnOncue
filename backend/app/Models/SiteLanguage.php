@@ -10,6 +10,12 @@ class SiteLanguage extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Support\ActiveSiteLocales::flush());
+        static::deleted(fn () => \App\Support\ActiveSiteLocales::flush());
+    }
+
     protected $fillable = [
         'code',
         'name',

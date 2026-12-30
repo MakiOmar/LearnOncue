@@ -21,8 +21,8 @@ export const defaultLocale: Locale = 'ar'
 
 // Get the stored locale or default to English
 const getStoredLocale = (): Locale => {
-  const stored = localStorage.getItem('locale')
-  return (stored as Locale) || defaultLocale
+  const stored = localStorage.getItem('selectedLanguage') || localStorage.getItem('locale')
+  return stored === 'en' || stored === 'ar' ? stored : defaultLocale
 }
 
 // Set the document direction based on locale
@@ -38,7 +38,9 @@ setDocumentDirection(getStoredLocale())
 export const i18n = createI18n({
   legacy: false, // Use Composition API
   locale: getStoredLocale(),
-  fallbackLocale: defaultLocale,
+  fallbackLocale: 'en',
+  missingWarn: false,
+  fallbackWarn: false,
   messages: {
     en,
     ar
@@ -49,6 +51,7 @@ export const i18n = createI18n({
 export const setLocale = (locale: Locale) => {
   i18n.global.locale.value = locale
   localStorage.setItem('locale', locale)
+  localStorage.setItem('selectedLanguage', locale)
   setDocumentDirection(locale)
 }
 

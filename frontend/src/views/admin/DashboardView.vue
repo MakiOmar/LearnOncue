@@ -1,306 +1,170 @@
 <template>
   <div>
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('dashboard.welcome') }} {{ $t('roles.admin') }}</h1>
-      <p class="mt-2 text-secondary-600">{{ $t('dashboard.welcome') }} {{ authStore.user?.name || $t('roles.admin') }}!</p>
-    </div>
+    <PageHeader :title="$t('navigation.dashboard')" :subtitle="$t('dashboard.welcome_line', { name: authStore.user?.name || $t('roles.admin') })" />
 
-    <!-- Loading State -->
-    <div v-if="loading" class="flex justify-center items-center py-12">
-      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      <span class="ml-3 text-secondary-600">{{ $t('common.loading') }}...</span>
-    </div>
-
-    <!-- Stats Grid -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      <!-- Users -->
-      <div class="card">
-        <div class="flex items-center">
-          <div class="flex-shrink-0">
-            <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center">
-              <svg class="h-6 w-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
-              </svg>
-            </div>
-          </div>
-          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
-            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.total_users') }}</p>
-            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_users || 0 }}</p>
-            <p class="text-xs text-secondary-500">{{ stats.total_students || 0 }} {{ $t('dashboard.students') }}, {{ stats.total_teachers || 0 }} {{ $t('dashboard.teachers') }}</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Courses -->
-      <div class="card">
-        <div class="flex items-center">
-          <div class="flex-shrink-0">
-            <div class="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-              </svg>
-            </div>
-          </div>
-          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
-            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.total_courses') }}</p>
-            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_courses || 0 }}</p>
-            <p class="text-xs text-secondary-500">{{ stats.total_lessons || 0 }} {{ $t('dashboard.lessons') }}, {{ stats.total_quizzes || 0 }} {{ $t('dashboard.quizzes') }}</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Media & Live Lessons -->
-      <div class="card">
-        <div class="flex items-center">
-          <div class="flex-shrink-0">
-            <div class="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <svg class="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-              </svg>
-            </div>
-          </div>
-          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
-            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.media_library') }}</p>
-            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_media || 0 }}</p>
-            <p class="text-xs text-secondary-500">{{ stats.total_live_lessons || 0 }} {{ $t('dashboard.live_lessons') }}</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Educational Data -->
-      <div class="card">
-        <div class="flex items-center">
-          <div class="flex-shrink-0">
-            <div class="h-12 w-12 bg-purple-100 rounded-lg flex items-center justify-center">
-              <svg class="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-              </svg>
-            </div>
-          </div>
-          <div :class="{ 'mr-4 ml-0': isRTL, 'ml-4': !isRTL }">
-            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.educational_data') }}</p>
-            <p class="text-2xl font-semibold text-secondary-900">{{ stats.total_subjects || 0 }}</p>
-            <p class="text-xs text-secondary-500">{{ stats.total_stages || 0 }} {{ $t('dashboard.stages') }}</p>
-          </div>
-        </div>
+    <div v-if="loading" role="status" :aria-label="$t('ui.loading')" class="space-y-6">
+      <Skeleton h="72px" rounded="rounded-lg" />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Skeleton v-for="n in 4" :key="n" h="140px" rounded="rounded-lg" />
       </div>
     </div>
 
-    <!-- Quick Actions and Recent Activity -->
-    <div v-if="!loading" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      <div class="card">
-        <h3 class="text-lg font-semibold text-secondary-900 mb-6">{{ $t('dashboard.quick_actions') }}</h3>
-        <div class="space-y-3">
-          <router-link
-            to="/admin/users"
-            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
-          >
-            <div class="h-10 w-10 bg-primary-100 rounded-lg flex items-center justify-center group-hover:bg-primary-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
-              <svg class="h-5 w-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-medium text-secondary-900">{{ $t('users.user_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('users.user_management') }}</p>
-            </div>
-          </router-link>
-
-          <router-link
-            to="/admin/educational-stages"
-            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
-          >
-            <div class="h-10 w-10 bg-blue-100 rounded-lg flex items-center justify-center group-hover:bg-blue-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
-              <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-medium text-secondary-900">{{ $t('educational_stages.stage_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('educational_stages.stage_management') }}</p>
-            </div>
-          </router-link>
-
-          <router-link
-            to="/admin/subjects"
-            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
-          >
-            <div class="h-10 w-10 bg-green-100 rounded-lg flex items-center justify-center group-hover:bg-green-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
-              <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-medium text-secondary-900">{{ $t('subjects.subject_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('subjects.subject_management') }}</p>
-            </div>
-          </router-link>
-
-          <router-link
-            to="/admin/courses"
-            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
-          >
-            <div class="h-10 w-10 bg-purple-100 rounded-lg flex items-center justify-center group-hover:bg-purple-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
-              <svg class="h-5 w-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-medium text-secondary-900">{{ $t('courses.course_management') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('courses.manage_courses') }}</p>
-            </div>
-          </router-link>
-
-          <router-link
-            to="/admin/media"
-            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
-          >
-            <div class="h-10 w-10 bg-indigo-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
-              <svg class="h-5 w-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-medium text-secondary-900">{{ $t('media.media_library') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('media.manage_files') }}</p>
-            </div>
-          </router-link>
-
-          <router-link
-            to="/admin/live-lessons"
-            class="flex items-center p-4 rounded-lg border border-secondary-200 hover:bg-secondary-50 transition-colors duration-200 group"
-          >
-            <div class="h-10 w-10 bg-red-100 rounded-lg flex items-center justify-center group-hover:bg-red-200 transition-colors" :class="{ 'ml-4 mr-0': isRTL, 'mr-4': !isRTL }">
-              <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-              </svg>
-            </div>
-            <div>
-              <p class="font-medium text-secondary-900">{{ $t('live_lessons.live_lessons') }}</p>
-              <p class="text-sm text-secondary-600">{{ $t('live_lessons.manage_sessions') }}</p>
-            </div>
-          </router-link>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="text-lg font-semibold text-secondary-900 mb-6">{{ $t('dashboard.recent_activity') }}</h3>
-        <div class="space-y-4">
-          <div v-for="activity in recentActivity" :key="activity.id" class="flex items-start" :class="{ 'space-x-reverse space-x-3': isRTL, 'space-x-3': !isRTL }">
-            <div class="flex-shrink-0">
-              <div class="h-8 w-8 bg-secondary-100 rounded-full flex items-center justify-center">
-                <svg class="h-4 w-4 text-secondary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-sm text-secondary-900">{{ activity.message }}</p>
-              <p class="text-xs text-secondary-500 mt-1">{{ activity.time }}</p>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div v-else-if="statsError" class="panel">
+      <ErrorState :message="$t('dashboard.stats_load_error')" @retry="loadStats" />
     </div>
 
+    <div v-else class="space-y-6">
+      <section :aria-label="$t('dashboard.attention')">
+        <p v-if="!attentionTotal" class="flex items-center gap-2 rounded-control border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+          <CheckCircleIcon class="h-5 w-5 shrink-0" aria-hidden="true" />{{ $t('dashboard.all_clear') }}
+        </p>
+        <ul v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <li v-for="item in attention" :key="item.key">
+            <router-link
+              :to="item.to"
+              class="flex min-h-14 items-center gap-3 rounded-control border px-4 py-3 transition-colors"
+              :class="item.count ? 'border-amber-200 bg-amber-50 hover:bg-amber-100' : 'border-slate-200 bg-white hover:bg-slate-50'"
+            >
+              <component :is="item.icon" class="h-5 w-5 shrink-0" :class="item.count ? 'text-amber-700' : 'text-slate-500'" aria-hidden="true" />
+              <span class="min-w-0 flex-1 text-sm font-medium text-slate-900">{{ item.label }}</span>
+              <span class="text-lg font-bold tabular-nums" :class="item.count ? 'text-amber-900' : 'text-slate-600'">{{ formatNumber(item.count) }}</span>
+            </router-link>
+          </li>
+        </ul>
+      </section>
+
+      <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article v-for="card in cards" :key="card.key" class="card flex min-w-0 flex-col">
+          <router-link :to="card.to" class="group -m-2 rounded-control p-2 hover:bg-slate-50">
+            <span class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-slate-600">{{ card.label }}</span>
+              <component :is="card.icon" class="h-5 w-5 text-primary-700" aria-hidden="true" />
+            </span>
+            <span class="mt-1 block text-3xl font-bold tabular-nums text-slate-900 group-hover:text-primary-800">{{ formatNumber(card.value) }}</span>
+          </router-link>
+          <p class="mt-2 flex items-center gap-1 text-xs" :class="card.delta ? 'text-emerald-700' : 'text-slate-600'">
+            <ArrowTrendingUpIcon v-if="card.delta" class="h-4 w-4" aria-hidden="true" />
+            {{ card.delta ? $t('dashboard.delta', { count: `\u2066+${formatNumber(card.delta)}\u2069` }) : $t('dashboard.no_delta') }}
+          </p>
+          <div class="mt-auto flex flex-wrap gap-x-3 pt-2 text-xs text-slate-600">
+            <template v-for="detail in card.details" :key="detail.label">
+              <router-link v-if="detail.to" :to="detail.to" class="inline-flex min-h-10 items-center underline-offset-2 hover:text-primary-800 hover:underline">{{ detail.label }}</router-link>
+              <span v-else class="inline-flex min-h-10 items-center">{{ detail.label }}</span>
+            </template>
+          </div>
+        </article>
+      </section>
+
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <TrendChart :title="$t('dashboard.enrollments')" :points="stats.series?.enrollments || []" />
+        <TrendChart :title="$t('dashboard.revenue')" :points="stats.series?.revenue || []" :format="(value) => formatCurrency(value, stats.currency)" />
+      </div>
+
+      <section>
+        <h2 class="mb-3 text-base font-semibold text-slate-900">{{ $t('dashboard.quick_actions') }}</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <router-link v-for="link in shortcuts" :key="link.to" :to="link.to" class="panel flex min-w-0 items-center gap-3 p-4 transition-colors hover:border-primary-300 hover:bg-primary-50">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary-50 text-primary-700">
+              <component :is="link.icon" class="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-semibold text-slate-900">{{ link.title }}</span>
+              <span class="block truncate text-xs text-slate-600">{{ link.hint }}</span>
+            </span>
+          </router-link>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { RouteLocationRaw } from 'vue-router'
+import {
+  AcademicCapIcon, ArrowTrendingUpIcon, BookOpenIcon, CheckCircleIcon, ClipboardDocumentCheckIcon, Cog6ToothIcon, CreditCardIcon,
+  DocumentTextIcon, PencilSquareIcon, PhotoIcon, RectangleStackIcon, UsersIcon,
+} from '@heroicons/vue/24/outline'
+import TrendChart from '@/components/admin/TrendChart.vue'
+import ErrorState from '@/components/base/ErrorState.vue'
+import PageHeader from '@/components/base/PageHeader.vue'
+import Skeleton from '@/components/base/Skeleton.vue'
+import { useQueueCounts } from '@/composables/useQueueReview'
+import { dashboardAPI } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
-import { useLanguage } from '@/composables/useLanguage'
-import { optimizedApiService, parallelDataLoaders } from '@/services/optimizedApi'
-import { useToast } from '@/composables/useToast'
+import { formatBytes, formatCurrency, formatNumber } from '@/utils/format'
 
 const { t } = useI18n()
-const { isRTL } = useLanguage()
-
 const authStore = useAuthStore()
-const { showToast } = useToast()
+const queueCounts = useQueueCounts()
 
-const loading = ref(false)
-const stats = ref({
-  total_users: 0,
-  total_students: 0,
-  total_teachers: 0,
-  total_admins: 0,
-  total_content: 0,
-  total_courses: 0,
-  total_lessons: 0,
-  total_quizzes: 0,
-  total_media: 0,
-  total_live_lessons: 0,
-  total_stages: 0,
-  total_subjects: 0
+const loading = ref(true)
+const statsError = ref(false)
+const stats = ref<Record<string, any>>({})
+
+const n = (key: string) => Number(stats.value[key]) || 0
+const count = (key: string, label: string) => `${formatNumber(n(key))} ${t(label)}`
+
+const attention = computed(() => [
+  { key: 'teachers', label: t('navigation.teacher_approvals'), count: n('pending_teacher_approvals'), icon: ClipboardDocumentCheckIcon, to: '/admin/teachers' },
+  { key: 'payments', label: t('navigation.payment_requests'), count: n('pending_payment_requests'), icon: CreditCardIcon, to: '/admin/payment-requests' },
+  { key: 'essays', label: t('navigation.essay_grading'), count: n('ungraded_essays'), icon: PencilSquareIcon, to: '/admin/essay-grading' },
+  { key: 'drafts', label: t('dashboard.draft_courses'), count: n('draft_courses'), icon: DocumentTextIcon, to: { path: '/admin/courses', query: { status: 'draft' } } },
+])
+const attentionTotal = computed(() => attention.value.reduce((sum, item) => sum + item.count, 0))
+
+const cards = computed(() => {
+  const delta = (key: string) => Number(stats.value.deltas?.[key]) || 0
+  const list: { key: string; label: string; value: number; delta: number; icon: any; to: string; details: { label: string; to?: RouteLocationRaw }[] }[] = [
+    {
+      key: 'users', label: t('dashboard.total_users'), value: n('total_users'), delta: delta('users'), icon: UsersIcon, to: '/admin/users',
+      details: [
+        { label: count('total_students', 'dashboard.students'), to: { path: '/admin/users', query: { role: 'student' } } },
+        { label: count('total_teachers', 'dashboard.teachers'), to: { path: '/admin/users', query: { role: 'teacher' } } },
+      ],
+    },
+    {
+      key: 'courses', label: t('dashboard.total_courses'), value: n('total_courses'), delta: delta('courses'), icon: AcademicCapIcon, to: '/admin/courses',
+      details: [{ label: count('total_lessons', 'dashboard.lessons') }, { label: count('total_quizzes', 'dashboard.quizzes') }],
+    },
+    {
+      key: 'media', label: t('dashboard.media_library'), value: n('total_media'), delta: delta('media'), icon: PhotoIcon, to: '/admin/media',
+      details: [
+        { label: t('dashboard.files_count', { count: formatNumber(n('total_media')) }) },
+        { label: t('dashboard.storage_used', { size: `\u2066${formatBytes(n('media_storage_bytes'))}\u2069` }) },
+      ],
+    },
+    {
+      key: 'subjects', label: t('navigation.subjects'), value: n('total_subjects'), delta: delta('subjects'), icon: BookOpenIcon, to: '/admin/subjects',
+      details: [{ label: count('total_stages', 'dashboard.stages'), to: '/admin/educational-stages' }],
+    },
+  ]
+  return list
 })
 
-const recentActivity = ref([
-  {
-    id: 1,
-    message: t('dashboard.recent_activity_new_user'),
-    time: '2 hours ago'
-  },
-  {
-    id: 2,
-    message: t('dashboard.recent_activity_content_published'),
-    time: '4 hours ago'
-  },
-  {
-    id: 3,
-    message: t('dashboard.recent_activity_new_subject'),
-    time: '1 day ago'
-  },
-  {
-    id: 4,
-    message: t('dashboard.recent_activity_stage_updated'),
-    time: '2 days ago'
-  }
+const shortcuts = computed(() => [
+  { to: '/admin/courses/create', icon: AcademicCapIcon, title: t('courses.add_course'), hint: t('dashboard.quick_courses_hint') },
+  { to: '/admin/users', icon: UsersIcon, title: t('users.user_management'), hint: t('dashboard.quick_users_hint') },
+  { to: '/admin/subjects', icon: BookOpenIcon, title: t('subjects.subject_management'), hint: t('dashboard.quick_subjects_hint') },
+  { to: '/admin/educational-stages', icon: RectangleStackIcon, title: t('educational_stages.stage_management'), hint: t('dashboard.quick_stages_hint') },
+  { to: '/admin/media', icon: PhotoIcon, title: t('media.media_library'), hint: t('dashboard.quick_media_hint') },
+  { to: '/admin/settings', icon: Cog6ToothIcon, title: t('navigation.site_settings'), hint: t('dashboard.quick_settings_hint') },
 ])
 
 const loadStats = async () => {
   loading.value = true
+  statsError.value = false
   try {
-    // Load dashboard data with caching
-    const data = await parallelDataLoaders.loadDashboardData('admin')
-    
-    // Process stats data
-    const statsData = data.stats?.data || data.stats || {}
-    
-    // Update stats with received data
-    stats.value = {
-      ...stats.value,
-      ...statsData
-    }
-    
-  } catch (error: any) {
-    console.error('Error loading stats:', error)
-    console.error('Error details:', error.response?.data || error.message)
-    
-    // Set some default values for demo purposes
-    stats.value = {
-      total_users: 25,
-      total_students: 20,
-      total_teachers: 4,
-      total_admins: 1,
-      total_content: 15,
-      total_courses: 8,
-      total_lessons: 45,
-      total_quizzes: 12,
-      total_media: 0,
-      total_live_lessons: 0,
-      total_stages: 4,
-      total_subjects: 6
-    }
-    
-    showToast('Using demo data - API connection failed', 'warning')
+    stats.value = (await dashboardAPI.getAdminStats({ period: '30d' })).data.data || {}
+    const { pending_teacher_approvals, pending_payment_requests, ungraded_essays, draft_courses } = stats.value
+    queueCounts.set({ pending_teacher_approvals, pending_payment_requests, ungraded_essays, draft_courses })
+  } catch {
+    statsError.value = true
   } finally {
     loading.value = false
   }
 }
 
-onMounted(() => {
-  loadStats()
-})
-</script> 
+onMounted(loadStats)
+</script>

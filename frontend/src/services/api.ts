@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n'
 import axios from 'axios'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
@@ -15,37 +16,39 @@ const api = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
+    const locale = i18n.global.locale.value
+    const contentLocale = localStorage.getItem('contentLocale') || locale
+    config.headers['Accept-Language'] = locale
+    config.headers['X-Content-Locale'] = contentLocale
+    config.params = { locale: contentLocale, ...(config.params || {}) }
     const token = localStorage.getItem('auth_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },
-  (error) => {
-    console.error('API Request Error:', error)
-    return Promise.reject(error)
-  }
+  (error) => Promise.reject(error)
 )
 
-// Response interceptor to handle errors
 api.interceptors.response.use(
   (response) => {
     return response
   },
   (error) => {
-    console.error('API Response Error:', error.response?.status, error.response?.data, error.message)
-    
+    if (import.meta.env.DEV) {
+      console.warn('API error', error.response?.status, error.config?.url)
+    }
+
     if (error.response?.status === 401) {
-      // Unauthorized - redirect to login
       localStorage.removeItem('auth_token')
       localStorage.removeItem('user')
-      window.location.href = '/dashboard/login'
+      const base = import.meta.env.BASE_URL || '/dashboard/'
+      const loginUrl = `${base}login`.replace(/([^:]\/)\/+/g, '$1')
+      if (!window.location.pathname.endsWith('/login')) {
+        window.location.assign(loginUrl)
+      }
     }
-    
-    if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
-      console.error('Backend server is not running or not accessible')
-    }
-    
+
     return Promise.reject(error)
   }
 )
@@ -62,7 +65,6 @@ export const authAPI = {
     password_confirmation: string
     role: string
     phone?: string
-    school_id?: number
   }) => api.post('/auth/register', userData),
   
   logout: () => api.post('/auth/logout'),
@@ -112,7 +114,7 @@ export const subjectsAPI = {
   update: (id: number, data: any) => api.put(`/subjects/${id}`, data),
   delete: (id: number) => api.delete(`/subjects/${id}`),
   deleteMultiple: (ids: number[]) => api.post('/subjects/delete-multiple', { ids }),
-  checkDuplicate: (data: { name_ar?: string; name_en?: string; exclude_id?: number }) => api.post('/subjects/check-duplicate', data),
+  checkDuplicate: (data: { translations?: Record<string, { name?: string }>; exclude_id?: number }) => api.post('/subjects/check-duplicate', data),
   bulkOperations: (data: { action: string; subject_ids: number[] }) => api.post('/subjects/bulk-operations', data),
 }
 
@@ -143,6 +145,9 @@ export const usersAPI = {
   // User verification
   verify: (id: number) => api.post(`/users/${id}/verify`),
   unverify: (id: number) => api.post(`/users/${id}/unverify`),
+  activate: (id: number) => api.post(`/users/${id}/activate`),
+  deactivate: (id: number) => api.post(`/users/${id}/deactivate`),
+  sendPasswordReset: (id: number) => api.post(`/users/${id}/send-password-reset`),
   
   // User notification
   notify: (id: number, data: any) => api.post(`/users/${id}/notify`, data),
@@ -217,6 +222,7 @@ export const coursesAPI = {
   getEnrolledUsers: (id: number) => api.get(`/courses/${id}/enrolled-users`),
   enroll: (id: number, userId: number) => api.post(`/courses/${id}/enroll`, { user_id: userId }),
   create: (data: any) => api.post('/courses', data),
+  bulkOperations: (data: { action: string; course_ids: number[] }) => api.post('/courses/bulk-operations', data),
   update: (id: number, data: any) => api.put(`/courses/${id}`, data),
   delete: (id: number) => api.delete(`/courses/${id}`),
 }
@@ -256,7 +262,7 @@ export const quizzesAPI = {
   getAttempts: (id: number) => api.get(`/quizzes/${id}/attempts`),
   getResults: (id: number, attemptId?: number) =>
     api.get(`/quizzes/${id}/results`, { params: attemptId ? { attempt_id: attemptId } : {} }),
-  getGradeQueue: (id: number) => api.get(`/quizzes/${id}/grade-queue`),
+  getEssayQueue: (params?: any) => api.get('/essay-queue', { params }),
   gradeEssay: (attemptId: number, data: any) =>
     api.post(`/quiz-attempts/${attemptId}/grade-essay`, data),
   create: (data: any) => api.post('/quizzes', data),
@@ -292,7 +298,7 @@ export const currenciesAPI = {
 
 // Dashboard API
 export const dashboardAPI = {
-  getAdminStats: () => api.get('/dashboard/admin-stats'),
+  getAdminStats: (params?: any) => api.get('/dashboard/admin-stats', { params }),
   getTeacherStats: () => api.get('/dashboard/teacher-stats'),
   getStudentStats: () => api.get('/dashboard/student-stats'),
   getContentStats: () => api.get('/dashboard/content-stats'),
@@ -303,22 +309,51 @@ export const dashboardAPI = {
 export const mediaAPI = {
   getMedia: (params?: any) => api.get('/media', { params }),
   getMediaById: (id: number) => api.get(`/media/${id}`),
-  uploadMedia: (formData: FormData) => {
+  uploadMedia: (formData: FormData, onProgress?: (percent: number) => void) => {
     return api.post('/media/upload', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
-      timeout: 60000, // 60 seconds for file uploads
+      timeout: 300000,
+      onUploadProgress: onProgress
+        ? (event) => onProgress(event.total ? Math.round((event.loaded * 100) / event.total) : 0)
+        : undefined,
     })
   },
   updateMedia: (id: number, data: any) => api.put(`/media/${id}`, data),
   deleteMedia: (id: number) => api.delete(`/media/${id}`),
   bulkDelete: (ids: number[]) => api.post('/media/bulk-delete', { ids }),
   searchMedia: (params: any) => api.get('/media/search', { params }),
-  getFolders: () => api.get('/media/folders'),
+  getFolders: () => api.get('/media/folders/list'),
   createFolder: (data: any) => api.post('/media/folders', data),
   updateFolder: (id: number, data: any) => api.put(`/media/folders/${id}`, data),
   deleteFolder: (id: number) => api.delete(`/media/folders/${id}`),
+}
+
+export const homepageAPI = {
+  list: () => api.get('/homepage-sections'),
+  show: (id: number) => api.get(`/homepage-sections/${id}`),
+  create: (data: { type: string; key?: string; sort_order?: number; config?: unknown }) =>
+    api.post('/homepage-sections', data),
+  update: (id: number, data: { sort_order?: number; is_visible?: boolean; config?: unknown }) =>
+    api.put(`/homepage-sections/${id}`, data),
+  saveLocale: (id: number, payload: { locale: string; fields: Record<string, string>; items?: unknown[] }) =>
+    api.put(`/homepage-sections/${id}/locale`, payload),
+  reorder: (order: { id: number; sort_order: number }[]) => api.put('/homepage-sections-reorder', { order }),
+}
+
+export const chromeAPI = {
+  meta: () => api.get('/chrome/meta'),
+  listMenus: () => api.get('/menus'),
+  getMenu: (id: number) => api.get(`/menus/${id}`),
+  saveMenuItems: (id: number, items: unknown[]) => api.put(`/menus/${id}/items`, { items }),
+  linkCheck: (id: number) => api.post(`/menus/${id}/link-check`),
+  listRegions: () => api.get('/layout-regions'),
+  getVariant: (id: number) => api.get(`/layout-variants/${id}`),
+  createVariant: (regionId: number, data: unknown) => api.post(`/layout-regions/${regionId}/variants`, data),
+  updateVariant: (id: number, data: unknown) => api.put(`/layout-variants/${id}`, data),
+  activateVariant: (id: number) => api.post(`/layout-variants/${id}/activate`),
+  deleteVariant: (id: number) => api.delete(`/layout-variants/${id}`),
 }
 
 // General API service for direct axios calls

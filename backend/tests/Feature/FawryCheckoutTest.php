@@ -49,7 +49,8 @@ class FawryCheckoutTest extends TestCase
         ]);
         Sanctum::actingAs($student);
         $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'changed mind'])->assertStatus(422);
-        $this->getJson('/api/lessons')->assertStatus(403);
+        $list = $this->getJson('/api/lessons')->assertOk()->getContent();
+        $this->assertStringNotContainsString('SECRET BODY', $list);
     }
 
     public function test_student_catalog_is_level_scoped_and_level_locks(): void

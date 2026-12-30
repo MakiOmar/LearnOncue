@@ -31,6 +31,10 @@ use App\Http\Controllers\Api\FawryWebhookController;
 use App\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\PlaybackLockController;
 use App\Http\Controllers\Api\AdminPaymentReviewController;
+use App\Http\Controllers\Api\PublicChromeController;
+use App\Http\Controllers\Api\AdminMenuController;
+use App\Http\Controllers\Api\AdminLayoutVariantController;
+use App\Http\Controllers\Api\AdminHomepageSectionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -52,54 +56,57 @@ Route::get('/test', function () {
     ]);
 });
 
-// Public routes
-Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:login');
-Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+// Auth routes: throttle per email+IP instead of the general API limiter.
+Route::middleware(['throttle:auth'])->withoutMiddleware('throttle:api')->group(function () {
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendResetLink']);
+    Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
+    Route::post('/auth/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
+});
 Route::post('/payments/fawry/webhook', FawryWebhookController::class)->middleware('throttle:fawry-webhook');
 
-// Password reset routes
-Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendResetLink']);
-Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
-Route::post('/auth/verify-reset-token', [PasswordResetController::class, 'verifyToken']);
-
-Route::get('/setup/status', [SetupController::class, 'status']);
-Route::post('/setup', [SetupController::class, 'store']);
-Route::get('/settings', [SettingsController::class, 'show']);
-Route::get('/public/home', [PublicCatalogController::class, 'home']);
-Route::get('/teachers', [PublicCatalogController::class, 'teachers']);
-
-// Public course catalog routes
-Route::get('/courses', [CourseController::class, 'index']);
-Route::get('/courses/featured', [CourseController::class, 'featured']);
-Route::get('/courses/related', [CourseController::class, 'related']);
+Route::middleware(['throttle:public'])->withoutMiddleware('throttle:api')->group(function () {
+    Route::get('/setup/status', [SetupController::class, 'status']);
+    Route::get('/settings', [SettingsController::class, 'show']);
+    Route::get('/languages', [SiteLanguageController::class, 'index']);
+    Route::get('/languages/default', [SiteLanguageController::class, 'default']);
+    Route::get('/languages/rtl', [SiteLanguageController::class, 'rtl']);
+    Route::get('/languages/ltr', [SiteLanguageController::class, 'ltr']);
+    Route::get('/languages/{code}', [SiteLanguageController::class, 'show']);
+});
+Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:writes')->withoutMiddleware('throttle:api');
 Route::get('/courses/enrolled', [CourseController::class, 'enrolledIndex'])->middleware('auth:sanctum');
-Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
-Route::get('/courses/{course}', [CourseController::class, 'show']);
-Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
-Route::get('/lessons/{lesson}/playback', [VideoController::class, 'playback']);
-Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
-Route::get('/quizzes/{quiz}/take', [QuizController::class, 'take']);
-Route::get('/quizzes/{quiz}/questions', [QuizController::class, 'questions']);
-Route::get('/video/self-hosted/{lesson}/{assetId}', [VideoController::class, 'streamSelfHosted']);
+Route::middleware(['throttle:public'])->withoutMiddleware('throttle:api')->group(function () {
+    Route::get('/public/home', [PublicCatalogController::class, 'home']);
+    Route::get('/public/chrome', [PublicChromeController::class, 'show']);
+    Route::get('/teachers', [PublicCatalogController::class, 'teachers']);
 
-// Public educational data routes
-Route::get('/school-types', [SchoolTypeController::class, 'index']);
-Route::get('/educational-stages', [EducationalStageController::class, 'index']);
-Route::get('/educational-paths', [EducationalPathController::class, 'index']);
-Route::get('/subjects', [SubjectController::class, 'index']);
-Route::get('/levels', [LevelController::class, 'index']);
-Route::get('/levels/by-stage/{stageId}', [LevelController::class, 'byStage']);
+    // Public course catalog routes
+    Route::get('/courses', [CourseController::class, 'index']);
+    Route::get('/courses/featured', [CourseController::class, 'featured']);
+    Route::get('/courses/related', [CourseController::class, 'related']);
+    Route::get('/courses/slug/{slug}', [CourseController::class, 'showBySlug']);
+    Route::get('/courses/{course}', [CourseController::class, 'show']);
+    Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
+    Route::get('/lessons/{lesson}/playback', [VideoController::class, 'playback']);
+    Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
+    Route::get('/quizzes/{quiz}/take', [QuizController::class, 'take']);
+    Route::get('/quizzes/{quiz}/questions', [QuizController::class, 'questions']);
+    Route::get('/video/self-hosted/{lesson}/{assetId}', [VideoController::class, 'streamSelfHosted']);
 
-// Public currency routes
-Route::get('/currencies', [CurrencyController::class, 'index']);
-Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
+    // Public educational data routes
+    Route::get('/school-types', [SchoolTypeController::class, 'index']);
+    Route::get('/educational-stages', [EducationalStageController::class, 'index']);
+    Route::get('/educational-paths', [EducationalPathController::class, 'index']);
+    Route::get('/subjects', [SubjectController::class, 'index']);
+    Route::get('/levels', [LevelController::class, 'index']);
+    Route::get('/levels/by-stage/{stageId}', [LevelController::class, 'byStage']);
 
-// Public language routes
-Route::get('/languages', [SiteLanguageController::class, 'index']);
-Route::get('/languages/default', [SiteLanguageController::class, 'default']);
-Route::get('/languages/rtl', [SiteLanguageController::class, 'rtl']);
-Route::get('/languages/ltr', [SiteLanguageController::class, 'ltr']);
-Route::get('/languages/{code}', [SiteLanguageController::class, 'show']);
+    // Public currency routes
+    Route::get('/currencies', [CurrencyController::class, 'index']);
+    Route::get('/currencies/frontend', [CurrencyController::class, 'getForFrontend']);
+});
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -119,7 +126,7 @@ Route::middleware('auth:sanctum')->group(function () {
             'success' => true,
             'message' => 'Authenticated user',
             'data' => [
-                'user' => $request->user()->load(['educationalStage', 'school'])
+                'user' => $request->user()->load(['educationalStage'])
             ]
         ]);
     });
@@ -169,14 +176,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/by-stage/{stageId}', [SubjectController::class, 'byStage']);
         Route::get('/by-path/{pathId}', [SubjectController::class, 'byPath']);
         
-        // Admin and teacher routes
-        Route::middleware('role:admin,teacher')->group(function () {
+        Route::middleware('role:admin')->group(function () {
             Route::post('/', [SubjectController::class, 'store']);
             Route::put('/{subject}', [SubjectController::class, 'update']);
             Route::delete('/{subject}', [SubjectController::class, 'destroy']);
-            Route::post('/delete-multiple', [SubjectController::class, 'deleteMultiple']);
+            Route::post('/delete-multiple', [SubjectController::class, 'deleteMultiple'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
             Route::post('/check-duplicate', [SubjectController::class, 'checkDuplicate']);
-            Route::post('/bulk-operations', [SubjectController::class, 'bulkOperations']);
+            Route::post('/bulk-operations', [SubjectController::class, 'bulkOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
         });
     });
 
@@ -191,7 +197,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/', [LevelController::class, 'store']);
             Route::put('/{level}', [LevelController::class, 'update']);
             Route::delete('/{level}', [LevelController::class, 'destroy']);
-            Route::post('/delete-multiple', [LevelController::class, 'deleteMultiple']);
+            Route::post('/delete-multiple', [LevelController::class, 'deleteMultiple'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
         });
     });
 
@@ -215,6 +221,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin')->prefix('users')->group(function () {
         Route::get('/', [UserController::class, 'index']);
         Route::post('/', [UserController::class, 'store']);
+        Route::get('/export', [UserController::class, 'export']);
         Route::get('/{user}', [UserController::class, 'show']);
         Route::put('/{user}', [UserController::class, 'update']);
         Route::delete('/{user}', [UserController::class, 'destroy']);
@@ -230,20 +237,23 @@ Route::middleware('auth:sanctum')->group(function () {
         // User notification
         Route::post('/{user}/notify', [UserController::class, 'notify']);
         Route::post('/{user}/deactivate', [UserController::class, 'deactivate']);
+        Route::post('/{user}/activate', [UserController::class, 'activate']);
+        Route::post('/{user}/send-password-reset', [UserController::class, 'sendPasswordReset']);
         Route::post('/{user}/approve-teacher', [UserController::class, 'approveTeacher']);
         Route::post('/{user}/reject-teacher', [UserController::class, 'rejectTeacher']);
         
         // Bulk operations
-        Route::post('/bulk-operations', [UserController::class, 'bulkOperations']);
+        Route::post('/bulk-operations', [UserController::class, 'bulkOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
+        Route::post('/bulk-review-teachers', [UserController::class, 'bulkReviewTeachers'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
         
         // Export/Import
-        Route::get('/export', [UserController::class, 'export']);
-        Route::post('/import', [UserController::class, 'import']);
+        Route::post('/import', [UserController::class, 'import'])->middleware('throttle:uploads')->withoutMiddleware('throttle:api');
     });
 
     // Dashboard Routes
     Route::prefix('dashboard')->group(function () {
         Route::get('/admin-stats', [DashboardController::class, 'adminStats'])->middleware('role:admin');
+        Route::get('/queue-counts', [DashboardController::class, 'queueCounts'])->middleware('role:admin');
         Route::get('/teacher-stats', [DashboardController::class, 'teacherStats'])->middleware('role:teacher');
         Route::get('/teacher-students', [UserController::class, 'teacherStudents'])->middleware('role:teacher');
         Route::get('/student-stats', [DashboardController::class, 'studentStats'])->middleware('role:student');
@@ -256,6 +266,27 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/languages', [SiteLanguageController::class, 'store']);
         Route::put('/languages/{siteLanguage}', [SiteLanguageController::class, 'update']);
         Route::delete('/languages/{siteLanguage}', [SiteLanguageController::class, 'destroy']);
+
+        Route::get('/chrome/meta', [AdminLayoutVariantController::class, 'meta']);
+        Route::get('/menus', [AdminMenuController::class, 'index']);
+        Route::get('/menus/{menu}', [AdminMenuController::class, 'show']);
+        Route::put('/menus/{menu}/items', [AdminMenuController::class, 'syncItems']);
+        Route::post('/menus/{menu}/link-check', [AdminMenuController::class, 'linkCheck']);
+        Route::delete('/menus/{menu}', [AdminMenuController::class, 'destroy']);
+
+        Route::get('/layout-regions', [AdminLayoutVariantController::class, 'index']);
+        Route::get('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'show']);
+        Route::post('/layout-regions/{layoutRegion}/variants', [AdminLayoutVariantController::class, 'store']);
+        Route::put('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'update']);
+        Route::post('/layout-variants/{layoutVariant}/activate', [AdminLayoutVariantController::class, 'activate']);
+        Route::delete('/layout-variants/{layoutVariant}', [AdminLayoutVariantController::class, 'destroy']);
+
+        Route::get('/homepage-sections', [AdminHomepageSectionController::class, 'index']);
+        Route::post('/homepage-sections', [AdminHomepageSectionController::class, 'store']);
+        Route::get('/homepage-sections/{homepageSection}', [AdminHomepageSectionController::class, 'show']);
+        Route::put('/homepage-sections/{homepageSection}', [AdminHomepageSectionController::class, 'update']);
+        Route::put('/homepage-sections/{homepageSection}/locale', [AdminHomepageSectionController::class, 'saveLocale']);
+        Route::put('/homepage-sections-reorder', [AdminHomepageSectionController::class, 'reorder']);
     });
 
     // Admin-only routes with full capabilities
@@ -271,8 +302,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/quiz-attempts', [AdminController::class, 'getAllQuizAttempts']);
         
         // Bulk operations
-        Route::post('/courses/bulk-operations', [AdminController::class, 'bulkCourseOperations']);
-        Route::post('/users/bulk-operations', [AdminController::class, 'bulkUserOperations']);
+        Route::post('/courses/bulk-operations', [AdminController::class, 'bulkCourseOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
+        Route::post('/users/bulk-operations', [AdminController::class, 'bulkUserOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
         
         // System maintenance
         Route::post('/system-maintenance', [AdminController::class, 'systemMaintenance']);
@@ -301,6 +332,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Admin and instructor routes
         Route::middleware('role:admin,teacher')->group(function () {
             Route::post('/', [CourseController::class, 'store']);
+            Route::post('/bulk-operations', [CourseController::class, 'bulkOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
             Route::put('/{course}', [CourseController::class, 'update']);
             Route::delete('/{course}', [CourseController::class, 'destroy']);
         });
@@ -388,6 +420,7 @@ Route::middleware('auth:sanctum')->group(function () {
         });
     });
 
+    Route::get('/essay-queue', [QuizController::class, 'essayQueue'])->middleware('role:admin,teacher');
     Route::post('/quiz-attempts/{attempt}/grade-essay', [QuizController::class, 'gradeEssay'])->middleware('role:admin,teacher');
 
     Route::put('/settings', [SettingsController::class, 'update'])->middleware('role:admin');
@@ -400,6 +433,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('payment-requests')->group(function () {
         Route::get('/', [PaymentRequestController::class, 'index']);
+        Route::post('/bulk-review', [PaymentRequestController::class, 'bulkReview'])->middleware(['role:admin,teacher', 'throttle:bulk'])->withoutMiddleware('throttle:api');
         Route::get('/{paymentRequest}', [PaymentRequestController::class, 'show']);
         Route::post('/{paymentRequest}/approve', [PaymentRequestController::class, 'approve'])->middleware('role:admin,teacher');
         Route::post('/{paymentRequest}/reject', [PaymentRequestController::class, 'reject'])->middleware('role:admin,teacher');
@@ -412,8 +446,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/payments/{payment}/cancel', [StudentPaymentController::class, 'cancel'])->whereNumber('payment');
     Route::get('/teacher/fawry-payments', [AdminPaymentReviewController::class, 'fawryPayments'])->middleware('role:admin,teacher');
 
-    Route::post('/lessons/{lesson}/video/start', [VideoController::class, 'startUpload'])->middleware('role:admin,teacher');
-    Route::post('/lessons/{lesson}/video/self-hosted', [VideoController::class, 'storeSelfHosted'])->middleware(['role:admin,teacher', 'large.uploads']);
+    Route::post('/lessons/{lesson}/video/start', [VideoController::class, 'startUpload'])->middleware(['role:admin,teacher', 'throttle:uploads'])->withoutMiddleware('throttle:api');
+    Route::post('/lessons/{lesson}/video/self-hosted', [VideoController::class, 'storeSelfHosted'])->middleware(['role:admin,teacher', 'large.uploads', 'throttle:uploads'])->withoutMiddleware('throttle:api');
 
     // Payment routes
     Route::prefix('payments')->group(function () {
@@ -426,20 +460,24 @@ Route::middleware('auth:sanctum')->group(function () {
     // Currency routes (protected routes - additional functionality)
     Route::prefix('currencies')->group(function () {
         Route::get('/settings', [CurrencyController::class, 'getSettings']);
-        Route::get('/{currency}', [CurrencyController::class, 'show']);
-        Route::get('/{currency}/exchange-rates', [CurrencyController::class, 'getExchangeRates']);
         Route::post('/convert', [CurrencyController::class, 'convertAmount']);
-        
-        // Admin routes
+
+        // Admin routes with fixed paths must be registered before /{currency}.
         Route::middleware('role:admin')->group(function () {
             Route::post('/', [CurrencyController::class, 'store']);
-            Route::put('/{currency}', [CurrencyController::class, 'update']);
-            Route::delete('/{currency}', [CurrencyController::class, 'destroy']);
             Route::put('/settings', [CurrencyController::class, 'updateSettings']);
             Route::post('/exchange-rates', [CurrencyController::class, 'updateExchangeRate']);
             Route::post('/update-rates', [CurrencyController::class, 'updateRatesFromApi']);
             Route::post('/test-api', [CurrencyController::class, 'testApiConnection']);
             Route::get('/api-providers', [CurrencyController::class, 'getApiProviders']);
+        });
+
+        Route::get('/{currency}', [CurrencyController::class, 'show']);
+        Route::get('/{currency}/exchange-rates', [CurrencyController::class, 'getExchangeRates']);
+
+        Route::middleware('role:admin')->group(function () {
+            Route::put('/{currency}', [CurrencyController::class, 'update']);
+            Route::delete('/{currency}', [CurrencyController::class, 'destroy']);
         });
     });
 
@@ -447,18 +485,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('media')->group(function () {
         // List and search media
         Route::get('/', [MediaController::class, 'index']);
-        Route::get('/{id}', [MediaController::class, 'show']);
         Route::get('/statistics', [MediaController::class, 'statistics']);
+        Route::get('/{id}', [MediaController::class, 'show']);
         
         // Upload media
-        Route::post('/upload', [MediaController::class, 'upload'])->middleware('large.uploads');
+        Route::post('/upload', [MediaController::class, 'upload'])->middleware(['large.uploads', 'throttle:uploads'])->withoutMiddleware('throttle:api');
         
         // Update media
         Route::put('/{id}', [MediaController::class, 'update']);
         Route::delete('/{id}', [MediaController::class, 'destroy']);
         
         // Bulk operations
-        Route::post('/bulk-delete', [MediaController::class, 'bulkDelete']);
+        Route::post('/bulk-delete', [MediaController::class, 'bulkDelete'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
         Route::post('/move-to-folder', [MediaController::class, 'moveToFolder']);
         
         // Folders

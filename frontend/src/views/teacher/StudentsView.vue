@@ -104,11 +104,6 @@
           </div>
           
           <div class="flex justify-between text-sm">
-            <span class="text-gray-600">School:</span>
-            <span class="text-gray-900">{{ student.school?.name || 'Not assigned' }}</span>
-          </div>
-          
-          <div class="flex justify-between text-sm">
             <span class="text-gray-600">Status:</span>
             <span
               :class="student.email_verified_at ? 'text-green-600' : 'text-yellow-600'"
@@ -236,6 +231,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatDate } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
 import { usersAPI, educationalStagesAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
@@ -324,10 +320,6 @@ const debounceSearch = () => {
   }, 300)
 }
 
-const formatDate = (dateString: string) => {
-  if (!dateString) return 'N/A'
-  return new Date(dateString).toLocaleDateString()
-}
 
 const viewProgress = async (student: any) => {
   selectedStudent.value = student

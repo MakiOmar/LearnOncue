@@ -5,6 +5,10 @@
 http://localhost:8000/api
 ```
 
+## Translations
+
+Taxonomy, courses, lessons, quizzes, content, currencies, and site text are written with a `translations` object keyed by locale, for example `{ "translations": { "ar": { "name": "رياضيات" }, "en": { "name": "Mathematics" } } }`. Locale-suffixed fields such as `name_ar` and `title_en` return `422`. Reads return the requested locale on `name`, `title`, or `description`. Admin edit responses also include the full `translations` map. Listings omit records that have no translation in the requested locale.
+
 ## Authentication
 All protected endpoints require a Bearer token in the Authorization header:
 ```
@@ -25,8 +29,7 @@ POST /register
     "password": "password123",
     "password_confirmation": "password123",
     "role": "student",
-    "phone": "+201234567890",
-    "school_id": 1
+    "phone": "+201234567890"
 }
 ```
 
@@ -156,9 +159,11 @@ GET /content
 **Query Parameters:**
 - `subject_id` - Filter by subject
 - `educational_stage_id` - Filter by educational stage
-- `content_type` - Filter by type (lesson, exercise, quiz, exam, resource)
-- `language` - Filter by language
+- `teaching_language` - Filter by teaching language
 - `status` - Filter by status (draft, published, archived)
+- `search` - Search the requested locale title
+- `sort_by` / `sort_order` - Sort by status, duration, or created_at
+- `locale` / `X-Content-Locale` - Content locale (`ar` or `en`)
 
 ### Search Content
 ```
@@ -184,6 +189,8 @@ GET /content/by-stage/{stageId}
 ```
 POST /content
 ```
+
+Required: `translations`, `subject_id`, `educational_stage_id`. The default locale `title` is required. Optional: `translations.{locale}.description`, `video_url`, `thumbnail_url`, `teaching_language`, `status`, `duration` (seconds), `education_type` (k12, university). Admins may set `teacher_id`. Locale-suffixed fields such as `title_ar` return `422`.
 
 ### Update Content (Admin/Teacher Only)
 ```
@@ -251,7 +258,14 @@ GET /users/students/by-subject/{subjectId}
 
 ### Admin Statistics
 ```
-GET /dashboard/admin-stats
+GET /dashboard/admin-stats?period=30d
+```
+
+`period` is optional (`7d`, `30d`, `90d`) and adds `deltas` and daily `series` for enrollments and revenue.
+
+### Queue Counts
+```
+GET /dashboard/queue-counts
 ```
 
 ### Teacher Statistics

@@ -6,7 +6,7 @@
   <div v-else-if="!course" class="min-h-screen bg-gray-50 flex items-center justify-center">
     <div class="text-center">
       <h1 class="text-2xl font-bold text-gray-900 mb-4">{{ $t('courses.course_not_found') }}</h1>
-      <NuxtLink to="/courses" class="btn-primary">{{ $t('courses.browse_all_courses') }}</NuxtLink>
+      <NuxtLink :to="localePath('/courses')" class="btn-primary">{{ $t('courses.browse_all_courses') }}</NuxtLink>
     </div>
   </div>
 
@@ -16,8 +16,9 @@
       <img
         v-if="course.thumbnail"
         :src="course.thumbnail"
-        :alt="course.title"
+        :alt="courseThumbnailAlt(course)"
         class="absolute inset-0 w-full h-full object-cover"
+        @error="onCourseThumbnailError"
       />
       <div
         class="absolute inset-0"
@@ -29,7 +30,7 @@
         <nav class="flex mb-4" :aria-label="$t('common.breadcrumb')">
           <ol class="flex items-center flex-wrap gap-x-2 gap-y-1 text-sm">
             <li>
-              <NuxtLink to="/" class="text-white/70 hover:text-white transition-colors">
+              <NuxtLink :to="localePath('/')" class="text-white/70 hover:text-white transition-colors">
                 {{ $t('common.home') }}
               </NuxtLink>
             </li>
@@ -37,7 +38,7 @@
               <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
               </svg>
-              <NuxtLink to="/courses" class="text-white/70 hover:text-white transition-colors">
+              <NuxtLink :to="localePath('/courses')" class="text-white/70 hover:text-white transition-colors">
                 {{ $t('navigation.courses') }}
               </NuxtLink>
             </li>
@@ -96,6 +97,7 @@
             {{ course.level.name }}
           </span>
           <span
+            v-if="course.difficulty_level"
             class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm"
             :class="course.difficulty_level === 'beginner' ? 'bg-green-500/30 text-green-100' : course.difficulty_level === 'intermediate' ? 'bg-yellow-500/30 text-yellow-100' : 'bg-red-500/30 text-red-100'"
           >
@@ -114,7 +116,7 @@
             <h2 class="text-2xl font-bold text-gray-900 mb-4">
               {{ $t('courses.description') }}
             </h2>
-            <div class="prose max-w-none text-gray-700 prose-rtl" v-html="course.html_description || course.description"></div>
+            <div class="prose max-w-none text-gray-700 prose-rtl" v-html="course.description"></div>
           </div>
 
           <!-- What You'll Learn -->
@@ -143,30 +145,42 @@
             </h2>
             
             <div v-if="course.lessons && course.lessons.length > 0" class="divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
-              <NuxtLink
+              <component
+                :is="lesson.can_access ? NuxtLink : 'div'"
                 v-for="(lesson, index) in course.lessons"
                 :key="lesson.id"
-                :to="getLessonUrl(lesson.id)"
-                class="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-primary-50 transition-colors group"
+                :to="lesson.can_access ? getLessonUrl(lesson.id) : undefined"
+                class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 transition-colors"
+                :class="lesson.can_access ? 'hover:bg-primary-50 group' : 'bg-gray-50'"
               >
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center gap-3 min-w-0 max-sm:basis-full">
                   <span class="flex-shrink-0 w-7 h-7 rounded-full bg-primary-100 text-primary-700 text-xs font-semibold flex items-center justify-center">
                     {{ index + 1 }}
                   </span>
-                  <span class="font-medium text-gray-900 group-hover:text-primary-600 transition-colors truncate">
+                  <span class="font-medium text-gray-900 group-hover:text-primary-600 transition-colors sm:truncate">
                     {{ lesson.title }}
                   </span>
                 </div>
-                <div class="flex items-center gap-3 flex-shrink-0">
+                <div class="flex items-center gap-3 flex-shrink-0 max-sm:ps-10">
+                  <span v-if="lesson.can_access && !course.has_access" class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    {{ $t('courses.free_preview') }}
+                  </span>
                   <span v-if="lesson.duration_minutes" class="text-sm text-gray-500">
                     {{ lesson.duration_minutes }} {{ $t('courses.minutes') }}
                   </span>
-                  <svg class="w-4 h-4 text-gray-400 group-hover:text-primary-500 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg v-if="!lesson.can_access" class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" role="img" :aria-label="$t('courses.lesson_locked')">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                  </svg>
+                  <svg v-else class="w-4 h-4 text-gray-400 group-hover:text-primary-500 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                   </svg>
                 </div>
-              </NuxtLink>
+              </component>
             </div>
+
+            <p v-if="hasLockedLessons" class="mt-4 text-sm text-gray-600">
+              {{ course.pricing_type === 'free' ? $t('courses.lessons_locked_free') : $t('courses.lessons_locked_paid') }}
+            </p>
             
             <div v-else class="text-center py-8 text-gray-500">
               {{ $t('courses.no_lessons_available') }}
@@ -349,21 +363,16 @@
                 :key="relatedCourse.id"
                 class="flex items-start space-x-3"
               >
-                <img 
-                  v-if="relatedCourse.thumbnail"
-                  :src="relatedCourse.thumbnail" 
-                  :alt="relatedCourse.title"
+                <img
+                  :src="courseThumbnailSrc(relatedCourse.thumbnail)"
+                  :alt="courseThumbnailAlt(relatedCourse)"
                   class="w-16 h-16 object-cover rounded-lg flex-shrink-0"
+                  @error="onCourseThumbnailError"
                 />
-                <div v-else class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                  </svg>
-                </div>
                 
                 <div class="flex-1 min-w-0">
                   <NuxtLink 
-                    :to="`/courses/${relatedCourse.slug}`"
+                    :to="localePath(`/courses/${relatedCourse.slug}`)"
                     class="text-sm font-medium text-gray-900 hover:text-primary-600 line-clamp-2"
                   >
                     {{ relatedCourse.title }}
@@ -391,8 +400,13 @@
 
 <script setup lang="ts">
 const route = useRoute()
-const { getCurrentLocale } = useLocale()
+const { locale: contentLocale } = useContentLocale()
+const { localePath } = useLocalizedRoute()
+
+const NuxtLink = resolveComponent('NuxtLink')
+
 const course = ref(null)
+const hasLockedLessons = computed(() => (course.value?.lessons || []).some((lesson: any) => !lesson.can_access))
 const relatedCourses = ref([])
 const loading = ref(true)
 const enrolling = ref(false)
@@ -400,11 +414,13 @@ const purchasing = ref(false)
 const wishlistLoading = ref(false)
 
 // SEO Meta
+const { t } = useLocale()
+
 useHead(() => ({
-  title: course.value ? `${course.value.title} - LearnOnCue` : 'Course - LearnOnCue',
+  title: course.value?.title || t('courses.view_course'),
   meta: [
     { name: 'description', content: course.value?.description || 'Course details on LearnOnCue' },
-    { property: 'og:title', content: course.value?.title || 'Course - LearnOnCue' },
+    { property: 'og:title', content: course.value?.title || t('courses.view_course') },
     { property: 'og:description', content: course.value?.description || 'Course details on LearnOnCue' },
     { property: 'og:type', content: 'website' },
     { property: 'og:image', content: course.value?.thumbnail || '' }
@@ -412,7 +428,7 @@ useHead(() => ({
 }))
 
 // Methods
-const getLanguageCode = () => getCurrentLocale()
+const getLanguageCode = () => contentLocale.value
 
 const loadCourse = async () => {
   try {
@@ -420,7 +436,7 @@ const loadCourse = async () => {
     const response = await api.get(`/courses/slug/${route.params.slug}`, {
       params: {
         include: 'instructor,subject,educationalStage,level,currency,lessons,reviews.user',
-        language_code: getLanguageCode()
+        locale: getLanguageCode()
       }
     })
     course.value = response.data.data
@@ -437,14 +453,11 @@ const loadRelatedCourses = async () => {
   try {
     const api = useApi()
     
-    // Get current language from localStorage or default to Arabic
-    const currentLanguage = localStorage.getItem('selectedLanguage') || 'ar'
-    
     const response = await api.get('/courses/related', {
       params: {
         course_id: course.value.id,
         limit: 5,
-        language_code: currentLanguage,
+        locale: contentLocale.value,
         include: 'instructor,currency,language'
       }
     })

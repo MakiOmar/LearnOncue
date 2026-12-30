@@ -8,7 +8,8 @@ export default defineEventHandler(async (event) => {
     return
   }
 
-  if (await isSearchIndexingEnabled()) {
+  const locale = path === '/en' || path.startsWith('/en/') ? 'en' : 'ar'
+  if (await isSearchIndexingEnabled(locale)) {
     return
   }
 

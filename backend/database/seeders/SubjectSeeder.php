@@ -5,10 +5,13 @@ namespace Database\Seeders;
 use App\Models\EducationalPath;
 use App\Models\EducationalStage;
 use App\Models\Subject;
+use Database\Seeders\Concerns\WritesSeedTranslations;
 use Illuminate\Database\Seeder;
 
 class SubjectSeeder extends Seeder
 {
+    use WritesSeedTranslations;
+
     /**
      * Run the database seeds.
      */
@@ -63,7 +66,7 @@ class SubjectSeeder extends Seeder
 
         foreach ($stages as $stage) {
             foreach ($coreSubjects as $subject) {
-                Subject::create(array_merge($subject, [
+                $this->createTranslatedSubject(array_merge($subject, [
                     'educational_stage_id' => $stage->id,
                 ]));
             }
@@ -106,7 +109,7 @@ class SubjectSeeder extends Seeder
 
         foreach ($stages as $stage) {
             foreach ($additionalSubjects as $subject) {
-                Subject::create(array_merge($subject, [
+                $this->createTranslatedSubject(array_merge($subject, [
                     'educational_stage_id' => $stage->id,
                 ]));
             }
@@ -158,7 +161,7 @@ class SubjectSeeder extends Seeder
             ];
 
             foreach ($scientificSubjects as $subject) {
-                Subject::create(array_merge($subject, [
+                $this->createTranslatedSubject(array_merge($subject, [
                     'educational_stage_id' => $secondaryStage->id,
                     'path_id' => $scientificPath->id,
                 ]));
@@ -218,11 +221,24 @@ class SubjectSeeder extends Seeder
             ];
 
             foreach ($literatureSubjects as $subject) {
-                Subject::create(array_merge($subject, [
+                $this->createTranslatedSubject(array_merge($subject, [
                     'educational_stage_id' => $secondaryStage->id,
                     'path_id' => $literaturePath->id,
                 ]));
             }
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $subject
+     */
+    private function createTranslatedSubject(array $subject): void
+    {
+        $arabic = $subject['name_ar'];
+        $english = $subject['name_en'];
+        unset($subject['name_ar'], $subject['name_en']);
+        $subject['name'] = $arabic;
+        $created = Subject::create($subject);
+        $this->writeSeedTranslations($created, ['name' => $arabic], ['name' => $english]);
     }
 } 

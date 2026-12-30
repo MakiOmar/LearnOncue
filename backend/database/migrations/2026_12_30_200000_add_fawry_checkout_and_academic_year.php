@@ -65,6 +65,9 @@ return new class extends Migration
             $table->index(['course_id', 'academic_year', 'status']);
         });
 
+        DB::table('payment_requests')->whereNull('academic_year')->update(['academic_year' => $year]);
+        DB::table('course_purchases')->whereNull('academic_year')->update(['academic_year' => $year]);
+
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();

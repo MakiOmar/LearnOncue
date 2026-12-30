@@ -30,14 +30,15 @@ class SetupController extends Controller
 
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $writer = app(\App\Services\TranslationWriteService::class);
+        $validator = Validator::make($request->all(), array_merge([
             'admin_name' => 'required|string|max:255',
             'admin_email' => 'required|email|max:255|unique:users,email',
             'admin_password' => 'required|string|min:8|confirmed',
-            'site_name' => 'required|string|max:255',
-            'site_name_ar' => 'nullable|string|max:255',
             'default_language' => 'nullable|in:ar,en',
-        ]);
+            'site_name' => 'prohibited',
+            'site_name_ar' => 'prohibited',
+        ], $writer->nestedTranslationRules(['site_name'], 255, true, ['site_name'])));
 
         if ($validator->fails()) {
             return $this->validationErrorResponse($validator->errors());
@@ -76,8 +77,7 @@ class SetupController extends Controller
                 ]);
 
                 $this->settings->setMany([
-                    'site_name' => $request->site_name,
-                    'site_name_ar' => $request->site_name_ar ?: $request->site_name,
+                    'translations' => $request->input('translations'),
                     'default_language' => $request->default_language ?: 'ar',
                     'install_completed_at' => now()->toIso8601String(),
                     'current_academic_year' => '2026/2027',

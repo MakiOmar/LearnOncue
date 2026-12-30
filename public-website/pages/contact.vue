@@ -54,7 +54,10 @@
 
 <script setup lang="ts">
 definePageMeta({
-  layout: 'default'
+  layout: 'default',
 })
+
+const { t } = useLocale()
+useSeoMeta({ title: () => t('contact.title') })
 </script>
 

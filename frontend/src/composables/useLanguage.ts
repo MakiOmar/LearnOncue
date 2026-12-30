@@ -13,7 +13,15 @@ interface Language {
   sort_order: number
 }
 
-const currentLanguageCode = ref<string>('ar')
+const storedLanguage = (() => {
+  try {
+    return localStorage.getItem('selectedLanguage') || localStorage.getItem('locale') || 'ar'
+  } catch {
+    return 'ar'
+  }
+})()
+
+const currentLanguageCode = ref<string>(storedLanguage)
 const availableLanguages = ref<Language[]>([])
 
 export function useLanguage() {
@@ -24,7 +32,8 @@ export function useLanguage() {
   })
 
   const isRTL = computed(() => {
-    return currentLanguage.value?.is_rtl || false
+    if (currentLanguage.value) return currentLanguage.value.is_rtl
+    return currentLanguageCode.value === 'ar'
   })
 
   const setLanguage = (languageCode: string) => {
@@ -61,11 +70,20 @@ export function useLanguage() {
   }
 
   const initializeLanguage = () => {
-    // Load saved language or use default
+    const active = availableLanguages.value.filter((lang) => lang.is_active)
+    const defaultLanguage = active.find((lang) => lang.is_default) || active[0]
+
+    if (active.length < 2) {
+      if (defaultLanguage) {
+        setLanguage(defaultLanguage.code)
+      }
+      return
+    }
+
     const savedLanguage = localStorage.getItem('selectedLanguage')
-    const defaultLanguage = availableLanguages.value.find(lang => lang.is_default)
-    
-    if (savedLanguage && availableLanguages.value.find(lang => lang.code === savedLanguage)) {
+    const savedIsConfigured = savedLanguage && active.some((lang) => lang.code === savedLanguage)
+
+    if (savedIsConfigured && savedLanguage) {
       setLanguage(savedLanguage)
     } else if (defaultLanguage) {
       setLanguage(defaultLanguage.code)

@@ -83,8 +83,10 @@ class ValidateFileUploads
             'video/webm',
         ];
 
-        $mimeType = $file->getMimeType();
-        
-        return in_array($mimeType, $allowedMimes);
+        $extension = strtolower((string) $file->getClientOriginalExtension());
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'mp3', 'wav', 'ogg', 'mp4', 'webm', 'mov'];
+
+        return in_array($extension, $allowedExtensions, true)
+            && in_array($file->getMimeType(), $allowedMimes, true);
     }
 }

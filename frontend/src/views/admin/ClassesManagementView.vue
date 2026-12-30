@@ -350,6 +350,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDelete } from '@/composables/useSwal'
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
@@ -534,7 +535,7 @@ const saveClass = async () => {
 }
 
 const deleteClass = async (classItem: any) => {
-  if (!confirm(t('classes.confirm_delete'))) return
+  if (!(await confirmDelete(classItem.name || ''))) return
 
   try {
     await apiService.delete(`/subject-classes/${classItem.id}`)

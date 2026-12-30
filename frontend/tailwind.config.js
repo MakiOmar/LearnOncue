@@ -8,17 +8,17 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
-          950: '#172554',
+          50: '#f0fdfa',
+          100: '#ccfbf1',
+          200: '#99f6e4',
+          300: '#5eead4',
+          400: '#2dd4bf',
+          500: '#0d9488',
+          600: '#0f766e',
+          700: '#115e59',
+          800: '#134e4a',
+          900: '#134e4a',
+          950: '#042f2e'
         },
         secondary: {
           50: '#f8fafc',
@@ -33,6 +33,14 @@ export default {
           900: '#0f172a',
           950: '#020617',
         },
+      },
+      borderRadius: {
+        control: '8px',
+        container: '12px',
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(15,23,42,.06)',
+        overlay: '0 10px 15px -3px rgba(15,23,42,.10), 0 4px 6px -4px rgba(15,23,42,.10)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],

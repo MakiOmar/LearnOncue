@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
       <div class="flex justify-center">
-        <NuxtLink to="/" class="flex items-center gap-2">
+        <NuxtLink :to="localePath('/')" class="flex items-center gap-2">
           <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold" :style="{ background: brandPrimary }">
             {{ brandName.charAt(0) }}
           </div>
@@ -14,7 +14,7 @@
       </h2>
       <p class="mt-2 text-center text-sm text-gray-600">
         {{ $t('auth.or') }}
-        <NuxtLink to="/login" class="font-medium text-primary-600 hover:text-primary-500">
+        <NuxtLink :to="localePath('/login')" class="font-medium text-primary-600 hover:text-primary-500">
           {{ $t('auth.sign_in_existing') }}
         </NuxtLink>
       </p>
@@ -242,11 +242,11 @@
             <div class="ml-3 text-sm">
               <label for="terms" class="text-gray-700">
                 {{ $t('auth.i_agree_to') }}
-                <NuxtLink to="/terms" class="text-primary-600 hover:text-primary-500">
+                <NuxtLink :to="localePath('/terms')" class="text-primary-600 hover:text-primary-500">
                   {{ $t('auth.terms_of_service') }}
                 </NuxtLink>
                 {{ $t('auth.and') }}
-                <NuxtLink to="/privacy" class="text-primary-600 hover:text-primary-500">
+                <NuxtLink :to="localePath('/privacy')" class="text-primary-600 hover:text-primary-500">
                   {{ $t('auth.privacy_policy') }}
                 </NuxtLink>
               </label>
@@ -321,9 +321,12 @@
 </template>
 
 <script setup lang="ts">
+const { localePath } = useLocalizedRoute()
+const { t } = useLocale()
+
 // SEO Meta
 useHead({
-  title: 'Create Account - LearnOnCue',
+  title: () => t('auth.register'),
   meta: [
     { name: 'description', content: 'Create your LearnOnCue account to start learning or teaching courses.' },
     { robots: 'noindex, nofollow' }

@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Http\Middleware\SetValidationLocale;
 use App\Models\Media;
 use App\Models\MediaFolder;
+use App\Support\SvgSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -26,9 +28,19 @@ class MediaService
      */
     public function upload(UploadedFile $file, array $data = []): Media
     {
+        $extension = strtolower($file->getClientOriginalExtension());
+        $mimeType = $this->validateType($file, $extension);
+        $svg = null;
+        if ($mimeType === 'image/svg+xml') {
+            try {
+                $svg = SvgSanitizer::sanitize((string) file_get_contents($file->getRealPath()));
+            } catch (\InvalidArgumentException) {
+                throw new \InvalidArgumentException(SetValidationLocale::message('media_invalid_svg'));
+            }
+        }
+
         // Generate unique filename
         $originalName = $file->getClientOriginalName();
-        $extension = $file->getClientOriginalExtension();
         $filename = $this->generateUniqueFilename($originalName, $extension);
         
         // Organize by year/month (WordPress-style)
@@ -40,7 +52,11 @@ class MediaService
         }
         
         // Store original file
-        $filePath = $file->storeAs($path, $filename, 'public');
+        if ($svg !== null) {
+            $filePath = Storage::disk('public')->put($path.'/'.$filename, $svg) ? $path.'/'.$filename : false;
+        } else {
+            $filePath = $file->storeAs($path, $filename, 'public');
+        }
 
         if ($filePath === false) {
             throw new \RuntimeException('Failed to store uploaded file on public disk.');
@@ -52,9 +68,8 @@ class MediaService
         }
 
         // Get file info
-        $mimeType = $file->getMimeType();
         $type = Media::getTypeFromMime($mimeType);
-        $fileSize = $file->getSize();
+        $fileSize = $svg !== null ? strlen($svg) : $file->getSize();
         
         // Create media record
         $media = new Media([
@@ -74,7 +89,7 @@ class MediaService
         ]);
 
         // Process based on type
-        if ($type === 'image') {
+        if ($type === 'image' && $svg === null) {
             $this->processImage($media, $filePath);
         } elseif ($type === 'video') {
             $this->processVideo($media, $filePath);
@@ -427,28 +442,53 @@ class MediaService
      */
     public function getAllowedMimeTypes(): array
     {
+        return array_values(array_unique(array_merge(...array_values($this->allowedExtensions()))));
+    }
+
+    private function validateType(UploadedFile $file, string $extension): string
+    {
+        $allowed = $this->allowedExtensions()[$extension] ?? [];
+        $detected = $file->getMimeType() ?: '';
+        if (! in_array($detected, $allowed, true)) {
+            throw new \InvalidArgumentException(SetValidationLocale::message('media_type_not_allowed'));
+        }
+
+        // Store the canonical type for the extension when detection returns a generic container type.
+        return $allowed[0];
+    }
+
+    private function allowedExtensions(): array
+    {
+        $ole = ['application/vnd.ms-office', 'application/CDFV2', 'application/x-ole-storage'];
+
         return [
-            // Images
-            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
-            
-            // Videos
-            'video/mp4', 'video/mpeg', 'video/quicktime', 'video/x-msvideo', 'video/webm',
-            
-            // Audio
-            'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg',
-            
-            // Documents
-            'application/pdf',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'application/vnd.ms-excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'application/vnd.ms-powerpoint',
-            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            'text/plain',
-            
-            // Archives
-            'application/zip', 'application/x-rar-compressed', 'application/x-7z-compressed'
+            'jpg' => ['image/jpeg', 'image/jpg'],
+            'jpeg' => ['image/jpeg', 'image/jpg'],
+            'png' => ['image/png'],
+            'gif' => ['image/gif'],
+            'webp' => ['image/webp'],
+            'svg' => ['image/svg+xml', 'text/xml', 'application/xml', 'text/plain'],
+            'mp4' => ['video/mp4', 'application/mp4'],
+            'mpeg' => ['video/mpeg'],
+            'mpg' => ['video/mpeg'],
+            'mov' => ['video/quicktime'],
+            'avi' => ['video/x-msvideo', 'video/avi', 'video/msvideo'],
+            'webm' => ['video/webm'],
+            'mkv' => ['video/x-matroska', 'video/webm'],
+            'mp3' => ['audio/mpeg', 'audio/mp3'],
+            'wav' => ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
+            'ogg' => ['audio/ogg', 'application/ogg'],
+            'pdf' => ['application/pdf'],
+            'doc' => ['application/msword', ...$ole],
+            'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+            'xls' => ['application/vnd.ms-excel', ...$ole],
+            'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+            'ppt' => ['application/vnd.ms-powerpoint', ...$ole],
+            'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+            'txt' => ['text/plain'],
+            'zip' => ['application/zip', 'application/x-zip-compressed'],
+            'rar' => ['application/x-rar-compressed', 'application/vnd.rar', 'application/x-rar'],
+            '7z' => ['application/x-7z-compressed'],
         ];
     }
 

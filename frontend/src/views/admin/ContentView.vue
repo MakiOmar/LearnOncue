@@ -1,479 +1,295 @@
 <template>
   <div>
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('content.content_management') }}</h1>
-      <p class="mt-2 text-secondary-600">{{ $t('content.manage_educational_content') }}</p>
-    </div>
+    <PageHeader :title="$t('content.title')" :subtitle="$t('content.manage_educational_content')">
+      <template #actions>
+        <button type="button" class="btn-primary" @click="startCreate">
+          <PlusIcon class="h-5 w-5" aria-hidden="true" />{{ $t('content.add_content') }}
+        </button>
+      </template>
+    </PageHeader>
 
-    <!-- Search and Filters -->
-    <div class="card mb-6">
-      <div class="flex flex-col md:flex-row gap-4">
-        <div class="flex-1">
-          <input
-            v-model="searchQuery"
-            type="text"
-            :placeholder="$t('content.search_content_placeholder')"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            @input="debounceSearch"
-          />
-        </div>
-        <div class="flex gap-2">
-          <select
-            v-model="subjectFilter"
-            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-          >
-            <option value="">{{ $t('content.all_subjects') }}</option>
-            <option v-for="subject in subjects" :key="subject.id" :value="subject.id">
-              {{ subject.name }}
-            </option>
+    <FilterBar
+      v-model:search="search"
+      :search-label="$t('content.search_content_placeholder')"
+      :searching="loading"
+      :chips="chips"
+      :count="total"
+      @clear="clear"
+      @remove="removeFilter"
+    >
+      <FilterSelect v-model="filters.subject_id" :label="$t('content.subject')" :options="subjectOptions" :all-label="$t('content.all_subjects')" />
+      <FilterSelect v-model="filters.educational_stage_id" :label="$t('content.educational_stage')" :options="stageOptions" />
+      <FilterSelect v-model="filters.status" :label="$t('common.status')" :options="statusOptions" />
+    </FilterBar>
+
+    <DataTable v-model:sort="sort" :columns="columns" :rows="rows" :loading="loading" :error="error" @retry="load">
+      <template #empty>
+        <EmptyState :variant="filtered ? 'no-results' : 'empty'" :entity="$t('ui.entities.content')" @clear="clear">
+          <template v-if="!filtered" #action>
+            <button type="button" class="btn-secondary" @click="startCreate">{{ $t('content.add_content') }}</button>
+          </template>
+        </EmptyState>
+      </template>
+      <template #cell-title="{ row }"><BilingualName :record="row" field="title" /></template>
+      <template #cell-subject="{ row }">{{ localizedName(row.subject) || '—' }}</template>
+      <template #cell-stage="{ row }">{{ localizedName(row.educational_stage) || '—' }}</template>
+      <template #cell-teacher="{ row }">{{ row.teacher?.name || '—' }}</template>
+      <template #cell-status="{ row }"><PublishChip :status="row.status" /></template>
+      <template #cell-created_at="{ row }">{{ formatDate(row.created_at) }}</template>
+      <template #actions="{ row }"><RowActions :label="localizedName(row, 'title')" :actions="actionsFor(row)" /></template>
+      <template #footer><Pagination v-model:page="page" v-model:per-page="perPage" :last-page="lastPage" /></template>
+    </DataTable>
+
+    <FormDialog
+      v-model="open"
+      :title="editing ? $t('content.edit_content_title') : $t('content.create_new_content')"
+      :saving="submitting"
+      :submit-label="editing ? $t('common.update') : $t('common.create')"
+      :errors="errors"
+      @submit="save"
+      @clear="clearError"
+    >
+      <div class="form-grid">
+        <FormField v-slot="{ attrs }" name="title_ar" :label="$t('content.content_title_ar')" required :error="errors.title_ar">
+          <input v-model="form.title_ar" v-bind="attrs" class="input-field" dir="rtl" lang="ar" />
+        </FormField>
+        <FormField v-if="isMultilingualSite" v-slot="{ attrs }" name="title_en" :label="$t('content.content_title_en')" :error="errors.title_en">
+          <input v-model="form.title_en" v-bind="attrs" class="input-field" dir="ltr" lang="en" />
+        </FormField>
+        <FormField v-slot="{ attrs }" name="description_ar" :label="$t('content.description_ar')" :error="errors.description_ar">
+          <textarea v-model="form.description_ar" v-bind="attrs" rows="3" class="form-textarea" dir="rtl" lang="ar" />
+        </FormField>
+        <FormField v-if="isMultilingualSite" v-slot="{ attrs }" name="description_en" :label="$t('content.description_en')" :error="errors.description_en">
+          <textarea v-model="form.description_en" v-bind="attrs" rows="3" class="form-textarea" dir="ltr" lang="en" />
+        </FormField>
+        <FormField v-slot="{ attrs }" name="subject_id" :label="$t('content.subject')" required :error="errors.subject_id">
+          <select v-model="form.subject_id" v-bind="attrs" class="form-select">
+            <option value="">{{ $t('content.select_subject') }}</option>
+            <option v-for="item in subjects" :key="item.id" :value="item.id">{{ localizedName(item) }}</option>
           </select>
-          <select
-            v-model="typeFilter"
-            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-          >
-            <option value="">{{ $t('content.all_types') }}</option>
-            <option value="lesson">{{ $t('content.lesson') }}</option>
-            <option value="quiz">{{ $t('content.quiz') }}</option>
-            <option value="assignment">{{ $t('content.assignment') }}</option>
-            <option value="video">{{ $t('content.video') }}</option>
-            <option value="document">{{ $t('content.document') }}</option>
+        </FormField>
+        <FormField v-slot="{ attrs }" name="educational_stage_id" :label="$t('content.educational_stage')" required :error="errors.educational_stage_id">
+          <select v-model="form.educational_stage_id" v-bind="attrs" class="form-select">
+            <option value="">{{ $t('courses.select_stage') }}</option>
+            <option v-for="item in stages" :key="item.id" :value="item.id">{{ localizedName(item) }}</option>
           </select>
-          <button
-            @click="showCreateModal = true"
-            class="btn btn-primary"
-          >
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            {{ $t('content.add_content') }}
-          </button>
-        </div>
+        </FormField>
+        <FormField v-if="!isTeacher" v-slot="{ attrs }" name="teacher_id" :label="$t('content.teacher')" :error="errors.teacher_id">
+          <select v-model="form.teacher_id" v-bind="attrs" class="form-select">
+            <option value="">{{ $t('content.current_user') }}</option>
+            <option v-for="user in teacherOptions" :key="user.id" :value="user.id">{{ user.name }}</option>
+          </select>
+        </FormField>
+        <FormField v-slot="{ attrs }" name="teaching_language" :label="$t('content.teaching_language')" required :error="errors.teaching_language">
+          <select v-model="form.teaching_language" v-bind="attrs" class="form-select">
+            <option v-for="option in languageOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </FormField>
+        <FormField v-slot="{ attrs }" name="status" :label="$t('common.status')" required :error="errors.status">
+          <select v-model="form.status" v-bind="attrs" class="form-select">
+            <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </FormField>
+        <FormField v-slot="{ attrs }" name="duration" :label="$t('content.duration_minutes')" :error="errors.duration">
+          <input v-model="form.duration" v-bind="attrs" type="number" min="0" max="1440" class="input-field" />
+        </FormField>
+        <FormField v-slot="{ attrs }" class="form-grid-full" name="video_url" :label="$t('content.video_url')" :error="errors.video_url">
+          <input v-model="form.video_url" v-bind="attrs" type="url" dir="ltr" class="input-field" :placeholder="$t('content.video_url_placeholder')" />
+        </FormField>
+        <fieldset class="form-grid-full">
+          <legend class="form-label">{{ $t('content.thumbnail') }}</legend>
+          <FileUpload v-model="form.thumbnail_url" accept=".jpg,.jpeg,.png,.webp" accepted-formats="JPG, PNG, WEBP" :max-size="10" show-url-input />
+          <p v-if="errors.thumbnail_url" class="form-error">{{ errors.thumbnail_url }}</p>
+        </fieldset>
       </div>
-    </div>
-
-    <!-- Content Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-if="loading" class="col-span-full">
-        <div class="card text-center py-8">
-          <div class="flex items-center justify-center">
-            <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            {{ $t('content.loading_content') }}
-          </div>
-        </div>
-      </div>
-      
-      <div v-else-if="filteredContent.length === 0" class="col-span-full">
-        <div class="card text-center py-8">
-          <p class="text-gray-500">{{ $t('content.no_content_found') }}</p>
-        </div>
-      </div>
-      
-      <div
-        v-for="content in filteredContent"
-        :key="content.id"
-        class="card hover:shadow-lg transition-shadow"
-      >
-        <div class="flex justify-between items-start mb-4">
-          <div class="flex-1">
-            <h3 class="text-lg font-semibold text-gray-900 mb-1">{{ content.title }}</h3>
-            <p class="text-sm text-gray-600">{{ content.subject?.name }}</p>
-          </div>
-          <div class="flex space-x-2">
-            <button
-              @click="editContent(content)"
-              class="text-blue-600 hover:text-blue-800 p-1"
-              :title="$t('content.edit_content_title_alt')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </button>
-            <button
-              @click="deleteContent(content)"
-              class="text-red-600 hover:text-red-800 p-1"
-              :title="$t('content.delete_content_title')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        
-        <div class="space-y-2 mb-4">
-          <div class="flex items-center justify-between">
-            <span
-              :class="{
-                'bg-blue-100 text-blue-800': content.type === 'lesson',
-                'bg-green-100 text-green-800': content.type === 'quiz',
-                'bg-yellow-100 text-yellow-800': content.type === 'assignment',
-                'bg-purple-100 text-purple-800': content.type === 'video',
-                'bg-gray-100 text-gray-800': content.type === 'document'
-              }"
-              class="px-2 py-1 rounded-full text-xs font-medium capitalize"
-            >
-              {{ content.type }}
-            </span>
-            <span
-              :class="content.is_published ? 'text-green-600' : 'text-yellow-600'"
-              class="text-sm font-medium"
-            >
-              {{ content.is_published ? $t('content.published') : $t('content.draft') }}
-            </span>
-          </div>
-          
-          <p class="text-sm text-gray-600 line-clamp-2">{{ content.description || $t('content.no_description') }}</p>
-        </div>
-        
-        <div class="border-t border-gray-200 pt-4">
-          <div class="flex justify-between text-sm text-gray-600 mb-2">
-            <span>{{ $t('content.duration') }}: {{ content.duration || 'N/A' }}</span>
-            <span>{{ $t('content.difficulty') }}: {{ content.difficulty || 'N/A' }}</span>
-          </div>
-          <div class="flex justify-between text-sm text-gray-600">
-            <span>{{ $t('content.views') }}: {{ content.views_count || 0 }}</span>
-            <span>{{ $t('content.created') }}: {{ formatDate(content.created_at) }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Create/Edit Content Modal -->
-    <div v-if="showCreateModal || showEditModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
-        <h3 class="text-lg font-semibold mb-4">
-          {{ showEditModal ? $t('content.edit_content_title') : $t('content.create_new_content') }}
-        </h3>
-        
-        <form @submit.prevent="showEditModal ? updateContent() : createContent()">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('content.content_title') }}</label>
-              <input
-                v-model="contentForm.title"
-                type="text"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
-            
-            <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('content.description') }}</label>
-              <textarea
-                v-model="contentForm.description"
-                rows="3"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              ></textarea>
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('content.subject') }}</label>
-              <select
-                v-model="contentForm.subject_id"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              >
-                <option value="">{{ $t('content.select_subject') }}</option>
-                <option v-for="subject in subjects" :key="subject.id" :value="subject.id">
-                  {{ subject.name }}
-                </option>
-              </select>
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('content.status') }}</label>
-              <select
-                v-model="contentForm.type"
-                required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              >
-                <option value="">{{ $t('content.select_type') }}</option>
-                <option value="lesson">{{ $t('content.lesson') }}</option>
-                <option value="quiz">{{ $t('content.quiz') }}</option>
-                <option value="assignment">{{ $t('content.assignment') }}</option>
-                <option value="video">{{ $t('content.video') }}</option>
-                <option value="document">{{ $t('content.document') }}</option>
-              </select>
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
-              <input
-                v-model="contentForm.duration"
-                type="number"
-                min="1"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
-            
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Difficulty</label>
-              <select
-                v-model="contentForm.difficulty"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              >
-                <option value="">Select Difficulty</option>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-            </div>
-            
-            <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Content URL</label>
-              <input
-                v-model="contentForm.content_url"
-                type="url"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                :placeholder="$t('content.video_url_placeholder')"
-              />
-            </div>
-            
-            <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Content Text</label>
-              <textarea
-                v-model="contentForm.content_text"
-                rows="6"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                :placeholder="$t('content.content_text_placeholder')"
-              ></textarea>
-            </div>
-            
-            <div class="md:col-span-2 flex items-center space-x-4">
-              <div class="flex items-center">
-                <input
-                  v-model="contentForm.is_published"
-                  type="checkbox"
-                  id="is_published"
-                  class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label for="is_published" class="ml-2 block text-sm text-gray-900">
-                  Published
-                </label>
-              </div>
-              
-              <div class="flex items-center">
-                <input
-                  v-model="contentForm.is_featured"
-                  type="checkbox"
-                  id="is_featured"
-                  class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label for="is_featured" class="ml-2 block text-sm text-gray-900">
-                  Featured
-                </label>
-              </div>
-            </div>
-          </div>
-          
-          <div class="flex justify-end space-x-3 mt-6">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              :disabled="submitting"
-              class="btn btn-primary"
-            >
-              {{ submitting ? $t('common.loading') : (showEditModal ? $t('common.update') : $t('common.create')) }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </FormDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { contentAPI, subjectsAPI } from '@/services/api'
+import { computed, onMounted, ref } from 'vue'
+import { activeSiteLocaleCodes, isMultilingualSite, useSiteLanguages } from '@/composables/useSiteLanguages'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
+import EmptyState from '@/components/EmptyState.vue'
+import BilingualName from '@/components/base/BilingualName.vue'
+import DataTable, { type Column } from '@/components/base/DataTable.vue'
+import FilterBar from '@/components/base/FilterBar.vue'
+import FilterSelect from '@/components/base/FilterSelect.vue'
+import FormDialog from '@/components/base/FormDialog.vue'
+import FormField from '@/components/base/FormField.vue'
+import PageHeader from '@/components/base/PageHeader.vue'
+import Pagination from '@/components/base/Pagination.vue'
+import PublishChip from '@/components/base/PublishChip.vue'
+import RowActions, { type RowAction } from '@/components/base/RowActions.vue'
+import FileUpload from '@/components/shared/FileUpload.vue'
+import { apiErrorMessage, rules, useFormErrors, type Rule } from '@/composables/useFormErrors'
+import { filterChips, useListQuery } from '@/composables/useListQuery'
+import { toOptions, useLookup } from '@/composables/useReferenceCrud'
+import { confirmDelete } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
+import { contentAPI, educationalStagesAPI, subjectsAPI, usersAPI } from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
+import { formatDate, localizedName } from '@/utils/format'
+import { contentTranslationsPayload, omitKeys, translationField } from '@/utils/translationPayload'
 
+const { t } = useI18n()
 const { showToast } = useToast()
+const { loadLanguages } = useSiteLanguages()
 
-// Reactive data
-const content = ref<any[]>([])
-const subjects = ref<any[]>([])
-const loading = ref(false)
+onMounted(() => {
+  void loadLanguages()
+})
+const { items: subjects } = useLookup(subjectsAPI.getAll)
+const { items: stages } = useLookup(educationalStagesAPI.getAll)
+const auth = useAuthStore()
+const isTeacher = useRoute().path.startsWith('/teacher')
+const { items: teachers } = useLookup(() =>
+  isTeacher ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
+)
+
+const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, filtered, load, clear, removeFilter } = useListQuery({
+  filters: { subject_id: '', educational_stage_id: '', status: '' },
+  fetch: contentAPI.getAll,
+  sortable: ['status', 'created_at'],
+})
+
+const subjectOptions = computed(() => toOptions(subjects.value))
+const stageOptions = computed(() => toOptions(stages.value))
+const statusOptions = computed(() => ['draft', 'published', 'archived'].map((value) => ({ value, label: t(`common.${value}`) })))
+const chips = computed(() =>
+  filterChips(filters, {
+    subject_id: [t('content.subject'), subjectOptions.value],
+    educational_stage_id: [t('content.educational_stage'), stageOptions.value],
+    status: [t('common.status'), statusOptions.value],
+  }),
+)
+
+const columns = computed<Column[]>(() => [
+  { key: 'title', label: t('content.content_title') },
+  { key: 'subject', label: t('content.subject') },
+  { key: 'stage', label: t('content.educational_stage'), hideBelowLg: true },
+  { key: 'teacher', label: t('content.teacher'), hideBelowLg: true },
+  { key: 'status', label: t('common.status'), sortable: true },
+  { key: 'created_at', label: t('common.created_at'), sortable: true, hideBelowLg: true },
+])
+
+const blank = () => ({
+  title_ar: '',
+  title_en: '',
+  description_ar: '',
+  description_en: '',
+  subject_id: '' as number | '',
+  educational_stage_id: '' as number | '',
+  teacher_id: '' as number | '',
+  teaching_language: 'Arabic',
+  status: 'draft',
+  duration: '' as number | string,
+  video_url: '',
+  thumbnail_url: '',
+})
+
+const open = ref(false)
 const submitting = ref(false)
-const searchQuery = ref('')
-const subjectFilter = ref('')
-const typeFilter = ref('')
-const showCreateModal = ref(false)
-const showEditModal = ref(false)
-const editingContent = ref<any>(null)
+const editing = ref<any>(null)
+const form = ref(blank())
+const { errors, validate, clearError, applyServerErrors } = useFormErrors()
 
-// Form data
-const contentForm = ref({
-  title: '',
-  description: '',
-  subject_id: '',
-  type: '',
-  duration: '',
-  difficulty: '',
-  content_url: '',
-  content_text: '',
-  is_published: false,
-  is_featured: false
+const teacherOptions = computed(() => {
+  const current = editing.value?.teacher
+  return current && !teachers.value.some((user) => user.id === current.id) ? [current, ...teachers.value] : teachers.value
+})
+const languageOptions = computed(() => {
+  const options = ['Arabic', 'English', 'French'].map((value) => ({ value, label: t(`content.language_${value.toLowerCase()}`) }))
+  const current = form.value.teaching_language
+  return options.some((option) => option.value === current) ? options : [...options, { value: current, label: current }]
 })
 
-// Computed
-const filteredContent = computed(() => {
-  let filtered = content.value || []
-
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(item => 
-      item?.title?.toLowerCase().includes(query) ||
-      item?.description?.toLowerCase().includes(query)
-    )
-  }
-
-  if (subjectFilter.value) {
-    filtered = filtered.filter(item => item?.subject_id == subjectFilter.value)
-  }
-
-  if (typeFilter.value) {
-    filtered = filtered.filter(item => item?.type === typeFilter.value)
-  }
-
-  return filtered
-})
-
-// Methods
-const loadContent = async () => {
-  loading.value = true
-  try {
-    const response = await contentAPI.getAll()
-    // Handle paginated response structure
-    const contentData = response.data?.data?.data || response.data?.data || []
-    content.value = Array.isArray(contentData) ? contentData : []
-  } catch (error: any) {
-    console.error('Error loading content:', error)
-    showToast('Error loading content: ' + (error.response?.data?.message || error.message), 'error')
-    content.value = []
-  } finally {
-    loading.value = false
-  }
+const startCreate = () => {
+  editing.value = null
+  form.value = { ...blank(), subject_id: filters.subject_id ? Number(filters.subject_id) : '' }
+  clearError()
+  open.value = true
 }
 
-const loadSubjects = async () => {
-  try {
-    const response = await subjectsAPI.getAll()
-    // Handle paginated response structure
-    const subjectsData = response.data?.data?.data || response.data?.data || []
-    subjects.value = Array.isArray(subjectsData) ? subjectsData : []
-  } catch (error: any) {
-    showToast('Error loading subjects', 'error')
+const startEdit = (item: any) => {
+  editing.value = item
+  form.value = {
+    title_ar: translationField(item, 'ar', 'title') || item.title || '',
+    title_en: translationField(item, 'en', 'title'),
+    description_ar: translationField(item, 'ar', 'description') || item.description || '',
+    description_en: translationField(item, 'en', 'description'),
+    subject_id: item.subject_id || '',
+    educational_stage_id: item.educational_stage_id || '',
+    teacher_id: item.teacher_id || '',
+    teaching_language: item.teaching_language || 'Arabic',
+    status: item.status || 'draft',
+    duration: item.duration ? Math.round(item.duration / 60) : '',
+    video_url: item.video_url || '',
+    thumbnail_url: item.thumbnail_url || '',
   }
+  clearError()
+  open.value = true
 }
 
-const debounceSearch = () => {
-  setTimeout(() => {
-    // Search is handled by computed property
-  }, 300)
-}
+const urlRule: Rule = (value) => (value && !/^https?:\/\/\S+$/i.test(String(value).trim()) ? t('validation.url_format') : undefined)
 
-const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString()
-}
-
-const createContent = async () => {
+const save = async () => {
+  if (submitting.value) return
+  const valid = validate(form.value, {
+    title_ar: [rules.required, rules.maxLength(255)],
+    title_en: [rules.maxLength(255)],
+    description_ar: [rules.maxLength(5000)],
+    description_en: [rules.maxLength(5000)],
+    subject_id: [rules.required],
+    educational_stage_id: [rules.required],
+    duration: [rules.integer, rules.min(0), (value) => (Number(value) > 1440 ? t('validation.max_value', { max: 1440 }) : undefined)],
+    video_url: [urlRule, rules.maxLength(255)],
+  })
+  if (!valid) return
   submitting.value = true
-  try {
-    await contentAPI.create(contentForm.value)
-    showToast('Content created successfully', 'success')
-    closeModal()
-    loadContent()
-  } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error creating content', 'error')
-  } finally {
-    submitting.value = false
+  const { teacher_id, duration, ...rest } = form.value
+  const translations = contentTranslationsPayload(form.value, activeSiteLocaleCodes())
+  const payload = {
+    ...omitKeys(rest, ['title', 'title_ar', 'title_en', 'description', 'description_ar', 'description_en']),
+    video_url: rest.video_url.trim() || null,
+    thumbnail_url: rest.thumbnail_url || null,
+    duration:
+      duration === ''
+        ? null
+        : editing.value?.duration && Math.round(editing.value.duration / 60) === Number(duration)
+          ? editing.value.duration
+          : Number(duration) * 60,
+    ...(isTeacher ? {} : { teacher_id: teacher_id || auth.user?.id }),
+    ...(translations ? { translations } : {}),
   }
-}
-
-const editContent = (item: any) => {
-  editingContent.value = item
-  contentForm.value = {
-    title: item.title,
-    description: item.description || '',
-    subject_id: item.subject_id,
-    type: item.type,
-    duration: item.duration || '',
-    difficulty: item.difficulty || '',
-    content_url: item.content_url || '',
-    content_text: item.content_text || '',
-    is_published: item.is_published,
-    is_featured: item.is_featured
-  }
-  showEditModal.value = true
-}
-
-const updateContent = async () => {
-  submitting.value = true
   try {
-    if (editingContent.value) {
-      await contentAPI.update(editingContent.value.id, contentForm.value)
-      showToast('Content updated successfully', 'success')
-      closeModal()
-      loadContent()
-    }
-  } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error updating content', 'error')
+    if (editing.value) await contentAPI.update(editing.value.id, payload)
+    else await contentAPI.create(payload)
+    showToast(t(editing.value ? 'content.content_updated' : 'content.content_created'), 'success')
+    open.value = false
+    load()
+  } catch (error) {
+    if (!applyServerErrors(error)) showToast(apiErrorMessage(error), 'error')
   } finally {
     submitting.value = false
   }
 }
 
 const deleteContent = async (item: any) => {
-  if (!confirm(`Are you sure you want to delete "${item.title}"?`)) return
-  
+  if (!(await confirmDelete(localizedName(item, 'title')))) return
   try {
     await contentAPI.delete(item.id)
-    showToast('Content deleted successfully', 'success')
-    loadContent()
+    showToast(t('content.content_deleted'), 'success')
+    load()
   } catch (error: any) {
-    showToast(error.response?.data?.message || 'Error deleting content', 'error')
+    showToast(apiErrorMessage(error), 'error')
   }
 }
 
-const closeModal = () => {
-  showCreateModal.value = false
-  showEditModal.value = false
-  editingContent.value = null
-  contentForm.value = {
-    title: '',
-    description: '',
-    subject_id: '',
-    type: '',
-    duration: '',
-    difficulty: '',
-    content_url: '',
-    content_text: '',
-    is_published: false,
-    is_featured: false
-  }
-}
-
-// Lifecycle
-onMounted(() => {
-  loadContent()
-  loadSubjects()
-})
+const actionsFor = (row: any): RowAction[] => [
+  { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => startEdit(row) },
+  { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => deleteContent(row) },
+]
 </script>
-
-<style scoped>
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-</style> 

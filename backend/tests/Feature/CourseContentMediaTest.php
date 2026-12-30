@@ -1,0 +1,189 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Content;
+use App\Models\Course;
+use App\Models\EducationalPath;
+use App\Models\Media;
+use App\Models\User;
+use App\Support\SvgSanitizer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\Support\LmsWorld;
+use Tests\TestCase;
+
+class CourseContentMediaTest extends TestCase
+{
+    use LmsWorld;
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private User $teacher;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedWorld();
+        $this->admin = $this->makeUser('admin');
+        $this->teacher = $this->makeUser('teacher');
+        Sanctum::actingAs($this->admin);
+    }
+
+    private function upload(string $name, string $content): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'media');
+        file_put_contents($path, $content);
+
+        return new UploadedFile($path, $name, null, null, true);
+    }
+
+    public function test_course_bulk_operations_update_and_delete(): void
+    {
+        $first = $this->makeCourse($this->teacher, ['status' => 'draft', 'published_at' => null]);
+        $second = $this->makeCourse($this->teacher);
+        $ids = [$first->id, $second->id];
+
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'publish', 'course_ids' => $ids])
+            ->assertOk()->assertJsonPath('data.affected_count', 2);
+        $this->assertSame('published', $first->fresh()->status);
+        $this->assertNotNull($first->fresh()->published_at);
+
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'feature', 'course_ids' => $ids])->assertOk();
+        $this->assertTrue((bool) $second->fresh()->is_featured);
+
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'archive', 'course_ids' => $ids])->assertOk();
+        $this->assertSame('archived', $first->fresh()->status);
+
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'delete', 'course_ids' => $ids])->assertOk();
+        $this->assertSame(0, Course::whereIn('id', $ids)->count());
+    }
+
+    public function test_course_bulk_operations_validate_and_authorize(): void
+    {
+        $own = $this->makeCourse($this->teacher);
+        $other = $this->makeCourse($this->makeUser('teacher'));
+
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'explode', 'course_ids' => []])
+            ->assertStatus(422)->assertJsonValidationErrors(['action', 'course_ids']);
+
+        Sanctum::actingAs($this->teacher);
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'delete', 'course_ids' => [$own->id, $other->id]])->assertForbidden();
+        $this->assertNotNull($own->fresh());
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'feature', 'course_ids' => [$own->id]])->assertForbidden();
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'unpublish', 'course_ids' => [$own->id]])->assertOk();
+
+        Sanctum::actingAs($this->makeUser('student'));
+        $this->postJson('/api/courses/bulk-operations', ['action' => 'delete', 'course_ids' => [$own->id]])->assertForbidden();
+    }
+
+    public function test_course_detail_includes_educational_paths_and_enrolled_route_works(): void
+    {
+        $tax = $this->taxonomy();
+        $path = EducationalPath::create(['name' => 'علمي', 'educational_stage_id' => $tax['stage']->id]);
+        $path->translations()->create(['locale' => 'ar', 'name' => 'علمي']);
+        $path->translations()->create(['locale' => 'en', 'name' => 'Science']);
+        $course = $this->makeCourse($this->teacher);
+        $course->educationalPaths()->attach($path->id, ['is_required' => false, 'sort_order' => 0]);
+
+        $this->getJson("/api/courses/{$course->id}")->assertOk()->assertJsonPath('data.educational_paths.0.id', $path->id);
+        $this->getJson('/api/courses/enrolled')->assertOk();
+    }
+
+    public function test_course_accepts_empty_duration(): void
+    {
+        $id = $this->postJson('/api/courses', $this->coursePayload($this->teacher, ['duration_hours' => null]))
+            ->assertCreated()->json('data.id');
+        $this->putJson("/api/courses/{$id}", ['duration_hours' => null])->assertOk();
+        $this->assertSame(0, (int) Course::find($id)->duration_hours);
+    }
+
+    public function test_content_create_update_and_search_use_table_columns(): void
+    {
+        $tax = $this->taxonomy();
+        $id = $this->postJson('/api/content', [
+            'translations' => [
+                'ar' => ['title' => 'مقدمة الجبر'],
+                'en' => ['title' => 'Intro to algebra'],
+            ],
+            'subject_id' => $tax['subject']->id,
+            'educational_stage_id' => $tax['stage']->id,
+            'teacher_id' => $this->teacher->id,
+            'video_url' => 'https://example.test/video',
+            'duration' => 600,
+            'status' => 'published',
+        ])->assertCreated()->assertJsonPath('data.teacher_id', $this->teacher->id)->json('data.id');
+
+        $this->putJson("/api/content/{$id}", ['translations' => ['en' => ['title' => 'Algebra basics']], 'duration' => 900])->assertOk();
+        $this->assertSame(900, Content::find($id)->duration);
+        $this->getJson('/api/content/search?q=Algebra&locale=en')->assertOk()->assertJsonPath('data.data.0.id', $id);
+
+        $this->postJson('/api/content', ['video_url' => 'javascript:alert(1)'])
+            ->assertStatus(422)->assertJsonValidationErrors(['translations', 'subject_id', 'educational_stage_id', 'video_url']);
+    }
+
+    public function test_teacher_cannot_assign_content_to_someone_else(): void
+    {
+        $tax = $this->taxonomy();
+        Sanctum::actingAs($this->teacher);
+        $id = $this->postJson('/api/content', [
+            'translations' => ['ar' => ['title' => 'محتوى']],
+            'subject_id' => $tax['subject']->id,
+            'educational_stage_id' => $tax['stage']->id,
+            'teacher_id' => $this->admin->id,
+        ])->assertCreated()->json('data.id');
+        $this->putJson("/api/content/{$id}", ['teacher_id' => $this->admin->id])->assertOk();
+
+        $this->assertSame($this->teacher->id, (int) Content::find($id)->teacher_id);
+    }
+
+    public function test_svg_uploads_are_sanitized(): void
+    {
+        Storage::fake('public');
+        $svg = '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10" onload="alert(1)">'
+            .'<script>alert(1)</script><foreignObject><div>x</div></foreignObject>'
+            .'<defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient></defs>'
+            .'<rect width="10" height="10" fill="url(#g)" onclick="x()"/>'
+            .'<use xlink:href="https://evil.test/a.svg#x"/><use href="#g"/>'
+            .'<circle r="2" style="fill:url(https://evil.test/x)"/></svg>';
+
+        $id = $this->post('/api/media/upload', ['file' => $this->upload('logo.svg', $svg)], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('data.mime_type', 'image/svg+xml')->json('data.id');
+
+        $stored = Storage::disk('public')->get(Media::find($id)->file_path);
+        foreach (['script', 'onload', 'onclick', 'foreignObject', 'evil.test'] as $unsafe) {
+            $this->assertStringNotContainsString($unsafe, $stored);
+        }
+        $this->assertStringContainsString('fill="url(#g)"', $stored);
+        $this->assertStringContainsString('href="#g"', $stored);
+    }
+
+    public function test_invalid_svg_and_mismatched_extensions_are_rejected(): void
+    {
+        Storage::fake('public');
+        $json = ['Accept' => 'application/json'];
+
+        $this->post('/api/media/upload', ['file' => $this->upload('bad.svg', '<svg><g></svg>')], $json)->assertStatus(422);
+        $this->post('/api/media/upload', ['file' => $this->upload('page.html', 'plain text')], $json)->assertStatus(422);
+        $this->post('/api/media/upload', ['file' => $this->upload('fake.pdf', 'plain text')], $json)->assertStatus(422);
+        $this->post('/api/media/upload', ['file' => $this->upload('notes.txt', 'plain text')], $json)->assertCreated();
+
+        $this->expectException(\InvalidArgumentException::class);
+        SvgSanitizer::sanitize('<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>');
+    }
+
+    public function test_media_statistics_and_bulk_delete_ownership(): void
+    {
+        Storage::fake('public');
+        $id = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('a.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $this->getJson('/api/media/statistics')->assertOk()->assertJsonPath('data.total_media', 1);
+
+        Sanctum::actingAs($this->teacher);
+        $this->postJson('/api/media/bulk-delete', ['ids' => [$id]])->assertOk()->assertJsonPath('data.deleted', 0);
+        $this->assertNotNull(Media::find($id));
+    }
+}

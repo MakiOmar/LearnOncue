@@ -8,7 +8,39 @@
     "profile": "الملف الشخصي",
     "admin_panel": "لوحة الإدارة",
     "teacher_panel": "لوحة المعلم",
-    "student_panel": "لوحة الطالب"
+    "student_panel": "لوحة الطالب",
+    "search_placeholder": "ابحث عن دورة",
+    "menu": "القائمة"
+  },
+  "home": {
+    "next_section": "انتقل إلى القسم التالي",
+    "platform_tagline": "منصة تعليمية",
+    "stages_title": "المراحل التعليمية",
+    "no_stages": "لا توجد مراحل معروضة حالياً.",
+    "view_all_teachers": "كل المعلمين",
+    "no_teachers": "لا يوجد معلمون معتمدون حالياً.",
+    "no_published_courses": "لا توجد دورات منشورة حالياً.",
+    "why_title": "لماذا {name}؟",
+    "teacher_banner_title": "هل أنت معلم؟",
+    "teacher_banner_subtitle": "أنشئ حساب معلم، وبعد الاعتماد انشر دوراتك في الكتالوج الموحد.",
+    "register_as_teacher": "سجّل كمعلم",
+    "stat_certified_teachers": "معلمون معتمدون",
+    "stat_published_courses": "دورات منشورة",
+    "stat_published_lessons": "دروس منشورة",
+    "stat_enrolled_students": "طلاب مسجلون",
+    "feature_recorded_title": "دروس مسجلة",
+    "feature_recorded_desc": "شاهد الدروس في أي وقت مع متابعة تقدمك.",
+    "feature_quizzes_title": "اختبارات",
+    "feature_quizzes_desc": "اختبارات مرتبطة بالدورات لقياس الفهم.",
+    "feature_teacher_owned_title": "دورات يملكها المعلمون",
+    "feature_teacher_owned_desc": "كل دورة يديرها معلمها المعتمد.",
+    "feature_manual_payment_title": "طلب دفع يدوي",
+    "feature_manual_payment_desc": "الاشتراك في الدورات المدفوعة عبر طلب دفع يراجعه المعلم أو الإدارة."
+  },
+  "errors": {
+    "page_not_found_title": "الصفحة غير موجودة",
+    "page_not_found_message": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "go_home": "العودة للرئيسية"
   },
   "auth": {
     "login": "تسجيل الدخول",
@@ -61,7 +93,8 @@
     "title": "LearnOnCue - بوابتك للتميز",
     "subtitle": "منصة تعليمية شاملة للمدارس المصرية مع معلمين خبراء وتعلم مرن",
     "browse_courses": "تصفح الدورات",
-    "get_started": "ابدأ الآن"
+    "get_started": "ابدأ الآن",
+    "join_as_teacher": "انضم كمعلم"
   },
   "features": {
     "title": "لماذا تختار LearnOnCue؟",
@@ -76,6 +109,7 @@
     "all_courses": "جميع الدورات",
     "discover_courses_subtitle": "اعثر على الدورة المثالية لاحتياجاتك التعليمية",
     "students": "طالب",
+    "lessons_count": "{count} درس",
     "free": "مجاني",
     "featured": "مميز",
     "duration": "المدة",
@@ -138,6 +172,7 @@
     "showing_results": "عرض {count} من {total} دورة",
     "no_courses_found": "لم يتم العثور على دورات",
     "try_adjusting_filters": "حاول تعديل المرشحات أو مصطلحات البحث",
+    "clear_filters": "مسح الفلاتر",
     "course_includes": "تشمل الدورة",
     "lesson_content": "محتوى الدرس",
     "attachments": "المرفقات",
@@ -151,6 +186,10 @@
     "back_to_course": "العودة إلى الدورة",
     "lesson_load_failed": "فشل تحميل الدرس",
     "lesson_access_denied": "ليس لديك صلاحية للوصول إلى هذا الدرس. يرجى التسجيل في الدورة أولاً.",
+    "lesson_locked": "الدرس مغلق",
+    "free_preview": "معاينة مجانية",
+    "lessons_locked_free": "سجّل في هذه الدورة لفتح دروسها.",
+    "lessons_locked_paid": "اشترِ هذه الدورة لفتح دروسها. يُتاح الوصول بعد الموافقة على الدفع.",
     "no_lesson_content": "لا يوجد محتوى لهذا الدرس حالياً",
     "login_to_view_lesson": "سجّل الدخول لمشاهدة هذا الدرس",
     "lesson_type_text": "نص",
@@ -242,7 +281,12 @@
     "privacy_policy": "سياسة الخصوصية",
     "terms_of_service": "شروط الخدمة",
     "faq": "الأسئلة الشائعة",
-    "all_rights_reserved": "جميع الحقوق محفوظة"
+    "all_rights_reserved": "جميع الحقوق محفوظة",
+    "stages": "المراحل",
+    "facebook": "فيسبوك",
+    "x": "إكس",
+    "youtube": "يوتيوب",
+    "instagram": "إنستغرام"
   },
   "common": {
     "loading": "جاري التحميل...",
@@ -318,7 +362,12 @@
     "title": "للمعلمين",
     "subtitle": "قم بتمكين طلابك مع LearnOnCue",
     "description": "انضم إلى مجتمعنا من المعلمين المتحمسين وأحدث فرقاً في حياة الطلاب. توفر منصتنا لك الأدوات والموارد التي تحتاجها لإنشاء دورات جذابة وتتبع تقدم الطلاب وتقديم تجارب تعليمية استثنائية.",
-    "get_started": "ابدأ كمعلم"
+    "get_started": "ابدأ كمعلم",
+    "certified_title": "المعلمون المعتمدون",
+    "catalog_subtitle": "تعرّف على المعلمين الذين ينشرون دوراتهم في الكتالوج.",
+    "empty": "لا يوجد معلمون معتمدون حالياً.",
+    "view_courses": "عرض الدورات",
+    "courses_students_line": "{courses} دورة · {students} طالب"
   },
   "contact": {
     "title": "اتصل بنا",

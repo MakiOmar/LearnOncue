@@ -41,7 +41,7 @@
             :to="`/teacher/courses/${course.id}/edit`"
             class="block rounded-xl border border-slate-100 p-3 hover:bg-slate-50"
           >
-            <div class="font-medium text-slate-900">{{ course.title_ar || course.title }}</div>
+            <div class="font-medium text-slate-900">{{ course.title }}</div>
             <div class="text-xs text-slate-500 mt-1">{{ course.status }}</div>
           </router-link>
         </div>

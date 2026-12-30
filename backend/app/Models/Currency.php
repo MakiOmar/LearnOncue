@@ -14,9 +14,7 @@ class Currency extends Model
     protected $fillable = [
         'code',
         'name',
-        'name_ar',
         'symbol',
-        'symbol_ar',
         'position',
         'decimal_places',
         'decimal_separator',
@@ -38,6 +36,11 @@ class Currency extends Model
     /**
      * Get exchange rates where this currency is the base currency.
      */
+    public function translations(): HasMany
+    {
+        return $this->hasMany(CurrencyTranslation::class);
+    }
+
     public function fromExchangeRates(): HasMany
     {
         return $this->hasMany(ExchangeRate::class, 'from_currency_id');
@@ -94,6 +97,12 @@ class Currency extends Model
     /**
      * Get the default currency.
      */
+    public static function defaultCode(): ?string
+    {
+        return CurrencySetting::query()->with('defaultCurrency:id,code')->first()?->defaultCurrency?->code
+            ?? static::where('is_default', true)->value('code');
+    }
+
     public static function getDefault()
     {
         return static::where('is_default', true)->first();
@@ -119,7 +128,7 @@ class Currency extends Model
             $this->thousands_separator
         );
 
-        $symbol = $locale === 'ar' ? ($this->symbol_ar ?: $this->symbol) : $this->symbol;
+        $symbol = $this->localizedSymbol($locale);
 
         if ($this->position === 'before') {
             return $symbol . $formattedAmount;
@@ -178,7 +187,20 @@ class Currency extends Model
      */
     public function getDisplayName($locale = 'en')
     {
-        return $locale === 'ar' ? $this->name_ar : $this->name;
+        $row = $this->relationLoaded('translations')
+            ? $this->translations->firstWhere('locale', $locale)
+            : $this->translations()->where('locale', $locale)->first();
+
+        return is_string($row?->name) && $row->name !== '' ? $row->name : (string) $this->name;
+    }
+
+    public function localizedSymbol($locale = 'en'): string
+    {
+        $row = $this->relationLoaded('translations')
+            ? $this->translations->firstWhere('locale', $locale)
+            : $this->translations()->where('locale', $locale)->first();
+
+        return is_string($row?->symbol) && $row->symbol !== '' ? $row->symbol : (string) $this->symbol;
     }
 
     /**
@@ -194,7 +216,7 @@ class Currency extends Model
                     'id' => $currency->id,
                     'code' => $currency->code,
                     'name' => $currency->getDisplayName($locale),
-                    'symbol' => $locale === 'ar' ? ($currency->symbol_ar ?: $currency->symbol) : $currency->symbol,
+                    'symbol' => $currency->localizedSymbol($locale),
                     'position' => $currency->position,
                     'decimal_places' => $currency->decimal_places,
                     'is_default' => $currency->is_default,

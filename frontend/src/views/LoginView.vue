@@ -1,28 +1,31 @@
 <template>
   <div class="min-h-screen bg-gradient-to-br from-primary-50 to-secondary-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
     <!-- Language Switcher -->
-    <div class="absolute top-4 right-4" :class="{ 'left-4 right-auto': isRTL }">
+    <div class="absolute end-4 top-4">
       <LanguageSwitcher />
     </div>
 
     <div class="max-w-md w-full space-y-8">
       <!-- Header -->
       <div class="text-center">
-        <div class="mx-auto h-16 w-16 bg-primary-600 rounded-full flex items-center justify-center">
-          <svg class="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-          </svg>
-        </div>
-        <h2 class="mt-6 text-3xl font-bold text-secondary-900">
-          LearnOnCue
-        </h2>
+        <SiteLogo
+          :settings="brand"
+          :alt="brandName"
+          single-size
+          :tile-background="tileColor"
+          img-class="mx-auto shrink-0 object-contain"
+          tile-class="mx-auto shrink-0 flex items-center justify-center rounded-2xl text-2xl font-bold text-white"
+        />
+        <h1 class="mt-6 text-3xl font-bold text-secondary-900">
+          {{ brandName }}
+        </h1>
         <p class="mt-2 text-sm text-secondary-600">
           {{ $t('auth.sign_in') }}
         </p>
       </div>
 
       <!-- Login Form -->
-      <form class="mt-8 space-y-6" @submit.prevent="handleLogin">
+      <form novalidate class="mt-8 space-y-6" @submit.prevent="handleLogin">
         <div class="space-y-4">
           <!-- Email -->
           <div>
@@ -32,13 +35,16 @@
             <input
               id="email"
               v-model="form.email"
+              autocomplete="email"
+              :aria-invalid="errors.email ? 'true' : undefined"
+              :aria-describedby="errors.email ? 'email-error' : undefined"
               type="email"
               required
               class="input-field mt-1"
               :class="{ 'border-red-500': errors.email }"
               :placeholder="$t('auth.email_placeholder')"
             />
-            <p v-if="errors.email" class="mt-1 text-sm text-red-600">
+            <p v-if="errors.email" id="email-error" class="mt-1 text-sm text-red-700">
               {{ errors.email }}
             </p>
           </div>
@@ -51,21 +57,24 @@
             <input
               id="password"
               v-model="form.password"
+              autocomplete="current-password"
+              :aria-invalid="errors.password ? 'true' : undefined"
+              :aria-describedby="errors.password ? 'password-error' : undefined"
               type="password"
               required
               class="input-field mt-1"
               :class="{ 'border-red-500': errors.password }"
               :placeholder="$t('auth.password_placeholder')"
             />
-            <p v-if="errors.password" class="mt-1 text-sm text-red-600">
+            <p v-if="errors.password" id="password-error" class="mt-1 text-sm text-red-700">
               {{ errors.password }}
             </p>
           </div>
         </div>
 
         <!-- Error Message -->
-        <div v-if="errorMessage" class="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p class="text-sm text-red-600">{{ errorMessage }}</p>
+        <div v-if="errorMessage" role="alert" class="bg-red-50 border border-red-200 rounded-lg p-4">
+          <p class="text-sm text-red-800">{{ errorMessage }}</p>
         </div>
 
         <!-- Submit Button -->
@@ -99,46 +108,39 @@
         </button>
 
         <!-- Links -->
-        <div class="flex items-center justify-between" :class="{ 'flex-row-reverse': isRTL }">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <router-link
             to="/forgot-password"
-            class="text-sm text-primary-600 hover:text-primary-500"
+            class="btn-link inline-flex min-h-10 items-center text-sm"
           >
             {{ $t('auth.forgot_password') }}
           </router-link>
           <router-link
             to="/register"
-            class="text-sm text-primary-600 hover:text-primary-500"
+            class="btn-link inline-flex min-h-10 items-center text-sm"
           >
             {{ $t('auth.dont_have_account') }}
           </router-link>
         </div>
       </form>
-
-      <!-- Demo Credentials -->
-      <div class="mt-8 bg-secondary-50 rounded-lg p-4">
-        <h3 class="text-sm font-medium text-secondary-900 mb-2">Demo Credentials:</h3>
-        <div class="text-xs text-secondary-600 space-y-1">
-          <p><strong>Admin:</strong> admin@learnoncue.com / password</p>
-          <p><strong>Teacher:</strong> teacher@demoschool.edu.eg / password</p>
-          <p><strong>Student:</strong> student@demoschool.edu.eg / password</p>
-        </div>
-      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
-import { useLanguage } from '@/composables/useLanguage'
+import { openStudentArea } from '@/utils/publicSite'
+import { useSiteBrand } from '@/composables/useSiteBrand'
+import SiteLogo from '@/components/SiteLogo.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+
+const { brand, brandName, tileColor } = useSiteBrand()
 
 const router = useRouter()
 const authStore = useAuthStore()
-const { isRTL } = useLanguage()
 const { t } = useI18n()
 
 const form = reactive({
@@ -160,13 +162,10 @@ const handleLogin = async () => {
   errorMessage.value = ''
 
   // Validate form
-  if (!form.email) {
-    errors.email = t('validation.required')
-    return
-  }
-
-  if (!form.password) {
-    errors.password = t('validation.required')
+  if (!form.email) errors.email = t('validation.required')
+  if (!form.password) errors.password = t('validation.required')
+  if (errors.email || errors.password) {
+    document.getElementById(errors.email ? 'email' : 'password')?.focus()
     return
   }
 
@@ -183,12 +182,12 @@ const handleLogin = async () => {
     } else if (authStore.isTeacher) {
       router.push(authStore.user?.approval_status === 'pending' ? '/teacher/pending' : '/teacher/dashboard')
     } else if (authStore.isStudent) {
-      window.location.href = '/'
+      openStudentArea()
     } else {
-      router.push('/dashboard')
+      router.push('/login')
     }
   } else {
-    errorMessage.value = result.error || 'Login failed'
+    errorMessage.value = result.error || t('auth.login_error')
   }
 }
 </script> 

@@ -1,8 +1,16 @@
 <?php
 
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,13 +20,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $middleware->append([\App\Http\Middleware\SetSecurityHeaders::class]);
+        $middleware->prependToGroup('api', [\App\Http\Middleware\SetContentLocaleFromRequest::class]);
+        $middleware->appendToGroup('api', [
+            \App\Http\Middleware\SetValidationLocale::class,
+            \App\Http\Middleware\ThrottleWrites::class,
+            \App\Http\Middleware\ApplyPublicCache::class,
+        ]);
         $middleware->throttleApi();
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
-            'course.ownership' => \App\Http\Middleware\CheckCourseOwnership::class,
-            'lesson.ownership' => \App\Http\Middleware\CheckLessonOwnership::class,
-            'quiz.ownership' => \App\Http\Middleware\CheckQuizOwnership::class,
             'sanitize.input' => \App\Http\Middleware\SanitizeInput::class,
             'rate.limit.quiz' => \App\Http\Middleware\RateLimitQuizAttempts::class,
             'validate.uploads' => \App\Http\Middleware\ValidateFileUploads::class,
@@ -26,5 +37,77 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (TooManyRequestsHttpException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                $retryAfter = $e->getHeaders()['Retry-After'] ?? 60;
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Too many requests',
+                ], 429)->withHeaders([
+                    'Retry-After' => $retryAfter,
+                    'Cache-Control' => 'private, no-store',
+                ]);
+            }
+        });
+
+        $exceptions->render(function (ModelNotFoundException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Resource not found',
+                ], 404)->header('Cache-Control', 'private, no-store');
+            }
+        });
+
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                $message = $e->getPrevious() instanceof ModelNotFoundException
+                    ? 'Resource not found'
+                    : 'Route not found';
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                ], 404)->header('Cache-Control', 'private, no-store');
+            }
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated.',
+                ], 401);
+            }
+        });
+
+        $exceptions->render(function (\Throwable $e, Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            if ($e instanceof ValidationException) {
+                return null;
+            }
+
+            if ($e instanceof HttpExceptionInterface && $e->getStatusCode() < Response::HTTP_INTERNAL_SERVER_ERROR) {
+                return null;
+            }
+
+            $status = $e instanceof HttpExceptionInterface
+                ? $e->getStatusCode()
+                : Response::HTTP_INTERNAL_SERVER_ERROR;
+
+            if ($status < Response::HTTP_INTERNAL_SERVER_ERROR) {
+                return null;
+            }
+
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Server error',
+            ], $status);
+        });
     })->create();

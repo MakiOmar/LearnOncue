@@ -97,8 +97,10 @@ html {
   flex-direction: row-reverse;
 }
 
-[dir="rtl"] .lg\:flex-row {
-  flex-direction: row-reverse;
+@media (min-width: 1024px) {
+  [dir="rtl"] .lg\:flex-row {
+    flex-direction: row-reverse;
+  }
 }
 
 /* RTL margin adjustments */

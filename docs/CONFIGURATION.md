@@ -15,28 +15,31 @@ Production hosts:
 - Public site and dashboard: `https://learnoncue.itqandev.com`
 - Laravel API: `https://learnoncueapi.itqandev.com`
 
-Hostinger turns an Apache `[P]` rewrite into a cross-origin redirect, so production browsers call `https://learnoncueapi.itqandev.com/api` directly. Set `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com` on the API host and rebuild the dashboard with `VITE_API_URL=https://learnoncueapi.itqandev.com/api`. Nuxt uses the same API URL for `NUXT_PUBLIC_API_BASE` and `NUXT_PUBLIC_API_SERVER_BASE`. The committed Apache/Passenger file is `deploy/learnoncue-public.htaccess`.
+Hostinger turns an Apache `[P]` rewrite into a cross-origin redirect, so production browsers call `https://learnoncueapi.itqandev.com/api` directly. Set `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com` on the API host and rebuild the dashboard with `VITE_API_URL=https://learnoncueapi.itqandev.com/api`. Nuxt uses the same API URL for `NUXT_PUBLIC_API_BASE` and `NUXT_PUBLIC_API_SERVER_BASE`. The committed Apache/Passenger file is `deploy/learnoncue-public.htaccess`. It is copied to `public_html/.htaccess` on deploy and sets security headers for the Vue dashboard under `/dashboard` (static SPA; Nuxt sets headers for public pages in `routeRules`). The API web root includes `backend/public/.user.ini` with `expose_php = Off` so PHP does not emit `X-Powered-By`, and `backend/public/.htaccess` unsets the header when `mod_headers` is available (belt-and-suspenders when ini is not yet read by every worker). Laravel also strips it in middleware. The public Nuxt server removes Nitro’s `X-Powered-By: Nuxt` via a Nitro `render:response` plugin.
 
 ## First-run setup
 
-`POST /api/setup` creates the platform admin and site settings, then writes `install_completed_at`. A second setup request returns `409`.
+`POST /api/setup` creates the platform admin and site settings, then writes `install_completed_at`. A second setup request returns `409`. The site name is sent as `translations.{locale}.site_name`. Locale-suffixed fields such as `site_name` and `site_name_ar` return `422`.
 
 ## Feature and video settings
 
-Site branding lives in `site_settings`. `GET /api/settings` returns the public keys:
+Site branding lives in `site_settings`. Translated text is stored in `site_setting_translations`. `GET /api/settings` returns the requested content locale on the public keys:
 
-- `site_name`, `site_name_ar`, `site_tagline`, `site_tagline_ar`
-- `logo_url`, `primary_color`, `accent_color`
-- `hero_title`, `hero_title_ar`, `hero_subtitle`, `hero_subtitle_ar`, `hero_image_url`
-- `footer_text`, `footer_text_ar`
-- `social_facebook`, `social_x`, `social_youtube`, `social_instagram`
+- `site_name`, `site_tagline`
+- `logo_url`, `mobile_logo_url`, `primary_color`, `accent_color`
+- `hero_title`, `hero_subtitle`, `hero_image_url`
+- `footer_text`
 - `contact_phone`, `default_language`, `video_providers`
+
+Social network URLs are no longer in settings. They live in the `footer_social` menu and are exposed on `GET /api/public/chrome` with the rest of the header and footer chrome.
 - `search_indexing_enabled` (boolean, default `true`)
 - `current_academic_year` (`YYYY/YYYY`, default `2026/2027`)
 
-`contact_email` stays admin-only and is not included in the public payload. Admins update the values with `PUT /api/settings`.
+`contact_email` stays admin-only and is not included in the public payload. Admins also receive a `translations` map keyed by locale. `PUT /api/settings` accepts that `translations` object for the text fields. Locale-suffixed keys such as `site_name_ar` return `422`. Logo, mobile logo, and hero image URLs can be chosen from the media library on the site settings screen. `mobile_logo_url` is stored for small-screen branding; the public site still uses `logo_url` until a follow-up wires the mobile asset.
 
-When `search_indexing_enabled` is `false`, the public site sends `noindex, nofollow` in the robots meta tag and `X-Robots-Tag`, and `/robots.txt` returns `Disallow: /`. The dashboard stays `noindex` in every case.
+Currency settings are read with `GET /api/currencies/settings` and updated with `PUT /api/currencies/settings`. The payload includes `default_currency_id` and `api_key_set`. The stored `api_key` is never returned. Sending a blank `api_key` leaves the saved key unchanged.
+
+When `search_indexing_enabled` is `false`, the public site sends `noindex, nofollow` in the robots meta tag and `X-Robots-Tag`, and `/robots.txt` returns `Disallow: /`. The dashboard stays `noindex` in every case. `GET /api/settings` is not edge-cacheable (private `Cache-Control`) so toggling indexing updates the header immediately rather than after a CDN TTL.
 
 Public catalog helpers:
 
@@ -50,7 +53,15 @@ Gumlet secrets stay on the server:
 - `GUMLET_API_BASE`
 - `GUMLET_PLAYBACK_BASE`
 
-Self-hosted lesson videos use the private `lesson_videos` disk.
+Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `mp4`, `webm`, and `mov` only when the extension matches the detected type. The file is stored by stream, and playback streams the private file through a signed URL with range requests. Media library uploads require the same extension and detected-type match.
+
+`QUEUE_CONNECTION=database` is the default. Image processing stays in the upload request until a `queue:work` process is running. Do not switch uploads onto the queue without that worker.
+
+## Lesson access
+
+`GET /api/lessons/{lesson}`, `GET /api/lessons/{lesson}/playback`, and lesson quizzes require an active enrollment, which a paid course grants only after a payment request is approved or an admin enrolls the student. Admins and the course's teacher can always open its lessons. Everyone else gets `403` unless the lesson has `is_preview` enabled ("Allow preview without enrollment" in the dashboard). The older `is_free` flag no longer grants access.
+
+`GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson.
 
 ## Academic year, payments, and sessions
 
@@ -77,6 +88,45 @@ Bulk year rollover, pending expiry, and Fawry cancel run on the queue. Set `QUEU
 
 Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a browser client is not same-origin. The live public site needs `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com`.
 
+`CORS_MAX_AGE` (default `3600`) is how long browsers may cache a preflight. Leave it at an hour or more so mutating calls from the dashboard do not pay a fresh OPTIONS round-trip every time. Set `0` only when debugging CORS.
+
+## Public cache
+
+Guest `GET` responses on the allowlisted public catalogue routes send `Cache-Control: public, s-maxage=60, stale-while-revalidate=30` when the status is `200` **and** the request URL itself carries `?locale=` matching the resolved locale. `HTTP_CACHE_S_MAXAGE` and `HTTP_CACHE_STALE_WHILE_REVALIDATE` override those values. The API still sends `Vary: X-Content-Locale` on those shareable responses, but Hostinger CDN keys on the URL and ignores that custom header, so locale must be in the query string. Header-only locale requests, missing records, authenticated requests, requests whose `?locale=` disagrees with `X-Content-Locale`, and requests with query keys outside `config/http-cache.php` stay `private, no-store`. A bare invalid `Authorization` header does not disable the public cache.
+
+## Homepage content
+
+The public homepage renders the sections from `GET /api/public/home`. Admins edit them in the dashboard homepage editor.
+
+- Teachers section: `badge` and `subtitle` fill the small card on the portrait. `config.image_url` is drawn as a cut-out over a panel, so use an image with a transparent background.
+- Hero, teachers and stages sections: `config.primary_button_route` (and `config.secondary_button_route` on the hero) sets the button target (a site path or an `http(s)` URL).
+- Features section: `config.image_url` is optional artwork in the bottom corner beside the bar.
+- Line breaks typed in the editor are kept on the public page.
+- Header dropdowns come only from submenu items set on the dashboard Menus screen.
+
+## Content locale
+
+Presentation locale is independent of a course `language_code`. Clients send `?locale=` and may also send `X-Content-Locale`. When both are present, the query value wins. Listings return only records that have content in that locale. A public course or lesson show with no content in the requested locale returns `404`. Teacher `mine` lists and a student's enrolled courses stay visible after a language switch. The dashboard content-language control is separate from the interface language.
+
+## Rate limits
+
+Named limiters live in `config/http-rate-limits.php`.
+
+| Limiter | Env | Default | Key |
+|---|---|---|---|
+| `auth` | `HTTP_RATE_LIMIT_AUTH_PER_MINUTE` | 5 | email + client IP, plus a separate IP cap, on login / register / forgot-password / reset-password |
+| `api` | `HTTP_RATE_LIMIT_API_PER_MINUTE` | 60 | authenticated reads, keyed by user id or guest IP |
+| `public` | `HTTP_RATE_LIMIT_PUBLIC_PER_MINUTE` | 60 | client IP on public catalogue reads (courses, lessons, quizzes, settings, languages, home, etc.) |
+| `writes` | `HTTP_RATE_LIMIT_WRITES_PER_MINUTE` | 30 | mutating API requests that are not auth, upload, or bulk |
+| `uploads` | `HTTP_RATE_LIMIT_UPLOADS_PER_MINUTE` | 10 | media, lesson video, and user import uploads |
+| `bulk` | `HTTP_RATE_LIMIT_BULK_PER_MINUTE` | 10 | bulk mutations |
+
+Sanctum bearer tokens expire after `SANCTUM_EXPIRATION_MINUTES` (default **720**). Logout still revokes the current token immediately.
+
+A exceeded limit returns `429` with `Retry-After`. Client IP is only correct when reverse proxies are listed in `TRUSTED_PROXIES` (comma-separated, or `*` when the API is reachable solely through that proxy). The API reads that value from `config/trusted-proxies.php` after configuration is loaded, including when `php artisan config:cache` has run. Rich HTML fields are sanitized on save. Escaped markup is not decoded back into live HTML.
+
+List pages accept `per_page` from `{10, 15, 20, 30, 50, 100}` with a hard maximum of 100. Values above the max are clamped; other values fall back to the endpoint default.
+
 ## Agent and cloud setup
 
 Agents follow `AGENTS.md` plus the committed `.cursor/rules` and `.cursor/skills` trees. Cloud Agents also read `.cursor/environment.json`, which installs PHP, Composer, and the frontend dependencies.
@@ -89,4 +139,37 @@ Production deploys use `.cursor/skills/learnoncue-deploy/SKILL.md`. Dump the liv
 php artisan learnoncue:confirm-admin admin@example.com
 ```
 
-This keeps the chosen admin, demotes other privileged accounts, maps legacy teacher roles, and leaves courses and enrollments in place.
+This keeps the chosen admin, demotes other privileged accounts including leftover parent, school admin, moderator, and support roles to inactive students, maps legacy teacher and student roles, and leaves courses and enrollments in place.
+
+Accounts use the roles `admin`, `teacher`, and `student`. Registration and user writes reject `school_id`. `php artisan migrate` maps leftover roles, then drops `users.school_id`, `content.school_id`, `school_translations`, and `schools`. Unknown roles abort that migration. The drop is irreversible; restore from backup if it must be undone. Production backup is taken only when the operator asks.
+
+## Dashboard API
+
+API validation messages follow the `Accept-Language` request header (`ar` or `en`). The dashboard sends its current interface language. Content localization keeps using `APP_LOCALE`.
+
+School types, educational stages, levels, educational paths, subjects, courses, lessons, quizzes, and content store names and titles in translation tables. Writes send `translations.{locale}.{field}` and reject locale-suffixed fields such as `name_ar` and `title_en` with `422`. Reads return the requested content locale on `name` or `title`. Admin edit responses also include a `translations` map. Listings include a row only when that locale has a translation. Educational stages store `order` as `sort_order`. Invalid input returns `422` with an `errors` object.
+
+Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including `/dashboard`. Password reset emails link to `{DASHBOARD_URL}/reset-password`. When it is unset, the API falls back to `{APP_URL}/dashboard`. Delivery requires a configured mailer.
+
+`GET /api/users`, `GET /api/courses`, and `GET /api/content` accept `sort_by` and `sort_order` (`asc` or `desc`). Unknown columns fall back to newest first.
+
+- `GET /api/users` filters `status` by `active` or `inactive` (`is_active`) and `verified` or `unverified` (`email_verified_at`). `role` accepts a comma-separated list.
+- `POST /api/users/{user}/deactivate` and `POST /api/users/{user}/activate` change account access. Deactivation revokes the user's tokens.
+- `POST /api/users/{user}/send-password-reset` emails a reset link.
+- `GET /api/users/export` returns CSV using the list filters in `filters[role]`, `filters[search]`, and `filters[status]`, or a list of `ids[]`.
+- `POST /api/users/import` accepts a CSV `file` of up to 500 rows and 2 MB, plus `update_existing`. The response lists per-row `errors` as `{row, field, message, data}`.
+- `GET /api/content` filters by `search`, `subject_id`, `educational_stage_id`, `status`, and `teaching_language`.
+- `POST /api/courses/bulk-operations` accepts `action` (`publish`, `unpublish`, `archive`, `feature`, `unfeature`, `delete`) and up to 100 `course_ids`. Teachers can act only on their own courses, and only admins can feature courses.
+- `GET /api/courses/{course}` includes `educational_paths`. An empty `duration_hours` is stored as `0`.
+- `POST /api/content` and `PUT /api/content/{content}` require `translations`, `subject_id`, and `educational_stage_id`. The default locale title is required. `duration` is in seconds, and only admins can set `teacher_id`.
+- `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` only deletes files the caller can manage.
+- `GET /api/users` also filters by `approval_status` (`pending`, `approved`, `rejected`). `sort_by=pending` lists pending teachers first.
+- `POST /api/users/{user}/reject-teacher` and `POST /api/payment-requests/{id}/reject` require `rejection_reason` (up to 500 characters). The student's payment `notes` are kept.
+- `POST /api/users/bulk-review-teachers` accepts `action` (`approve` or `reject`), up to 100 `user_ids`, and `rejection_reason` when rejecting.
+- `GET /api/payment-requests` filters by `status`, `search`, `date_from`, and `date_to` (`Y-m-d`), sorts by `created_at`, `amount`, `status`, or `pending`, and returns `currency_code` from the course or the default currency.
+- `POST /api/payment-requests/bulk-review` accepts `action`, up to 100 `ids`, and `rejection_reason` when rejecting. Only pending requests are changed.
+- `GET /api/essay-queue` lists completed quiz attempts that include essay questions. It filters by `status` (`ungraded` or `graded`), `search`, and `quiz_id`, and sorts oldest first by default. `POST /api/quiz-attempts/{attempt}/grade-essay` rejects scores above the question's points.
+- `GET /api/dashboard/admin-stats` includes `pending_teacher_approvals`, `pending_payment_requests`, `ungraded_essays`, `draft_courses`, and `media_storage_bytes`. With `period=7d`, `30d`, or `90d` it also returns `deltas`, `currency`, and daily `series.enrollments` and `series.revenue`. Revenue counts completed course purchases, plus approved payment requests that are not yet linked to a purchase. `GET /api/dashboard/queue-counts` returns only the four queue counts.
+- `GET /api/languages?all=1` returns inactive languages and `courses_count` for admins. The default language cannot be deleted or deactivated; setting another language as default replaces it.
+
+Set `VITE_PUBLIC_SITE_URL` in `frontend/.env` when the public site runs on a different origin from the dashboard. Course view links use it. When it is empty, production builds use the dashboard origin and local development uses `http://localhost:3000`. Students who sign in or register on the dashboard are sent to the public site's `/student` page with their session when both share a hostname.

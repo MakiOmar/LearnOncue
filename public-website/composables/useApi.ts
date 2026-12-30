@@ -22,6 +22,13 @@ export const useApi = () => {
       if (token.value) {
         config.headers.Authorization = `Bearer ${token.value}`
       }
+
+      const { locale } = useContentLocale()
+      const contentLocale = locale.value || useLocale().getCurrentLocale()
+      config.headers['Accept-Language'] = contentLocale
+      config.headers['X-Content-Locale'] = contentLocale
+      config.params = { locale: contentLocale, ...(config.params || {}) }
+
       return config
     },
     (error) => {

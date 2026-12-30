@@ -4,10 +4,13 @@ namespace Database\Seeders;
 
 use App\Models\EducationalStage;
 use App\Models\Semester;
+use Database\Seeders\Concerns\WritesSeedTranslations;
 use Illuminate\Database\Seeder;
 
 class SemesterSeeder extends Seeder
 {
+    use WritesSeedTranslations;
+
     /**
      * Run the database seeds.
      */
@@ -16,20 +19,13 @@ class SemesterSeeder extends Seeder
         $stages = EducationalStage::all();
 
         foreach ($stages as $stage) {
-            switch ($stage->name) {
-                case 'Kindergarten':
-                    $this->createKindergartenSemesters($stage);
-                    break;
-                case 'Primary School':
-                    $this->createPrimarySemesters($stage);
-                    break;
-                case 'Preparatory School':
-                    $this->createPreparatorySemesters($stage);
-                    break;
-                case 'Secondary School':
-                    $this->createSecondarySemesters($stage);
-                    break;
-            }
+            match ((int) $stage->sort_order) {
+                1 => $this->createKindergartenSemesters($stage),
+                2 => $this->createPrimarySemesters($stage),
+                3 => $this->createPreparatorySemesters($stage),
+                4 => $this->createSecondarySemesters($stage),
+                default => null,
+            };
         }
     }
 
@@ -41,7 +37,12 @@ class SemesterSeeder extends Seeder
         ];
 
         foreach ($semesters as $semester) {
-            Semester::create(array_merge($semester, ['educational_stage_id' => $stage->id]));
+            $created = Semester::create([
+                'name' => $semester['name_ar'],
+                'educational_stage_id' => $stage->id,
+                'semester_number' => $semester['semester_number'],
+            ]);
+            $this->writeSeedTranslations($created, ['name' => $semester['name_ar']], ['name' => $semester['name_en']]);
         }
     }
 
@@ -63,7 +64,12 @@ class SemesterSeeder extends Seeder
         ];
 
         foreach ($semesters as $semester) {
-            Semester::create(array_merge($semester, ['educational_stage_id' => $stage->id]));
+            $created = Semester::create([
+                'name' => $semester['name_ar'],
+                'educational_stage_id' => $stage->id,
+                'semester_number' => $semester['semester_number'],
+            ]);
+            $this->writeSeedTranslations($created, ['name' => $semester['name_ar']], ['name' => $semester['name_en']]);
         }
     }
 
@@ -79,7 +85,12 @@ class SemesterSeeder extends Seeder
         ];
 
         foreach ($semesters as $semester) {
-            Semester::create(array_merge($semester, ['educational_stage_id' => $stage->id]));
+            $created = Semester::create([
+                'name' => $semester['name_ar'],
+                'educational_stage_id' => $stage->id,
+                'semester_number' => $semester['semester_number'],
+            ]);
+            $this->writeSeedTranslations($created, ['name' => $semester['name_ar']], ['name' => $semester['name_en']]);
         }
     }
 
@@ -95,7 +106,12 @@ class SemesterSeeder extends Seeder
         ];
 
         foreach ($semesters as $semester) {
-            Semester::create(array_merge($semester, ['educational_stage_id' => $stage->id]));
+            $created = Semester::create([
+                'name' => $semester['name_ar'],
+                'educational_stage_id' => $stage->id,
+                'semester_number' => $semester['semester_number'],
+            ]);
+            $this->writeSeedTranslations($created, ['name' => $semester['name_ar']], ['name' => $semester['name_en']]);
         }
     }
 } 

@@ -8,6 +8,24 @@
       </div>
     </div>
 
+    <div v-else-if="locked" class="flex justify-center items-center min-h-[60vh]">
+      <div class="text-center max-w-md px-4">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+        </svg>
+        <h1 class="text-2xl font-bold text-gray-900 mb-4">{{ $t('courses.lesson_locked') }}</h1>
+        <p class="text-gray-600 mb-6">{{ $t('courses.lesson_access_denied') }}</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <NuxtLink :to="localePath(`/courses/${slug}`)" class="btn-primary px-6 py-2 text-center">
+            {{ $t('courses.back_to_course') }}
+          </NuxtLink>
+          <NuxtLink v-if="!token" :to="loginUrl" class="btn-outline px-6 py-2 text-center">
+            {{ $t('auth.login') }}
+          </NuxtLink>
+        </div>
+      </div>
+    </div>
+
     <!-- Error -->
     <div v-else-if="error" class="flex justify-center items-center min-h-[60vh]">
       <div class="text-center max-w-md px-4">
@@ -17,7 +35,7 @@
           <button @click="loadLesson" class="btn-primary px-6 py-2">
             {{ $t('common.retry') }}
           </button>
-          <NuxtLink :to="`/courses/${slug}`" class="btn-outline px-6 py-2 text-center">
+          <NuxtLink :to="localePath(`/courses/${slug}`)" class="btn-outline px-6 py-2 text-center">
             {{ $t('courses.back_to_course') }}
           </NuxtLink>
         </div>
@@ -32,19 +50,19 @@
           <nav class="flex mb-4 text-sm" :aria-label="$t('common.breadcrumb')">
             <ol class="flex items-center flex-wrap gap-x-2 gap-y-1">
               <li>
-                <NuxtLink to="/" class="text-gray-400 hover:text-gray-600">{{ $t('common.home') }}</NuxtLink>
+                <NuxtLink :to="localePath('/')" class="text-gray-400 hover:text-gray-600">{{ $t('common.home') }}</NuxtLink>
               </li>
               <li class="flex items-center text-gray-300">
                 <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                 </svg>
-                <NuxtLink to="/courses" class="text-gray-400 hover:text-gray-600">{{ $t('navigation.courses') }}</NuxtLink>
+                <NuxtLink :to="localePath('/courses')" class="text-gray-400 hover:text-gray-600">{{ $t('navigation.courses') }}</NuxtLink>
               </li>
               <li class="flex items-center text-gray-300">
                 <svg class="h-4 w-4 mx-2 rtl:rotate-180" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                 </svg>
-                <NuxtLink :to="`/courses/${slug}`" class="text-gray-400 hover:text-gray-600 line-clamp-1">
+                <NuxtLink :to="localePath(`/courses/${slug}`)" class="text-gray-400 hover:text-gray-600 line-clamp-1">
                   {{ lesson.course?.title || slug }}
                 </NuxtLink>
               </li>
@@ -79,7 +97,7 @@
         <!-- Navigation -->
         <div class="flex justify-between items-center mt-6 gap-4">
           <NuxtLink
-            :to="`/courses/${slug}`"
+            :to="localePath(`/courses/${slug}`)"
             class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
           >
             <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -95,12 +113,16 @@
 
 <script setup lang="ts">
 const route = useRoute()
+const { localePath } = useLocalizedRoute()
 const { t } = useLocale()
 const slug = route.params.slug as string
 const lessonId = route.params.lessonId as string
 
 const loading = ref(true)
 const error = ref('')
+const locked = ref(false)
+const { init, token } = useAuth()
+const loginUrl = computed(() => localePath(`/login?redirect=${encodeURIComponent(localePath(`/courses/${slug}/lessons/${lessonId}`))}`))
 const lesson = ref<any>(null)
 
 const lessonTypeLabel = computed(() => {
@@ -129,8 +151,8 @@ const typeBadgeClass = computed(() => {
 const loadLesson = async () => {
   loading.value = true
   error.value = ''
+  locked.value = false
 
-  const { init, token } = useAuth()
   await init()
 
   const redirectUrl = `/courses/${slug}/lessons/${lessonId}`
@@ -164,7 +186,7 @@ const loadLesson = async () => {
     if (err.response?.status === 409) {
       error.value = t('courses.playback_busy')
     } else if (err.response?.status === 403) {
-      error.value = t('courses.lesson_access_denied')
+      locked.value = true
     } else {
       error.value = err.response?.data?.message || t('courses.lesson_load_failed')
     }
@@ -174,7 +196,7 @@ const loadLesson = async () => {
 }
 
 useHead(() => ({
-  title: lesson.value ? `${lesson.value.title} - LearnOnCue` : t('courses.lesson_content')
+  title: lesson.value?.title || t('courses.lesson_content')
 }))
 
 onMounted(() => {

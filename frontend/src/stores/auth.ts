@@ -9,14 +9,12 @@ export interface User {
   role: string
   approval_status?: string
   phone?: string
-  school_id?: number
   is_active: boolean
   language_preference?: string
   created_at: string
   updated_at: string
   educational_stages?: any[]
   subjects?: any[]
-  school?: any
 }
 
 export const useAuthStore = defineStore('auth', () => {
@@ -29,7 +27,6 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'platform_admin')
   const isTeacher = computed(() => user.value?.role === 'school_teacher' || user.value?.role === 'teacher')
   const isStudent = computed(() => user.value?.role === 'student')
-  const isParent = computed(() => user.value?.role === 'parent')
 
   // Actions
   const login = async (credentials: { email: string; password: string }) => {
@@ -63,7 +60,6 @@ export const useAuthStore = defineStore('auth', () => {
     password_confirmation: string
     role: string
     phone?: string
-    school_id?: number
   }) => {
     loading.value = true
     try {
@@ -215,7 +211,6 @@ export const useAuthStore = defineStore('auth', () => {
     isAdmin,
     isTeacher,
     isStudent,
-    isParent,
     
     // Actions
     login,

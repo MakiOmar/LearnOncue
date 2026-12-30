@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ContentTopic extends Model
 {
@@ -12,8 +13,6 @@ class ContentTopic extends Model
 
     protected $fillable = [
         'content_id',
-        'topic_name_ar',
-        'topic_name_en',
         'sort_order',
     ];
 
@@ -22,6 +21,11 @@ class ContentTopic extends Model
     ];
 
     // Relationships
+    public function translations(): HasMany
+    {
+        return $this->hasMany(ContentTopicTranslation::class);
+    }
+
     public function content(): BelongsTo
     {
         return $this->belongsTo(Content::class);
@@ -36,6 +40,11 @@ class ContentTopic extends Model
     // Accessors
     public function getDisplayNameAttribute()
     {
-        return app()->getLocale() === 'ar' ? $this->topic_name_ar : $this->topic_name_en ?? $this->topic_name_ar;
+        $locale = app()->getLocale();
+        $row = $this->relationLoaded('translations')
+            ? $this->translations->firstWhere('locale', $locale)
+            : $this->translations()->where('locale', $locale)->first();
+
+        return is_string($row?->name) ? $row->name : '';
     }
 } 

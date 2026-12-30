@@ -6,6 +6,12 @@ use App\Models\User;
 
 class RoleHelper
 {
+    public const ASSIGNABLE_ROLES = [
+        'admin',
+        'teacher',
+        'student',
+    ];
+
     public static function normalize(?string $role): ?string
     {
         return match ($role) {
