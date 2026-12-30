@@ -251,13 +251,15 @@ const fallbackNav = computed<ChromeMenuItem[]>(() =>
 
 const drawerNav = computed(() => (mobileNav.value.length ? mobileNav.value : fallbackNav.value))
 
+const activeStages = computed(() => stages.value.filter((stage) => stage.is_active !== false && stage.name))
+
 // The menu editor is flat, so the courses link lists the active stages by itself.
 const desktopNav = computed<ChromeMenuItem[]>(() =>
   (primaryNav.value.length ? primaryNav.value : fallbackNav.value).map((item) =>
-    item.href === '/courses' && !item.children?.length && stages.value.length
+    item.href === '/courses' && !item.children?.length && activeStages.value.length
       ? {
           ...item,
-          children: stages.value.map((stage) => ({
+          children: activeStages.value.map((stage) => ({
             id: stage.id,
             label: stage.name,
             href: `/courses?educational_stage_id=${stage.id}`,
