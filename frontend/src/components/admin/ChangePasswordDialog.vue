@@ -11,10 +11,10 @@
     @submit="submit"
     @clear="clearError"
   >
-    <FormField v-slot="{ attrs }" name="password" :label="$t('auth.new_password')" required :hint="$t('users.password_hint')" :error="errors.password">
+    <FormField v-slot="{ attrs }" name="password" :label="$t('users.new_password')" required :hint="$t('users.password_hint')" :error="errors.password">
       <input v-model="form.password" v-bind="attrs" :type="inputType" dir="ltr" class="input-field" autocomplete="new-password" />
     </FormField>
-    <FormField v-slot="{ attrs }" name="password_confirmation" :label="$t('auth.confirm_password')" required :error="errors.password_confirmation">
+    <FormField v-slot="{ attrs }" name="password_confirmation" :label="$t('users.confirm_new_password')" required :error="errors.password_confirmation">
       <input v-model="form.password_confirmation" v-bind="attrs" :type="inputType" dir="ltr" class="input-field" autocomplete="new-password" />
     </FormField>
     <CheckboxField v-model="visible" :label="$t('users.show_password')" />

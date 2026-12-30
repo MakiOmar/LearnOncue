@@ -427,6 +427,8 @@
     "change_password_title": "Change password for {name}",
     "change_password_description": "The new password works immediately, and this user is signed out on all devices.",
     "change_own_password_description": "The new password works immediately. You stay signed in here and are signed out on other devices.",
+    "new_password": "New password",
+    "confirm_new_password": "Confirm new password",
     "show_password": "Show password",
     "password_changed": "Password changed for {name}",
     "account_actions": "Account actions",
