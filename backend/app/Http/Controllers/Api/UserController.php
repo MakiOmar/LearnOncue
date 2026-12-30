@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
+use App\Http\Requests\UpdateUserPasswordRequest;
 use App\Services\UserCsvImporter;
+use App\Services\UserPasswordService;
 use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
 use App\Models\User;
@@ -196,6 +198,13 @@ class UserController extends Controller
         $user->update(['is_active' => true]);
 
         return $this->successResponse($user->fresh(), 'User activated successfully');
+    }
+
+    public function updatePassword(UpdateUserPasswordRequest $request, User $user, UserPasswordService $passwords)
+    {
+        $passwords->change($user, $request->validated('password'), $request->user());
+
+        return $this->successResponse(null, 'Password changed successfully');
     }
 
     public function sendPasswordReset(User $user)
