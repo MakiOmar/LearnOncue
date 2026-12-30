@@ -8,6 +8,24 @@
       </div>
     </div>
 
+    <div v-else-if="locked" class="flex justify-center items-center min-h-[60vh]">
+      <div class="text-center max-w-md px-4">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+        </svg>
+        <h1 class="text-2xl font-bold text-gray-900 mb-4">{{ $t('courses.lesson_locked') }}</h1>
+        <p class="text-gray-600 mb-6">{{ $t('courses.lesson_access_denied') }}</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <NuxtLink :to="localePath(`/courses/${slug}`)" class="btn-primary px-6 py-2 text-center">
+            {{ $t('courses.back_to_course') }}
+          </NuxtLink>
+          <NuxtLink v-if="!token" :to="loginUrl" class="btn-outline px-6 py-2 text-center">
+            {{ $t('auth.login') }}
+          </NuxtLink>
+        </div>
+      </div>
+    </div>
+
     <!-- Error -->
     <div v-else-if="error" class="flex justify-center items-center min-h-[60vh]">
       <div class="text-center max-w-md px-4">
@@ -102,6 +120,9 @@ const lessonId = route.params.lessonId as string
 
 const loading = ref(true)
 const error = ref('')
+const locked = ref(false)
+const { init, token } = useAuth()
+const loginUrl = computed(() => localePath(`/login?redirect=${encodeURIComponent(localePath(`/courses/${slug}/lessons/${lessonId}`))}`))
 const lesson = ref<any>(null)
 
 const lessonTypeLabel = computed(() => {
@@ -130,8 +151,8 @@ const typeBadgeClass = computed(() => {
 const loadLesson = async () => {
   loading.value = true
   error.value = ''
+  locked.value = false
 
-  const { init, token } = useAuth()
   await init()
 
   const redirectUrl = `/courses/${slug}/lessons/${lessonId}`
@@ -151,7 +172,7 @@ const loadLesson = async () => {
       return
     }
     if (err.response?.status === 403) {
-      error.value = t('courses.lesson_access_denied')
+      locked.value = true
     } else {
       error.value = err.response?.data?.message || t('courses.lesson_load_failed')
     }

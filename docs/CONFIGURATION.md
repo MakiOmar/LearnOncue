@@ -56,6 +56,12 @@ Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `
 
 `QUEUE_CONNECTION=database` is the default. Image processing stays in the upload request until a `queue:work` process is running. Do not switch uploads onto the queue without that worker.
 
+## Lesson access
+
+`GET /api/lessons/{lesson}`, `GET /api/lessons/{lesson}/playback`, and lesson quizzes require an active enrollment, which a paid course grants only after a payment request is approved or an admin enrolls the student. Admins and the course's teacher can always open its lessons. Everyone else gets `403` unless the lesson has `is_preview` enabled ("Allow preview without enrollment" in the dashboard). The older `is_free` flag no longer grants access.
+
+`GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson.
+
 ## CORS
 
 Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a browser client is not same-origin. The live public site needs `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com`.

@@ -145,11 +145,13 @@
             </h2>
             
             <div v-if="course.lessons && course.lessons.length > 0" class="divide-y divide-gray-100 border border-gray-200 rounded-lg overflow-hidden">
-              <NuxtLink
+              <component
+                :is="lesson.can_access ? NuxtLink : 'div'"
                 v-for="(lesson, index) in course.lessons"
                 :key="lesson.id"
-                :to="getLessonUrl(lesson.id)"
-                class="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-primary-50 transition-colors group"
+                :to="lesson.can_access ? getLessonUrl(lesson.id) : undefined"
+                class="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors"
+                :class="lesson.can_access ? 'hover:bg-primary-50 group' : 'bg-gray-50'"
               >
                 <div class="flex items-center gap-3 min-w-0">
                   <span class="flex-shrink-0 w-7 h-7 rounded-full bg-primary-100 text-primary-700 text-xs font-semibold flex items-center justify-center">
@@ -160,15 +162,25 @@
                   </span>
                 </div>
                 <div class="flex items-center gap-3 flex-shrink-0">
+                  <span v-if="lesson.can_access && !course.has_access" class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    {{ $t('courses.free_preview') }}
+                  </span>
                   <span v-if="lesson.duration_minutes" class="text-sm text-gray-500">
                     {{ lesson.duration_minutes }} {{ $t('courses.minutes') }}
                   </span>
-                  <svg class="w-4 h-4 text-gray-400 group-hover:text-primary-500 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg v-if="!lesson.can_access" class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" role="img" :aria-label="$t('courses.lesson_locked')">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                  </svg>
+                  <svg v-else class="w-4 h-4 text-gray-400 group-hover:text-primary-500 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                   </svg>
                 </div>
-              </NuxtLink>
+              </component>
             </div>
+
+            <p v-if="hasLockedLessons" class="mt-4 text-sm text-gray-600">
+              {{ course.pricing_type === 'free' ? $t('courses.lessons_locked_free') : $t('courses.lessons_locked_paid') }}
+            </p>
             
             <div v-else class="text-center py-8 text-gray-500">
               {{ $t('courses.no_lessons_available') }}
@@ -391,7 +403,10 @@ const route = useRoute()
 const { locale: contentLocale } = useContentLocale()
 const { localePath } = useLocalizedRoute()
 
+const NuxtLink = resolveComponent('NuxtLink')
+
 const course = ref(null)
+const hasLockedLessons = computed(() => (course.value?.lessons || []).some((lesson: any) => !lesson.can_access))
 const relatedCourses = ref([])
 const loading = ref(true)
 const enrolling = ref(false)

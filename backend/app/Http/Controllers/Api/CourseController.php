@@ -338,6 +338,10 @@ class CourseController extends Controller
         }
 
         TranslationApiHelper::presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
+
+        $fullAccess = app(LessonAccessService::class)->hasFullAccess($request->user('sanctum') ?? $request->user(), $course);
+        $course->setAttribute('has_access', $fullAccess);
+        $course->lessons->each(fn ($lesson) => $lesson->setAttribute('can_access', $fullAccess || (bool) $lesson->is_preview));
     }
 
     /**

@@ -564,7 +564,7 @@ class LessonController extends Controller
                 }
             });
         })->where(function ($lesson) use ($user) {
-            $lesson->where('is_preview', true)->orWhere('is_free', true);
+            $lesson->where('is_preview', true);
             if ($user) {
                 $lesson->orWhereHas('course.enrollments', function ($enrollment) use ($user) {
                     $enrollment->where('user_id', $user->id)->where('status', 'active');

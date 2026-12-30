@@ -29,6 +29,7 @@
           <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span v-if="lesson.type" class="chip chip-info">{{ $t(`lessons.type_${lesson.type}`) }}</span>
             <span v-if="!lesson.is_published" class="chip chip-neutral">{{ $t('lessons.draft') }}</span>
+            <span v-if="lesson.is_preview" class="chip chip-warning">{{ $t('lessons.preview_badge') }}</span>
             <span v-if="lesson.duration_minutes">{{ lesson.duration_minutes }} {{ $t('lessons.minutes') }}</span>
           </div>
         </div>
@@ -92,9 +93,11 @@
       </fieldset>
       <RichTextEditor v-if="lessonForm.type === 'text'" v-model="lessonForm.content" :label="$t('lessons.content')" :min-height="280" />
       <div class="flex flex-wrap gap-x-6">
-        <CheckboxField v-model="lessonForm.is_free" name="is_free" :label="$t('lessons.is_free')" />
         <CheckboxField v-model="lessonForm.is_published" name="is_published" :label="$t('lessons.publish_immediately')" />
-        <CheckboxField v-model="lessonForm.is_preview" name="is_preview" :label="$t('lessons.allow_preview')" />
+        <div>
+          <CheckboxField v-model="lessonForm.is_preview" name="is_preview" :label="$t('lessons.allow_preview')" />
+          <p class="form-help">{{ $t('lessons.allow_preview_help') }}</p>
+        </div>
       </div>
     </FormDialog>
   </div>
@@ -152,7 +155,6 @@ const lessonForm = ref<{
   file_url: string | string[]
   duration_minutes: number
   order_index: number
-  is_free: boolean
   is_published: boolean
   is_preview: boolean
   quiz_id: number | null
@@ -167,7 +169,6 @@ const lessonForm = ref<{
   file_url: [],
   duration_minutes: 0,
   order_index: 0,
-  is_free: false,
   is_published: true,
   is_preview: false,
   quiz_id: null
@@ -228,7 +229,6 @@ const generateDemoLessons = async () => {
       duration_minutes: 15,
       video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       order_index: 1,
-      is_free: true,
       is_published: true
     },
     {
@@ -237,7 +237,6 @@ const generateDemoLessons = async () => {
       type: 'text',
       duration_minutes: 20,
       order_index: 2,
-      is_free: true,
       is_published: true
     },
     {
@@ -247,7 +246,6 @@ const generateDemoLessons = async () => {
       duration_minutes: 10,
       file_url: '/files/multiplication-table.pdf',
       order_index: 3,
-      is_free: false,
       is_published: true
     },
     {
@@ -256,7 +254,6 @@ const generateDemoLessons = async () => {
       type: 'quiz',
       duration_minutes: 30,
       order_index: 4,
-      is_free: false,
       is_published: true
     },
     {
@@ -266,7 +263,6 @@ const generateDemoLessons = async () => {
       duration_minutes: 45,
       meeting_url: 'https://meet.jit.si/demo-lesson-' + Date.now(),
       order_index: 5,
-      is_free: false,
       is_published: true
     },
     {
@@ -275,7 +271,6 @@ const generateDemoLessons = async () => {
       type: 'assignment',
       duration_minutes: 60,
       order_index: 6,
-      is_free: false,
       is_published: true
     }
   ]
@@ -329,7 +324,6 @@ const openCreateModal = () => {
     file_url: [],
     duration_minutes: 0,
     order_index: lessons.value.length + 1,
-    is_free: false,
     is_published: true,
     is_preview: false,
     quiz_id: null
@@ -365,7 +359,6 @@ const openEditModal = (lesson: any) => {
     file_url: fileUrl,
     duration_minutes: lesson.duration_minutes || 0,
     order_index: lesson.order_index || 0,
-    is_free: lesson.is_free || false,
     is_published: lesson.is_published !== undefined ? lesson.is_published : true,
     is_preview: lesson.is_preview || false,
     quiz_id: lesson.quiz?.id ?? null
