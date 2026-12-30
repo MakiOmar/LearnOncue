@@ -60,7 +60,15 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <div v-for="fieldKey in sectionFieldKeys" :key="fieldKey">
             <label class="form-label">{{ fieldLabel('field', fieldKey) }}</label>
+            <textarea
+              v-if="multilineFields.includes(fieldKey)"
+              v-model="currentFields[fieldKey]"
+              class="input-field"
+              :rows="fieldKey === 'body' ? 4 : 2"
+              :dir="selectedLanguage?.is_rtl ? 'rtl' : 'ltr'"
+            />
             <input
+              v-else
               v-model="currentFields[fieldKey]"
               class="input-field"
               :dir="selectedLanguage?.is_rtl ? 'rtl' : 'ltr'"
@@ -72,14 +80,14 @@
               v-model="sectionConfig[cfgKey]"
               :label="fieldLabel('config', cfgKey)"
             />
-            <template v-else-if="cfgKey === 'primary_button_route'">
+            <template v-else-if="cfgKey.endsWith('_button_route')">
               <label class="form-label">{{ fieldLabel('config', cfgKey) }}</label>
               <input
                 v-model.trim="sectionConfig[cfgKey]"
                 class="input-field"
                 dir="ltr"
                 type="text"
-                :placeholder="detail.type === 'teachers' ? '/teachers' : '/courses'"
+                :placeholder="cfgKey === 'secondary_button_route' ? '/register' : detail.type === 'teachers' ? '/teachers' : '/courses'"
               />
             </template>
             <template v-else>
@@ -154,8 +162,9 @@
             </div>
             <div v-for="fk in itemFieldKeys" :key="fk" class="grid gap-1">
               <label class="form-label">{{ $t(`homepage.item_${fk}`, fk) }}</label>
-              <input
+              <textarea
                 v-model="item.translations[selectedLocale][fk]"
+                rows="2"
                 class="input-field"
                 :dir="selectedLanguage?.is_rtl ? 'rtl' : 'ltr'"
               />
@@ -236,6 +245,8 @@ const sectionConfigFieldKeys = computed(() => detail.value?.type_meta?.section_c
 const itemFieldKeys = computed(() => detail.value?.type_meta?.item_fields ?? [])
 const hasItems = computed(() => Boolean(detail.value?.type_meta?.has_items))
 const showItemIconPicker = computed(() => Boolean(detail.value?.type_meta?.item_config_fields?.includes('icon')))
+const multilineFields = ['title', 'subtitle', 'body']
+
 function fieldLabel(kind: 'field' | 'config', key: string) {
   const specific = `homepage.${kind}_${detail.value?.type}_${key}`
   return te(specific) ? t(specific) : t(`homepage.${kind}_${key}`, key)

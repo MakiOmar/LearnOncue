@@ -6,6 +6,7 @@ use App\Models\HomepageSection;
 use App\Models\HomepageSectionTranslation;
 use App\Support\Homepage\SectionTypeRegistry;
 use Database\Seeders\HomepageChromeSeeder;
+use App\Models\Menu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
@@ -138,7 +139,7 @@ class HomepageSectionRegistryFieldsTest extends TestCase
         ])->assertOk()->assertJsonPath('data.config.primary_button_route', '/courses');
     }
 
-    public function test_design_backfill_fills_matching_content_and_rolls_back(): void
+    public function test_injected_design_content_is_reverted(): void
     {
         $migration = require database_path('migrations/2026_12_30_100000_fill_elzaitona_homepage_design_content.php');
         $teachers = HomepageSection::where('key', 'teachers')->firstOrFail();
@@ -161,10 +162,16 @@ class HomepageSectionRegistryFieldsTest extends TestCase
         $this->assertSame($teachers->config['selection'], $teachers->fresh()->config['selection']);
         $this->assertSame('/register', $stages->fresh()->config['primary_button_route']);
         $this->assertSame('/images/elzaitona-corner.webp', $features->fresh()->config['image_url']);
-        $this->assertFileExists(dirname(__DIR__, 3).'/public-website/public/images/elzaitona-corner.webp');
         $this->assertSame(['الرئيسية', 'الكورسات', 'عن المعلم', 'الأسعار', 'من نحن', 'تواصل معنا'], $menuLabels());
 
-        $migration->down();
+        $mobile = Menu::where('key', 'mobile')->firstOrFail();
+        $mobile->items()->firstOrFail()->translations()->where('locale', 'ar')->update(['label' => 'رابط معدل']);
+        $stages->refresh()->update(['config' => array_merge($stages->config, ['primary_button_route' => '/contact'])]);
+
+        (require database_path('migrations/2026_12_30_110000_revert_elzaitona_homepage_design_content.php'))->up();
+        $this->assertArrayNotHasKey('image_url', $features->fresh()->config);
+        $this->assertSame('/contact', $stages->fresh()->config['primary_button_route']);
+        $this->assertSame(6, $mobile->items()->count());
         $this->assertSame('', (string) $teacherRow->fresh()->badge);
         $this->assertArrayNotHasKey('primary_button_route', $teachers->fresh()->config);
         $this->assertSame(['الدورات', 'المعلمون', 'اتصل بنا'], $menuLabels());

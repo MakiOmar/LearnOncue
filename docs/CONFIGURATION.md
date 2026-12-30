@@ -71,10 +71,10 @@ Guest `GET` responses on the allowlisted public catalogue routes send `Cache-Con
 The public homepage renders the sections from `GET /api/public/home`. Admins edit them in the dashboard homepage editor.
 
 - Teachers section: `badge` and `subtitle` fill the small card on the portrait. `config.image_url` is drawn as a cut-out over a panel, so use an image with a transparent background.
-- Teachers and stages sections: `config.primary_button_route` sets the button target (a site path or an `http(s)` URL). Empty falls back to `/teachers` and `/courses`.
-- Features section: `config.image_url` is the artwork in the bottom corner beside the bar.
-- The header's `/courses` link opens a dropdown of the active educational stages.
-- Migration `2026_12_30_100000_fill_elzaitona_homepage_design_content` fills these fields once on a site that already uses the Elzaitona copy, and replaces the header menus only while they still hold the seeded defaults.
+- Hero, teachers and stages sections: `config.primary_button_route` (and `config.secondary_button_route` on the hero) sets the button target (a site path or an `http(s)` URL).
+- Features section: `config.image_url` is optional artwork in the bottom corner beside the bar.
+- Line breaks typed in the editor are kept on the public page.
+- Header dropdowns come only from submenu items set on the dashboard Menus screen.
 
 ## Content locale
 

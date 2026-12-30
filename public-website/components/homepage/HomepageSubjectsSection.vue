@@ -8,6 +8,7 @@
         </h2>
         <span class="h-[2.5px] w-14 sm:w-28 bg-olive/70 rounded-full" />
       </div>
+      <p v-if="fields.subtitle" class="text-center text-slate-600 -mt-6 mb-8 whitespace-pre-line">{{ fields.subtitle }}</p>
       <div ref="trackEl" class="subj-track" :dir="isRtl ? 'rtl' : 'ltr'">
         <NuxtLink
           v-for="card in cards"

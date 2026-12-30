@@ -42,7 +42,7 @@
             class="absolute text-white text-sm font-bold px-4 py-1 rounded-lg"
             :class="badgeStyles[index % badgeStyles.length]"
             aria-hidden="true"
-          >{{ shortStageName(stage.name) }}</span>
+          >{{ stage.name }}</span>
         </div>
         <div class="p-5 text-center">
           <h3 class="text-lg font-extrabold text-navy">{{ stage.name }}</h3>
@@ -56,7 +56,6 @@
 <script setup lang="ts">
 import type { HomepageSection } from '~/composables/usePublicHomepage'
 import { resolveHomepagePath } from '~/utils/homepageRoutes'
-import { shortStageName } from '~/utils/homepageDesign'
 
 const props = defineProps<{ section: HomepageSection }>()
 const { localePath } = useLocalizedRoute()

@@ -17,7 +17,7 @@
 
           <nav class="hidden lg:flex items-center gap-4 xl:gap-7 text-sm xl:text-[15px] font-semibold whitespace-nowrap" :dir="contentDir">
             <ChromeNavLinks
-              :items="desktopNav"
+              :items="primaryNav.length ? primaryNav : fallbackNav"
               :link-class="headerOnDark ? 'relative py-1 text-white/90 hover:text-gold transition' : 'relative py-1 text-navy/90 hover:text-olive transition'"
               :active-class="(headerOnDark ? '!text-white ' : '!text-navy ') + `after:content-[''] after:absolute after:bottom-0 after:inset-x-0 after:h-0.5 after:bg-olive after:rounded-full`"
             />
@@ -132,7 +132,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div class="md:col-span-2">
             <div class="text-xl font-extrabold text-white mb-3">{{ brandName }}</div>
-            <p class="text-slate-300 mb-4">{{ footerText }}</p>
+            <p class="text-slate-300 mb-4">{{ chrome.footer?.footer_line || footerText }}</p>
             <p v-if="settings.contact_phone" class="text-slate-300">{{ settings.contact_phone }}</p>
             <NuxtLink :to="localePath('/contact')" class="inline-block mt-3 text-gold hover:text-gold-light">{{ $t('cta.contact_us') }}</NuxtLink>
           </div>
@@ -250,25 +250,6 @@ const fallbackNav = computed<ChromeMenuItem[]>(() =>
 )
 
 const drawerNav = computed(() => (mobileNav.value.length ? mobileNav.value : fallbackNav.value))
-
-const activeStages = computed(() => stages.value.filter((stage) => stage.is_active !== false && stage.name))
-
-// The menu editor is flat, so the courses link lists the active stages by itself.
-const desktopNav = computed<ChromeMenuItem[]>(() =>
-  (primaryNav.value.length ? primaryNav.value : fallbackNav.value).map((item) =>
-    item.href === '/courses' && !item.children?.length && activeStages.value.length
-      ? {
-          ...item,
-          children: activeStages.value.map((stage) => ({
-            id: stage.id,
-            label: stage.name,
-            href: `/courses?educational_stage_id=${stage.id}`,
-            target_type: 'stage',
-          })),
-        }
-      : item,
-  ),
-)
 
 const toggleSearch = async () => {
   showSearch.value = !showSearch.value
