@@ -7,6 +7,7 @@ use App\Support\RoleHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\LmsWorld;
 use Tests\TestCase;
@@ -16,11 +17,22 @@ class AdminChangeUserPasswordTest extends TestCase
     use LmsWorld;
     use RefreshDatabase;
 
-    private const PAYLOAD = ['password' => 'new-secret-123', 'password_confirmation' => 'new-secret-123'];
+    private string $newPassword;
 
-    private function change(User $user, array $payload = self::PAYLOAD)
+    protected function setUp(): void
     {
-        return $this->putJson("/api/users/{$user->id}/password", $payload);
+        parent::setUp();
+        $this->newPassword = Str::random(16);
+    }
+
+    private function payload(): array
+    {
+        return ['password' => $this->newPassword, 'password_confirmation' => $this->newPassword];
+    }
+
+    private function change(User $user, ?array $payload = null)
+    {
+        return $this->putJson("/api/users/{$user->id}/password", $payload ?? $this->payload());
     }
 
     public function test_admin_can_change_the_password_of_every_role(): void
@@ -34,7 +46,7 @@ class AdminChangeUserPasswordTest extends TestCase
 
             $this->change($user)->assertOk()->assertJsonPath('success', true)->assertJsonPath('data', null);
 
-            $this->assertTrue(Hash::check('new-secret-123', $user->fresh()->password), $role);
+            $this->assertTrue(Hash::check($this->newPassword, $user->fresh()->password), $role);
             $this->assertSame(0, $user->tokens()->count());
             $this->assertFalse(Password::broker()->tokenExists($user, $reset));
         }
@@ -50,7 +62,7 @@ class AdminChangeUserPasswordTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password'])->assertUnauthorized();
-        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'new-secret-123'])->assertOk();
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => $this->newPassword])->assertOk();
     }
 
     public function test_changing_own_password_keeps_only_the_current_session(): void
@@ -71,8 +83,8 @@ class AdminChangeUserPasswordTest extends TestCase
 
         $this->change($user, [])->assertStatus(422)->assertJsonValidationErrors('password');
         $this->change($user, ['password' => 'short', 'password_confirmation' => 'short'])->assertStatus(422)->assertJsonValidationErrors('password');
-        $this->change($user, ['password' => 'new-secret-123', 'password_confirmation' => 'different-123'])->assertStatus(422)->assertJsonValidationErrors('password');
-        $this->putJson('/api/users/999999/password', self::PAYLOAD)->assertNotFound();
+        $this->change($user, ['password' => $this->newPassword, 'password_confirmation' => Str::random(12)])->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->putJson('/api/users/999999/password', $this->payload())->assertNotFound();
 
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
