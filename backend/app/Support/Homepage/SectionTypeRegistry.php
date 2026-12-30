@@ -23,7 +23,7 @@ final class SectionTypeRegistry
                 'has_items' => false,
                 'record_type' => null,
                 'section_fields' => ['title', 'subtitle', 'primary_button_label', 'secondary_button_label'],
-                'section_config_fields' => ['video_url'],
+                'section_config_fields' => ['video_url', 'primary_button_route', 'secondary_button_route'],
                 'item_fields' => [],
             ],
             'teachers' => [

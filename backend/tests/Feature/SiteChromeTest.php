@@ -34,6 +34,24 @@ class SiteChromeTest extends TestCase
             ->assertJsonPath('data.header.menus.primary.0.label', 'Courses');
     }
 
+    public function test_saved_submenu_items_reach_the_public_header(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $menu = Menu::where('key', 'primary')->firstOrFail();
+        $row = fn (string $ref, string $label) => [
+            'target_type' => 'page',
+            'target_ref' => $ref,
+            'translations' => ['ar' => ['label' => $label]],
+        ];
+
+        $this->putJson("/api/menus/{$menu->id}/items", [
+            'items' => [$row('courses', 'الدورات') + ['children' => [$row('about', 'من نحن')]]],
+        ])->assertOk()->assertJsonPath('data.items.0.children.0.target_ref', 'about');
+
+        $this->withHeader('X-Content-Locale', 'ar')->getJson('/api/public/chrome')
+            ->assertJsonPath('data.header.menus.primary.0.children.0.href', '/about');
+    }
+
     public function test_menu_item_without_translation_is_not_rendered(): void
     {
         $menu = Menu::where('key', 'primary')->firstOrFail();

@@ -12,17 +12,17 @@
       {{ $t('chrome.menu_used_by_variants', { names: menuDetail.referenced_by_variants.map((v: { name: string }) => v.name).join(', ') }) }}
     </p>
 
-    <div v-if="items.length" class="space-y-4">
+    <div v-if="menuDetail && !loadError" class="space-y-4">
       <div class="flex flex-wrap items-center gap-3">
         <EditableLocaleSwitcher v-model="selectedLocale" :languages="activeLanguages" :aria-label="$t('chrome.item_language')" />
         <button type="button" class="btn-secondary" @click="addItem">{{ $t('chrome.add_item') }}</button>
         <button v-if="menuDetail?.key === 'footer_social'" type="button" class="btn-secondary" :disabled="checking" @click="runLinkCheck">
           {{ $t('chrome.link_check') }}
         </button>
-        <button type="button" class="btn-primary" :disabled="saving" @click="save">{{ $t('common.save') }}</button>
+        <button type="button" class="btn-primary" :disabled="saving || !items.length" @click="save">{{ $t('common.save') }}</button>
       </div>
 
-      <div v-for="(item, index) in items" :key="item._key" class="card p-4 space-y-3">
+      <div v-for="item in items" :key="item._key" class="card p-4 space-y-3" :class="item._parent ? 'ms-8' : ''">
         <div class="flex flex-wrap gap-3 items-end">
           <div class="w-28">
             <label class="form-label">{{ $t('chrome.sort_order') }}</label>
@@ -61,8 +61,17 @@
             <label class="form-label">{{ $t('chrome.label') }}</label>
             <input v-model="item.translations[selectedLocale].label" class="input-field" :dir="selectedLanguage?.is_rtl ? 'rtl' : 'ltr'" />
           </div>
+          <div v-if="supportsSubmenus" class="max-w-[14rem]">
+            <label class="form-label" :for="`parent-${item._key}`">{{ $t('chrome.submenu_of') }}</label>
+            <select :id="`parent-${item._key}`" v-model="item._parent" class="input-field" :disabled="hasChildren(item)">
+              <option value="">{{ $t('chrome.submenu_none') }}</option>
+              <option v-for="parent in parentOptions(item)" :key="parent._key" :value="parent._key">
+                {{ parent.translations[selectedLocale]?.label || parent.target_ref || parent.custom_url }}
+              </option>
+            </select>
+          </div>
           <CheckboxField v-model="item.is_visible" name="is_visible" :label="$t('common.active')" />
-          <button type="button" class="btn-icon text-red-600" :aria-label="$t('common.delete')" @click="items.splice(index, 1)">
+          <button type="button" class="btn-icon text-red-600" :aria-label="$t('common.delete')" @click="removeItem(item)">
             <TrashIcon class="h-5 w-5" />
           </button>
         </div>
@@ -78,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { TrashIcon } from '@heroicons/vue/24/outline'
 import PageHeader from '@/components/base/PageHeader.vue'
 import CheckboxField from '@/components/base/CheckboxField.vue'
@@ -93,6 +102,7 @@ import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 type MenuRow = { id: number; key: string; name: string }
 type MenuItemForm = {
   _key: string
+  _parent: string
   sort_order: number
   is_visible: boolean
   target_type: string
@@ -129,22 +139,36 @@ const blankTranslations = () => {
   return map
 }
 
-const mapItems = (rows: any[]): MenuItemForm[] =>
-  rows.map((row) => ({
-    _key: `item-${row.id || Math.random()}`,
-    sort_order: row.sort_order,
-    is_visible: row.is_visible,
-    target_type: row.target_type,
-    target_ref: row.target_ref,
-    custom_url: row.custom_url,
-    target_missing: Boolean(row.target_missing),
-    config: row.config || {},
-    translations: {
-      ...blankTranslations(),
-      ...row.translations,
-    },
-    children: undefined,
-  }))
+const supportsSubmenus = computed(() => !String(menuDetail.value?.key || '').startsWith('footer'))
+const hasChildren = (item: MenuItemForm) => items.value.some((other) => other._parent === item._key)
+const parentOptions = (item: MenuItemForm) => items.value.filter((other) => other._key !== item._key && !other._parent)
+
+const removeItem = (item: MenuItemForm) => {
+  items.value = items.value.filter((other) => other._key !== item._key)
+  for (const other of items.value) {
+    if (other._parent === item._key) other._parent = ''
+  }
+}
+
+const mapItems = (rows: any[], parent = ''): MenuItemForm[] =>
+  rows.flatMap((row) => {
+    const key = `item-${row.id || Math.random()}`
+    return [{
+      _key: key,
+      _parent: parent,
+      sort_order: row.sort_order,
+      is_visible: row.is_visible,
+      target_type: row.target_type,
+      target_ref: row.target_ref,
+      custom_url: row.custom_url,
+      target_missing: Boolean(row.target_missing),
+      config: row.config || {},
+      translations: {
+        ...blankTranslations(),
+        ...row.translations,
+      },
+      }, ...mapItems(row.children || [], key)]
+  })
 
 const loadMenu = async () => {
   if (!selectedMenuId.value) return
@@ -161,6 +185,7 @@ const loadMenu = async () => {
 const addItem = () => {
   items.value.push({
     _key: `new-${Date.now()}`,
+    _parent: '',
     sort_order: (items.value.length + 1) * 10,
     is_visible: true,
     target_type: 'page',
@@ -175,11 +200,13 @@ const save = async () => {
   if (!selectedMenuId.value) return
   saving.value = true
   try {
-    const payload = items.value.map(({ _key, translations, ...item }) => ({
-      ...item,
-      translations,
-      config: item.config?.provider ? item.config : item.config,
-    }))
+    const toPayload = ({ _key, _parent, ...item }: MenuItemForm) => item
+    const payload = items.value
+      .filter((item) => !item._parent)
+      .map((item) => ({
+        ...toPayload(item),
+        children: items.value.filter((child) => child._parent === item._key).map(toPayload),
+      }))
     await chromeAPI.saveMenuItems(selectedMenuId.value, payload)
     showToast('Saved', 'success')
     await loadMenu()

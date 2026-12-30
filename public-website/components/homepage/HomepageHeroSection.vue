@@ -13,12 +13,10 @@
         <img :src="heroImage" :alt="fields.title" class="home-hero-photo" fetchpriority="high" />
       </div>
       <div class="home-hero-copy text-center">
-        <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight text-navy mb-4">
+        <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight text-navy mb-4 whitespace-pre-line">
           {{ headline.lead }}<template v-if="headline.accent">{{ ' ' }}<span class="text-olive text-[1.3em]">{{ headline.accent }}</span></template>
         </h1>
-        <p v-if="fields.subtitle" class="text-lg sm:text-xl font-bold text-navy leading-relaxed mb-7 max-w-lg mx-auto">
-          <HomepageLines :text="fields.subtitle" :min-words="6" :max-words="9" />
-        </p>
+        <p v-if="fields.subtitle" class="text-lg sm:text-xl font-bold text-navy leading-relaxed mb-7 max-w-lg mx-auto whitespace-pre-line text-balance">{{ fields.subtitle }}</p>
         <div class="flex flex-wrap items-center justify-center gap-5" :class="isRtl ? 'flex-row-reverse' : ''">
           <NuxtLink
             v-if="fields.primary_button_label"

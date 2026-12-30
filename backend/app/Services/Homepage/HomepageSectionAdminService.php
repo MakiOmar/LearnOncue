@@ -116,9 +116,11 @@ class HomepageSectionAdminService
      */
     public function update(HomepageSection $section, array $data): HomepageSection
     {
-        $route = $data['config']['primary_button_route'] ?? null;
-        if ($route !== null && $route !== '') {
-            MenuCustomUrlValidator::validate(is_string($route) ? $route : null, 'config.primary_button_route');
+        foreach (['primary_button_route', 'secondary_button_route'] as $key) {
+            $route = $data['config'][$key] ?? null;
+            if ($route !== null && $route !== '') {
+                MenuCustomUrlValidator::validate(is_string($route) ? $route : null, "config.{$key}");
+            }
         }
 
         $section->fill([

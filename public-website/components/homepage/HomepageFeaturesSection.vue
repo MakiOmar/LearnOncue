@@ -9,9 +9,9 @@
         >
           <div v-for="item in items" :key="item.id" class="flex flex-col items-center px-3">
             <HomepageFeatureIcon :name="item.icon" class="w-9 h-9 text-white/90 mb-3" />
-            <p class="text-sm font-bold leading-snug whitespace-pre-line">
+            <p class="text-sm font-bold leading-snug whitespace-pre-line text-balance">
               <template v-if="item.fields.description">{{ item.fields.title }}<br />{{ item.fields.description }}</template>
-              <HomepageLines v-else :text="item.fields.title" :min-words="3" :max-words="6" always />
+              <template v-else>{{ item.fields.title }}</template>
             </p>
           </div>
         </div>

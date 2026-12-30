@@ -26,9 +26,7 @@
             <span class="w-8 h-0.5 bg-[#9BAA83] rounded-full" />
             <span>{{ fields.eyebrow }}</span>
           </div>
-          <h2 v-if="fields.title" class="text-3xl sm:text-4xl font-extrabold text-navy !leading-[1.5] mb-5">
-            <HomepageLines :text="fields.title" :min-words="5" :max-words="9" />
-          </h2>
+          <h2 v-if="fields.title" class="text-3xl sm:text-4xl font-extrabold text-navy !leading-[1.5] mb-5 whitespace-pre-line text-balance">{{ fields.title }}</h2>
           <p v-if="fields.body" class="text-slate-600 text-lg leading-8 mb-7 max-w-2xl mx-auto lg:mx-0 whitespace-pre-line">{{ fields.body }}</p>
           <ul v-if="benefitItems.length" class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8 text-start max-w-2xl mx-auto lg:mx-0">
             <li v-for="item in benefitItems" :key="item.id" class="flex items-start gap-3">
