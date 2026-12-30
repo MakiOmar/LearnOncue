@@ -178,8 +178,11 @@
           </div>
         </div>
         <div v-else class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn-secondary" @click="changePasswordFromEdit">
+            <KeyIcon class="h-5 w-5" aria-hidden="true" />{{ $t('users.change_password') }}
+          </button>
           <button type="button" class="btn-secondary" @click="ask(resetAction(editing))">
-            <KeyIcon class="h-5 w-5" aria-hidden="true" />{{ $t('users.reset_password') }}
+            <EnvelopeIcon class="h-5 w-5" aria-hidden="true" />{{ $t('users.reset_password') }}
           </button>
           <button v-if="!isSelf(editing)" type="button" class="btn-secondary" @click="ask(toggleAction(editing))">
             <component :is="editing.is_active ? NoSymbolIcon : CheckCircleIcon" class="h-5 w-5" aria-hidden="true" />
@@ -189,6 +192,7 @@
       </section>
     </FormDialog>
 
+    <ChangePasswordDialog :user="passwordUser" :self="!!passwordUser && isSelf(passwordUser)" @close="closePassword" />
     <UserImportDialog v-model="importing" @imported="refresh" />
   </div>
 </template>
@@ -202,6 +206,7 @@ import {
   ArrowsUpDownIcon,
   CheckBadgeIcon,
   CheckCircleIcon,
+  EnvelopeIcon,
   EyeIcon,
   KeyIcon,
   NoSymbolIcon,
@@ -210,6 +215,7 @@ import {
   TrashIcon,
   XCircleIcon,
 } from '@heroicons/vue/24/outline'
+import ChangePasswordDialog from '@/components/admin/ChangePasswordDialog.vue'
 import UserImportDialog from '@/components/admin/UserImportDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
@@ -288,6 +294,8 @@ const open = ref(false)
 const editing = ref<any>(null)
 const saving = ref(false)
 const busy = ref(false)
+const passwordUser = ref<any>(null)
+const returnToEdit = ref(false)
 const importing = ref(false)
 const exporting = ref(false)
 const pending = ref<AccountAction | null>(null)
@@ -316,6 +324,20 @@ const editFromDetails = () => {
   const user = viewing.value
   viewing.value = null
   startEdit(user)
+}
+
+const changePasswordFromEdit = () => {
+  returnToEdit.value = true
+  open.value = false
+  passwordUser.value = editing.value
+}
+
+const closePassword = () => {
+  passwordUser.value = null
+  if (returnToEdit.value) {
+    returnToEdit.value = false
+    open.value = true
+  }
 }
 
 const save = async () => {
@@ -416,7 +438,8 @@ const actionsFor = (user: any): RowAction[] => [
     icon: user.email_verified_at ? XCircleIcon : CheckBadgeIcon,
     onSelect: () => toggleVerified(user),
   },
-  { key: 'reset', label: t('users.reset_password'), icon: KeyIcon, onSelect: () => confirmAndRun(resetAction(user)) },
+  { key: 'password', label: t('users.change_password'), icon: KeyIcon, onSelect: () => (passwordUser.value = user) },
+  { key: 'reset', label: t('users.reset_password'), icon: EnvelopeIcon, onSelect: () => confirmAndRun(resetAction(user)) },
   {
     key: 'toggle',
     label: user.is_active ? t('users.deactivate') : t('users.reactivate'),

@@ -147,6 +147,7 @@ export const usersAPI = {
   unverify: (id: number) => api.post(`/users/${id}/unverify`),
   activate: (id: number) => api.post(`/users/${id}/activate`),
   deactivate: (id: number) => api.post(`/users/${id}/deactivate`),
+  changePassword: (id: number, data: { password: string; password_confirmation: string }) => api.put(`/users/${id}/password`, data),
   sendPasswordReset: (id: number) => api.post(`/users/${id}/send-password-reset`),
   
   // User notification

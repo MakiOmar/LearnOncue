@@ -231,6 +231,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{user}/notify', [UserController::class, 'notify']);
         Route::post('/{user}/deactivate', [UserController::class, 'deactivate']);
         Route::post('/{user}/activate', [UserController::class, 'activate']);
+        Route::put('/{user}/password', [UserController::class, 'updatePassword']);
         Route::post('/{user}/send-password-reset', [UserController::class, 'sendPasswordReset']);
         Route::post('/{user}/approve-teacher', [UserController::class, 'approveTeacher']);
         Route::post('/{user}/reject-teacher', [UserController::class, 'rejectTeacher']);

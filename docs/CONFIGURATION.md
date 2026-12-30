@@ -127,6 +127,7 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 
 - `GET /api/users` filters `status` by `active` or `inactive` (`is_active`) and `verified` or `unverified` (`email_verified_at`). `role` accepts a comma-separated list.
 - `POST /api/users/{user}/deactivate` and `POST /api/users/{user}/activate` change account access. Deactivation revokes the user's tokens.
+- `PUT /api/users/{user}/password` lets an admin set a new password for a user of any role. It requires `password` (8 to 255 characters) and a matching `password_confirmation`. The user's tokens and pending reset links are revoked. An admin changing their own password keeps the current token. The change is logged with both user IDs.
 - `POST /api/users/{user}/send-password-reset` emails a reset link.
 - `GET /api/users/export` returns CSV using the list filters in `filters[role]`, `filters[search]`, and `filters[status]`, or a list of `ids[]`.
 - `POST /api/users/import` accepts a CSV `file` of up to 500 rows and 2 MB, plus `update_existing`. The response lists per-row `errors` as `{row, field, message, data}`.
