@@ -124,6 +124,52 @@ class HomepageSectionRegistryFieldsTest extends TestCase
         $this->assertSame($url, $section['config']['image_url'] ?? null);
     }
 
+    public function test_button_route_rejects_unsafe_targets(): void
+    {
+        Sanctum::actingAs($this->makeUser('admin'));
+        $teachers = HomepageSection::where('key', 'teachers')->firstOrFail();
+
+        $this->putJson("/api/homepage-sections/{$teachers->id}", [
+            'config' => ['primary_button_route' => 'javascript:alert(1)'],
+        ])->assertUnprocessable();
+
+        $this->putJson("/api/homepage-sections/{$teachers->id}", [
+            'config' => array_merge($teachers->config ?? [], ['primary_button_route' => '/courses']),
+        ])->assertOk()->assertJsonPath('data.config.primary_button_route', '/courses');
+    }
+
+    public function test_design_backfill_fills_matching_content_and_rolls_back(): void
+    {
+        $migration = require database_path('migrations/2026_12_30_100000_fill_elzaitona_homepage_design_content.php');
+        $teachers = HomepageSection::where('key', 'teachers')->firstOrFail();
+        $stages = HomepageSection::where('key', 'stages')->firstOrFail();
+        $features = HomepageSection::where('key', 'features')->firstOrFail();
+        $teacherRow = HomepageSectionTranslation::where('homepage_section_id', $teachers->id)->where('locale', 'ar')->firstOrFail();
+        $menuLabels = fn () => array_column($this->withHeader('X-Content-Locale', 'ar')->getJson('/api/public/chrome')->json('data.header.menus.primary'), 'label');
+
+        $migration->up();
+        $this->assertSame('', (string) $teacherRow->fresh()->badge);
+        $this->assertSame(['الدورات', 'المعلمون', 'اتصل بنا'], $menuLabels());
+
+        $teacherRow->update(['title' => 'تعليم يراعي مستواك، ومعلم يتابع تقدمك', 'primary_button_label' => 'تعرّف على البرامج التعليمية']);
+        HomepageSectionTranslation::where('homepage_section_id', $stages->id)->where('locale', 'ar')->update(['primary_button_label' => 'اشترك الآن']);
+
+        $migration->up();
+        $this->assertSame('متابعة شخصية', $teacherRow->fresh()->badge);
+        $this->assertSame('من بداية التعلم حتى التقدم', $teacherRow->fresh()->subtitle);
+        $this->assertSame('/courses', $teachers->fresh()->config['primary_button_route']);
+        $this->assertSame($teachers->config['selection'], $teachers->fresh()->config['selection']);
+        $this->assertSame('/register', $stages->fresh()->config['primary_button_route']);
+        $this->assertSame('/images/elzaitona-corner.webp', $features->fresh()->config['image_url']);
+        $this->assertFileExists(dirname(__DIR__, 3).'/public-website/public/images/elzaitona-corner.webp');
+        $this->assertSame(['الرئيسية', 'الكورسات', 'عن المعلم', 'الأسعار', 'من نحن', 'تواصل معنا'], $menuLabels());
+
+        $migration->down();
+        $this->assertSame('', (string) $teacherRow->fresh()->badge);
+        $this->assertArrayNotHasKey('primary_button_route', $teachers->fresh()->config);
+        $this->assertSame(['الدورات', 'المعلمون', 'اتصل بنا'], $menuLabels());
+    }
+
     /**
      * @return array<string, string>
      */

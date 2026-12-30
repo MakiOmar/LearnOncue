@@ -13,6 +13,7 @@
     "menu": "Menu"
   },
   "home": {
+    "next_section": "Go to the next section",
     "platform_tagline": "Learning platform",
     "stages_title": "Educational stages",
     "no_stages": "No stages are listed at the moment.",

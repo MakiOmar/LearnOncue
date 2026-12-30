@@ -3,11 +3,10 @@
     <!-- Language Switcher Button -->
     <button
       @click="toggleDropdown"
-      class="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-      :class="{ 'rtl:space-x-reverse': currentLanguage?.is_rtl }"
+      class="flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-full border border-slate-400/60 hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
     >
       <span class="text-lg">{{ currentLanguage?.flag }}</span>
-      <span>{{ currentLanguage?.native_name || currentLanguage?.name }}</span>
+      <span class="lg:sr-only xl:not-sr-only xl:whitespace-nowrap">{{ currentLanguage?.native_name || currentLanguage?.name }}</span>
       <svg
         class="w-4 h-4 transition-transform duration-200"
         :class="{ 'rotate-180': isOpen }"
@@ -22,8 +21,7 @@
     <!-- Dropdown Menu -->
     <div
       v-if="isOpen"
-      class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-50"
-      :class="{ 'rtl:right-auto rtl:left-0': currentLanguage?.is_rtl }"
+      class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-50"
     >
       <div class="py-1">
         <button

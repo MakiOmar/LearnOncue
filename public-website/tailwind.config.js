@@ -110,8 +110,8 @@ export default {
         '9xl': '96rem',
       },
       boxShadow: {
-        card: '0 10px 30px rgba(3, 37, 83, 0.08)',
-        'card-hover': '0 16px 40px rgba(3, 37, 83, 0.12)',
+        card: '0 8px 24px -4px rgba(11, 37, 69, 0.07), 0 2px 6px -1px rgba(11, 37, 69, 0.03)',
+        'card-hover': '0 16px 32px -6px rgba(11, 37, 69, 0.12), 0 4px 10px -2px rgba(11, 37, 69, 0.05)',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in',

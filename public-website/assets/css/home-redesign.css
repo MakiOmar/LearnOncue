@@ -20,24 +20,310 @@
   animation: float-slow 6s ease-in-out 1.5s infinite;
 }
 
-.hero-photo-mask {
-  -webkit-mask-image: linear-gradient(to left, transparent, #000 6%);
-  mask-image: linear-gradient(to left, transparent, #000 6%);
+.site-shell {
+  --site-header-h: var(--site-header-mobile, 72px);
 }
 
+@media (min-width: 768px) {
+  .site-shell {
+    --site-header-h: var(--site-header-desktop, 72px);
+  }
+}
+
+.home-page > section {
+  scroll-margin-top: var(--site-header-offset, 72px);
+  outline: none;
+}
+
+/* Hero: the artwork keeps its subjects on the left, so the composition is fixed in both locales. */
+.home-hero {
+  --hero-h: calc(100vh - var(--site-header-h, 72px));
+  width: 100%;
+  min-height: var(--hero-h);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 80px;
+}
+
+@supports (height: 100svh) {
+  .home-hero {
+    --hero-h: calc(100svh - var(--site-header-h, 72px));
+  }
+}
+
+.home-hero-deco {
+  z-index: 5;
+  pointer-events: none;
+}
+
+.home-hero-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.home-hero-grid--no-photo {
+  justify-content: center;
+  padding-top: 48px;
+}
+
+.home-hero-media {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+.home-hero-photo {
+  display: block;
+  flex: 1 0 auto;
+  width: 100%;
+  height: max(220px, min(92vw, calc(var(--hero-h) - 340px)));
+  object-fit: cover;
+  object-position: left top;
+}
+
+.home-hero-copy {
+  position: relative;
+  z-index: 10;
+  margin: -12px 12px 0;
+  padding: 20px 12px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.home-hero-grid--no-photo .home-hero-copy {
+  background: transparent;
+}
+
+.home-hero-next {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  margin-left: -24px;
+  z-index: 20;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #032553;
+  color: #fff;
+  animation: hero-pulse 2s ease-out infinite;
+}
+
+.home-hero-next:hover {
+  background: #46841f;
+}
+
+.home-hero-next:focus-visible {
+  outline: 3px solid #e1b959;
+  outline-offset: 3px;
+}
+
+.home-hero-next svg {
+  width: 24px;
+  height: 24px;
+  animation: hero-bob 1.4s ease-in-out infinite;
+}
+
+@keyframes hero-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(3, 37, 83, 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px rgba(3, 37, 83, 0);
+  }
+}
+
+@keyframes hero-bob {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-hero {
+    --hero-h: max(450px, calc(100vh - var(--site-header-h, 72px)));
+    padding-bottom: 0;
+  }
+
+  @supports (height: 100svh) {
+    .home-hero {
+      --hero-h: max(450px, calc(100svh - var(--site-header-h, 72px)));
+    }
+  }
+
+  .home-hero-grid {
+    position: relative;
+    justify-content: center;
+  }
+
+  .home-hero-grid--no-photo {
+    padding-top: 0;
+  }
+
+  .home-hero-media {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .home-hero-photo {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: min(100%, 56vw);
+    object-position: left 20%;
+    -webkit-mask-image: linear-gradient(transparent, #000 5%);
+    mask-image: linear-gradient(transparent, #000 5%);
+  }
+
+  .home-hero-copy {
+    width: 50%;
+    margin: 0 0 0 auto;
+    padding: 72px clamp(16px, 3vw, 64px);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .home-hero-grid--no-photo .home-hero-copy {
+    margin: 0 auto;
+  }
+
+  .home-hero-copy h1 {
+    font-size: clamp(36px, 4.2vw, 66px);
+    line-height: 1.25;
+    margin-bottom: 12px;
+  }
+
+  .home-hero-copy p {
+    font-size: clamp(20px, 2.2vw, 32px);
+    line-height: 1.5;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-next,
+  .home-hero-next svg,
+  .animate-float-slow,
+  .animate-float-delayed {
+    animation: none;
+  }
+}
+
+/* Teacher portrait popping out of its panel. */
 .pop-stage {
   position: relative;
+  align-self: flex-start;
   width: 100%;
   max-width: 360px;
   aspect-ratio: 4 / 5;
-  margin-inline: auto;
+}
+
+.pop-panel {
+  position: absolute;
+  inset: 34% 0 0;
+  border-radius: 1.6rem;
+  background: linear-gradient(180deg, #d5e3c0, #edf4e2);
+}
+
+.pop-panel::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border: 1px solid #c9d8b5;
+  border-radius: 2rem;
+}
+
+.pop-clip {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-20% 0 0 0 round 0 0 1.6rem 1.6rem);
 }
 
 .pop-clip img {
+  position: absolute;
+  bottom: -2%;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 108%;
+  width: auto;
+  max-width: none;
+  filter: drop-shadow(0 10px 14px rgba(3, 37, 83, 0.25));
+}
+
+/* Profile photos are usually opaque, so they fill the panel. */
+.pop-stage--framed {
+  aspect-ratio: 1 / 1;
+}
+
+.pop-stage--framed .pop-panel,
+.pop-stage--framed .pop-clip {
+  inset: 0;
+}
+
+.pop-stage--framed .pop-clip {
+  clip-path: inset(0 round 1.6rem);
+}
+
+.pop-stage--framed .pop-clip img {
+  inset: 0;
   width: 100%;
   height: 100%;
+  transform: none;
   object-fit: cover;
-  border-radius: 1.25rem;
+  filter: none;
+}
+
+.home-stages {
+  padding-block: 40px;
+  scroll-margin-top: calc(var(--site-header-offset, 72px) + 24px) !important;
+}
+
+#teachers + .home-stages {
+  padding-top: 0;
+}
+
+.home-stages:has(+ #levels) {
+  padding-bottom: 0;
+}
+
+.home-features {
+  position: relative;
+}
+
+.home-features-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.home-features-art {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+@media (min-width: 1024px) {
+  .home-features--art .home-features-inner {
+    padding-right: 340px;
+  }
+
+  .home-features-art {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 400px;
+  }
 }
 
 .subj-track {
@@ -102,4 +388,16 @@
   font-weight: 800;
   line-height: 1.6;
   text-align: center;
+}
+.subj-nav {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #032553;
+  color: #fff;
+  font-weight: 700;
+}
+
+.subj-nav:hover {
+  background: #46841f;
 }

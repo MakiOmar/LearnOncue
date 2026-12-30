@@ -66,6 +66,16 @@ Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a brows
 
 Guest `GET` responses on the allowlisted public catalogue routes send `Cache-Control: public, s-maxage=60, stale-while-revalidate=30` when the status is `200` **and** the request URL itself carries `?locale=` matching the resolved locale. `HTTP_CACHE_S_MAXAGE` and `HTTP_CACHE_STALE_WHILE_REVALIDATE` override those values. The API still sends `Vary: X-Content-Locale` on those shareable responses, but Hostinger CDN keys on the URL and ignores that custom header, so locale must be in the query string. Header-only locale requests, missing records, authenticated requests, requests whose `?locale=` disagrees with `X-Content-Locale`, and requests with query keys outside `config/http-cache.php` stay `private, no-store`. A bare invalid `Authorization` header does not disable the public cache.
 
+## Homepage content
+
+The public homepage renders the sections from `GET /api/public/home`. Admins edit them in the dashboard homepage editor.
+
+- Teachers section: `badge` and `subtitle` fill the small card on the portrait. `config.image_url` is drawn as a cut-out over a panel, so use an image with a transparent background.
+- Teachers and stages sections: `config.primary_button_route` sets the button target (a site path or an `http(s)` URL). Empty falls back to `/teachers` and `/courses`.
+- Features section: `config.image_url` is the artwork in the bottom corner beside the bar.
+- The header's `/courses` link opens a dropdown of the active educational stages.
+- Migration `2026_12_30_100000_fill_elzaitona_homepage_design_content` fills these fields once on a site that already uses the Elzaitona copy, and replaces the header menus only while they still hold the seeded defaults.
+
 ## Content locale
 
 Presentation locale is independent of a course `language_code`. Clients send `?locale=` and may also send `X-Content-Locale`. When both are present, the query value wins. Listings return only records that have content in that locale. A public course or lesson show with no content in the requested locale returns `404`. Teacher `mine` lists and a student's enrolled courses stay visible after a language switch. The dashboard content-language control is separate from the interface language.

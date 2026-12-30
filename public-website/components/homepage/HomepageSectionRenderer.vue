@@ -1,5 +1,5 @@
 <template>
-  <component :is="componentFor(section.type)" v-if="componentFor(section.type)" :section="section" />
+  <component :is="componentFor(section.type)" v-if="componentFor(section.type)" :section="section" v-bind="section.type === 'hero' ? { nextAnchor } : {}" />
 </template>
 
 <script setup lang="ts">
@@ -10,7 +10,7 @@ import HomepageStagesSection from '~/components/homepage/HomepageStagesSection.v
 import HomepageSubjectsSection from '~/components/homepage/HomepageSubjectsSection.vue'
 import HomepageFeaturesSection from '~/components/homepage/HomepageFeaturesSection.vue'
 
-defineProps<{ section: HomepageSection }>()
+defineProps<{ section: HomepageSection; nextAnchor?: string }>()
 
 const registry: Record<string, object> = {
   hero: HomepageHeroSection,
