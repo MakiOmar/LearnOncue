@@ -150,18 +150,18 @@
                 v-for="(lesson, index) in course.lessons"
                 :key="lesson.id"
                 :to="lesson.can_access ? getLessonUrl(lesson.id) : undefined"
-                class="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors"
+                class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 transition-colors"
                 :class="lesson.can_access ? 'hover:bg-primary-50 group' : 'bg-gray-50'"
               >
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center gap-3 min-w-0 max-sm:basis-full">
                   <span class="flex-shrink-0 w-7 h-7 rounded-full bg-primary-100 text-primary-700 text-xs font-semibold flex items-center justify-center">
                     {{ index + 1 }}
                   </span>
-                  <span class="font-medium text-gray-900 group-hover:text-primary-600 transition-colors truncate">
+                  <span class="font-medium text-gray-900 group-hover:text-primary-600 transition-colors sm:truncate">
                     {{ lesson.title }}
                   </span>
                 </div>
-                <div class="flex items-center gap-3 flex-shrink-0">
+                <div class="flex items-center gap-3 flex-shrink-0 max-sm:ps-10">
                   <span v-if="lesson.can_access && !course.has_access" class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                     {{ $t('courses.free_preview') }}
                   </span>
