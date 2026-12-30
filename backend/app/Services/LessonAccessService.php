@@ -30,7 +30,20 @@ class LessonAccessService
             return false;
         }
 
-        return (bool) $lesson->is_preview || (bool) $lesson->is_free;
+        // is_free is a retired duplicate of this flag and grants nothing.
+        return (bool) $lesson->is_preview;
+    }
+
+    /**
+     * Whether the viewer may open every published lesson of the course.
+     */
+    public function hasFullAccess(?User $user, Course $course): bool
+    {
+        if ($this->canManageCourse($user, $course)) {
+            return true;
+        }
+
+        return $user !== null && $course->isPublished() && $this->isEnrolled($user, $course);
     }
 
     public function canReadQuiz(?User $user, Quiz $quiz): bool

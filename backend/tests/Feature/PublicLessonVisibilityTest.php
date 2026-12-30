@@ -99,7 +99,7 @@ class PublicLessonVisibilityTest extends TestCase
             'translations' => ['ar' => ['title' => 'درس منشور', 'content' => 'FREE-BODY']],
             'type' => 'text',
             'is_published' => true,
-            'is_free' => true,
+            'is_preview' => true,
         ])->assertCreated();
 
         $lessonId = $created->json('data.id');
