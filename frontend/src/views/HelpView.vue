@@ -11,7 +11,7 @@
           <div>
             <h3 class="text-xl font-semibold text-gray-900 mb-3">{{ $t('pages.help.getting_started') }}</h3>
             <p class="text-gray-700 leading-relaxed">
-              {{ $t('pages.help.getting_started_text') }}
+              {{ $t('pages.help.getting_started_text', { name: brandName }) }}
             </p>
           </div>
 
@@ -35,6 +35,12 @@
 </template>
 
 <script setup lang="ts">
-// Help page
+import { onMounted } from 'vue'
+import { useSiteBrand } from '@/composables/useSiteBrand'
+
+const { brandName, load } = useSiteBrand()
+onMounted(() => {
+  void load()
+})
 </script>
 

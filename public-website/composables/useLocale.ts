@@ -21,10 +21,10 @@ export const useLocale = () => {
     return getI18n()?.locale.value || getSavedLocale()
   }
 
-  const t = (key: string): string => {
+  const t = (key: string, params?: Record<string, unknown>): string => {
     const i18n = getI18n()
     if (i18n) {
-      return i18n.t(key)
+      return params ? String(i18n.t(key, params)) : String(i18n.t(key))
     }
     return key
   }

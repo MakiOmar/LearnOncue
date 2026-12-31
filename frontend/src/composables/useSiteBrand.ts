@@ -8,6 +8,7 @@ import {
   contrastWithWhite,
   foregroundOnBackground,
 } from '@/lib/brandColors'
+import { syncDocumentTitleWithBrand } from '@/lib/brandTitle'
 
 const defaultBrand = {
   site_name: '',
@@ -64,6 +65,7 @@ const fetchBrand = () => {
     brand.value = { ...brand.value, ...(response.data?.data || {}) }
     persistBrand()
     applyColors()
+    syncDocumentTitleWithBrand()
   }).catch(() => {
     applyColors()
   })

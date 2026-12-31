@@ -15,11 +15,20 @@ onMounted(async () => {
   await init()
 })
 
-const { settings } = useSiteSettings()
+const { settings, brandName } = useSiteSettings()
+
+const pageTitle = (chunk?: string) => {
+  const name = brandName.value
+  const page = String(chunk || '').trim()
+  if (!name) return page
+  if (!page || page === name) return name
+  if (page.startsWith(`${name} - `) || page.endsWith(` - ${name}`)) return page
+  return `${page} - ${name}`
+}
 
 // SEO Meta
 useHead(() => ({
-  titleTemplate: '%s - LearnOnCue',
+  titleTemplate: pageTitle,
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' },
     ...(settings.value.search_indexing_enabled === false

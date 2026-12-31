@@ -223,13 +223,13 @@ class HomepageChromeSeeder extends Seeder
                     'video_url' => '',
                 ],
                 'ar' => [
-                    'title' => 'LearnOnCue - بوابتك للتميز',
+                    'title' => 'بوابتك للتميز',
                     'subtitle' => 'منصة تعليمية شاملة للمدارس المصرية مع معلمين خبراء وتعلم مرن',
                     'primary_button_label' => 'تصفح الدورات',
                     'secondary_button_label' => 'انضم كمعلم',
                 ],
                 'en' => [
-                    'title' => 'LearnOnCue - Your Gateway to Excellence',
+                    'title' => 'Your Gateway to Excellence',
                     'subtitle' => 'Comprehensive educational platform for Egyptian schools with expert teachers and flexible learning',
                     'primary_button_label' => 'Browse Courses',
                     'secondary_button_label' => 'Join as a teacher',
@@ -285,8 +285,8 @@ class HomepageChromeSeeder extends Seeder
                 'type' => 'features',
                 'sort_order' => 5,
                 'config' => [],
-                'ar' => ['title' => 'لماذا LearnOnCue؟'],
-                'en' => ['title' => 'Why LearnOnCue?'],
+                'ar' => ['title' => 'لماذا منصتنا؟'],
+                'en' => ['title' => 'Why our platform?'],
                 'items' => [
                     [
                         'icon' => 'play',

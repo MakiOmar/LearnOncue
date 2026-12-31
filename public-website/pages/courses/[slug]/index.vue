@@ -437,13 +437,14 @@ const actionError = ref('')
 
 // SEO Meta
 const { t } = useLocale()
+const { brandName } = useSiteSettings()
 
 useHead(() => ({
   title: course.value?.title || t('courses.view_course'),
   meta: [
-    { name: 'description', content: course.value?.description || t('courses.seo_details') },
+    { name: 'description', content: course.value?.description || t('courses.seo_details', { name: brandName.value }) },
     { property: 'og:title', content: course.value?.title || t('courses.view_course') },
-    { property: 'og:description', content: course.value?.description || t('courses.seo_details') },
+    { property: 'og:description', content: course.value?.description || t('courses.seo_details', { name: brandName.value }) },
     { property: 'og:type', content: 'website' },
     { property: 'og:image', content: course.value?.thumbnail || '' }
   ]

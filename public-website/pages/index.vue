@@ -15,9 +15,8 @@
 <script setup lang="ts">
 import { HOMEPAGE_ANCHORS } from '~/utils/homepageDesign'
 
-const { settings, brandName, heroSubtitle, load: loadSettings } = useSiteSettings()
+const { brandName, tagline, heroSubtitle, load: loadSettings } = useSiteSettings()
 const { locale } = useContentLocale()
-const { t } = useLocale()
 const { sections, stats, hasRenderableSections, fetchHome } = usePublicHomepage()
 
 await loadSettings()
@@ -26,10 +25,17 @@ await useAsyncData(() => `public-home-${locale.value}`, () => fetchHome(), { wat
 const anchorAfter = (index: number) =>
   sections.value.slice(index + 1).map((section) => HOMEPAGE_ANCHORS[section.type]).find(Boolean)
 
-const localizedBrandName = computed(() => settings.value.site_name || brandName.value || 'LearnOnCue')
+const homeTitle = computed(() => {
+  const name = brandName.value
+  const subtitle = String(tagline.value || '').trim()
+  if (name && subtitle && subtitle !== name && !subtitle.includes(name)) {
+    return `${name} - ${subtitle}`
+  }
+  return name
+})
 
 useHead({
-  title: () => `${localizedBrandName.value} - ${t('home.platform_tagline')}`,
+  title: () => homeTitle.value,
   meta: [{ name: 'description', content: heroSubtitle.value }],
 })
 </script>

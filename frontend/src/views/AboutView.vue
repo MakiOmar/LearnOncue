@@ -10,7 +10,7 @@
         <div class="prose prose-indigo max-w-none">
           <h2>{{ $t('pages.about.mission_title') }}</h2>
           <p class="text-gray-700 leading-relaxed">
-            {{ $t('pages.about.mission_text') }}
+            {{ $t('pages.about.mission_text', { name: brandName }) }}
           </p>
 
           <h2>{{ $t('pages.about.vision_title') }}</h2>
@@ -29,7 +29,13 @@
 </template>
 
 <script setup lang="ts">
-// About page
+import { onMounted } from 'vue'
+import { useSiteBrand } from '@/composables/useSiteBrand'
+
+const { brandName, load } = useSiteBrand()
+onMounted(() => {
+  void load()
+})
 </script>
 
 <style scoped>

@@ -3,7 +3,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div class="text-center mb-12">
         <h1 class="text-4xl font-bold text-gray-900 mb-4">{{ $t('pages.teachers.title') }}</h1>
-        <p class="text-xl text-gray-600">{{ $t('pages.teachers.subtitle') }}</p>
+        <p class="text-xl text-gray-600">{{ $t('pages.teachers.subtitle', { name: brandName }) }}</p>
       </div>
 
       <div class="bg-white rounded-lg shadow-sm p-8">
@@ -25,6 +25,12 @@
 </template>
 
 <script setup lang="ts">
-// Teachers page
+import { onMounted } from 'vue'
+import { useSiteBrand } from '@/composables/useSiteBrand'
+
+const { brandName, load } = useSiteBrand()
+onMounted(() => {
+  void load()
+})
 </script>
 

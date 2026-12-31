@@ -10,7 +10,7 @@
         <div class="prose prose-indigo max-w-none">
           <h2>{{ $t('about.mission_title') }}</h2>
           <p class="text-gray-700 leading-relaxed">
-            {{ $t('about.mission_text') }}
+            {{ $t('about.mission_text', { name: brandName }) }}
           </p>
           
           <h2>{{ $t('about.vision_title') }}</h2>
@@ -34,6 +34,7 @@ definePageMeta({
 })
 
 const { t } = useLocale()
+const { brandName } = useSiteSettings()
 useSeoMeta({ title: () => t('about.title') })
 </script>
 

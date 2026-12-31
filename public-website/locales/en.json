@@ -97,19 +97,19 @@
     "password_change_failed": "Password change failed",
     "password_reset_request_failed": "Password reset request failed",
     "password_reset_failed": "Password reset failed",
-    "seo_login": "Sign in to your LearnOnCue account to access your courses and learning materials.",
-    "seo_register": "Create your LearnOnCue account to start learning or teaching courses.",
-    "seo_forgot_password": "Reset your LearnOnCue account password."
+    "seo_login": "Sign in to your {name} account to access your courses and learning materials.",
+    "seo_register": "Create your {name} account to start learning or teaching courses.",
+    "seo_forgot_password": "Reset your {name} account password."
   },
   "hero": {
-    "title": "LearnOnCue - Your Gateway to Excellence",
+    "title": "Your Gateway to Excellence",
     "subtitle": "Comprehensive educational platform for Egyptian schools with expert teachers and flexible learning",
     "browse_courses": "Browse Courses",
     "get_started": "Get Started",
     "join_as_teacher": "Join as a teacher"
   },
   "features": {
-    "title": "Why Choose LearnOnCue?",
+    "title": "Why choose our platform?",
     "subtitle": "We provide the best educational experience for Egyptian students with modern teaching methods and comprehensive curriculum coverage"
   },
   "courses": {
@@ -120,8 +120,8 @@
     "view_all_courses": "View All Courses",
     "all_courses": "All Courses",
     "discover_courses_subtitle": "Find the perfect course for your educational needs",
-    "seo_catalog": "Browse all available courses on LearnOnCue. Find the perfect course for your educational needs.",
-    "seo_details": "Course details on LearnOnCue",
+    "seo_catalog": "Browse all available courses on {name}. Find the perfect course for your educational needs.",
+    "seo_details": "Course details on {name}",
     "quiz_start_failed": "Failed to start quiz",
     "quiz_load_failed": "Failed to load quiz",
     "students": "students",
@@ -303,12 +303,12 @@
   },
   "cta": {
     "title": "Ready to Start Learning?",
-    "subtitle": "Join thousands of students who are already learning with LearnOnCue",
+    "subtitle": "Join thousands of students who are already learning on the platform",
     "get_started": "Get Started Today",
     "contact_us": "Contact Us"
   },
   "footer": {
-    "description": "LearnOnCue is the leading educational platform for Egyptian schools, providing comprehensive courses and expert instruction.",
+    "description": "An educational platform for Egyptian schools, providing comprehensive courses and expert instruction.",
     "quick_links": "Quick Links",
     "support": "Support",
     "privacy_policy": "Privacy Policy",
@@ -382,10 +382,10 @@
     "retry": "Retry"
   },
   "about": {
-    "title": "About LearnOnCue",
+    "title": "About",
     "subtitle": "Learn more about our mission and vision",
     "mission_title": "Our Mission",
-    "mission_text": "At LearnOnCue, we are dedicated to transforming education through innovative technology and personalized learning experiences. Our platform connects students with expert teachers and comprehensive educational resources.",
+    "mission_text": "At {name}, we are dedicated to transforming education through innovative technology and personalized learning experiences. Our platform connects students with expert teachers and comprehensive educational resources.",
     "vision_title": "Our Vision",
     "vision_text": "We envision a world where quality education is accessible to everyone, regardless of their location or background. Through our platform, we aim to bridge the educational gap and empower learners to achieve their full potential.",
     "values_title": "Our Values",
@@ -393,7 +393,7 @@
   },
   "teachers": {
     "title": "For Teachers",
-    "subtitle": "Empower your students with LearnOnCue",
+    "subtitle": "Empower your students with our platform",
     "description": "Join our community of passionate educators and make a difference in students' lives. Our platform provides you with the tools and resources you need to create engaging courses, track student progress, and deliver exceptional educational experiences.",
     "get_started": "Get Started as a Teacher",
     "certified_title": "Certified Teachers",
@@ -414,7 +414,7 @@
     "title": "Help Center",
     "subtitle": "Find answers to common questions",
     "getting_started": "Getting Started",
-    "getting_started_text": "Learn how to get started with LearnOnCue and make the most of our platform.",
+    "getting_started_text": "Learn how to get started with {name} and make the most of our platform.",
     "how_to_enroll": "How to Enroll",
     "how_to_enroll_text": "Follow these simple steps to enroll in courses and start learning.",
     "support": "Need More Help?",
@@ -423,12 +423,12 @@
   "privacy": {
     "title": "Privacy Policy",
     "subtitle": "How we protect your information",
-    "content": "LearnOnCue is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform. We implement appropriate security measures to protect your personal information."
+    "content": "{name} is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform. We implement appropriate security measures to protect your personal information."
   },
   "terms": {
     "title": "Terms of Service",
     "subtitle": "Terms and conditions of use",
-    "content": "By accessing and using LearnOnCue, you agree to be bound by these Terms of Service. Please read these terms carefully before using our platform. If you do not agree with any part of these terms, you must not use our services."
+    "content": "By accessing and using {name}, you agree to be bound by these Terms of Service. Please read these terms carefully before using our platform. If you do not agree with any part of these terms, you must not use our services."
   },
   "faq": {
     "title": "Frequently Asked Questions",
@@ -436,7 +436,7 @@
     "question1": "How do I enroll in a course?",
     "answer1": "To enroll in a course, simply browse our course catalog, select the course you're interested in, and click the 'Enroll Now' button. You may need to create an account or log in first.",
     "question2": "Can I access courses on mobile devices?",
-    "answer2": "Yes! LearnOnCue is fully responsive and works on all devices including smartphones and tablets. You can learn anywhere, anytime.",
+    "answer2": "Yes! {name} is fully responsive and works on all devices including smartphones and tablets. You can learn anywhere, anytime.",
     "question3": "How do I track my course progress?",
     "answer3": "After you open a lesson you can mark it complete. Progress appears on the student page."
   },

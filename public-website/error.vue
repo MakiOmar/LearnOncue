@@ -3,7 +3,7 @@
     <header class="bg-white border-b border-slate-100">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
         <NuxtLink to="/" class="font-extrabold text-lg text-primary-900">
-          {{ displayBrand || 'LearnOnCue' }}
+          <SiteBrand name-class="font-extrabold text-lg text-primary-900" />
         </NuxtLink>
       </div>
     </header>
@@ -31,7 +31,7 @@ const props = defineProps<{
 
 const statusCode = computed(() => props.error?.statusCode ?? 500)
 const route = useRoute()
-const { settings, load } = useSiteSettings()
+const { brandName, load } = useSiteSettings()
 const { localeFromPath } = useContentLocale()
 const { setLocale, t } = useLocale()
 
@@ -43,13 +43,13 @@ await load()
 
 const pageDir = computed(() => (errorLocale.value === 'ar' ? 'rtl' : 'ltr'))
 
-const displayBrand = computed(() => settings.value.site_name || '')
-
 useHead({
   title: () => {
-    const brand = displayBrand.value
     const notFound = t('errors.page_not_found_title')
-    return brand ? `${notFound} - ${brand}` : notFound
+    const brand = brandName.value
+    if (!brand) return notFound
+    if (notFound === brand || notFound.endsWith(` - ${brand}`)) return notFound
+    return `${notFound} - ${brand}`
   },
   htmlAttrs: {
     lang: () => errorLocale.value,

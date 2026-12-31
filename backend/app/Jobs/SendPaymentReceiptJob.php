@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\CoursePurchase;
+use App\Services\SettingsService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -26,10 +27,15 @@ class SendPaymentReceiptJob implements ShouldQueue
         }
 
         try {
+            $settings = app(SettingsService::class);
+            $locale = (string) $settings->get('default_language', 'ar');
+            $siteName = trim((string) ($settings->resolvedText($locale)['site_name'] ?? ''));
+            $subject = $siteName !== '' ? $siteName.' payment receipt' : 'Payment receipt';
+
             Mail::raw(
                 'Your payment for '.($purchase->course?->title ?? 'a course').' was confirmed for academic year '.$purchase->academic_year.'.',
-                function ($message) use ($purchase) {
-                    $message->to($purchase->user->email)->subject('LearnOnCue payment receipt');
+                function ($message) use ($purchase, $subject) {
+                    $message->to($purchase->user->email)->subject($subject);
                 }
             );
         } catch (\Throwable $e) {

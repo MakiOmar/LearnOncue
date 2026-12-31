@@ -8,13 +8,13 @@
 
       <div class="bg-white rounded-lg shadow-sm p-8 prose prose-indigo max-w-none">
         <h2>{{ $t('pages.terms.section_1_title') }}</h2>
-        <p>{{ $t('pages.terms.section_1_content') }}</p>
+        <p>{{ $t('pages.terms.section_1_content', { name: brandName }) }}</p>
 
         <h2>{{ $t('pages.terms.section_2_title') }}</h2>
         <p>{{ $t('pages.terms.section_2_content') }}</p>
 
         <h2>{{ $t('pages.terms.section_3_title') }}</h2>
-        <p>{{ $t('pages.terms.section_3_content') }}</p>
+        <p>{{ $t('pages.terms.section_3_content', { name: brandName }) }}</p>
 
         <h2>{{ $t('pages.terms.section_4_title') }}</h2>
         <p>{{ $t('pages.terms.section_4_content') }}</p>
@@ -24,6 +24,12 @@
 </template>
 
 <script setup lang="ts">
-// Terms of Service page
+import { onMounted } from 'vue'
+import { useSiteBrand } from '@/composables/useSiteBrand'
+
+const { brandName, load } = useSiteBrand()
+onMounted(() => {
+  void load()
+})
 </script>
 

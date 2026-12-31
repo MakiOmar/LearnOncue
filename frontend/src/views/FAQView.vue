@@ -40,36 +40,43 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSiteBrand } from '@/composables/useSiteBrand'
 
 const { t } = useI18n()
+const { brandName, load } = useSiteBrand()
+const openState = ref([false, false, false, false])
 
-const faqs = ref([
+onMounted(() => {
+  void load()
+})
+
+const faqs = computed(() => [
   {
     question: t('pages.faq.question_1'),
     answer: t('pages.faq.answer_1'),
-    open: false
+    open: openState.value[0]
   },
   {
     question: t('pages.faq.question_2'),
     answer: t('pages.faq.answer_2'),
-    open: false
+    open: openState.value[1]
   },
   {
     question: t('pages.faq.question_3'),
-    answer: t('pages.faq.answer_3'),
-    open: false
+    answer: t('pages.faq.answer_3', { name: brandName.value }),
+    open: openState.value[2]
   },
   {
     question: t('pages.faq.question_4'),
     answer: t('pages.faq.answer_4'),
-    open: false
+    open: openState.value[3]
   }
 ])
 
 const toggleFAQ = (index: number) => {
-  faqs.value[index].open = !faqs.value[index].open
+  openState.value[index] = !openState.value[index]
 }
 </script>
 

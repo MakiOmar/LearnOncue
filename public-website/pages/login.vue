@@ -3,10 +3,7 @@
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
       <div class="flex justify-center">
         <NuxtLink :to="localePath('/')" class="flex items-center gap-2">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold" :style="{ background: brandPrimary }">
-            {{ brandName.charAt(0) }}
-          </div>
-          <span class="text-2xl font-extrabold text-slate-900">{{ brandName }}</span>
+          <SiteBrand />
         </NuxtLink>
       </div>
       <h2 class="mt-6 text-center text-3xl font-bold text-gray-900">
@@ -186,20 +183,19 @@
 
 <script setup lang="ts">
 const { t } = useLocale()
+const { brandName } = useSiteSettings()
 
 // SEO Meta
 useHead({
   title: () => t('auth.login'),
   meta: [
-    { name: 'description', content: () => t('auth.seo_login') },
+    { name: 'description', content: () => t('auth.seo_login', { name: brandName.value }) },
     { robots: 'noindex, nofollow' }
   ]
 })
 
 const route = useRoute()
 const { localePath } = useLocalizedRoute()
-const { brandName, settings } = useSiteSettings()
-const brandPrimary = computed(() => settings.value.primary_color || '#1E1B4B')
 
 // Redirect if already authenticated (client only — avoids SSR API calls)
 const { isAuthenticated, user, goHome, init } = useAuth()

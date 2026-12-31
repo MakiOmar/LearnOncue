@@ -1080,7 +1080,7 @@
     "summary": "Please fix {count} field(s)"
   },
   "messages": {
-    "welcome_message": "Welcome to LearnOnCue",
+    "welcome_message": "Welcome to {name}",
     "welcome_subtitle": "Your comprehensive educational platform",
     "get_started": "Get Started",
     "learn_more": "Learn More",
@@ -1819,10 +1819,10 @@
   },
   "pages": {
     "about": {
-      "title": "About LearnOnCue",
+      "title": "About",
       "subtitle": "Learn more about our mission and vision",
       "mission_title": "Our Mission",
-      "mission_text": "At LearnOnCue, we are dedicated to transforming education through innovative technology and personalized learning experiences. Our platform connects students with expert teachers and comprehensive educational resources.",
+      "mission_text": "At {name}, we are dedicated to transforming education through innovative technology and personalized learning experiences. Our platform connects students with expert teachers and comprehensive educational resources.",
       "vision_title": "Our Vision",
       "vision_text": "We envision a world where quality education is accessible to everyone, regardless of their location or background. Through our platform, we aim to bridge the educational gap and empower learners to achieve their full potential.",
       "values_title": "Our Values",
@@ -1830,7 +1830,7 @@
     },
     "teachers": {
       "title": "For Teachers",
-      "subtitle": "Empower your students with LearnOnCue",
+      "subtitle": "Empower your students with {name}",
       "description": "Join our community of passionate educators and make a difference in students' lives. Our platform provides you with the tools and resources you need to create engaging courses, track student progress, and deliver exceptional educational experiences.",
       "get_started": "Get Started as a Teacher"
     },
@@ -1845,7 +1845,7 @@
       "title": "Help Center",
       "subtitle": "Find answers to common questions",
       "getting_started": "Getting Started",
-      "getting_started_text": "Welcome to LearnOnCue! To get started, create an account and explore our courses. You can enroll in courses, track your progress, and interact with teachers and fellow students.",
+      "getting_started_text": "Welcome to {name}! To get started, create an account and explore our courses. You can enroll in courses, track your progress, and interact with teachers and fellow students.",
       "account_help": "Account Management",
       "account_help_text": "You can manage your account settings, update your profile information, and change your password from the dashboard. If you need to reset your password, use the 'Forgot Password' link on the login page.",
       "course_help": "Course Management",
@@ -1867,11 +1867,11 @@
       "title": "Terms of Service",
       "last_updated": "Last updated: October 17, 2025",
       "section_1_title": "Acceptance of Terms",
-      "section_1_content": "By accessing and using LearnOnCue, you accept and agree to be bound by the terms and provisions of this agreement. If you do not agree to these terms, please do not use our service.",
+      "section_1_content": "By accessing and using {name}, you accept and agree to be bound by the terms and provisions of this agreement. If you do not agree to these terms, please do not use our service.",
       "section_2_title": "User Accounts",
       "section_2_content": "You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You must notify us immediately of any unauthorized use of your account.",
       "section_3_title": "Course Content",
-      "section_3_content": "All course content is the property of LearnOnCue or its content providers and is protected by copyright and other intellectual property laws. You may not reproduce, distribute, or create derivative works from our content without permission.",
+      "section_3_content": "All course content is the property of {name} or its content providers and is protected by copyright and other intellectual property laws. You may not reproduce, distribute, or create derivative works from our content without permission.",
       "section_4_title": "Termination",
       "section_4_content": "We reserve the right to suspend or terminate your account at any time for any reason, including violation of these terms. Upon termination, your right to use the service will immediately cease."
     },
@@ -1883,7 +1883,7 @@
       "question_2": "How do I enroll in a course?",
       "answer_2": "Browse the available courses, click on the course you're interested in, and click the 'Enroll' button. Some courses may require payment or approval from the teacher.",
       "question_3": "Can I access courses on mobile devices?",
-      "answer_3": "Yes! LearnOnCue is fully responsive and works on all devices including smartphones and tablets. Simply access the platform through your mobile browser.",
+      "answer_3": "Yes! {name} is fully responsive and works on all devices including smartphones and tablets. Simply access the platform through your mobile browser.",
       "question_4": "How do I contact my teacher?",
       "answer_4": "You can contact your teacher through the course page or use the messaging feature available in your dashboard. Teachers typically respond within 24-48 hours."
     }

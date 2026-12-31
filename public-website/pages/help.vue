@@ -10,7 +10,7 @@
         <div class="space-y-6">
           <div>
             <h3 class="text-lg font-semibold text-gray-900 mb-2">{{ $t('help.getting_started') }}</h3>
-            <p class="text-gray-700">{{ $t('help.getting_started_text') }}</p>
+            <p class="text-gray-700">{{ $t('help.getting_started_text', { name: brandName }) }}</p>
           </div>
           
           <div>
@@ -32,5 +32,7 @@
 definePageMeta({
   layout: 'default'
 })
+
+const { brandName } = useSiteSettings()
 </script>
 

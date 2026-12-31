@@ -9,7 +9,7 @@
       <div class="bg-white rounded-lg shadow-sm p-8">
         <div class="prose prose-indigo max-w-none">
           <p class="text-gray-700 leading-relaxed">
-            {{ $t('terms.content') }}
+            {{ $t('terms.content', { name: brandName }) }}
           </p>
         </div>
       </div>
@@ -21,5 +21,7 @@
 definePageMeta({
   layout: 'default'
 })
+
+const { brandName } = useSiteSettings()
 </script>
 

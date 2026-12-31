@@ -1,6 +1,6 @@
 const defaultsByLocale = {
   ar: {
-    site_name: 'LearnOnCue',
+    site_name: '',
     site_tagline: 'منصة التعلم متعددة المعلمين',
     logo_url: '',
     mobile_logo_url: '',
@@ -19,7 +19,7 @@ const defaultsByLocale = {
     search_indexing_enabled: true
   },
   en: {
-    site_name: 'LearnOnCue',
+    site_name: '',
     site_tagline: 'Multi-teacher learning platform',
     logo_url: '',
     mobile_logo_url: '',
@@ -86,7 +86,7 @@ export const useSiteSettings = () => {
     return settings.value
   }
 
-  const brandName = computed(() => settings.value.site_name || 'LearnOnCue')
+  const brandName = computed(() => String(settings.value.site_name || '').trim())
   const tagline = computed(() => settings.value.site_tagline || '')
   const heroTitle = computed(() => settings.value.hero_title || defaults.value.hero_title)
   const heroSubtitle = computed(() => settings.value.hero_subtitle || defaults.value.hero_subtitle)

@@ -407,14 +407,15 @@ const { localePath } = useLocalizedRoute()
 const levelLabel = (level: any) => getLocalizedLevelName(level, contentLocale.value)
 
 const { t } = useLocale()
+const { brandName } = useSiteSettings()
 
 // SEO Meta
 useHead({
   title: () => t('courses.all_courses'),
   meta: [
-    { name: 'description', content: () => t('courses.seo_catalog') },
+    { name: 'description', content: () => t('courses.seo_catalog', { name: brandName.value }) },
     { property: 'og:title', content: () => t('courses.all_courses') },
-    { property: 'og:description', content: () => t('courses.seo_catalog') },
+    { property: 'og:description', content: () => t('courses.seo_catalog', { name: brandName.value }) },
     { property: 'og:type', content: 'website' }
   ]
 })

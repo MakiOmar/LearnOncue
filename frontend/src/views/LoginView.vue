@@ -16,7 +16,10 @@
           img-class="mx-auto shrink-0 object-contain"
           tile-class="mx-auto shrink-0 flex items-center justify-center rounded-2xl text-2xl font-bold text-white"
         />
-        <h1 class="mt-6 text-3xl font-bold text-secondary-900">
+        <h1
+          class="font-bold text-secondary-900"
+          :class="showBrandName ? 'mt-6 text-3xl' : 'sr-only'"
+        >
           {{ brandName }}
         </h1>
         <p class="mt-2 text-sm text-secondary-600">
@@ -128,16 +131,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { openStudentArea } from '@/utils/publicSite'
 import { useSiteBrand } from '@/composables/useSiteBrand'
 import SiteLogo from '@/components/SiteLogo.vue'
+import { shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
-const { brand, brandName, tileColor } = useSiteBrand()
+const { brand, brandName, tileColor, load } = useSiteBrand()
+const showBrandName = computed(() => shouldShowSiteNameBesideLogo(brand.value) && Boolean(brandName.value))
+
+onMounted(() => {
+  void load()
+})
 
 const router = useRouter()
 const authStore = useAuthStore()
