@@ -16,10 +16,11 @@ Work one incomplete item at a time. Keep dashboard formulas, revenue math, and c
 - Media `update()` folder ownership: a destination folder must follow the same manage check as `move-to-folder`. Missing or unmanaged folders return `404` and leave the file unchanged. Tests live in `CourseContentMediaTest`.
 - Taxonomy catalog lists stay arrays and are capped at `pagination.catalog_max` (500): subjects, levels, educational paths, currencies, educational stages, and school types, including by-stage and related filters. Register/profile callers still receive an array. `GET /api/levels/by-stage/{id}` stays on the public route so a later authenticated duplicate cannot hide it. Tests live in `BoundedListReadsTest`.
 - Media `upload()` folder ownership: a destination folder must follow the same manage check as `move-to-folder`. Missing or unmanaged folders return `404` and store nothing. Tests live in `CourseContentMediaTest`.
+- Query-count coverage on other list endpoints: public course/teacher/language lists, admin index and queue lists, teacher and student lists, nested course lessons/quizzes, and `GET /api/homepage-sections`. Homepage section records are loaded once per request instead of once per selected id. Tests live in `BoundedListReadsTest`.
 
 ## Next
 
-1. **Query-count coverage on other list endpoints.**
+None. The remaining note under Later is about reinstalling shared library packs.
 
 ## Later
 

@@ -27,6 +27,7 @@ class HomepageSectionAdminService
     public function index(): array
     {
         $sections = HomepageSection::query()->orderBy('sort_order')->with(['translations', 'items.translations'])->get();
+        $this->resolver->preloadSelectionRecords($sections);
         $locales = ActiveSiteLocales::codes();
         $out = [];
 

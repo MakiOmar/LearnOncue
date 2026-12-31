@@ -15,6 +15,12 @@ use Illuminate\Support\Facades\Log;
 
 class HomepageSectionResolver
 {
+    /** @var array{stages: array<int, EducationalStage>, teachers: array<int, User>, courses: array<int, Course>, subjects: array<int, Subject>}|null */
+    private ?array $recordMaps = null;
+
+    /** @var array<string, list<array<string, mixed>>> */
+    private array $autoRecords = [];
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -26,6 +32,7 @@ class HomepageSectionResolver
             ->orderBy('sort_order')
             ->with(['translations', 'items.translations'])
             ->get();
+        $this->preloadSelectionRecords($sections);
 
         $payload = [];
         foreach ($sections as $section) {
@@ -186,14 +193,91 @@ class HomepageSectionResolver
     private function resolveAutoRecords(string $sectionType, array $selection, string $locale): array
     {
         $limit = (int) ($selection['limit'] ?? 0);
-        $filter = $selection['filter'] ?? [];
-
-        return match ($sectionType) {
-            'teachers' => $this->autoTeachers($limit > 0 ? $limit : 8, $filter),
-            'subjects' => $this->autoCourses($limit > 0 ? $limit : 6, $filter, $locale),
-            'stages' => $this->autoStages($limit > 0 ? $limit : 12, $locale),
-            default => [],
+        $filter = is_array($selection['filter'] ?? null) ? $selection['filter'] : [];
+        $resolvedLimit = match ($sectionType) {
+            'teachers' => $limit > 0 ? $limit : 8,
+            'subjects' => $limit > 0 ? $limit : 6,
+            'stages' => $limit > 0 ? $limit : 12,
+            default => 0,
         };
+        $key = $sectionType.'|'.$locale.'|'.$resolvedLimit.'|'.json_encode($filter);
+
+        if (! array_key_exists($key, $this->autoRecords)) {
+            $this->autoRecords[$key] = match ($sectionType) {
+                'teachers' => $this->autoTeachers($resolvedLimit, $filter),
+                'subjects' => $this->autoCourses($resolvedLimit, $filter, $locale),
+                'stages' => $this->autoStages($resolvedLimit, $locale),
+                default => [],
+            };
+        }
+
+        return $this->autoRecords[$key];
+    }
+
+    /**
+     * @param  iterable<int, HomepageSection>  $sections
+     */
+    public function preloadSelectionRecords(iterable $sections): void
+    {
+        $stageIds = [];
+        $teacherIds = [];
+        $courseOrSubjectIds = [];
+
+        foreach ($sections as $section) {
+            $selection = $section->config['selection'] ?? null;
+            if (! is_array($selection) || ($selection['mode'] ?? 'manual') !== 'manual') {
+                continue;
+            }
+            $ids = [];
+            foreach ($selection['record_ids'] ?? [] as $id) {
+                $id = (int) $id;
+                if ($id > 0) {
+                    $ids[] = $id;
+                }
+            }
+            match ($section->type) {
+                'stages' => $stageIds = array_merge($stageIds, $ids),
+                'teachers' => $teacherIds = array_merge($teacherIds, $ids),
+                'subjects' => $courseOrSubjectIds = array_merge($courseOrSubjectIds, $ids),
+                default => null,
+            };
+        }
+
+        $stageIds = array_values(array_unique($stageIds));
+        $teacherIds = array_values(array_unique($teacherIds));
+        $courseOrSubjectIds = array_values(array_unique($courseOrSubjectIds));
+
+        $this->recordMaps = [
+            'stages' => $stageIds === [] ? [] : EducationalStage::query()
+                ->whereIn('id', $stageIds)
+                ->where('is_active', true)
+                ->with('translations')
+                ->get()
+                ->keyBy('id')
+                ->all(),
+            'teachers' => $teacherIds === [] ? [] : User::query()
+                ->whereIn('id', $teacherIds)
+                ->where('role', 'teacher')
+                ->where('approval_status', 'approved')
+                ->where('is_active', true)
+                ->get()
+                ->keyBy('id')
+                ->all(),
+            'courses' => $courseOrSubjectIds === [] ? [] : Course::query()
+                ->publiclyListed()
+                ->whereIn('id', $courseOrSubjectIds)
+                ->with(['translations', 'instructor:id,name'])
+                ->get()
+                ->keyBy('id')
+                ->all(),
+            'subjects' => $courseOrSubjectIds === [] ? [] : Subject::query()
+                ->whereIn('id', $courseOrSubjectIds)
+                ->where('is_active', true)
+                ->with('translations')
+                ->get()
+                ->keyBy('id')
+                ->all(),
+        ];
     }
 
     /**
@@ -205,10 +289,20 @@ class HomepageSectionResolver
             return null;
         }
 
+        if ($this->recordMaps !== null) {
+            return match ($sectionType) {
+                'stages' => $this->mapStage($this->recordMaps['stages'][$id] ?? null, $locale),
+                'teachers' => $this->mapTeacher($this->recordMaps['teachers'][$id] ?? null),
+                'subjects' => $this->mapCourse($this->recordMaps['courses'][$id] ?? null, $locale)
+                    ?? $this->mapSubject($this->recordMaps['subjects'][$id] ?? null, $locale),
+                default => null,
+            };
+        }
+
         return match ($sectionType) {
             'stages' => $this->mapStage(EducationalStage::query()->whereKey($id)->where('is_active', true)->with('translations')->first(), $locale),
             'teachers' => $this->mapTeacher(User::query()->whereKey($id)->where('role', 'teacher')->where('approval_status', 'approved')->where('is_active', true)->first()),
-            'subjects' => $this->mapCourse(Course::query()->publiclyListed()->with('translations')->whereKey($id)->first(), $locale)
+            'subjects' => $this->mapCourse(Course::query()->publiclyListed()->with(['translations', 'instructor:id,name'])->whereKey($id)->first(), $locale)
                 ?? $this->mapSubject(Subject::query()->whereKey($id)->where('is_active', true)->with('translations')->first(), $locale),
             default => null,
         };
@@ -377,5 +471,6 @@ class HomepageSectionResolver
     public function preloadForAdmin(Collection $sections, string $locale): void
     {
         $sections->loadMissing(['translations', 'items.translations']);
+        $this->preloadSelectionRecords($sections);
     }
 }
