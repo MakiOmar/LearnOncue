@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\SchoolTypes\CreateSchoolType;
+use App\Actions\SchoolTypes\DeleteSchoolType;
+use App\Actions\SchoolTypes\UpdateSchoolType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreSchoolTypeRequest;
+use App\Http\Requests\UpdateSchoolTypeRequest;
+use App\Http\Resources\SchoolTypeResource;
 use App\Models\SchoolType;
-use App\Services\TranslationWriteService;
 use App\Support\LocaleListing;
-use App\Support\NestedTranslations;
 use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +18,12 @@ use Illuminate\Http\Request;
 
 class SchoolTypeController extends Controller
 {
+    public function __construct(
+        private readonly CreateSchoolType $createSchoolType,
+        private readonly UpdateSchoolType $updateSchoolType,
+        private readonly DeleteSchoolType $deleteSchoolType,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         try {
@@ -26,7 +36,7 @@ class SchoolTypeController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => api_message('school_types_retrieved_successfully'),
-                'data' => $schoolTypes,
+                'data' => SchoolTypeResource::collection($schoolTypes)->resolve(),
             ]);
         } catch (\Exception $e) {
             report($e);
@@ -38,37 +48,16 @@ class SchoolTypeController extends Controller
         }
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreSchoolTypeRequest $request): JsonResponse
     {
-        $validated = $request->validate(array_merge([
-            'name' => 'prohibited',
-            'name_ar' => 'prohibited',
-            'name_en' => 'prohibited',
-            'description' => 'prohibited',
-            'description_ar' => 'prohibited',
-            'description_en' => 'prohibited',
-            'category' => 'nullable|string|max:255',
-            'teaching_language' => 'nullable|string|max:255',
-            'is_active' => 'boolean',
-            'sort_order' => 'nullable|integer|min:0',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535, true, ['name'])));
-
-        $translations = NestedTranslations::pull($validated);
-        $validated['name'] = NestedTranslations::defaultText($translations, 'name');
-
-        if (array_key_exists('sort_order', $validated) && $validated['sort_order'] === null) {
-            $validated['sort_order'] = 0;
-        }
-
         try {
-            $schoolType = SchoolType::create($validated);
-            app(TranslationWriteService::class)->syncSchoolType($schoolType, $translations);
+            $schoolType = $this->createSchoolType->handle($request->validated());
             TranslationApiHelper::presentSchoolTypes(collect([$schoolType]), $request, false);
 
             return response()->json([
                 'success' => true,
                 'message' => api_message('school_type_created_successfully'),
-                'data' => $schoolType,
+                'data' => (new SchoolTypeResource($schoolType))->resolve(),
             ], 201);
         } catch (\Exception $e) {
             report($e);
@@ -88,7 +77,7 @@ class SchoolTypeController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => api_message('school_type_retrieved_successfully'),
-                'data' => $schoolType,
+                'data' => (new SchoolTypeResource($schoolType))->resolve(),
             ]);
         } catch (\Exception $e) {
             report($e);
@@ -100,36 +89,16 @@ class SchoolTypeController extends Controller
         }
     }
 
-    public function update(Request $request, SchoolType $schoolType): JsonResponse
+    public function update(UpdateSchoolTypeRequest $request, SchoolType $schoolType): JsonResponse
     {
-        $validated = $request->validate(array_merge([
-            'name' => 'prohibited',
-            'name_ar' => 'prohibited',
-            'name_en' => 'prohibited',
-            'description' => 'prohibited',
-            'description_ar' => 'prohibited',
-            'description_en' => 'prohibited',
-            'category' => 'nullable|string|max:255',
-            'teaching_language' => 'nullable|string|max:255',
-            'is_active' => 'boolean',
-            'sort_order' => 'nullable|integer|min:0',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535)));
-
-        $translations = NestedTranslations::pull($validated);
-
-        if (array_key_exists('sort_order', $validated) && $validated['sort_order'] === null) {
-            $validated['sort_order'] = 0;
-        }
-
         try {
-            $schoolType->update($validated);
-            app(TranslationWriteService::class)->syncSchoolType($schoolType, $translations);
+            $schoolType = $this->updateSchoolType->handle($schoolType, $request->validated());
             TranslationApiHelper::presentSchoolTypes(collect([$schoolType]), $request, false);
 
             return response()->json([
                 'success' => true,
                 'message' => api_message('school_type_updated_successfully'),
-                'data' => $schoolType,
+                'data' => (new SchoolTypeResource($schoolType))->resolve(),
             ]);
         } catch (\Exception $e) {
             report($e);
@@ -143,15 +112,15 @@ class SchoolTypeController extends Controller
 
     public function destroy(SchoolType $schoolType): JsonResponse
     {
+        $this->authorize('delete', $schoolType);
+
         try {
-            if ($schoolType->educationalStages()->exists()) {
+            if (! $this->deleteSchoolType->handle($schoolType)) {
                 return response()->json([
                     'success' => false,
                     'message' => api_message('cannot_delete_school_type_with_associated_educational_stages'),
                 ], 400);
             }
-
-            $schoolType->delete();
 
             return response()->json([
                 'success' => true,

@@ -2,7 +2,9 @@
 
 Read this file before any optimization, hardening, correctness, or rules follow-up. Update it in the same change when a batch finishes.
 
-Work one incomplete item at a time. Keep dashboard formulas, revenue math, and controller splits out of scope unless the user asks for them. Commit, push, or deploy only when asked.
+Work one incomplete item at a time. Keep dashboard formulas and revenue math out of scope unless the user asks for them. Commit, push, or deploy only when asked.
+
+Controller splits, Actions, and API Resources are in scope. Do them gradually, one controller slice per chat. Keep the `{ success, message, data }` envelope. Put Resources inside `data`; do not return a Resource as the HTTP body. Do not change route paths or JSON keys unless a later item says so.
 
 ## Done
 
@@ -17,19 +19,28 @@ Work one incomplete item at a time. Keep dashboard formulas, revenue math, and c
 - Taxonomy catalog lists stay arrays and are capped at `pagination.catalog_max` (500): subjects, levels, educational paths, currencies, educational stages, and school types, including by-stage and related filters. Register/profile callers still receive an array. `GET /api/levels/by-stage/{id}` stays on the public route so a later authenticated duplicate cannot hide it. Tests live in `BoundedListReadsTest`.
 - Media `upload()` folder ownership: a destination folder must follow the same manage check as `move-to-folder`. Missing or unmanaged folders return `404` and store nothing. Tests live in `CourseContentMediaTest`.
 - Query-count coverage on other list endpoints: public course/teacher/language lists, admin index and queue lists, teacher and student lists, nested course lessons/quizzes, and `GET /api/homepage-sections`. Homepage section records are loaded once per request instead of once per selected id. Tests live in `BoundedListReadsTest`.
+- School types: Form Requests, write Actions, API Resource, and a policy. Public/admin payload keys stay the same. Create and update run in a transaction. Tests live in `SchoolTypeApiTest`.
 
 ## Next
 
-None. The remaining note under Later is about reinstalling shared library packs.
+- Levels: same Form Request, Action, and Resource pattern as school types.
 
 ## Later
 
+- Educational paths: same pattern.
+- Educational stages: same pattern.
+- Subjects: same pattern, including bulk writes.
+- Currencies: same pattern for catalog writes.
+- Split `QuizController` into CRUD, questions/options, and attempts/grading controllers. Keep route paths.
+- Split `LessonController` into CRUD and progress controllers. Keep route paths.
+- Split `CourseController` into catalog/CRUD, enrollment, and force-action controllers. Keep route paths.
+- Split `UserController` into CRUD, teacher review, and bulk/import/export controllers. Keep route paths.
+- API Resources for course, lesson, quiz, and user payloads. Keep current keys.
 - Shared library copies live in `E:\xampp\htdocs\credocode`. Reinstall packs from that library, not from an old copy.
 
 ## Out of scope until asked
 
 - Dashboard or revenue formula changes
-- Controller splits, Actions, API Resources
 - Push to `origin/main` or production deploy
 
 ## How a new chat should start
