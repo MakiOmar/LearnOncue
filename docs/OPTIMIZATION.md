@@ -13,14 +13,15 @@ Work one incomplete item at a time. Keep dashboard formulas, revenue math, and c
 - Follow-up chats read this file via `AGENTS.md` and `.cursor/rules/project/learnoncue.mdc`.
 - Rule attachments: `docs-sync.mdc` and `public-endpoints.mdc` load on the files this repo edits. Backend bulk checks live in `controller-integrity.mdc`.
 - Raster image resizing is queued: `ProcessMediaImageJob`, `media.queue_image_processing` / `MEDIA_QUEUE_IMAGE_PROCESSING`. Sync queues still finish before the upload response. Tests live in `CourseContentMediaTest`.
+- Media `update()` folder ownership: a destination folder must follow the same manage check as `move-to-folder`. Missing or unmanaged folders return `404` and leave the file unchanged. Tests live in `CourseContentMediaTest`.
 
 ## Next
 
-1. **Media `update()` folder ownership**: destination folder must follow the same manage check as `move-to-folder`.
+1. **Remaining unbounded taxonomy `->get()` lists** (`subjects/by-stage`, `levels/by-stage`, paths, currencies). These are catalog-sized today; bound them without breaking register/profile callers that expect an array.
 
 ## Later
 
-- Remaining unbounded taxonomy `->get()` lists (`subjects/by-stage`, `levels/by-stage`, paths, currencies). These are catalog-sized today; bound them without breaking register/profile callers that expect an array.
+- Media `upload()` folder ownership: destination folder currently checks `exists` only, not the same manage check as `move-to-folder`.
 - Query-count coverage on other list endpoints.
 - Shared library copies live in `E:\xampp\htdocs\credocode`. Reinstall packs from that library, not from an old copy.
 

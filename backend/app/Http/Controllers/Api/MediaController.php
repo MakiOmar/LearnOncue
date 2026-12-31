@@ -152,13 +152,15 @@ class MediaController extends Controller
             return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
-        $media->update($request->only([
-            'title',
-            'alt_text',
-            'caption',
-            'description',
-            'folder_id'
-        ]));
+        $validated = $validator->validated();
+        if (array_key_exists('folder_id', $validated) && $validated['folder_id'] !== null) {
+            $folder = MediaFolder::find($validated['folder_id']);
+            if (! $folder || ! $this->canManageFolder($request->user(), $folder)) {
+                return $this->errorResponse(api_message('folder_not_found'), 404);
+            }
+        }
+
+        $media->update($validated);
 
         return $this->successResponse($media, api_message('media_updated_successfully'));
     }

@@ -308,4 +308,42 @@ class CourseContentMediaTest extends TestCase
         Sanctum::actingAs($this->admin);
         $this->getJson('/api/media/statistics')->assertOk()->assertJsonPath('data.total_media', 2);
     }
+
+    public function test_media_update_destination_folder_respects_ownership(): void
+    {
+        Storage::fake('public');
+        $adminFolder = $this->postJson('/api/media/folders', ['name' => 'Admin update folder'])->assertCreated()->json('data.id');
+        $adminMedia = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('admin-update.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+
+        Sanctum::actingAs($this->teacher);
+        $own = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('own-update.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $ownFolder = $this->postJson('/api/media/folders', ['name' => 'Teacher update folder'])->assertCreated()->json('data.id');
+
+        $this->putJson('/api/media/'.$adminMedia, ['title' => 'Stolen', 'folder_id' => $ownFolder])->assertNotFound();
+        $this->assertSame('admin-update', Media::find($adminMedia)->title);
+
+        $this->putJson('/api/media/'.$own, ['title' => 'Moved sideways', 'folder_id' => $adminFolder])->assertNotFound();
+        $this->assertNull(Media::find($own)->folder_id);
+        $this->assertSame('own-update', Media::find($own)->title);
+
+        $this->putJson('/api/media/'.$own, ['folder_id' => 999999])->assertStatus(422)->assertJsonValidationErrors('folder_id');
+
+        $this->putJson('/api/media/'.$own, ['title' => 'In own folder', 'folder_id' => $ownFolder])
+            ->assertOk()->assertJsonPath('data.folder_id', $ownFolder);
+        $this->assertSame($ownFolder, (int) Media::find($own)->folder_id);
+
+        $this->putJson('/api/media/'.$own, ['title' => 'Uncategorized', 'folder_id' => null])
+            ->assertOk()->assertJsonPath('data.folder_id', null);
+        $this->assertNull(Media::find($own)->folder_id);
+
+        Sanctum::actingAs($this->makeUser('student'));
+        $this->putJson('/api/media/'.$own, ['title' => 'Student edit', 'folder_id' => $ownFolder])->assertForbidden();
+
+        Sanctum::actingAs($this->admin);
+        $this->putJson('/api/media/'.$adminMedia, ['folder_id' => $adminFolder])
+            ->assertOk()->assertJsonPath('data.folder_id', $adminFolder);
+        $this->assertSame($adminFolder, (int) Media::find($adminMedia)->folder_id);
+    }
 }
