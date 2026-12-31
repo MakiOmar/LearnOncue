@@ -111,13 +111,22 @@ class MediaController extends Controller
             return $this->errorResponse(api_message('only_approved_teachers_and_admins_can_upload_media'), 403);
         }
 
+        $validated = $validator->validated();
+        $folderId = $validated['folder_id'] ?? null;
+        if ($folderId !== null) {
+            $folder = MediaFolder::find($folderId);
+            if (! $folder || ! $this->canManageFolder($request->user(), $folder)) {
+                return $this->errorResponse(api_message('folder_not_found'), 404);
+            }
+        }
+
         try {
             $media = $this->mediaService->upload($request->file('file'), [
                 'title' => $request->title,
                 'alt_text' => $request->alt_text,
                 'caption' => $request->caption,
                 'description' => $request->description,
-                'folder_id' => $request->folder_id,
+                'folder_id' => $folderId,
                 'uploaded_by' => auth()->id()
             ]);
 

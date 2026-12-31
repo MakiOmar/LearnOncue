@@ -346,4 +346,52 @@ class CourseContentMediaTest extends TestCase
             ->assertOk()->assertJsonPath('data.folder_id', $adminFolder);
         $this->assertSame($adminFolder, (int) Media::find($adminMedia)->folder_id);
     }
+
+    public function test_media_upload_destination_folder_respects_ownership(): void
+    {
+        Storage::fake('public');
+        $adminFolder = $this->postJson('/api/media/folders', ['name' => 'Admin upload folder'])->assertCreated()->json('data.id');
+
+        Sanctum::actingAs($this->teacher);
+        $ownFolder = $this->postJson('/api/media/folders', ['name' => 'Teacher upload folder'])->assertCreated()->json('data.id');
+
+        $this->post('/api/media/upload', [
+            'file' => UploadedFile::fake()->image('into-admin.png'),
+            'folder_id' => $adminFolder,
+        ], ['Accept' => 'application/json'])->assertNotFound();
+        $this->assertSame(0, Media::count());
+
+        $this->post('/api/media/upload', [
+            'file' => UploadedFile::fake()->image('missing-folder.png'),
+            'folder_id' => 999999,
+        ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('folder_id');
+
+        $ownId = $this->post('/api/media/upload', [
+            'file' => UploadedFile::fake()->image('into-own.png'),
+            'folder_id' => $ownFolder,
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $this->assertSame($ownFolder, (int) Media::find($ownId)->folder_id);
+
+        $uncategorizedId = $this->post('/api/media/upload', [
+            'file' => UploadedFile::fake()->image('uncategorized.png'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $this->assertNull(Media::find($uncategorizedId)->folder_id);
+
+        Sanctum::actingAs($this->makeUser('student'));
+        $this->post('/api/media/upload', [
+            'file' => UploadedFile::fake()->image('student.png'),
+            'folder_id' => $ownFolder,
+        ], ['Accept' => 'application/json'])->assertForbidden();
+        $this->assertSame(2, Media::count());
+
+        Sanctum::actingAs($this->admin);
+        $adminId = $this->post('/api/media/upload', [
+            'file' => UploadedFile::fake()->image('admin-into-teacher.png'),
+            'folder_id' => $ownFolder,
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $this->assertSame($ownFolder, (int) Media::find($adminId)->folder_id);
+    }
 }
