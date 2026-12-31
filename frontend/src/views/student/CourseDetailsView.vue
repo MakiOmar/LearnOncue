@@ -145,13 +145,12 @@
                 >
                   {{ $t('courses.continue_learning') }}
                 </button>
-                <button
+                <p
                   v-else-if="course.progress_percentage === 100"
-                  @click="viewCertificate"
-                  class="btn-secondary w-full"
+                  class="text-center text-sm font-medium text-green-700"
                 >
-                  {{ $t('courses.view_certificate') }}
-                </button>
+                  {{ $t('courses.course_completed') }}
+                </p>
                 <button
                   v-else
                   @click="startCourse"
@@ -410,10 +409,6 @@ const startLesson = (lesson: any) => {
 
 const startQuiz = (quiz: any) => {
   router.push(`/student/quizzes/${quiz.id}`)
-}
-
-const viewCertificate = () => {
-  showToast(t('student_app.certificate_coming_soon'), 'info')
 }
 
 // Lifecycle

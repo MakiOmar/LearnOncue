@@ -69,8 +69,6 @@
           <CourseSettingsManager
             v-else-if="activeTab === 'settings'"
             v-model:settings="form.settings"
-            v-model:is-certificate-available="form.is_certificate_available"
-            v-model:certificate-template="form.certificate_template"
             :course-id="courseId"
           />
         </div>

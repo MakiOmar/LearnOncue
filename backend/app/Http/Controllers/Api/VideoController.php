@@ -84,8 +84,8 @@ class VideoController extends Controller
             return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
+        $sessionId = (string) $request->query('playback_session_id', $request->header('X-Playback-Session', ''));
         if ($user && \App\Support\RoleHelper::isStudent($user)) {
-            $sessionId = (string) $request->query('playback_session_id', $request->header('X-Playback-Session', ''));
             if ($sessionId !== '' && ! app(\App\Services\PlaybackLockService::class)->heartbeat($user, $sessionId)) {
                 return $this->errorResponse(api_message('playback_is_already_active_on_another_device'), 409);
             }
@@ -112,9 +112,11 @@ class VideoController extends Controller
             $payload['url'] = $this->signer->url(
                 $lesson->id,
                 (string) $lesson->video_asset_id,
-                120,
-                (int) ($user?->id ?? 0)
+                SelfHostedPlaybackSigner::TTL_SECONDS,
+                (int) ($user?->id ?? 0),
+                $sessionId
             );
+            $payload['expires_in'] = SelfHostedPlaybackSigner::TTL_SECONDS;
         }
 
         return $this->successResponse($payload, api_message('playback_url_issued'));
@@ -125,8 +127,9 @@ class VideoController extends Controller
         $expires = (int) $request->query('expires');
         $signature = (string) $request->query('signature');
         $userId = (int) $request->query('uid', 0);
+        $sessionId = (string) $request->query('sid', '');
 
-        if (! $this->signer->verify($lesson->id, $assetId, $expires, $signature, $userId)) {
+        if (! $this->signer->verify($lesson->id, $assetId, $expires, $signature, $userId, $sessionId)) {
             return $this->errorResponse(api_message('invalid_or_expired_playback_signature'), 403);
         }
 
@@ -135,6 +138,13 @@ class VideoController extends Controller
             ->where('tokenable_type', \App\Models\User::class)
             ->exists()) {
             return $this->errorResponse(api_message('playback_session_was_replaced'), 403);
+        }
+
+        if ($userId > 0 && $sessionId !== '') {
+            $lock = \App\Models\PlaybackLock::query()->where('user_id', $userId)->first();
+            if (! $lock || $lock->playback_session_id !== $sessionId) {
+                return $this->errorResponse(api_message('playback_session_was_replaced'), 403);
+            }
         }
 
         if ($lesson->video_asset_id !== $assetId || ! $lesson->video_url) {

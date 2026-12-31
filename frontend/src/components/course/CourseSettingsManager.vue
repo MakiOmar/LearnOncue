@@ -5,22 +5,6 @@
       <p class="mt-1 text-sm text-slate-600">{{ $t('courses.course_settings_description') }}</p>
     </div>
 
-    <SettingsSection :title="$t('courses.certificate_settings')" :description="$t('courses.certificate_settings_help')">
-      <SettingsToggle
-        id="certificate_available"
-        v-model="isCertificateAvailable"
-        :label="$t('courses.enable_certificate')"
-      />
-      <SettingsField v-if="isCertificateAvailable" id="certificate_template" :label="$t('courses.certificate_template')">
-        <select id="certificate_template" v-model="certificateTemplate" class="form-select w-full">
-          <option value="">{{ $t('courses.select_certificate_template') }}</option>
-          <option value="default">{{ $t('courses.default_template') }}</option>
-          <option value="professional">{{ $t('courses.professional_template') }}</option>
-          <option value="modern">{{ $t('courses.modern_template') }}</option>
-        </select>
-      </SettingsField>
-    </SettingsSection>
-
     <SettingsSection :title="$t('courses.enrollment_settings')" :description="$t('courses.enrollment_settings_help')">
       <SettingsField id="max_students" :label="$t('courses.max_students')" :help="$t('courses.max_students_help')">
         <input
@@ -95,6 +79,4 @@ defineProps<{
 }>()
 
 const settings = defineModel<CourseSettings>('settings', { required: true })
-const isCertificateAvailable = defineModel<boolean>('isCertificateAvailable', { required: true })
-const certificateTemplate = defineModel<string>('certificateTemplate', { required: true })
 </script>

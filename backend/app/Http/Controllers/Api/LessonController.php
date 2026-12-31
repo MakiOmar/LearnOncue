@@ -7,6 +7,7 @@ use App\Models\Lesson;
 use App\Models\Course;
 use App\Models\Quiz;
 use App\Services\LessonAccessService;
+use App\Services\LessonProgressService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Support\NestedTranslations;
@@ -118,6 +119,7 @@ class LessonController extends Controller
             }
 
             $validated['title'] = \App\Support\NestedTranslations::defaultText($translations, 'title');
+            $this->clearUploadedVideoWhenUrlIsExternal($validated);
             $lesson = Lesson::create($validated);
             app(TranslationWriteService::class)->syncLesson($lesson, $translations);
             $lesson->load('course:id,title');
@@ -166,6 +168,12 @@ class LessonController extends Controller
 
         $this->loadLessonQuiz($lesson);
         $lesson->setAttribute('quiz_id', $lesson->quiz?->id);
+        if ($user) {
+            $lesson->setAttribute('user_progress', $lesson->getProgressForUser($user->id));
+            if ($access->isEnrolled($user, $lesson->course)) {
+                $lesson->course->enrollments()->where('user_id', $user->id)->update(['last_accessed_at' => now()]);
+            }
+        }
 
         $lesson->load('course:id,title,instructor_id,language_code');
         $forPublic = ! app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
@@ -215,6 +223,7 @@ class LessonController extends Controller
                 $validated['published_at'] = now();
             }
 
+            $this->clearUploadedVideoWhenUrlIsExternal($validated);
             $lesson->update($validated);
             app(TranslationWriteService::class)->syncLesson($lesson, $translations);
             $lesson->load('course:id,title');
@@ -403,15 +412,21 @@ class LessonController extends Controller
 
         DB::beginTransaction();
         try {
-            $lesson->updateProgress(
+            $progressService = app(LessonProgressService::class);
+            $progress = $progressService->record(
+                $lesson,
                 $userId,
-                $validated['progress_percentage'],
-                $validated['time_spent'] ?? 0,
-                $validated['watch_time'] ?? 0
+                (float) $validated['progress_percentage'],
+                (int) ($validated['time_spent'] ?? 0),
+                (int) ($validated['watch_time'] ?? 0)
             );
+            $enrollment = $progressService->enrollmentFor($lesson, $userId);
 
             DB::commit();
-            return $this->successResponse(null, api_message('lesson_progress_updated_successfully'));
+            return $this->successResponse([
+                'progress' => $progress,
+                'enrollment' => $enrollment?->fresh(),
+            ], api_message('lesson_progress_updated_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
@@ -433,10 +448,15 @@ class LessonController extends Controller
 
         DB::beginTransaction();
         try {
-            $lesson->markAsCompleted($userId);
+            $progressService = app(LessonProgressService::class);
+            $progress = $progressService->complete($lesson, $userId);
+            $enrollment = $progressService->enrollmentFor($lesson, $userId);
 
             DB::commit();
-            return $this->successResponse(null, api_message('lesson_marked_as_completed_successfully'));
+            return $this->successResponse([
+                'progress' => $progress,
+                'enrollment' => $enrollment?->fresh(),
+            ], api_message('lesson_marked_as_completed_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
@@ -656,5 +676,16 @@ class LessonController extends Controller
             ];
         }
         app(TranslationWriteService::class)->syncQuiz($quiz, $nested);
+    }
+
+    private function clearUploadedVideoWhenUrlIsExternal(array &$validated): void
+    {
+        $url = $validated['video_url'] ?? null;
+        if (! is_string($url) || ! preg_match('#^https?://#i', $url)) {
+            return;
+        }
+
+        $validated['video_provider'] = null;
+        $validated['video_asset_id'] = null;
     }
 }

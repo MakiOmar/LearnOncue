@@ -54,7 +54,7 @@ class SelfHostedVideoProvider implements VideoProviderInterface
         return [
             'provider' => $this->name(),
             'url' => $this->signer->url($lesson->id, (string) $lesson->video_asset_id),
-            'expires_in' => 120,
+            'expires_in' => SelfHostedPlaybackSigner::TTL_SECONDS,
         ];
     }
 

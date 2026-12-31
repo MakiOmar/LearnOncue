@@ -13,6 +13,7 @@
         <p v-if="request.notes">{{ $t('checkout.notes') }}: {{ request.notes }}</p>
         <p v-if="request.rejection_reason" class="text-error-600">{{ $t('payments.rejection_reason') }}: {{ request.rejection_reason }}</p>
         <p v-if="request.status === 'pending'" class="text-sm text-gray-600">{{ $t('payments.pending_help') }}</p>
+        <p v-if="request.status === 'approved'" class="text-sm font-medium text-green-700">{{ $t('courses.payment_approved_start') }}</p>
         <div class="flex flex-wrap gap-3 pt-2">
           <NuxtLink v-if="request.course?.slug" :to="localePath(`/courses/${request.course.slug}`)" class="btn-outline">
             {{ $t('courses.back_to_course') }}

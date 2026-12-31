@@ -18,10 +18,16 @@
         controls
         class="w-full aspect-video"
         :poster="posterUrl || undefined"
+        @error="videoFailed = true"
+        @timeupdate="onTimeUpdate"
+        @ended="emit('ended')"
       >
         {{ $t('courses.lesson_video_not_supported') }}
       </video>
     </div>
+    <p v-if="videoFailed" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      {{ $t('courses.lesson_video_playback_failed') }}
+    </p>
     <p v-else-if="isMediaType('video') && !videoEmbed" class="text-gray-500 text-center py-6">
       {{ $t('courses.lesson_video_not_available') }}
     </p>
@@ -187,6 +193,23 @@ import { getVideoEmbed, pickHtmlField, resolveMediaUrl } from '~/utils/lessonMed
 const props = defineProps<{
   lesson: Record<string, any>
 }>()
+
+const emit = defineEmits<{
+  progress: [payload: { currentTime: number; duration: number }]
+  ended: []
+}>()
+
+const videoFailed = ref(false)
+
+watch(() => props.lesson?.video_url, () => {
+  videoFailed.value = false
+})
+
+const onTimeUpdate = (event: Event) => {
+  const video = event.target as HTMLVideoElement
+  if (!video.duration || Number.isNaN(video.duration)) return
+  emit('progress', { currentTime: video.currentTime, duration: video.duration })
+}
 
 const route = useRoute()
 const { t, getCurrentLocale } = useLocale()

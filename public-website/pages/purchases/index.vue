@@ -17,6 +17,9 @@
             </div>
             <span class="text-sm font-medium text-gray-700">{{ $t(`payments.purchase_${item.payment_status}`) }}</span>
           </div>
+          <p v-if="item.payment_approved_unopened" class="mt-2 text-sm font-medium text-green-700">
+            {{ $t('courses.payment_approved_start') }}
+          </p>
           <NuxtLink
             v-if="item.course?.slug"
             :to="localePath(`/courses/${item.course.slug}`)"

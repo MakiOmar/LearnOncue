@@ -273,6 +273,7 @@ return [
     'no_next_lesson_found' => 'لا يوجد درس تالٍ.',
     'no_previous_lesson_found' => 'لا يوجد درس سابق.',
     'no_quiz_attempt_found' => 'لا توجد محاولة اختبار.',
+    'in_app_notifications_are_not_available' => 'الإشعارات داخل المنصة غير متاحة. أرسل هذه الرسالة بالبريد الإلكتروني.',
     'notification_sent_successfully' => 'تم إرسال الإشعار بنجاح.',
     'offline_refund_recorded' => 'تم تسجيل الاسترداد غير المتصل.',
     'old_data_cleanup_completed_successfully' => 'اكتمل تنظيف البيانات القديمة بنجاح.',

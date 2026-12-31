@@ -76,9 +76,25 @@
           </select>
         </FormField>
       </div>
-      <FormField v-if="lessonForm.type === 'video'" v-slot="{ attrs }" name="video_url" :label="$t('lessons.video_url')" required :hint="$t('lessons.video_url_help')" :error="errors.video_url">
-        <input v-model="lessonForm.video_url" v-bind="attrs" type="url" dir="ltr" class="input-field" :placeholder="$t('lessons.video_url_placeholder')" />
-      </FormField>
+      <div v-if="lessonForm.type === 'video'" class="space-y-3">
+        <FormField v-slot="{ attrs }" name="video_file" :label="$t('content.upload_video')" :hint="$t('lessons.video_upload_help')" :error="errors.video_file">
+          <input
+            v-bind="attrs"
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+            class="input-field"
+            @change="onVideoFileChange"
+          />
+        </FormField>
+        <p v-if="hasProtectedVideo && !videoFile" class="text-sm text-slate-600">{{ $t('lessons.protected_video_uploaded') }}</p>
+        <div v-if="uploadProgress > 0 && uploadProgress < 100" class="h-2 rounded-full bg-slate-100">
+          <div class="h-2 rounded-full bg-primary-600" :style="{ width: `${uploadProgress}%` }"></div>
+        </div>
+        <p v-if="uploadError" class="text-sm text-red-700">{{ uploadError }}</p>
+        <FormField v-slot="{ attrs }" name="video_url" :label="$t('lessons.video_url')" :hint="$t('lessons.video_url_help')" :error="errors.video_url">
+          <input v-model="lessonForm.video_url" v-bind="attrs" type="url" dir="ltr" class="input-field" :placeholder="$t('lessons.video_url_placeholder')" />
+        </FormField>
+      </div>
       <fieldset v-if="lessonForm.type === 'file'" class="space-y-2">
         <legend class="form-label">{{ $t('lessons.file_upload') }}</legend>
         <FileUpload
@@ -140,6 +156,10 @@ const showModal = ref(false)
 const isEditing = ref(false)
 const editingLesson = ref<any>(null)
 const generatingDemo = ref(false)
+const videoFile = ref<File | null>(null)
+const uploadProgress = ref(0)
+const uploadError = ref('')
+const hasProtectedVideo = computed(() => Boolean(editingLesson.value?.video_provider && editingLesson.value?.video_asset_id))
 
 const loadError = ref(false)
 const { errors, validate, clearError, applyServerErrors } = useFormErrors()
@@ -310,9 +330,37 @@ const generateDemoLessons = async () => {
   }
 }
 
+const onVideoFileChange = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  videoFile.value = input.files?.[0] || null
+  uploadError.value = ''
+  uploadProgress.value = 0
+  clearError('video_file')
+}
+
+const uploadLessonVideo = async (lessonId: number) => {
+  if (!videoFile.value) return
+  uploadError.value = ''
+  uploadProgress.value = 1
+  await api.post(`/lessons/${lessonId}/video/start`, { provider: 'self_hosted' })
+  const body = new FormData()
+  body.append('file', videoFile.value)
+  await api.post(`/lessons/${lessonId}/video/self-hosted`, body, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 600000,
+    onUploadProgress: (event) => {
+      uploadProgress.value = event.total ? Math.round((event.loaded * 100) / event.total) : 1
+    },
+  })
+  uploadProgress.value = 100
+}
+
 const openCreateModal = () => {
   isEditing.value = false
   editingLesson.value = null
+  videoFile.value = null
+  uploadProgress.value = 0
+  uploadError.value = ''
   lessonForm.value = {
     title: '',
     title_en: '',
@@ -335,6 +383,9 @@ const openCreateModal = () => {
 const openEditModal = (lesson: any) => {
   isEditing.value = true
   editingLesson.value = lesson
+  videoFile.value = null
+  uploadProgress.value = 0
+  uploadError.value = ''
   
   // Parse file_url to array if it's a string (for backward compatibility)
   let fileUrl: string | string[] = []
@@ -355,7 +406,7 @@ const openEditModal = (lesson: any) => {
     description_en: translationField(lesson, 'en', 'description'),
     content: translationField(lesson, 'ar', 'content') || lesson.content || '',
     type: lesson.type || 'video',
-    video_url: lesson.video_url || '',
+    video_url: lesson.video_provider ? '' : (lesson.video_url || ''),
     file_url: fileUrl,
     duration_minutes: lesson.duration_minutes || 0,
     order_index: lesson.order_index || 0,
@@ -390,8 +441,11 @@ const saveLesson = async () => {
     type: [rules.required],
     duration_minutes: [rules.required, rules.integer, rules.min(0)],
     order_index: [rules.integer, rules.min(0)],
-    ...(lessonForm.value.type === 'video' ? { video_url: [rules.required] } : {}),
   })
+  if (lessonForm.value.type === 'video' && !lessonForm.value.video_url.trim() && !videoFile.value && !hasProtectedVideo.value) {
+    errors.value.video_url = t('lessons.video_or_upload_required')
+    return
+  }
   if (!valid) return
   saving.value = true
   try {
@@ -402,14 +456,30 @@ const saveLesson = async () => {
       order_index: Number(lessonForm.value.order_index) || 0,
       ...(translations ? { translations } : {}),
     }
+    if (lessonForm.value.type === 'video' && hasProtectedVideo.value && !lessonForm.value.video_url.trim()) {
+      delete (payload as Record<string, unknown>).video_url
+    }
     
+    let lessonId = editingLesson.value?.id
     if (isEditing.value && editingLesson.value) {
       await api.put(`/courses/${props.courseId}/lessons/${editingLesson.value.id}`, payload)
-      showToast(t('lessons.lesson_updated'), 'success')
     } else {
-      await api.post(`/courses/${props.courseId}/lessons`, payload)
-      showToast(t('lessons.lesson_created'), 'success')
+      const created = await api.post(`/courses/${props.courseId}/lessons`, payload)
+      lessonId = created.data?.data?.id
     }
+    if (lessonForm.value.type === 'video' && videoFile.value && lessonId) {
+      try {
+        await uploadLessonVideo(lessonId)
+      } catch (error: any) {
+        uploadError.value = apiErrorMessage(error, t('content.video_upload_error'))
+        showToast(uploadError.value, 'error')
+        isEditing.value = true
+        editingLesson.value = { ...(editingLesson.value || {}), id: lessonId }
+        saving.value = false
+        return
+      }
+    }
+    showToast(isEditing.value ? t('lessons.lesson_updated') : t('lessons.lesson_created'), 'success')
     closeModal()
     await loadLessons(true)
   } catch (error: any) {

@@ -7,6 +7,7 @@ use App\Http\Middleware\SetValidationLocale;
 use App\Services\UserCsvImporter;
 use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
+use App\Mail\PlainTextMail;
 use App\Models\User;
 use App\Models\EducationalStage;
 use App\Models\Subject;
@@ -15,6 +16,7 @@ use App\Support\RoleHelper;
 use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -281,10 +283,71 @@ class UserController extends Controller
     {
         $user = $request->user();
         $courseIds = \App\Models\Course::where('instructor_id', $user->id)->pluck('id');
-        $studentIds = \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)->pluck('user_id')->unique();
+        $year = app(\App\Services\AcademicYearService::class)->current();
+        $studentIds = \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)
+            ->whereIn('status', ['active', 'completed'])
+            ->when($year, fn ($query) => $query->where('academic_year', $year))
+            ->pluck('user_id')
+            ->unique();
         $students = User::whereIn('id', $studentIds)
             ->with(['educationalStage:id,name'])
             ->paginate(Pagination::perPage($request, 20));
+
+        $pageIds = $students->getCollection()->pluck('id');
+        $enrollments = \App\Models\CourseEnrollment::query()
+            ->with(['course:id,title,slug,language_code,subject_id'])
+            ->whereIn('user_id', $pageIds)
+            ->whereIn('course_id', $courseIds)
+            ->whereIn('status', ['active', 'completed'])
+            ->when($year, fn ($query) => $query->where('academic_year', $year))
+            ->orderBy('enrolled_at')
+            ->get();
+        TranslationApiHelper::presentNestedLoaded($enrollments, $request, false);
+
+        $purchases = \App\Models\CoursePurchase::query()
+            ->whereIn('user_id', $pageIds)
+            ->whereIn('course_id', $courseIds)
+            ->when($year, fn ($query) => $query->where('academic_year', $year))
+            ->orderByDesc('id')
+            ->get()
+            ->unique(fn ($purchase) => $purchase->user_id.'-'.$purchase->course_id)
+            ->keyBy(fn ($purchase) => $purchase->user_id.'-'.$purchase->course_id);
+
+        $enrollmentsByStudent = $enrollments->groupBy('user_id');
+        $students->setCollection($students->getCollection()->map(function (User $student) use ($enrollmentsByStudent, $purchases) {
+            $rows = ($enrollmentsByStudent->get($student->id) ?? collect())->map(function ($enrollment) use ($purchases) {
+                $purchase = $purchases->get($enrollment->user_id.'-'.$enrollment->course_id);
+
+                return [
+                    'id' => $enrollment->id,
+                    'course_id' => $enrollment->course_id,
+                    'course_title' => $enrollment->course?->title,
+                    'course_slug' => $enrollment->course?->slug,
+                    'subject_id' => $enrollment->course?->subject_id,
+                    'status' => $enrollment->status,
+                    'progress_percentage' => (float) $enrollment->progress_percentage,
+                    'lessons_completed' => (int) $enrollment->lessons_completed,
+                    'total_lessons' => (int) $enrollment->total_lessons,
+                    'enrolled_at' => $enrollment->enrolled_at,
+                    'payment_status' => $purchase?->payment_status,
+                ];
+            })->values();
+
+            $student->setAttribute('enrollments', $rows);
+            $student->setAttribute('enrollment_status', $rows->contains(fn ($row) => $row['status'] === 'active')
+                ? 'active'
+                : ($rows->first()['status'] ?? null));
+            $student->setAttribute('lessons_completed', (int) $rows->sum('lessons_completed'));
+            $student->setAttribute('total_lessons', (int) $rows->sum('total_lessons'));
+            $student->setAttribute(
+                'progress_percentage',
+                $rows->sum('total_lessons') > 0
+                    ? round(($rows->sum('lessons_completed') / $rows->sum('total_lessons')) * 100, 2)
+                    : 0
+            );
+
+            return $student;
+        }));
 
         $stages = $students->getCollection()
             ->pluck('educationalStage')
@@ -403,16 +466,9 @@ class UserController extends Controller
             'type' => 'required|in:email,notification,both'
         ]);
 
-        // TODO: Implement actual notification sending
-        // For now, we'll just log the notification
-        \Log::info('User notification sent', [
-            'user_id' => $user->id,
-            'user_email' => $user->email,
-            'subject' => $validated['subject'],
-            'message' => $validated['message'],
-            'type' => $validated['type'],
-            'sent_by' => auth()->id()
-        ]);
+        if (! $this->sendUserEmail($user, $validated['subject'], $validated['message'], $validated['type'])) {
+            return $this->errorResponse(api_message('in_app_notifications_are_not_available'), 422);
+        }
 
         return $this->successResponse([
             'user_id' => $user->id,
@@ -471,16 +527,13 @@ class UserController extends Controller
             case 'notify':
                 $usersList = $users->get();
                 foreach ($usersList as $user) {
-                    \Log::info('Bulk user notification sent', [
-                        'user_id' => $user->id,
-                        'user_email' => $user->email,
-                        'subject' => $validated['subject'],
-                        'message' => $validated['message'],
-                        'type' => $validated['notification_type'],
-                        'sent_by' => auth()->id()
-                    ]);
+                    if ($this->sendUserEmail($user, $validated['subject'], $validated['message'], $validated['notification_type'])) {
+                        $count++;
+                    }
                 }
-                $count = $usersList->count();
+                if ($count === 0) {
+                    return $this->errorResponse(api_message('in_app_notifications_are_not_available'), 422);
+                }
                 break;
         }
 
@@ -530,6 +583,17 @@ class UserController extends Controller
 
             fclose($file);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function sendUserEmail(User $user, string $subject, string $message, string $type): bool
+    {
+        if (! in_array($type, ['email', 'both'], true) || ! $user->email) {
+            return false;
+        }
+
+        Mail::to($user->email)->queue(new PlainTextMail($subject, $message));
+
+        return true;
     }
 
     /**

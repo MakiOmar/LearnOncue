@@ -237,6 +237,35 @@ class PaymentController extends Controller
             ->paginate(Pagination::perPage($request));
         \App\Support\TranslationApiHelper::presentNestedLoaded($purchases, $request, false);
 
+        $courseIds = $purchases->getCollection()->pluck('course_id')->filter()->unique();
+        $year = app(\App\Services\AcademicYearService::class)->current();
+        $enrollments = \App\Models\CourseEnrollment::query()
+            ->where('user_id', $user->id)
+            ->whereIn('course_id', $courseIds)
+            ->when($year, fn ($query) => $query->where('academic_year', $year))
+            ->get()
+            ->keyBy('course_id');
+        $startedCourseIds = \App\Models\LessonProgress::query()
+            ->where('user_id', $user->id)
+            ->whereHas('lesson', fn ($query) => $query->whereIn('course_id', $courseIds))
+            ->with('lesson:id,course_id')
+            ->get()
+            ->pluck('lesson.course_id')
+            ->unique();
+
+        $purchases->setCollection($purchases->getCollection()->map(function ($purchase) use ($enrollments, $startedCourseIds) {
+            $enrollment = $enrollments->get($purchase->course_id);
+            $purchase->setAttribute(
+                'payment_approved_unopened',
+                $purchase->payment_status === 'completed'
+                    && $enrollment
+                    && $enrollment->last_accessed_at === null
+                    && ! $startedCourseIds->contains($purchase->course_id)
+            );
+
+            return $purchase;
+        }));
+
         return $this->successResponse($purchases, api_message('purchase_history_retrieved_successfully'));
     }
 

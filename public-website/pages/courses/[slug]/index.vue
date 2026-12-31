@@ -293,6 +293,9 @@
                 {{ $t('courses.view_pending_payment') }}
               </NuxtLink>
             </div>
+            <div v-else-if="course.has_access && course.payment_approved_unopened" class="mb-3 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+              {{ $t('courses.payment_approved_start') }}
+            </div>
             <div class="space-y-3">
               <NuxtLink
                 v-if="course.has_access"
@@ -353,12 +356,6 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                   </svg>
                   {{ formatCourseDuration(course, { minutes: $t('courses.minutes'), hours: $t('courses.hours'), duration: $t('courses.duration') }) }}
-                </li>
-                <li v-if="course.is_certificate_available" class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                  </svg>
-                  {{ $t('courses.certificate') }}
                 </li>
                 <li class="flex items-center gap-2">
                   <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -273,6 +273,7 @@ return [
     'no_next_lesson_found' => 'No next lesson found',
     'no_previous_lesson_found' => 'No previous lesson found',
     'no_quiz_attempt_found' => 'No quiz attempt found',
+    'in_app_notifications_are_not_available' => 'In-app notifications are not available. Send this message by email.',
     'notification_sent_successfully' => 'Notification sent successfully',
     'offline_refund_recorded' => 'Offline refund recorded',
     'old_data_cleanup_completed_successfully' => 'Old data cleanup completed successfully',

@@ -88,6 +88,13 @@
                     <p v-if="course.instructor?.name" class="text-sm text-gray-500 mb-3">
                       {{ $t('courses.instructor') }}: {{ course.instructor.name }}
                     </p>
+                    <p v-if="course.payment_approved_unopened" class="mb-2 text-sm font-medium text-green-700">
+                      {{ $t('courses.payment_approved_start') }}
+                    </p>
+                    <div class="mb-1 flex items-center justify-between text-xs text-gray-600">
+                      <span>{{ $t('courses.course_progress') }}</span>
+                      <span>{{ Math.round(course.progress_percentage || course.enrollment?.progress_percentage || 0) }}%</span>
+                    </div>
                     <div class="h-2 bg-slate-100 rounded-full mb-3">
                       <div class="h-2 bg-teal-600 rounded-full" :style="{ width: `${course.progress_percentage || course.enrollment?.progress_percentage || 0}%` }"></div>
                     </div>

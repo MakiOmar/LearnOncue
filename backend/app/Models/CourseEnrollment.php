@@ -92,11 +92,13 @@ class CourseEnrollment extends Model
     public function updateProgress()
     {
         $course = $this->course;
-        $totalLessons = $course->lessons()->count();
-        
+        $totalLessons = $course->lessons()->published()->count();
+
         if ($totalLessons === 0) {
             $this->update([
                 'progress_percentage' => 100,
+                'lessons_completed' => 0,
+                'total_lessons' => 0,
                 'status' => 'completed',
                 'completed_at' => now(),
             ]);
@@ -104,6 +106,7 @@ class CourseEnrollment extends Model
         }
 
         $completedLessons = $course->lessons()
+            ->published()
             ->whereHas('progress', function ($query) {
                 $query->where('user_id', $this->user_id)
                       ->where('status', 'completed');

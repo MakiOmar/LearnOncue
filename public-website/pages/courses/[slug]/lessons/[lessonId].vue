@@ -97,7 +97,22 @@
             </div>
             <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 md:p-8">
               <h2 class="text-xl font-bold text-gray-900 mb-6">{{ $t('courses.lesson_content') }}</h2>
-              <LessonContent :lesson="lesson" />
+              <LessonContent :lesson="lesson" @progress="onVideoProgress" @ended="markComplete" />
+            </div>
+
+            <div v-if="token && canTrackProgress" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-4">
+              <p class="text-sm text-gray-700">
+                {{ $t('courses.course_progress') }}: {{ Math.round(courseProgress) }}%
+                <span v-if="lessonCompleted" class="ms-2 font-medium text-green-700">{{ $t('courses.completed') }}</span>
+              </p>
+              <button
+                type="button"
+                class="btn-primary px-4 py-2 text-sm"
+                :disabled="markingComplete || lessonCompleted"
+                @click="markComplete"
+              >
+                {{ markingComplete ? $t('courses.marking_complete') : (lessonCompleted ? $t('courses.completed') : $t('courses.mark_complete')) }}
+              </button>
             </div>
 
             <div class="flex flex-wrap justify-between items-center mt-6 gap-4">
@@ -141,6 +156,7 @@
                 >
                   <span class="w-5 text-xs text-gray-500">{{ index + 1 }}</span>
                   <span class="line-clamp-2">{{ item.title }}</span>
+                  <span v-if="item.completed" class="ms-auto text-xs text-green-700">{{ $t('courses.completed') }}</span>
                 </NuxtLink>
                 <div v-else class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-400">
                   <span class="w-5 text-xs">{{ index + 1 }}</span>
@@ -169,7 +185,12 @@ const { init, token } = useAuth()
 const loginUrl = computed(() => localePath(`/login?redirect=${encodeURIComponent(localePath(`/courses/${slug.value}/lessons/${lessonId.value}`))}`))
 const lesson = ref<any>(null)
 const courseLessons = ref<any[]>([])
+const courseProgress = ref(0)
+const markingComplete = ref(false)
+const lastProgressSent = ref(0)
 let playbackHeartbeat: ReturnType<typeof setInterval> | null = null
+const lessonCompleted = computed(() => lesson.value?.user_progress?.status === 'completed' || Number(lesson.value?.user_progress?.progress_percentage) >= 100)
+const canTrackProgress = computed(() => Boolean(token.value && lesson.value && !locked.value))
 
 const stopPlaybackHeartbeat = () => {
   if (playbackHeartbeat) {
@@ -215,6 +236,7 @@ const loadLesson = async () => {
 
   const redirectUrl = `/courses/${slug.value}/lessons/${lessonId.value}`
   courseLessons.value = []
+  lastProgressSent.value = 0
 
   try {
     const api = useApi()
@@ -223,6 +245,7 @@ const loadLesson = async () => {
     try {
       const courseResponse = await api.get(`/courses/slug/${slug.value}`)
       courseLessons.value = courseResponse.data.data?.lessons || []
+      courseProgress.value = Number(courseResponse.data.data?.progress_percentage || courseResponse.data.data?.enrollment?.progress_percentage || 0)
     } catch {
       courseLessons.value = []
     }
@@ -285,6 +308,47 @@ onMounted(() => {
 watch(lessonId, () => {
   loadLesson()
 })
+
+const applyEnrollment = (enrollment: any) => {
+  if (!enrollment) return
+  courseProgress.value = Number(enrollment.progress_percentage || 0)
+}
+
+const markComplete = async () => {
+  if (!canTrackProgress.value || markingComplete.value || lessonCompleted.value) return
+  markingComplete.value = true
+  try {
+    const api = useApi()
+    const response = await api.post(`/lessons/${lessonId.value}/complete`)
+    if (lesson.value) {
+      lesson.value.user_progress = response.data.data?.progress || { status: 'completed', progress_percentage: 100 }
+    }
+    applyEnrollment(response.data.data?.enrollment)
+    const current = courseLessons.value.find((item) => String(item.id) === String(lessonId.value))
+    if (current) current.completed = true
+  } catch (err: any) {
+    error.value = err.response?.data?.message || t('courses.lesson_complete_failed')
+  } finally {
+    markingComplete.value = false
+  }
+}
+
+const onVideoProgress = async ({ currentTime, duration }: { currentTime: number; duration: number }) => {
+  if (!canTrackProgress.value || lessonCompleted.value) return
+  const percentage = Math.min(99, Math.round((currentTime / duration) * 100))
+  if (percentage < lastProgressSent.value + 10) return
+  lastProgressSent.value = percentage
+  try {
+    const api = useApi()
+    const response = await api.post(`/lessons/${lessonId.value}/progress`, {
+      progress_percentage: percentage,
+      watch_time: Math.round(currentTime),
+    })
+    applyEnrollment(response.data.data?.enrollment)
+  } catch {
+    // Progress updates are best-effort while the lesson stays open.
+  }
+}
 
 onUnmounted(() => {
   stopPlaybackHeartbeat()

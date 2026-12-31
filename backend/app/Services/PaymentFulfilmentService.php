@@ -200,6 +200,7 @@ class PaymentFulfilmentService
             ]);
 
             $this->enrollments->grantCurrentYear($student, $course);
+            SendPaymentReceiptJob::dispatch($purchase->id)->afterCommit();
         });
     }
 
@@ -228,6 +229,7 @@ class PaymentFulfilmentService
             ]);
 
             $this->enrollments->grantCurrentYear($student, $course);
+            SendPaymentReceiptJob::dispatch($locked->id)->afterCommit();
         });
     }
 

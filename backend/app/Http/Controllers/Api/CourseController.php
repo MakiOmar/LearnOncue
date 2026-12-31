@@ -146,6 +146,10 @@ class CourseController extends Controller
         );
         TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
 
+        if ($request->boolean('enrolled') && $user) {
+            $this->attachEnrollmentProgress($courses->getCollection(), $user);
+        }
+
         // For public listings, exclude description fields to reduce payload
         if ($request->get('exclude_description', false)) {
             $courses->getCollection()->transform(function ($course) {
@@ -395,6 +399,18 @@ class CourseController extends Controller
         $fullAccess = app(LessonAccessService::class)->hasFullAccess($viewer, $course);
         $course->setAttribute('has_access', $fullAccess);
         $course->lessons->each(fn ($lesson) => $lesson->setAttribute('can_access', $fullAccess || (bool) $lesson->is_preview));
+        if ($viewer && $course->relationLoaded('lessons')) {
+            $progressByLesson = \App\Models\LessonProgress::query()
+                ->where('user_id', $viewer->id)
+                ->whereIn('lesson_id', $course->lessons->pluck('id'))
+                ->get()
+                ->keyBy('lesson_id');
+            $course->lessons->each(function ($lesson) use ($progressByLesson) {
+                $progress = $progressByLesson->get($lesson->id);
+                $lesson->setAttribute('user_progress', $progress);
+                $lesson->setAttribute('completed', $progress?->status === 'completed');
+            });
+        }
 
         $pending = null;
         if ($viewer && RoleHelper::isStudent($viewer) && ! $fullAccess) {
@@ -408,6 +424,63 @@ class CourseController extends Controller
                 ->first(['id', 'status', 'payment_method', 'amount', 'created_at']);
         }
         $course->setAttribute('pending_payment_request', $pending);
+
+        if ($viewer && $fullAccess) {
+            $this->attachEnrollmentProgress(collect([$course]), $viewer);
+        }
+    }
+
+    private function attachEnrollmentProgress($courses, $user): void
+    {
+        $courseIds = $courses->pluck('id')->filter()->values();
+        if ($courseIds->isEmpty()) {
+            return;
+        }
+
+        $year = app(AcademicYearService::class)->current();
+        $enrollments = \App\Models\CourseEnrollment::query()
+            ->where('user_id', $user->id)
+            ->whereIn('course_id', $courseIds)
+            ->when($year, fn ($query) => $query->where('academic_year', $year))
+            ->get()
+            ->keyBy('course_id');
+        $startedCourseIds = \App\Models\LessonProgress::query()
+            ->where('user_id', $user->id)
+            ->whereHas('lesson', fn ($query) => $query->whereIn('course_id', $courseIds))
+            ->with('lesson:id,course_id')
+            ->get()
+            ->pluck('lesson.course_id')
+            ->unique();
+        $paidCourseIds = \App\Models\CoursePurchase::query()
+            ->where('user_id', $user->id)
+            ->whereIn('course_id', $courseIds)
+            ->where('payment_status', 'completed')
+            ->when($year, fn ($query) => $query->where('academic_year', $year))
+            ->pluck('course_id');
+
+        foreach ($courses as $course) {
+            $enrollment = $enrollments->get($course->id);
+            if (! $enrollment) {
+                continue;
+            }
+            $course->setAttribute('progress_percentage', (float) $enrollment->progress_percentage);
+            $course->setAttribute('lessons_completed', (int) $enrollment->lessons_completed);
+            $course->setAttribute('total_lessons', (int) $enrollment->total_lessons);
+            $course->setAttribute('enrollment', [
+                'status' => $enrollment->status,
+                'progress_percentage' => (float) $enrollment->progress_percentage,
+                'lessons_completed' => (int) $enrollment->lessons_completed,
+                'total_lessons' => (int) $enrollment->total_lessons,
+                'enrolled_at' => $enrollment->enrolled_at,
+                'last_accessed_at' => $enrollment->last_accessed_at,
+            ]);
+            $course->setAttribute(
+                'payment_approved_unopened',
+                $paidCourseIds->contains($course->id)
+                    && $enrollment->last_accessed_at === null
+                    && ! $startedCourseIds->contains($course->id)
+            );
+        }
     }
 
     /**

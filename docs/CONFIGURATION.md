@@ -178,5 +178,10 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 
 Set `VITE_PUBLIC_SITE_URL` in `frontend/.env` when the public site runs on a different origin from the dashboard. Course view links use it. When it is empty, production builds use the dashboard origin and local development uses `http://localhost:3000`. Students who sign in or register on the dashboard are sent to the public site's `/student` page with their session when both share a hostname. Teachers and admins who sign in or register on the public site are sent to `/dashboard` with the same `auth_token` cookie. The dashboard reads that cookie when localStorage has no session.
 
-- `GET /api/dashboard/teacher-students` includes each student's `educational_stage`.
+- `GET /api/dashboard/teacher-students` includes each student's `educational_stage` and current-year `enrollments` with course title, status, lesson counts, progress, and payment status. The teacher students page shows enrolment status, not email verification.
+- `POST /api/lessons/{lesson}/progress` and `POST /api/lessons/{lesson}/complete` write `lesson_progress` and recompute the enrolment `lessons_completed`, `total_lessons`, and `progress_percentage`. Enrolled course payloads include those fields.
+- Manual payment approval and Fawry grant dispatch `SendPaymentReceiptJob`. Production currently uses `MAIL_MAILER=log` and `QUEUE_CONNECTION=database` with no queue worker or `schedule:run` cron, so receipt mail is not delivered until those are configured.
+- Teachers can upload a lesson video with `POST /api/lessons/{lesson}/video/start` and `POST /api/lessons/{lesson}/video/self-hosted`. Playback uses a signed URL that lasts 6 hours and is bound to the playback session. Pasted YouTube and Vimeo links still play as embeds.
+- `POST /api/users/{user}/notify` queues email when `type` is `email` or `both`. In-app notifications are not stored. Delivery still depends on the mailer and a running queue worker.
+- Course pages no longer advertise a completion certificate. Certificate settings are hidden until that feature exists.
 - `GET /api/subjects?mine=1` limits a signed-in teacher to subjects they teach and adds `students_count` for their current-year enrollments.

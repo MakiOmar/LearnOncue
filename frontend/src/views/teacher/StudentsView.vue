@@ -75,26 +75,6 @@
               <p class="text-sm text-gray-600">{{ student.email }}</p>
             </div>
           </div>
-          <div class="flex space-x-2">
-            <button
-              @click="viewProgress(student)"
-              class="text-green-600 hover:text-green-800 p-1"
-              :title="$t('students.view_progress')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-            </button>
-            <button
-              @click="sendMessage(student)"
-              class="text-blue-600 hover:text-blue-800 p-1"
-              :title="$t('students.send_message')"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-              </svg>
-            </button>
-          </div>
         </div>
         
         <div class="space-y-3">
@@ -106,23 +86,37 @@
           <div class="flex justify-between text-sm">
             <span class="text-gray-600">{{ $t('common.status') }}:</span>
             <span
-              :class="student.email_verified_at ? 'text-green-600' : 'text-yellow-600'"
+              :class="student.enrollment_status === 'completed' ? 'text-green-600' : 'text-green-700'"
               class="font-medium"
             >
-              {{ student.email_verified_at ? $t('common.active') : $t('common.pending') }}
+              {{ student.enrollment_status === 'completed' ? $t('students.completed') : $t('common.active') }}
             </span>
+          </div>
+        </div>
+
+        <div class="mt-4 space-y-3">
+          <div
+            v-for="enrollment in student.enrollments || []"
+            :key="enrollment.id"
+            class="rounded-lg border border-gray-200 p-3"
+          >
+            <p class="text-sm font-medium text-gray-900">{{ enrollment.course_title }}</p>
+            <p class="mt-1 text-xs text-gray-600">
+              {{ $t('students.completed_of', { completed: enrollment.lessons_completed || 0, total: enrollment.total_lessons || 0 }) }}
+              · {{ Math.round(enrollment.progress_percentage || 0) }}%
+            </p>
           </div>
         </div>
         
         <div class="mt-4 pt-4 border-t border-gray-200">
           <div class="grid grid-cols-2 gap-4 text-sm">
             <div class="text-center">
-              <div class="text-lg font-semibold text-primary-600">{{ student.completed_content_count || 0 }}</div>
+              <div class="text-lg font-semibold text-primary-600">{{ student.lessons_completed || 0 }}</div>
               <div class="text-gray-600">{{ $t('students.completed') }}</div>
             </div>
             <div class="text-center">
-              <div class="text-lg font-semibold text-green-600">{{ student.average_score || 0 }}%</div>
-              <div class="text-gray-600">{{ $t('students.average_score') }}</div>
+              <div class="text-lg font-semibold text-green-600">{{ Math.round(student.progress_percentage || 0) }}%</div>
+              <div class="text-gray-600">{{ $t('students.progress_percentage') }}</div>
             </div>
           </div>
         </div>
@@ -143,14 +137,13 @@
 import { formatDate } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { usersAPI, educationalStagesAPI, subjectsAPI } from '@/services/api'
+import { educationalStagesAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 
 const { showToast } = useToast()
 const { t } = useI18n()
 
-// Reactive data
 const students = ref<any[]>([])
 const stages = ref<any[]>([])
 const subjects = ref<any[]>([])
@@ -159,7 +152,6 @@ const searchQuery = ref('')
 const stageFilter = ref('')
 const subjectFilter = ref('')
 
-// Computed
 const filteredStudents = computed(() => {
   let filtered = students.value
 
@@ -176,14 +168,14 @@ const filteredStudents = computed(() => {
   }
 
   if (subjectFilter.value) {
-    // This would need to be implemented based on student-subject relationships
-    // For now, we'll show all students
+    filtered = filtered.filter(student =>
+      (student.enrollments || []).some((enrollment: any) => enrollment.subject_id == subjectFilter.value)
+    )
   }
 
   return filtered
 })
 
-// Methods
 const loadStudents = async () => {
   loading.value = true
   try {
@@ -200,7 +192,6 @@ const loadStudents = async () => {
 const loadStages = async () => {
   try {
     const response = await educationalStagesAPI.getAll()
-    // Handle paginated response structure
     const stagesData = response.data?.data?.data || response.data?.data || []
     stages.value = Array.isArray(stagesData) ? stagesData : []
   } catch (error: any) {
@@ -210,8 +201,7 @@ const loadStages = async () => {
 
 const loadSubjects = async () => {
   try {
-    const response = await subjectsAPI.getAll()
-    // Handle paginated response structure
+    const response = await subjectsAPI.getAll({ mine: 1 })
     const subjectsData = response.data?.data?.data || response.data?.data || []
     subjects.value = Array.isArray(subjectsData) ? subjectsData : []
   } catch (error: any) {
@@ -225,19 +215,9 @@ const debounceSearch = () => {
   }, 300)
 }
 
-
-const viewProgress = (student: any) => {
-  showToast(t('students.progress_coming_soon', { name: student.name }), 'info')
-}
-
-const sendMessage = (student: any) => {
-  showToast(t('students.messaging_coming_soon', { name: student.name }), 'info')
-}
-
-// Lifecycle
 onMounted(() => {
   loadStudents()
   loadStages()
   loadSubjects()
 })
-</script> 
+</script>
