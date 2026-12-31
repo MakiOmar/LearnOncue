@@ -2,233 +2,208 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\EducationalPaths\CreateEducationalPath;
+use App\Actions\EducationalPaths\DeleteEducationalPath;
+use App\Actions\EducationalPaths\UpdateEducationalPath;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreEducationalPathRequest;
+use App\Http\Requests\UpdateEducationalPathRequest;
+use App\Http\Resources\EducationalPathResource;
 use App\Models\EducationalPath;
-use App\Support\TranslationApiHelper;
-use App\Traits\ApiResponse;
-use App\Services\TranslationWriteService;
-use App\Support\NestedTranslations;
+use App\Support\LocaleListing;
 use App\Support\Pagination;
+use App\Support\TranslationApiHelper;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EducationalPathController extends Controller
 {
-    use ApiResponse;
+    public function __construct(
+        private readonly CreateEducationalPath $createEducationalPath,
+        private readonly UpdateEducationalPath $updateEducationalPath,
+        private readonly DeleteEducationalPath $deleteEducationalPath,
+    ) {}
 
-    /**
-     * Display a listing of educational paths.
-     */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
-        $query = EducationalPath::with(['educationalStage', 'levels', 'schoolTypes']);
+        try {
+            $filters = $request->validate([
+                'educational_stage_id' => 'sometimes|integer|min:1',
+                'path_type' => 'sometimes|nullable|string|max:50',
+            ]);
 
-        // Filter by educational stage
-        if ($request->has('educational_stage_id')) {
-            $query->where('educational_stage_id', $request->educational_stage_id);
-        }
+            $query = EducationalPath::with(['educationalStage', 'levels', 'schoolTypes']);
 
-        // Filter by path type
-        if ($request->has('path_type')) {
-            $query->where('path_type', $request->path_type);
-        }
-
-        \App\Support\LocaleListing::constrainReference($query);
-        $paths = $query->limit(Pagination::catalogCap())->get();
-        TranslationApiHelper::presentEducationalPaths($paths, $request);
-        TranslationApiHelper::presentNestedLoaded($paths, $request);
-
-        return $this->successResponse($paths, api_message('educational_paths_retrieved_successfully'));
-    }
-
-    /**
-     * Store a newly created educational path.
-     */
-    public function store(Request $request)
-    {
-        $validated = $request->validate(array_merge([
-            'name' => 'prohibited',
-            'name_ar' => 'prohibited',
-            'name_en' => 'prohibited',
-            'educational_stage_id' => 'required|exists:educational_stages,id',
-            'path_type' => 'nullable|string|max:50',
-            'is_active' => 'boolean',
-            'school_type_ids' => 'nullable|array',
-            'school_type_ids.*' => 'exists:school_types,id',
-            'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id',
-            'level_ids' => 'nullable|array',
-            'level_ids.*' => 'exists:levels,id',
-            'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255, true, ['name'])));
-        $translations = NestedTranslations::pull($validated);
-        $validated['name'] = NestedTranslations::defaultText($translations, 'name');
-
-        $path = EducationalPath::create($validated);
-        app(TranslationWriteService::class)->syncEducationalPath($path, $translations);
-
-        // Attach school types if provided
-        if (isset($validated['school_type_ids']) && is_array($validated['school_type_ids'])) {
-            $requiredSchoolTypes = $validated['required_school_types'] ?? [];
-            
-            $schoolTypeData = [];
-            foreach ($validated['school_type_ids'] as $index => $schoolTypeId) {
-                $schoolTypeData[$schoolTypeId] = [
-                    'is_required' => in_array($schoolTypeId, $requiredSchoolTypes),
-                    'sort_order' => $index,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ];
+            if (array_key_exists('educational_stage_id', $filters)) {
+                $query->where('educational_stage_id', $filters['educational_stage_id']);
             }
-            
-            $path->schoolTypes()->attach($schoolTypeData);
-        }
 
-        // Attach levels if provided
-        if (isset($validated['level_ids']) && is_array($validated['level_ids'])) {
-            $requiredLevels = $validated['required_levels'] ?? [];
-            
-            $levelData = [];
-            foreach ($validated['level_ids'] as $index => $levelId) {
-                $levelData[$levelId] = [
-                    'is_required' => in_array($levelId, $requiredLevels),
-                    'sort_order' => $index,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ];
+            if (array_key_exists('path_type', $filters)) {
+                $query->where('path_type', $filters['path_type']);
             }
-            
-            $path->levels()->attach($levelData);
+
+            LocaleListing::constrainReference($query);
+            $paths = $query->limit(Pagination::catalogCap())->get();
+            TranslationApiHelper::presentEducationalPaths($paths, $request);
+            TranslationApiHelper::presentNestedLoaded($paths, $request);
+
+            return response()->json([
+                'success' => true,
+                'message' => api_message('educational_paths_retrieved_successfully'),
+                'data' => EducationalPathResource::collection($paths)->resolve(),
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => api_message('error_retrieving_educational_paths'),
+            ], 500);
         }
-
-        return $this->successResponse(
-            $path->load(['educationalStage', 'schoolTypes', 'levels']),
-            api_message('educational_path_created_successfully'),
-            201
-        );
     }
 
-    /**
-     * Display the specified educational path.
-     */
-    public function show(Request $request, EducationalPath $educationalPath)
+    public function store(StoreEducationalPathRequest $request): JsonResponse
     {
-        $educationalPath->load(['educationalStage', 'schoolTypes']);
-        TranslationApiHelper::presentEducationalPaths(collect([$educationalPath]), $request);
-        TranslationApiHelper::presentNestedLoaded($educationalPath, $request);
+        try {
+            $path = $this->createEducationalPath->handle($request->validated());
+            $path->load(['educationalStage', 'schoolTypes', 'levels']);
 
-        return $this->successResponse(
-            $educationalPath, api_message('educational_path_retrieved_successfully')
-        );
+            return response()->json([
+                'success' => true,
+                'message' => api_message('educational_path_created_successfully'),
+                'data' => (new EducationalPathResource($path))->resolve(),
+            ], 201);
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => api_message('error_creating_educational_path'),
+            ], 500);
+        }
     }
 
-    /**
-     * Update the specified educational path.
-     */
-    public function update(Request $request, EducationalPath $educationalPath)
+    public function show(Request $request, EducationalPath $educationalPath): JsonResponse
     {
-        $validated = $request->validate(array_merge([
-            'name' => 'prohibited',
-            'name_ar' => 'prohibited',
-            'name_en' => 'prohibited',
-            'educational_stage_id' => 'sometimes|required|exists:educational_stages,id',
-            'path_type' => 'nullable|string|max:50',
-            'is_active' => 'boolean',
-            'school_type_ids' => 'nullable|array',
-            'school_type_ids.*' => 'exists:school_types,id',
-            'required_school_types' => 'nullable|array',
-            'required_school_types.*' => 'exists:school_types,id',
-            'level_ids' => 'nullable|array',
-            'level_ids.*' => 'exists:levels,id',
-            'required_levels' => 'nullable|array',
-            'required_levels.*' => 'exists:levels,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255)));
-        $translations = NestedTranslations::pull($validated);
+        try {
+            $educationalPath->load(['educationalStage', 'schoolTypes']);
+            TranslationApiHelper::presentEducationalPaths(collect([$educationalPath]), $request);
+            TranslationApiHelper::presentNestedLoaded($educationalPath, $request);
 
-        $educationalPath->update($validated);
-        app(TranslationWriteService::class)->syncEducationalPath($educationalPath, $translations);
+            return response()->json([
+                'success' => true,
+                'message' => api_message('educational_path_retrieved_successfully'),
+                'data' => (new EducationalPathResource($educationalPath))->resolve(),
+            ]);
+        } catch (\Exception $e) {
+            report($e);
 
-        // Update school types if provided
-        if (isset($validated['school_type_ids'])) {
-            $requiredSchoolTypes = $validated['required_school_types'] ?? [];
-            
-            $schoolTypeData = [];
-            foreach ($validated['school_type_ids'] as $index => $schoolTypeId) {
-                $schoolTypeData[$schoolTypeId] = [
-                    'is_required' => in_array($schoolTypeId, $requiredSchoolTypes),
-                    'sort_order' => $index,
-                    'updated_at' => now()
-                ];
+            return response()->json([
+                'success' => false,
+                'message' => api_message('error_retrieving_educational_path'),
+            ], 500);
+        }
+    }
+
+    public function update(UpdateEducationalPathRequest $request, EducationalPath $educationalPath): JsonResponse
+    {
+        try {
+            $path = $this->updateEducationalPath->handle($educationalPath, $request->validated());
+            $path->load(['educationalStage', 'schoolTypes', 'levels']);
+
+            return response()->json([
+                'success' => true,
+                'message' => api_message('educational_path_updated_successfully'),
+                'data' => (new EducationalPathResource($path))->resolve(),
+            ]);
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => api_message('error_updating_educational_path'),
+            ], 500);
+        }
+    }
+
+    public function destroy(EducationalPath $educationalPath): JsonResponse
+    {
+        $this->authorize('delete', $educationalPath);
+
+        try {
+            if (! $this->deleteEducationalPath->handle($educationalPath)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => api_message('cannot_delete_educational_path_with_associated_content'),
+                ], 422);
             }
-            
-            $educationalPath->schoolTypes()->sync($schoolTypeData);
-        }
 
-        // Update levels if provided
-        if (isset($validated['level_ids'])) {
-            $requiredLevels = $validated['required_levels'] ?? [];
-            
-            $levelData = [];
-            foreach ($validated['level_ids'] as $index => $levelId) {
-                $levelData[$levelId] = [
-                    'is_required' => in_array($levelId, $requiredLevels),
-                    'sort_order' => $index,
-                    'updated_at' => now()
-                ];
-            }
-            
-            $educationalPath->levels()->sync($levelData);
-        }
+            return response()->json([
+                'success' => true,
+                'message' => api_message('educational_path_deleted_successfully'),
+                'data' => null,
+            ]);
+        } catch (\Exception $e) {
+            report($e);
 
-        return $this->successResponse(
-            $educationalPath->load(['educationalStage', 'schoolTypes', 'levels']),
-            api_message('educational_path_updated_successfully')
-        );
+            return response()->json([
+                'success' => false,
+                'message' => api_message('error_deleting_educational_path'),
+            ], 500);
+        }
     }
 
-    /**
-     * Remove the specified educational path.
-     */
-    public function destroy(EducationalPath $educationalPath)
+    public function byStage($stageId): JsonResponse
     {
-        // Check if path has related content
-        if ($educationalPath->content()->exists()) {
-            return $this->errorResponse(api_message('cannot_delete_educational_path_with_associated_content'), 422);
+        try {
+            $pathsQuery = EducationalPath::where('educational_stage_id', $stageId)
+                ->with(['educationalStage', 'schoolTypes', 'levels']);
+            LocaleListing::constrainReference($pathsQuery);
+            $paths = $pathsQuery->limit(Pagination::catalogCap())->get();
+            TranslationApiHelper::presentEducationalPaths($paths, request());
+            TranslationApiHelper::presentNestedLoaded($paths, request());
+
+            return response()->json([
+                'success' => true,
+                'message' => api_message('educational_paths_retrieved_successfully'),
+                'data' => EducationalPathResource::collection($paths)->resolve(),
+            ]);
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => api_message('error_retrieving_educational_paths'),
+            ], 500);
         }
-
-        $educationalPath->delete();
-        return $this->successResponse(null, api_message('educational_path_deleted_successfully'));
     }
 
-    /**
-     * Get educational paths by educational stage.
-     */
-    public function byStage($stageId)
+    public function byLevel($levelId): JsonResponse
     {
-        $pathsQuery = EducationalPath::where('educational_stage_id', $stageId)
-            ->with(['educationalStage', 'schoolTypes', 'levels']);
-        \App\Support\LocaleListing::constrainReference($pathsQuery);
-        $paths = $pathsQuery->limit(Pagination::catalogCap())->get();
-        TranslationApiHelper::presentEducationalPaths($paths, request());
-        TranslationApiHelper::presentNestedLoaded($paths, request());
-
-        return $this->successResponse($paths, api_message('educational_paths_retrieved_successfully'));
-    }
-
-    /**
-     * Get educational paths by level.
-     */
-    public function byLevel($levelId)
-    {
-        $pathsQuery = EducationalPath::whereHas('levels', function($query) use ($levelId) {
+        try {
+            $pathsQuery = EducationalPath::whereHas('levels', function ($query) use ($levelId) {
                 $query->where('levels.id', $levelId);
             })
-            ->with(['educationalStage', 'schoolTypes', 'levels']);
-        \App\Support\LocaleListing::constrainReference($pathsQuery);
-        $paths = $pathsQuery->limit(Pagination::catalogCap())->get();
-        TranslationApiHelper::presentEducationalPaths($paths, request());
-        TranslationApiHelper::presentNestedLoaded($paths, request());
+                ->with(['educationalStage', 'schoolTypes', 'levels']);
+            LocaleListing::constrainReference($pathsQuery);
+            $paths = $pathsQuery->limit(Pagination::catalogCap())->get();
+            TranslationApiHelper::presentEducationalPaths($paths, request());
+            TranslationApiHelper::presentNestedLoaded($paths, request());
 
-        return $this->successResponse($paths, api_message('educational_paths_retrieved_successfully'));
+            return response()->json([
+                'success' => true,
+                'message' => api_message('educational_paths_retrieved_successfully'),
+                'data' => EducationalPathResource::collection($paths)->resolve(),
+            ]);
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => api_message('error_retrieving_educational_paths'),
+            ], 500);
+        }
     }
 }
