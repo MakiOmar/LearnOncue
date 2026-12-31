@@ -37,7 +37,7 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
       }
     } catch (err: any) {
       quiz.value = null
-      error.value = err.response?.data?.message || err.message || 'Failed to load quiz'
+      error.value = err.response?.data?.message || err.message || useLocale().t('courses.quiz_load_failed')
     } finally {
       loading.value = false
     }

@@ -79,7 +79,7 @@ class PaymentRequestController extends Controller
         $page->getCollection()->each(fn (PaymentRequest $item) => $item->setAttribute('currency_code', $item->course?->currency?->code ?? $default));
         \App\Support\TranslationApiHelper::presentNestedLoaded($page, $request, false);
 
-        return $this->successResponse($page, 'Payment requests retrieved successfully');
+        return $this->successResponse($page, api_message('payment_requests_retrieved_successfully'));
     }
 
     public function store(Request $request, Course $course)
@@ -93,29 +93,32 @@ class PaymentRequestController extends Controller
         try {
             $result = $this->checkout->checkout($request->user(), $course, array_merge($validated, ['method' => 'manual']));
         } catch (\Illuminate\Database\QueryException $e) {
-            return $this->errorResponse('This payment reference has already been used', 409);
+            return $this->errorResponse(api_message('this_payment_reference_has_already_been_used'), 409);
         } catch (\RuntimeException $e) {
             $code = in_array($e->getCode(), [400, 403, 404, 409, 422], true) ? $e->getCode() : 422;
 
             return $this->errorResponse($e->getMessage(), $code);
         }
 
-        return $this->successResponse($result['payment_request'], 'Payment request submitted successfully', 201);
+        return $this->successResponse($result['payment_request'], api_message('payment_request_submitted_successfully'), 201);
     }
 
     public function show(Request $request, PaymentRequest $paymentRequest)
     {
         if (! $this->canView($request->user(), $paymentRequest)) {
-            return $this->errorResponse('Payment request not found', 404);
+            return $this->errorResponse(api_message('payment_request_not_found'), 404);
         }
 
-        return $this->successResponse($paymentRequest->load(['user:id,name,email', 'course:id,title,instructor_id']));
+        $paymentRequest->load(['user:id,name,email', 'course:id,title,slug,instructor_id']);
+        \App\Support\TranslationApiHelper::presentNestedLoaded($paymentRequest, $request, false);
+
+        return $this->successResponse($paymentRequest);
     }
 
     public function approve(Request $request, PaymentRequest $paymentRequest)
     {
         if (! $this->canReview($request->user(), $paymentRequest)) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         try {
@@ -125,7 +128,7 @@ class PaymentRequestController extends Controller
                     ->where('academic_year', $paymentRequest->academic_year)
                     ->first();
 
-                return $this->successResponse($enrollment, 'Payment request approved and student enrolled');
+                return $this->successResponse($enrollment, api_message('payment_request_approved_and_student_enrolled'));
             }
 
             $this->fulfilment->fulfilManual($paymentRequest, $request->user());
@@ -138,23 +141,23 @@ class PaymentRequestController extends Controller
             ->latest('id')
             ->first();
 
-        return $this->successResponse($enrollment, 'Payment request approved and student enrolled');
+        return $this->successResponse($enrollment, api_message('payment_request_approved_and_student_enrolled'));
     }
 
     public function reject(Request $request, PaymentRequest $paymentRequest)
     {
         if (! $this->canReview($request->user(), $paymentRequest)) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         $validated = $request->validate(['rejection_reason' => 'required|string|max:500']);
 
         if ($paymentRequest->status === 'approved') {
-            return $this->errorResponse('Approved requests cannot be rejected', 422);
+            return $this->errorResponse(api_message('approved_requests_cannot_be_rejected'), 422);
         }
 
         if ($paymentRequest->status !== 'pending') {
-            return $this->errorResponse('Only pending requests can be rejected', 422);
+            return $this->errorResponse(api_message('only_pending_requests_can_be_rejected'), 422);
         }
 
         $paymentRequest->update([
@@ -166,7 +169,7 @@ class PaymentRequestController extends Controller
         ]);
         $paymentRequest->purchase?->update(['payment_status' => 'failed', 'open_slot' => null]);
 
-        return $this->successResponse($paymentRequest->fresh(), 'Payment request rejected');
+        return $this->successResponse($paymentRequest->fresh(), api_message('payment_request_rejected'));
     }
 
     public function bulkReview(Request $request)
@@ -181,7 +184,7 @@ class PaymentRequestController extends Controller
         $user = $request->user();
         $items = PaymentRequest::with('course')->whereIn('id', $validated['ids'])->get();
         if ($items->contains(fn (PaymentRequest $item) => ! $this->canReview($user, $item))) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         $pending = $items->where('status', 'pending');
@@ -202,22 +205,22 @@ class PaymentRequestController extends Controller
             }
         });
 
-        return $this->successResponse(['action' => $validated['action'], 'affected_count' => $pending->count()], 'Payment requests reviewed successfully');
+        return $this->successResponse(['action' => $validated['action'], 'affected_count' => $pending->count()], api_message('payment_requests_reviewed_successfully'));
     }
 
     public function releaseReference(Request $request, PaymentRequest $paymentRequest)
     {
         if (! $this->canReview($request->user(), $paymentRequest)) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         if ($paymentRequest->status !== 'rejected') {
-            return $this->errorResponse('Only rejected references can be released', 422);
+            return $this->errorResponse(api_message('only_rejected_references_can_be_released'), 422);
         }
 
         $paymentRequest->update(['normalized_reference' => null]);
 
-        return $this->successResponse($paymentRequest->fresh(), 'Payment reference released');
+        return $this->successResponse($paymentRequest->fresh(), api_message('payment_reference_released'));
     }
 
     private function canView($user, PaymentRequest $paymentRequest): bool

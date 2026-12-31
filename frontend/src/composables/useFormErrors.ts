@@ -31,6 +31,7 @@ export function apiErrorMessage(error: any, fallback = t('ui.generic_error')): s
   const errors = error.response.data?.errors
   const first = errors && Object.values(errors)[0]
   if (Array.isArray(first) && first[0]) return String(first[0])
+  if (error.response.data?.message) return String(error.response.data.message)
   return fallback
 }
 

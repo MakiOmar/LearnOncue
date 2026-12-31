@@ -11,7 +11,7 @@
         <button
           type="button"
           class="absolute top-3 left-3 z-10 w-9 h-9 rounded-full bg-white/90 text-navy font-bold"
-          aria-label="Close"
+          :aria-label="$t('common.close')"
           @click="close"
         >
           ×

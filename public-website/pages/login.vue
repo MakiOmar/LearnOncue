@@ -191,7 +191,7 @@ const { t } = useLocale()
 useHead({
   title: () => t('auth.login'),
   meta: [
-    { name: 'description', content: 'Sign in to your LearnOnCue account to access your courses and learning materials.' },
+    { name: 'description', content: () => t('auth.seo_login') },
     { robots: 'noindex, nofollow' }
   ]
 })

@@ -27,7 +27,7 @@
     </div>
 
     <!-- Error -->
-    <div v-else-if="error" class="flex justify-center items-center min-h-[60vh]">
+    <div v-else-if="error && !lesson" class="flex justify-center items-center min-h-[60vh]">
       <div class="text-center max-w-md px-4">
         <h2 class="text-2xl font-bold text-gray-900 mb-4">{{ $t('common.error') }}</h2>
         <p class="text-gray-600 mb-6">{{ error }}</p>
@@ -89,6 +89,10 @@
       </section>
 
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div v-if="error" class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          {{ error }}
+          <NuxtLink v-if="!token" :to="loginUrl" class="ms-2 font-medium underline">{{ $t('auth.login') }}</NuxtLink>
+        </div>
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 md:p-8">
           <h2 class="text-xl font-bold text-gray-900 mb-6">{{ $t('courses.lesson_content') }}</h2>
           <LessonContent :lesson="lesson" />
@@ -162,23 +166,37 @@ const loadLesson = async () => {
     const lessonResponse = await api.get(`/lessons/${lessonId}`)
     lesson.value = lessonResponse.data.data
     if (lesson.value?.type === 'video' || lesson.value?.video_provider) {
-      const started = await api.post(`/lessons/${lessonId}/playback/start`, { takeover: true })
-      const sessionId = started.data.data?.playback_session_id
-      const playback = await api.get(`/lessons/${lessonId}/playback`, {
-        params: { playback_session_id: sessionId }
-      })
-      lesson.value.video_url = playback.data.data?.url
-      if (sessionId) {
-        const beat = setInterval(() => {
-          api.post('/lessons/playback/heartbeat', { playback_session_id: sessionId }).catch(() => {
-            clearInterval(beat)
-            error.value = t('courses.playback_busy')
-          })
-        }, 30000)
+      try {
+        let sessionId: string | undefined
+        if (token.value) {
+          const started = await api.post(`/lessons/${lessonId}/playback/start`, { takeover: true })
+          sessionId = started.data.data?.playback_session_id
+        }
+        const playback = await api.get(`/lessons/${lessonId}/playback`, {
+          params: sessionId ? { playback_session_id: sessionId } : undefined
+        })
+        lesson.value.video_url = playback.data.data?.url
+        if (sessionId) {
+          const beat = setInterval(() => {
+            api.post('/lessons/playback/heartbeat', { playback_session_id: sessionId }).catch(() => {
+              clearInterval(beat)
+              if (lesson.value) lesson.value.video_url = null
+              error.value = t('courses.playback_busy')
+            })
+          }, 30000)
+        }
+      } catch (playbackErr: any) {
+        if (playbackErr.response?.status === 409) {
+          error.value = t('courses.playback_busy')
+        } else if (!token.value) {
+          error.value = t('courses.preview_sign_in_to_play')
+        } else {
+          error.value = playbackErr.response?.data?.message || t('courses.lesson_load_failed')
+        }
       }
     }
   } catch (err: any) {
-    if (err.response?.status === 401) {
+    if (err.response?.status === 401 && token.value) {
       loading.value = false
       await navigateTo(`/login?redirect=${encodeURIComponent(redirectUrl)}`)
       return

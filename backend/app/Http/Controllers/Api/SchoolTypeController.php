@@ -24,7 +24,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'School types retrieved successfully',
+                'message' => api_message('school_types_retrieved_successfully'),
                 'data' => $schoolTypes,
             ]);
         } catch (\Exception $e) {
@@ -32,7 +32,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error retrieving school types',
+                'message' => api_message('error_retrieving_school_types'),
             ], 500);
         }
     }
@@ -66,7 +66,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'School type created successfully',
+                'message' => api_message('school_type_created_successfully'),
                 'data' => $schoolType,
             ], 201);
         } catch (\Exception $e) {
@@ -74,7 +74,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error creating school type',
+                'message' => api_message('error_creating_school_type'),
             ], 500);
         }
     }
@@ -86,7 +86,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'School type retrieved successfully',
+                'message' => api_message('school_type_retrieved_successfully'),
                 'data' => $schoolType,
             ]);
         } catch (\Exception $e) {
@@ -94,7 +94,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error retrieving school type',
+                'message' => api_message('error_retrieving_school_type'),
             ], 500);
         }
     }
@@ -127,7 +127,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'School type updated successfully',
+                'message' => api_message('school_type_updated_successfully'),
                 'data' => $schoolType,
             ]);
         } catch (\Exception $e) {
@@ -135,7 +135,7 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error updating school type',
+                'message' => api_message('error_updating_school_type'),
             ], 500);
         }
     }
@@ -146,7 +146,7 @@ class SchoolTypeController extends Controller
             if ($schoolType->educationalStages()->exists()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Cannot delete school type with associated educational stages',
+                    'message' => api_message('cannot_delete_school_type_with_associated_educational_stages'),
                 ], 400);
             }
 
@@ -154,14 +154,14 @@ class SchoolTypeController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'School type deleted successfully',
+                'message' => api_message('school_type_deleted_successfully'),
             ]);
         } catch (\Exception $e) {
             report($e);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error deleting school type',
+                'message' => api_message('error_deleting_school_type'),
             ], 500);
         }
     }

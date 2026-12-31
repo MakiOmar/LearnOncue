@@ -43,7 +43,7 @@ class ContentRules
                 }
                 $teacher = User::find($value);
                 if (! $teacher || ! RoleHelper::isApprovedTeacher($teacher) || ! $teacher->is_active) {
-                    $fail('The teacher must be an approved active teacher.');
+                    $fail(api_message('teacher_must_be_approved_teacher'));
                 }
             }];
         } else {

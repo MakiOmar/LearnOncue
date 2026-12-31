@@ -328,10 +328,12 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { lessonsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const lesson = ref<any>(null)
@@ -387,7 +389,7 @@ const loadLesson = async () => {
     }
   } catch (error: any) {
     console.error('Error loading lesson:', error)
-    showToast('Error loading lesson: ' + (error.response?.data?.message || error.message), 'error')
+    showToast(t('student_app.error_loading_lesson', { message: error.response?.data?.message || error.message }), 'error')
     lesson.value = null
   } finally {
     loading.value = false
@@ -447,7 +449,7 @@ const markAsComplete = async () => {
     await lessonsAPI.complete(lesson.value.id)
     lesson.value.status = 'completed'
     lessonProgress.value = 100
-    showToast('Lesson marked as complete!', 'success')
+    showToast(t('student_app.lesson_marked_complete'), 'success')
     
     // Update course lessons list
     const courseLesson = courseLessons.value.find(l => l.id === lesson.value.id)
@@ -456,7 +458,7 @@ const markAsComplete = async () => {
     }
   } catch (error: any) {
     console.error('Error marking lesson as complete:', error)
-    showToast('Error marking lesson as complete', 'error')
+    showToast(t('student_app.error_marking_lesson'), 'error')
   } finally {
     markingComplete.value = false
   }

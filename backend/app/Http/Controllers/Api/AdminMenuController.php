@@ -21,12 +21,12 @@ class AdminMenuController extends Controller
 
     public function index()
     {
-        return $this->successResponse($this->menus->listMenus(), 'Menus retrieved successfully');
+        return $this->successResponse($this->menus->listMenus(), api_message('menus_retrieved_successfully'));
     }
 
     public function show(Menu $menu)
     {
-        return $this->successResponse($this->menus->menuDetail($menu), 'Menu retrieved successfully');
+        return $this->successResponse($this->menus->menuDetail($menu), api_message('menu_retrieved_successfully'));
     }
 
     public function syncItems(Request $request, Menu $menu)
@@ -37,14 +37,13 @@ class AdminMenuController extends Controller
 
         $this->menus->syncItems($menu, $validated['items']);
 
-        return $this->successResponse($this->menus->menuDetail($menu->fresh()), 'Menu items saved successfully');
+        return $this->successResponse($this->menus->menuDetail($menu->fresh()), api_message('menu_items_saved_successfully'));
     }
 
     public function linkCheck(Menu $menu)
     {
         return $this->successResponse(
-            $this->linkCheck->checkMenu($menu),
-            'Link check completed',
+            $this->linkCheck->checkMenu($menu), api_message('link_check_completed'),
         );
     }
 
@@ -53,6 +52,6 @@ class AdminMenuController extends Controller
         $this->menus->assertCanDelete($menu);
         $menu->delete();
 
-        return $this->successResponse(null, 'Menu deleted successfully');
+        return $this->successResponse(null, api_message('menu_deleted_successfully'));
     }
 }

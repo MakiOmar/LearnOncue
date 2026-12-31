@@ -18,7 +18,7 @@ class CheckRole
         if (!$request->user()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized'
+                'message' => api_message('unauthorized')
             ], 401);
         }
 
@@ -28,7 +28,7 @@ class CheckRole
         if (!in_array($userRole, $roles, true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Access denied. Insufficient permissions.'
+                'message' => api_message('access_denied_insufficient_permissions')
             ], 403);
         }
 

@@ -22,7 +22,7 @@ class AcademicYearService
     {
         $year = $this->current();
         if ($year === null) {
-            throw new RuntimeException('Current academic year is not configured.');
+            throw new RuntimeException(api_message('current_academic_year_is_not_configured'));
         }
 
         return $year;
@@ -40,7 +40,7 @@ class AcademicYearService
     public function nextYear(string $year): string
     {
         if (! $this->isValid($year)) {
-            throw new RuntimeException('Invalid academic year.');
+            throw new RuntimeException(api_message('invalid_academic_year'));
         }
 
         $start = (int) substr($year, 0, 4);
@@ -51,7 +51,7 @@ class AcademicYearService
     public function setCurrent(string $year): void
     {
         if (! $this->isValid($year)) {
-            throw new RuntimeException('Invalid academic year.');
+            throw new RuntimeException(api_message('invalid_academic_year'));
         }
 
         SiteSetting::query()->updateOrCreate(

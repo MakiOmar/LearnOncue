@@ -81,7 +81,7 @@ class LessonController extends Controller
             $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
 
-        return $this->successResponse($lessons, 'Lessons retrieved successfully');
+        return $this->successResponse($lessons, api_message('lessons_retrieved_successfully'));
     }
 
     /**
@@ -103,7 +103,7 @@ class LessonController extends Controller
             $courseModel = Course::find($validated['course_id'] ?? null);
             if (! $courseModel || ! app(LessonAccessService::class)->canManageCourse($request->user(), $courseModel)) {
                 DB::rollBack();
-                return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+                return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
             }
             $validated['slug'] = Slug::unique(
                 \App\Support\NestedTranslations::defaultText($translations, 'title'),
@@ -135,14 +135,14 @@ class LessonController extends Controller
             }
 
             DB::commit();
-            return $this->successResponse($lesson, 'Lesson created successfully', 201);
+            return $this->successResponse($lesson, api_message('lesson_created_successfully'), 201);
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to create lesson', 500);
+            return $this->errorResponse(api_message('failed_to_create_lesson'), 500);
         }
     }
 
@@ -154,10 +154,10 @@ class LessonController extends Controller
         $user = $request->user('sanctum') ?? $request->user();
         $access = app(\App\Services\LessonAccessService::class);
         if (! $access->canManageCourse($user, $lesson->course) && ! $lesson->isPublished()) {
-            return $this->errorResponse('Lesson not found', 404);
+            return $this->errorResponse(api_message('lesson_not_found'), 404);
         }
         if (! $access->canReadLesson($user, $lesson)) {
-            return $this->errorResponse('User does not have access to this lesson', 403);
+            return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
         if ($lesson->video_provider && $lesson->video_asset_id) {
@@ -173,11 +173,11 @@ class LessonController extends Controller
         if ($forPublic && ! \App\Support\LocaleListing::courseHasLocale($lesson)) {
             $enrolled = $user && $lesson->course && $lesson->course->isEnrolledBy($user->id);
             if (! $enrolled) {
-                return $this->errorResponse('Lesson not found', 404);
+                return $this->errorResponse(api_message('lesson_not_found'), 404);
             }
         }
 
-        return $this->successResponse($lesson, 'Lesson retrieved successfully');
+        return $this->successResponse($lesson, api_message('lesson_retrieved_successfully'));
     }
 
     /**
@@ -192,7 +192,7 @@ class LessonController extends Controller
         }
         $lesson->loadMissing('course');
         if (! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
-            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
         $validated = $request->validated();
@@ -226,14 +226,14 @@ class LessonController extends Controller
             }
 
             DB::commit();
-            return $this->successResponse($lesson, 'Lesson updated successfully');
+            return $this->successResponse($lesson, api_message('lesson_updated_successfully'));
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to update lesson', 500);
+            return $this->errorResponse(api_message('failed_to_update_lesson'), 500);
         }
     }
 
@@ -249,7 +249,7 @@ class LessonController extends Controller
         }
         $lesson->loadMissing('course');
         if ($request->user()->cannot('delete', $lesson)) {
-            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
         DB::beginTransaction();
@@ -264,11 +264,11 @@ class LessonController extends Controller
             }
 
             DB::commit();
-            return $this->successResponse(null, 'Lesson deleted successfully');
+            return $this->successResponse(null, api_message('lesson_deleted_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to delete lesson', 500);
+            return $this->errorResponse(api_message('failed_to_delete_lesson'), 500);
         }
     }
 
@@ -287,7 +287,7 @@ class LessonController extends Controller
                 || $course->isPubliclyListed()
             );
             if (! $visibleCourse) {
-                return $this->errorResponse('Course not found', 404);
+                return $this->errorResponse(api_message('course_not_found'), 404);
             }
         }
 
@@ -313,7 +313,7 @@ class LessonController extends Controller
             $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
 
-        return $this->successResponse($lessons, 'Course lessons retrieved successfully');
+        return $this->successResponse($lessons, api_message('course_lessons_retrieved_successfully'));
     }
 
     /**
@@ -337,7 +337,7 @@ class LessonController extends Controller
             $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
 
-        return $this->successResponse($lessons, 'Lessons by type retrieved successfully');
+        return $this->successResponse($lessons, api_message('lessons_by_type_retrieved_successfully'));
     }
 
     /**
@@ -346,7 +346,7 @@ class LessonController extends Controller
     public function reorder(Request $request, Course $course)
     {
         if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
-            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
         $validated = $request->validate([
@@ -364,11 +364,11 @@ class LessonController extends Controller
             }
 
             DB::commit();
-            return $this->successResponse(null, 'Lessons reordered successfully');
+            return $this->successResponse(null, api_message('lessons_reordered_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to reorder lessons', 500);
+            return $this->errorResponse(api_message('failed_to_reorder_lessons'), 500);
         }
     }
 
@@ -380,7 +380,7 @@ class LessonController extends Controller
         $userId = $request->user()->id;
         $progress = $lesson->getProgressForUser($userId);
 
-        return $this->successResponse($progress, 'Lesson progress retrieved successfully');
+        return $this->successResponse($progress, api_message('lesson_progress_retrieved_successfully'));
     }
 
     /**
@@ -398,7 +398,7 @@ class LessonController extends Controller
         $lesson->loadMissing('course');
         if (! app(LessonAccessService::class)->isEnrolled($request->user(), $lesson->course)
             && ! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
-            return $this->errorResponse('User is not enrolled in this course', 403);
+            return $this->errorResponse(api_message('user_is_not_enrolled_in_this_course'), 403);
         }
 
         DB::beginTransaction();
@@ -411,11 +411,11 @@ class LessonController extends Controller
             );
 
             DB::commit();
-            return $this->successResponse(null, 'Lesson progress updated successfully');
+            return $this->successResponse(null, api_message('lesson_progress_updated_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to update lesson progress', 500);
+            return $this->errorResponse(api_message('failed_to_update_lesson_progress'), 500);
         }
     }
 
@@ -428,7 +428,7 @@ class LessonController extends Controller
         $lesson->loadMissing('course');
         if (! app(LessonAccessService::class)->isEnrolled($request->user(), $lesson->course)
             && ! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
-            return $this->errorResponse('User is not enrolled in this course', 403);
+            return $this->errorResponse(api_message('user_is_not_enrolled_in_this_course'), 403);
         }
 
         DB::beginTransaction();
@@ -436,11 +436,11 @@ class LessonController extends Controller
             $lesson->markAsCompleted($userId);
 
             DB::commit();
-            return $this->successResponse(null, 'Lesson marked as completed successfully');
+            return $this->successResponse(null, api_message('lesson_marked_as_completed_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to complete lesson', 500);
+            return $this->errorResponse(api_message('failed_to_complete_lesson'), 500);
         }
     }
 
@@ -451,17 +451,17 @@ class LessonController extends Controller
     {
         $user = $request->user('sanctum') ?? $request->user();
         if (! app(LessonAccessService::class)->canReadLesson($user, $lesson)) {
-            return $this->errorResponse('User does not have access to this lesson', 403);
+            return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
         $nextLesson = $lesson->getNextLesson();
         
         if (!$nextLesson) {
-            return $this->successResponse(null, 'No next lesson found');
+            return $this->successResponse(null, api_message('no_next_lesson_found'));
         }
 
         if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course) && ! $nextLesson->isPublished()) {
-            return $this->successResponse(null, 'No next lesson found');
+            return $this->successResponse(null, api_message('no_next_lesson_found'));
         }
 
         $nextLesson->load(['quiz:id,lesson_id,title,type']);
@@ -469,7 +469,7 @@ class LessonController extends Controller
             $nextLesson->hideBodyFields();
         }
         
-        return $this->successResponse($nextLesson, 'Next lesson retrieved successfully');
+        return $this->successResponse($nextLesson, api_message('next_lesson_retrieved_successfully'));
     }
 
     /**
@@ -479,17 +479,17 @@ class LessonController extends Controller
     {
         $user = $request->user('sanctum') ?? $request->user();
         if (! app(LessonAccessService::class)->canReadLesson($user, $lesson)) {
-            return $this->errorResponse('User does not have access to this lesson', 403);
+            return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
         $previousLesson = $lesson->getPreviousLesson();
         
         if (!$previousLesson) {
-            return $this->successResponse(null, 'No previous lesson found');
+            return $this->successResponse(null, api_message('no_previous_lesson_found'));
         }
 
         if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course) && ! $previousLesson->isPublished()) {
-            return $this->successResponse(null, 'No previous lesson found');
+            return $this->successResponse(null, api_message('no_previous_lesson_found'));
         }
 
         $previousLesson->load(['quiz:id,lesson_id,title,type']);
@@ -497,7 +497,7 @@ class LessonController extends Controller
             $previousLesson->hideBodyFields();
         }
         
-        return $this->successResponse($previousLesson, 'Previous lesson retrieved successfully');
+        return $this->successResponse($previousLesson, api_message('previous_lesson_retrieved_successfully'));
     }
 
     /**
@@ -515,11 +515,11 @@ class LessonController extends Controller
             $this->publishLessonQuizIfNeeded($lesson->fresh());
 
             DB::commit();
-            return $this->successResponse($lesson, 'Lesson force published successfully');
+            return $this->successResponse($lesson, api_message('lesson_force_published_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to force publish lesson', 500);
+            return $this->errorResponse(api_message('failed_to_force_publish_lesson'), 500);
         }
     }
 
@@ -539,11 +539,11 @@ class LessonController extends Controller
             $lesson->markAsCompleted($userId);
 
             DB::commit();
-            return $this->successResponse(null, 'Lesson force completed for user successfully');
+            return $this->successResponse(null, api_message('lesson_force_completed_for_user_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to force complete lesson', 500);
+            return $this->errorResponse(api_message('failed_to_force_complete_lesson'), 500);
         }
     }
 

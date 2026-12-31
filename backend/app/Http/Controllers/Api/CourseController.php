@@ -38,7 +38,7 @@ class CourseController extends Controller
         $user = $request->user('sanctum');
         $catalog = app(StudentCatalogService::class);
         if (RoleHelper::isStudent($user) && app(AcademicYearService::class)->current() === null) {
-            return $this->errorResponse('Current academic year is not configured.', 422);
+            return $this->errorResponse(api_message('current_academic_year_is_not_configured'), 422);
         }
         $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && $request->boolean('mine'));
         $instructorColumns = $forPublic ? 'instructor:id,name,profile_image' : 'instructor:id,name,email,profile_image';
@@ -117,7 +117,7 @@ class CourseController extends Controller
         if ($request->boolean('enrolled')) {
             $user = $request->user('sanctum') ?? $request->user();
             if (!$user) {
-                return $this->errorResponse('Authentication required to view enrolled courses', 401);
+                return $this->errorResponse(api_message('authentication_required_to_view_enrolled_courses'), 401);
             }
             $year = app(AcademicYearService::class)->current();
             $query->whereHas('enrollments', function ($q) use ($user, $year) {
@@ -156,7 +156,7 @@ class CourseController extends Controller
             });
         }
 
-        $response = $this->successResponse($courses, 'Courses retrieved successfully');
+        $response = $this->successResponse($courses, api_message('courses_retrieved_successfully'));
         if (RoleHelper::isStudent($user)) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
@@ -195,11 +195,11 @@ class CourseController extends Controller
                 $validated['instructor_id'] = $user->id;
             } elseif (empty($validated['instructor_id'])) {
                 DB::rollBack();
-                return $this->validationErrorResponse(['instructor_id' => ['The instructor id field is required.']]);
+                return $this->validationErrorResponse(['instructor_id' => [api_message('instructor_id_required')]]);
             }
 
             if (($validated['status'] ?? 'draft') === 'published' && RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
-                return $this->errorResponse('Teacher account is pending approval', 403);
+                return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
             }
 
             if ($error = $this->assertLevelMatchesStage((int) ($validated['level_id'] ?? 0), (int) ($validated['educational_stage_id'] ?? 0))) {
@@ -210,7 +210,7 @@ class CourseController extends Controller
             if (($validated['pricing_type'] ?? 'free') === 'paid' && (float) $validated['price'] <= 0) {
                 DB::rollBack();
 
-                return $this->errorResponse('Paid courses require a price greater than zero.', 422);
+                return $this->errorResponse(api_message('paid_courses_require_a_price_greater_than_zero'), 422);
             }
             $validated['checkout_methods'] = $validated['checkout_methods'] ?? 'manual';
 
@@ -256,14 +256,14 @@ class CourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, 'Course created successfully', 201);
+            return $this->successResponse($course, api_message('course_created_successfully'), 201);
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to create course', 500);
+            return $this->errorResponse(api_message('failed_to_create_course'), 500);
         }
     }
 
@@ -273,7 +273,7 @@ class CourseController extends Controller
     public function show(Request $request, Course $course)
     {
         if (! $this->canViewCourse($request, $course)) {
-            return $this->errorResponse('Course not found', 404);
+            return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
         $this->loadAndPresentCourse($request, $course);
@@ -292,7 +292,7 @@ class CourseController extends Controller
         $course = Course::where('slug', $slug)->first();
         
         if (!$course || ! $this->canViewCourse($request, $course)) {
-            return $this->errorResponse('Course not found', 404);
+            return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
         $this->loadAndPresentCourse($request, $course);
@@ -316,7 +316,7 @@ class CourseController extends Controller
             return null;
         }
 
-        return $this->errorResponse('Course not found', 404);
+        return $this->errorResponse(api_message('course_not_found'), 404);
     }
 
     private function loadAndPresentCourse(Request $request, Course $course): void
@@ -377,9 +377,23 @@ class CourseController extends Controller
 
         TranslationApiHelper::presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
 
-        $fullAccess = app(LessonAccessService::class)->hasFullAccess($request->user('sanctum') ?? $request->user(), $course);
+        $viewer = $request->user('sanctum') ?? $request->user();
+        $fullAccess = app(LessonAccessService::class)->hasFullAccess($viewer, $course);
         $course->setAttribute('has_access', $fullAccess);
         $course->lessons->each(fn ($lesson) => $lesson->setAttribute('can_access', $fullAccess || (bool) $lesson->is_preview));
+
+        $pending = null;
+        if ($viewer && RoleHelper::isStudent($viewer) && ! $fullAccess) {
+            $year = app(AcademicYearService::class)->current();
+            $pending = PaymentRequest::query()
+                ->where('user_id', $viewer->id)
+                ->where('course_id', $course->id)
+                ->when($year, fn ($query) => $query->where('academic_year', $year))
+                ->where('status', 'pending')
+                ->latest('id')
+                ->first(['id', 'status', 'payment_method', 'amount', 'created_at']);
+        }
+        $course->setAttribute('pending_payment_request', $pending);
     }
 
     /**
@@ -391,14 +405,14 @@ class CourseController extends Controller
         $include = $request->get('include', '');
 
         if (!$courseId) {
-            return $this->errorResponse('Course ID is required', 400);
+            return $this->errorResponse(api_message('course_id_is_required'), 400);
         }
 
         // Get the current course to find related courses
         $limit = max(1, min(20, (int) $request->get('limit', 5)));
         $currentCourse = Course::find($courseId);
         if (!$currentCourse || ! $this->canViewCourse($request, $currentCourse)) {
-            return $this->errorResponse('Course not found', 404);
+            return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
         $query = Course::where('id', '!=', $courseId)->publiclyListed();
@@ -426,7 +440,7 @@ class CourseController extends Controller
         $relatedCourses = TranslationApiHelper::presentCourses($relatedCourses, $request, true);
         TranslationApiHelper::presentNestedLoaded($relatedCourses, $request, true);
 
-        return $this->successResponse($relatedCourses, 'Related courses retrieved successfully');
+        return $this->successResponse($relatedCourses, api_message('related_courses_retrieved_successfully'));
     }
 
     /**
@@ -448,14 +462,14 @@ class CourseController extends Controller
             $user = $request->user();
             if (! app(LessonAccessService::class)->canManageCourse($user, $course)) {
                 DB::rollBack();
-                return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+                return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
             }
 
             if (RoleHelper::isTeacher($user)) {
                 unset($validated['instructor_id']);
                 if (($validated['status'] ?? null) === 'published' && ! $user->isApprovedTeacher()) {
                     DB::rollBack();
-                    return $this->errorResponse('Teacher account is pending approval', 403);
+                    return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
                 }
             }
 
@@ -472,14 +486,14 @@ class CourseController extends Controller
             )) {
                 DB::rollBack();
 
-                return $this->errorResponse('Stage and level cannot change while current-year enrollments or unpaid invoices exist.', 422);
+                return $this->errorResponse(api_message('stage_and_level_cannot_change_while_current_year_enrollments_or_unpaid_invoices_exist'), 422);
             }
             $pricingType = $validated['pricing_type'] ?? $course->pricing_type;
             $price = $validated['price'] ?? $course->price;
             if ($pricingType === 'paid' && (float) $price <= 0) {
                 DB::rollBack();
 
-                return $this->errorResponse('Paid courses require a price greater than zero.', 422);
+                return $this->errorResponse(api_message('paid_courses_require_a_price_greater_than_zero'), 422);
             }
             $priceChanged = array_key_exists('price', $validated) && (float) $validated['price'] !== (float) $course->price
                 || array_key_exists('sale_price', $validated) && (float) ($validated['sale_price'] ?? 0) !== (float) ($course->sale_price ?? 0);
@@ -538,14 +552,14 @@ class CourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, 'Course updated successfully');
+            return $this->successResponse($course, api_message('course_updated_successfully'));
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to update course', 500);
+            return $this->errorResponse(api_message('failed_to_update_course'), 500);
         }
     }
 
@@ -555,18 +569,18 @@ class CourseController extends Controller
     public function destroy(Request $request, Course $course)
     {
         if ($request->user()->cannot('delete', $course)) {
-            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
         DB::beginTransaction();
         try {
             $course->delete();
             DB::commit();
-            return $this->successResponse(null, 'Course deleted successfully');
+            return $this->successResponse(null, api_message('course_deleted_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to delete course', 500);
+            return $this->errorResponse(api_message('failed_to_delete_course'), 500);
         }
     }
 
@@ -583,13 +597,13 @@ class CourseController extends Controller
         $courses = Course::whereIn('id', $validated['course_ids'])->get();
 
         if ($courses->contains(fn (Course $course) => ! $access->canManageCourse($user, $course))) {
-            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
         if (in_array($action, ['feature', 'unfeature'], true) && ! RoleHelper::isAdmin($user)) {
-            return $this->errorResponse('Only admins can feature courses.', 403);
+            return $this->errorResponse(api_message('only_admins_can_feature_courses'), 403);
         }
         if ($action === 'publish' && RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
-            return $this->errorResponse('Teacher account is pending approval', 403);
+            return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
         }
 
         DB::transaction(function () use ($courses, $action) {
@@ -605,7 +619,7 @@ class CourseController extends Controller
             }
         });
 
-        return $this->successResponse(['action' => $action, 'affected_count' => $courses->count()], 'Bulk operation completed');
+        return $this->successResponse(['action' => $action, 'affected_count' => $courses->count()], api_message('bulk_operation_completed'));
     }
 
     /**
@@ -634,7 +648,7 @@ class CourseController extends Controller
         $courses = TranslationApiHelper::presentCourses($courses, $request, $forPublic);
         TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
 
-        return $this->successResponse($courses, 'Instructor courses retrieved successfully');
+        return $this->successResponse($courses, api_message('instructor_courses_retrieved_successfully'));
     }
 
     /**
@@ -668,7 +682,7 @@ class CourseController extends Controller
             return $course;
         });
 
-        return $this->successResponse($courses, 'Featured courses retrieved successfully');
+        return $this->successResponse($courses, api_message('featured_courses_retrieved_successfully'));
     }
 
     /**
@@ -677,7 +691,7 @@ class CourseController extends Controller
     public function stats(Request $request, Course $course)
     {
         if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
-            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
         $stats = [
@@ -693,7 +707,7 @@ class CourseController extends Controller
             'reviews_count' => $course->reviews_count,
         ];
 
-        return $this->successResponse($stats, 'Course statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('course_statistics_retrieved_successfully'));
     }
 
     /**
@@ -705,34 +719,34 @@ class CourseController extends Controller
         $userId = $user->id;
 
         if ($course->status !== 'published') {
-            return $this->errorResponse('Course is not available for enrollment', 422);
+            return $this->errorResponse(api_message('course_is_not_available_for_enrollment'), 422);
         }
 
         if ($course->isEnrolledBy($userId)) {
-            return $this->errorResponse('User is already enrolled in this course', 400);
+            return $this->errorResponse(api_message('user_is_already_enrolled_in_this_course'), 400);
         }
 
         if ($course->pricing_type !== 'free') {
-            return $this->errorResponse('This course requires payment approval before enrollment', 403);
+            return $this->errorResponse(api_message('this_course_requires_payment_approval_before_enrollment'), 403);
         }
 
         if (! $this->canViewCourse($request, $course)) {
-            return $this->errorResponse('Course not found', 404);
+            return $this->errorResponse(api_message('course_not_found'), 404);
         }
         if (app(AcademicYearService::class)->current() === null) {
-            return $this->errorResponse('Current academic year is not configured.', 422);
+            return $this->errorResponse(api_message('current_academic_year_is_not_configured'), 422);
         }
         if (RoleHelper::isStudent($user) && ! app(StudentCatalogService::class)->studentMatchesCourse($user, $course)) {
-            return $this->errorResponse('Course not found', 404);
+            return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
         try {
             $enrollment = app(EnrollmentService::class)->grantCurrentYear($user, $course);
 
-            return $this->successResponse($enrollment, 'User enrolled successfully', 201);
+            return $this->successResponse($enrollment, api_message('user_enrolled_successfully'), 201);
         } catch (\Exception $e) {
             report($e);
-            return $this->errorResponse('Failed to enroll user', 500);
+            return $this->errorResponse(api_message('failed_to_enroll_user'), 500);
         }
     }
 
@@ -742,7 +756,7 @@ class CourseController extends Controller
     public function enrolledUsers(Request $request, Course $course)
     {
         if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
-            return $this->errorResponse('Access denied. You can only manage your own courses.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
         $enrollments = $course->enrollments()
@@ -750,7 +764,7 @@ class CourseController extends Controller
             ->orderBy('enrolled_at', 'desc')
             ->paginate(Pagination::perPage($request));
 
-        return $this->successResponse($enrollments, 'Enrolled users retrieved successfully');
+        return $this->successResponse($enrollments, api_message('enrolled_users_retrieved_successfully'));
     }
 
     /**
@@ -767,7 +781,7 @@ class CourseController extends Controller
         $student = \App\Models\User::findOrFail($userId);
 
         if ($course->isEnrolledBy($userId)) {
-            return $this->errorResponse('User is already enrolled in this course', 400);
+            return $this->errorResponse(api_message('user_is_already_enrolled_in_this_course'), 400);
         }
 
         try {
@@ -777,10 +791,10 @@ class CourseController extends Controller
                 $validated['status'] ?? 'active'
             );
 
-            return $this->successResponse($enrollment, 'User force enrolled successfully', 201);
+            return $this->successResponse($enrollment, api_message('user_force_enrolled_successfully'), 201);
         } catch (\Exception $e) {
             report($e);
-            return $this->errorResponse('Failed to force enroll user', 500);
+            return $this->errorResponse(api_message('failed_to_force_enroll_user'), 500);
         }
     }
 
@@ -797,11 +811,11 @@ class CourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, 'Course force published successfully');
+            return $this->successResponse($course, api_message('course_force_published_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to force publish course', 500);
+            return $this->errorResponse(api_message('failed_to_force_publish_course'), 500);
         }
     }
 
@@ -821,11 +835,11 @@ class CourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, 'Course featured status updated successfully');
+            return $this->successResponse($course, api_message('course_featured_status_updated_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to update featured status', 500);
+            return $this->errorResponse(api_message('failed_to_update_featured_status'), 500);
         }
     }
 
@@ -851,7 +865,7 @@ class CourseController extends Controller
 
     private function courseDetailResponse(Request $request, Course $course)
     {
-        $response = $this->successResponse($course, 'Course retrieved successfully');
+        $response = $this->successResponse($course, api_message('course_retrieved_successfully'));
         if (RoleHelper::isStudent($request->user('sanctum') ?? $request->user())) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
@@ -866,7 +880,7 @@ class CourseController extends Controller
         }
         $level = Level::find($levelId);
         if (! $level || (int) $level->educational_stage_id !== (int) $stageId) {
-            return $this->errorResponse('Level must belong to the selected educational stage.', 422);
+            return $this->errorResponse(api_message('level_must_belong_to_the_selected_educational_stage'), 422);
         }
 
         return null;

@@ -36,7 +36,7 @@ class EducationalPathController extends Controller
         TranslationApiHelper::presentEducationalPaths($paths, $request);
         TranslationApiHelper::presentNestedLoaded($paths, $request);
 
-        return $this->successResponse($paths, 'Educational paths retrieved successfully');
+        return $this->successResponse($paths, api_message('educational_paths_retrieved_successfully'));
     }
 
     /**
@@ -102,7 +102,7 @@ class EducationalPathController extends Controller
 
         return $this->successResponse(
             $path->load(['educationalStage', 'schoolTypes', 'levels']),
-            'Educational path created successfully',
+            api_message('educational_path_created_successfully'),
             201
         );
     }
@@ -117,8 +117,7 @@ class EducationalPathController extends Controller
         TranslationApiHelper::presentNestedLoaded($educationalPath, $request);
 
         return $this->successResponse(
-            $educationalPath,
-            'Educational path retrieved successfully'
+            $educationalPath, api_message('educational_path_retrieved_successfully')
         );
     }
 
@@ -182,7 +181,7 @@ class EducationalPathController extends Controller
 
         return $this->successResponse(
             $educationalPath->load(['educationalStage', 'schoolTypes', 'levels']),
-            'Educational path updated successfully'
+            api_message('educational_path_updated_successfully')
         );
     }
 
@@ -193,11 +192,11 @@ class EducationalPathController extends Controller
     {
         // Check if path has related content
         if ($educationalPath->content()->exists()) {
-            return $this->errorResponse('Cannot delete educational path with associated content', 422);
+            return $this->errorResponse(api_message('cannot_delete_educational_path_with_associated_content'), 422);
         }
 
         $educationalPath->delete();
-        return $this->successResponse(null, 'Educational path deleted successfully');
+        return $this->successResponse(null, api_message('educational_path_deleted_successfully'));
     }
 
     /**
@@ -212,7 +211,7 @@ class EducationalPathController extends Controller
         TranslationApiHelper::presentEducationalPaths($paths, request());
         TranslationApiHelper::presentNestedLoaded($paths, request());
 
-        return $this->successResponse($paths, 'Educational paths retrieved successfully');
+        return $this->successResponse($paths, api_message('educational_paths_retrieved_successfully'));
     }
 
     /**
@@ -229,6 +228,6 @@ class EducationalPathController extends Controller
         TranslationApiHelper::presentEducationalPaths($paths, request());
         TranslationApiHelper::presentNestedLoaded($paths, request());
 
-        return $this->successResponse($paths, 'Educational paths retrieved successfully');
+        return $this->successResponse($paths, api_message('educational_paths_retrieved_successfully'));
     }
 }

@@ -28,7 +28,7 @@ class SettingsController extends Controller
             $payload['contact_email'] = $this->settings->get('contact_email');
         }
 
-        return $this->successResponse($payload, 'Settings retrieved successfully');
+        return $this->successResponse($payload, api_message('settings_retrieved_successfully'));
     }
 
     public function update(Request $request)
@@ -74,7 +74,7 @@ class SettingsController extends Controller
 
         $this->settings->setMany($validated);
 
-        return $this->successResponse($this->settings->publicSettings(true), 'Settings updated successfully');
+        return $this->successResponse($this->settings->publicSettings(true), api_message('settings_updated_successfully'));
     }
 
     /**

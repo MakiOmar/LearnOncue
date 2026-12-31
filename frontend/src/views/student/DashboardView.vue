@@ -17,8 +17,8 @@
             </div>
           </div>
           <div class="ml-4">
-            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.enrolled_subjects') }}</p>
-            <p class="text-2xl font-semibold text-secondary-900">{{ stats.subjects || 0 }}</p>
+            <p class="text-sm font-medium text-secondary-600">{{ $t('dashboard.enrolled_courses') }}</p>
+            <p class="text-2xl font-semibold text-secondary-900">{{ stats.enrollments || 0 }}</p>
           </div>
         </div>
       </div>
@@ -142,34 +142,36 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { dashboardAPI } from '@/services/api'
+import { useI18n } from 'vue-i18n'
 
 const authStore = useAuthStore()
+const { t } = useI18n()
 
 const stats = ref({
-  subjects: 0,
+  enrollments: 0,
   completed: 0,
   hours: 0,
   score: 0
 })
 
-const recentActivity = ref([
+const recentActivity = computed(() => [
   {
     id: 1,
-    message: 'Completed Mathematics Lesson 1',
-    time: '2 hours ago'
+    message: t('dashboard.completed_mathematics_lesson'),
+    time: t('dashboard.hours_ago_count', { count: 2 })
   },
   {
     id: 2,
-    message: 'Started Physics Chapter 2',
-    time: '1 day ago'
+    message: t('dashboard.started_physics_chapter'),
+    time: t('dashboard.day_ago_count', { count: 1 })
   },
   {
     id: 3,
-    message: 'Achieved 95% in Chemistry Quiz',
-    time: '2 days ago'
+    message: t('dashboard.achieved_chemistry_quiz'),
+    time: t('dashboard.days_ago_count', { count: 2 })
   }
 ])
 
@@ -184,8 +186,6 @@ const loadStats = async () => {
     stats.value = statsData || {}
   } catch (error: any) {
     console.error('Error loading stats:', error)
-    // Assuming showToast is a global function or imported elsewhere
-    // showToast('Error loading dashboard stats', 'error')
   } finally {
     loading.value = false
   }

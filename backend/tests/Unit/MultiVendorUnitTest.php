@@ -99,8 +99,9 @@ class MultiVendorUnitTest extends TestCase
     {
         $signer = app(SelfHostedPlaybackSigner::class);
         $expires = time() + 60;
-        $signature = $signer->sign(1, 'asset', $expires);
-        $this->assertTrue($signer->verify(1, 'asset', $expires, $signature));
+        $signature = $signer->sign(1, 'asset', $expires, 9);
+        $this->assertTrue($signer->verify(1, 'asset', $expires, $signature, 9));
+        $this->assertFalse($signer->verify(1, 'asset', $expires, $signature, 8));
         $this->assertFalse($signer->verify(1, 'asset', time() - 10, $signer->sign(1, 'asset', time() - 10)));
         $this->assertFalse($signer->verify(1, 'asset', $expires, 'tampered'));
     }

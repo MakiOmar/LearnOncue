@@ -17,7 +17,7 @@ export default defineNuxtRouteMiddleware((to) => {
 
   const prefixMatch = to.path.match(/^\/([a-z]{2})(\/|$)/)
   if (prefixMatch && prefixMatch[1] !== 'en') {
-    const notFoundMessage = `Page not found: ${to.path}`
+    const notFoundMessage = `${useLocale().t('errors.page_not_found_title')}: ${to.path}`
     throw createError({
       statusCode: 404,
       statusMessage: notFoundMessage,

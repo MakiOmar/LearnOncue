@@ -23,7 +23,7 @@ class PlaybackLockService
         if ($lock && ! $stale && $lock->playback_session_id !== $sessionId && ! $takeover) {
             return [
                 'ok' => false,
-                'message' => 'Playback is already active on another device.',
+                'message' => api_message('playback_is_already_active_on_another_device'),
             ];
         }
 

@@ -125,7 +125,7 @@ class PaymentFulfilmentService
         DB::transaction(function () use ($request, $reviewer) {
             $locked = PaymentRequest::query()->whereKey($request->id)->lockForUpdate()->first();
             if (! $locked || $locked->status !== 'pending') {
-                throw new \RuntimeException('Only current-year pending requests can be approved.');
+                throw new \RuntimeException(api_message('only_current_year_pending_requests_can_be_approved'));
             }
 
             $year = $this->years->requireCurrent();
@@ -134,7 +134,7 @@ class PaymentFulfilmentService
                 $locked->save();
             }
             if ($locked->academic_year !== $year) {
-                throw new \RuntimeException('This payment request is not for the current academic year.');
+                throw new \RuntimeException(api_message('this_payment_request_is_not_for_the_current_academic_year'));
             }
 
             $openPayment = Payment::query()
@@ -148,10 +148,10 @@ class PaymentFulfilmentService
             if ($openPayment) {
                 $status = $this->gateway->getStatus($openPayment);
                 if ($status->ok && $status->isPaid()) {
-                    throw new \RuntimeException('Fawry already marked this invoice paid. Review the Fawry payment instead.');
+                    throw new \RuntimeException(api_message('fawry_already_marked_this_invoice_paid_review_the_fawry_payment_instead'));
                 }
                 if (! $status->ok || ! $status->isUnpaid()) {
-                    throw new \RuntimeException('Could not confirm the open Fawry payment is unpaid.');
+                    throw new \RuntimeException(api_message('could_not_confirm_the_open_fawry_payment_is_unpaid'));
                 }
                 if (filled($openPayment->gateway_reference)) {
                     $this->gateway->cancelUnpaid($openPayment);
@@ -208,13 +208,13 @@ class PaymentFulfilmentService
         DB::transaction(function () use ($purchase, $admin) {
             $locked = CoursePurchase::query()->whereKey($purchase->id)->lockForUpdate()->first();
             if ($locked->payment_status !== 'paid_needs_review') {
-                throw new \RuntimeException('Purchase is not awaiting review.');
+                throw new \RuntimeException(api_message('purchase_is_not_awaiting_review'));
             }
 
             $student = User::query()->findOrFail($locked->user_id);
             $course = $locked->course;
             if (! $this->catalog->studentMatchesCourse($student, $course)) {
-                throw new \RuntimeException('Student level no longer matches this course.');
+                throw new \RuntimeException(api_message('student_level_no_longer_matches_this_course'));
             }
 
             $locked->update([

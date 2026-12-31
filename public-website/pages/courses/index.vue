@@ -412,17 +412,19 @@ const { t } = useLocale()
 useHead({
   title: () => t('courses.all_courses'),
   meta: [
-    { name: 'description', content: 'Browse all available courses on LearnOnCue. Find the perfect course for your educational needs.' },
+    { name: 'description', content: () => t('courses.seo_catalog') },
     { property: 'og:title', content: () => t('courses.all_courses') },
-    { property: 'og:description', content: 'Browse all available courses on LearnOnCue. Find the perfect course for your educational needs.' },
+    { property: 'og:description', content: () => t('courses.seo_catalog') },
     { property: 'og:type', content: 'website' }
   ]
 })
 
 const runtimeConfig = useRuntimeConfig()
 
+const catalogViewerKey = computed(() => (token.value ? `user-${token.value.slice(-8)}` : 'guest'))
+
 const { data: coursesData, pending: coursesPending } = await useAsyncData(
-  () => `catalog-courses-${contentLocale.value}`,
+  () => `catalog-courses-${contentLocale.value}-${catalogViewerKey.value}`,
   async () => {
     const baseURL = import.meta.server
       ? runtimeConfig.public.apiServerBase
@@ -441,7 +443,7 @@ const { data: coursesData, pending: coursesPending } = await useAsyncData(
           Accept: 'application/json',
           'Accept-Language': localeCode,
           'X-Content-Locale': localeCode,
-          ...( !import.meta.server && token.value ? { Authorization: `Bearer ${token.value}` } : {}),
+          ...( token.value ? { Authorization: `Bearer ${token.value}` } : {}),
         },
       })
       const data = envelope?.data as { data?: unknown[] } | unknown[] | undefined
@@ -457,7 +459,7 @@ const { data: coursesData, pending: coursesPending } = await useAsyncData(
       return []
     }
   },
-  { watch: [contentLocale] },
+  { watch: [contentLocale, catalogViewerKey] },
 )
 
 const courses = computed(() => coursesData.value ?? [])

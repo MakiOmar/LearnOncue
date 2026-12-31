@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="mb-8">
-      <h1 class="text-3xl font-bold text-secondary-900">My Subjects</h1>
-      <p class="mt-2 text-secondary-600">View and manage subjects you teach</p>
+      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('subjects.my_subjects') }}</h1>
+      <p class="mt-2 text-secondary-600">{{ $t('subjects.manage_taught_subjects') }}</p>
     </div>
 
     <!-- Search and Filters -->
@@ -12,7 +12,7 @@
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="Search subjects by name..."
+            :placeholder="$t('subjects.search_placeholder')"
             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             @input="debounceSearch"
           />
@@ -22,7 +22,7 @@
             v-model="stageFilter"
             class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="">All Stages</option>
+            <option value="">{{ $t('subjects.all_stages') }}</option>
             <option v-for="stage in stages" :key="stage.id" :value="stage.id">
               {{ stage.name }}
             </option>
@@ -40,14 +40,14 @@
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Loading subjects...
+            {{ $t('subjects.loading_subjects') }}
           </div>
         </div>
       </div>
       
       <div v-else-if="filteredSubjects.length === 0" class="col-span-full">
         <div class="card text-center py-8">
-          <p class="text-gray-500">No subjects found</p>
+          <p class="text-gray-500">{{ $t('subjects.no_subjects_found') }}</p>
         </div>
       </div>
       
@@ -65,7 +65,7 @@
             <button
               @click="viewContent(subject)"
               class="text-blue-600 hover:text-blue-800 p-1"
-              title="View content"
+              :title="$t('subjects.view_content')"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -75,7 +75,7 @@
             <button
               @click="viewStudents(subject)"
               class="text-green-600 hover:text-green-800 p-1"
-              title="View students"
+              :title="$t('subjects.view_students')"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
@@ -84,7 +84,7 @@
             <button
               @click="viewProgress(subject)"
               class="text-purple-600 hover:text-purple-800 p-1"
-              title="View progress"
+              :title="$t('subjects.view_progress')"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -95,40 +95,40 @@
         
         <div class="space-y-3 mb-4">
           <div class="flex justify-between text-sm">
-            <span class="text-gray-600">Code:</span>
+            <span class="text-gray-600">{{ $t('subjects.subject_code') }}:</span>
             <span class="text-gray-900 font-mono">{{ subject.code }}</span>
           </div>
           
           <div class="flex justify-between text-sm">
-            <span class="text-gray-600">Status:</span>
+            <span class="text-gray-600">{{ $t('common.status') }}:</span>
             <span
               :class="subject.is_active ? 'text-green-600' : 'text-red-600'"
               class="font-medium"
             >
-              {{ subject.is_active ? 'Active' : 'Inactive' }}
+              {{ subject.is_active ? $t('common.active') : $t('common.inactive') }}
             </span>
           </div>
           
-          <p class="text-sm text-gray-600 line-clamp-2">{{ subject.description || 'No description' }}</p>
+          <p class="text-sm text-gray-600 line-clamp-2">{{ subject.description || $t('subjects.no_description') }}</p>
         </div>
         
         <div class="border-t border-gray-200 pt-4">
           <div class="grid grid-cols-2 gap-4 text-sm">
             <div class="text-center">
               <div class="text-lg font-semibold text-primary-600">{{ subject.content_count || 0 }}</div>
-              <div class="text-gray-600">Content</div>
+              <div class="text-gray-600">{{ $t('subjects.content_count') }}</div>
             </div>
             <div class="text-center">
               <div class="text-lg font-semibold text-green-600">{{ subject.students_count || 0 }}</div>
-              <div class="text-gray-600">Students</div>
+              <div class="text-gray-600">{{ $t('subjects.students_count') }}</div>
             </div>
           </div>
         </div>
         
         <div class="mt-4 pt-4 border-t border-gray-200">
           <div class="flex justify-between text-sm text-gray-600">
-            <span>Avg Score: {{ subject.average_score || 0 }}%</span>
-            <span>Completion: {{ subject.completion_rate || 0 }}%</span>
+            <span>{{ $t('subjects.avg_score') }}: {{ subject.average_score || 0 }}%</span>
+            <span>{{ $t('subjects.completion') }}: {{ subject.completion_rate || 0 }}%</span>
           </div>
         </div>
       </div>
@@ -138,7 +138,7 @@
     <div v-if="showStudentsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div class="bg-white rounded-lg p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-lg font-semibold">Students - {{ selectedSubject?.name }}</h3>
+          <h3 class="text-lg font-semibold">{{ $t('subjects.students_for', { name: selectedSubject?.name }) }}</h3>
           <button
             @click="closeStudentsModal"
             class="text-gray-400 hover:text-gray-600"
@@ -155,7 +155,7 @@
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Loading students...
+            {{ $t('subjects.loading_students') }}
           </div>
         </div>
         
@@ -187,10 +187,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { subjectsAPI, educationalStagesAPI, usersAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const subjects = ref<any[]>([])
@@ -232,7 +234,7 @@ const loadSubjects = async () => {
     const subjectsData = response.data?.data?.data || response.data?.data || []
     subjects.value = Array.isArray(subjectsData) ? subjectsData : []
   } catch (error: any) {
-    showToast('Error loading subjects', 'error')
+    showToast(t('subjects.error_loading_subjects'), 'error')
   } finally {
     loading.value = false
   }
@@ -245,7 +247,7 @@ const loadStages = async () => {
     const stagesData = response.data?.data?.data || response.data?.data || []
     stages.value = Array.isArray(stagesData) ? stagesData : []
   } catch (error: any) {
-    showToast('Error loading educational stages', 'error')
+    showToast(t('subjects.error_loading_stages'), 'error')
   }
 }
 
@@ -256,7 +258,7 @@ const loadSubjectStudents = async (subjectId: number) => {
     const studentsData = response.data?.data?.data || response.data?.data || []
     subjectStudents.value = Array.isArray(studentsData) ? studentsData : []
   } catch (error: any) {
-    showToast('Error loading students', 'error')
+    showToast(t('subjects.error_loading_students'), 'error')
   }
 }
 
@@ -268,7 +270,7 @@ const debounceSearch = () => {
 
 const viewContent = (subject: any) => {
   // Navigate to content view with subject filter
-  showToast(`Viewing content for ${subject.name}`, 'info')
+  showToast(t('subjects.viewing_content', { name: subject.name }), 'info')
 }
 
 const viewStudents = async (subject: any) => {
@@ -280,7 +282,7 @@ const viewStudents = async (subject: any) => {
     // Load students enrolled in this subject
     await loadSubjectStudents(subject.id)
   } catch (error: any) {
-    showToast('Error loading students', 'error')
+    showToast(t('subjects.error_loading_students'), 'error')
   } finally {
     studentsLoading.value = false
   }
@@ -288,7 +290,7 @@ const viewStudents = async (subject: any) => {
 
 const viewProgress = (subject: any) => {
   // This would show overall progress for the subject
-  showToast(`Progress view for ${subject.name} coming soon`, 'info')
+  showToast(t('subjects.progress_coming_soon', { name: subject.name }), 'info')
 }
 
 const closeStudentsModal = () => {

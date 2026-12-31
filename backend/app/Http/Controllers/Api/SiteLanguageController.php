@@ -24,7 +24,7 @@ class SiteLanguageController extends Controller
             ? SiteLanguage::withCount('courses')->ordered()->get()
             : SiteLanguage::getActive();
         
-        return $this->successResponse($languages, 'Languages retrieved successfully');
+        return $this->successResponse($languages, api_message('languages_retrieved_successfully'));
     }
 
     /**
@@ -35,10 +35,10 @@ class SiteLanguageController extends Controller
         $defaultLanguage = SiteLanguage::getDefault();
         
         if (!$defaultLanguage) {
-            return $this->errorResponse('No default language found', 404);
+            return $this->errorResponse(api_message('no_default_language_found'), 404);
         }
         
-        return $this->successResponse($defaultLanguage, 'Default language retrieved successfully');
+        return $this->successResponse($defaultLanguage, api_message('default_language_retrieved_successfully'));
     }
 
     /**
@@ -48,7 +48,7 @@ class SiteLanguageController extends Controller
     {
         $rtlLanguages = SiteLanguage::getRtlLanguages();
         
-        return $this->successResponse($rtlLanguages, 'RTL languages retrieved successfully');
+        return $this->successResponse($rtlLanguages, api_message('rtl_languages_retrieved_successfully'));
     }
 
     /**
@@ -58,7 +58,7 @@ class SiteLanguageController extends Controller
     {
         $ltrLanguages = SiteLanguage::getLtrLanguages();
         
-        return $this->successResponse($ltrLanguages, 'LTR languages retrieved successfully');
+        return $this->successResponse($ltrLanguages, api_message('ltr_languages_retrieved_successfully'));
     }
 
     /**
@@ -69,10 +69,10 @@ class SiteLanguageController extends Controller
         $language = SiteLanguage::where('code', $code)->first();
         
         if (!$language) {
-            return $this->errorResponse('Language not found', 404);
+            return $this->errorResponse(api_message('language_not_found'), 404);
         }
         
-        return $this->successResponse($language, 'Language retrieved successfully');
+        return $this->successResponse($language, api_message('language_retrieved_successfully'));
     }
 
     /**
@@ -100,7 +100,7 @@ class SiteLanguageController extends Controller
             return SiteLanguage::create($validated);
         });
 
-        return $this->createdResponse($language, 'Language created successfully');
+        return $this->createdResponse($language, api_message('language_created_successfully'));
     }
 
     /**
@@ -131,7 +131,7 @@ class SiteLanguageController extends Controller
             $siteLanguage->update($validated);
         });
 
-        return $this->successResponse($siteLanguage, 'Language updated successfully');
+        return $this->successResponse($siteLanguage, api_message('language_updated_successfully'));
     }
 
     /**
@@ -145,12 +145,12 @@ class SiteLanguageController extends Controller
 
         // Check if language is in use
         if ($siteLanguage->courses()->count() > 0) {
-            return $this->errorResponse('Cannot delete language that is in use by courses', 422);
+            return $this->errorResponse(api_message('cannot_delete_language_that_is_in_use_by_courses'), 422);
         }
 
         // Don't allow deleting the last language
         if (SiteLanguage::count() <= 1) {
-            return $this->errorResponse('Cannot delete the last language', 422);
+            return $this->errorResponse(api_message('cannot_delete_the_last_language'), 422);
         }
 
         $siteLanguage->delete();

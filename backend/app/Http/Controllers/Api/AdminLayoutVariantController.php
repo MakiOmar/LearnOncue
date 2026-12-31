@@ -21,12 +21,12 @@ class AdminLayoutVariantController extends Controller
 
     public function index()
     {
-        return $this->successResponse($this->variants->regionsWithVariants(), 'Layout regions retrieved successfully');
+        return $this->successResponse($this->variants->regionsWithVariants(), api_message('layout_regions_retrieved_successfully'));
     }
 
     public function show(LayoutVariant $layoutVariant)
     {
-        return $this->successResponse($this->variants->variantDetail($layoutVariant), 'Layout variant retrieved successfully');
+        return $this->successResponse($this->variants->variantDetail($layoutVariant), api_message('layout_variant_retrieved_successfully'));
     }
 
     public function store(Request $request, LayoutRegion $layoutRegion)
@@ -36,8 +36,7 @@ class AdminLayoutVariantController extends Controller
         $variant = $this->variants->createVariant($layoutRegion, $data);
 
         return $this->successResponse(
-            $this->variants->variantDetail($variant),
-            'Layout variant created successfully',
+            $this->variants->variantDetail($variant), api_message('layout_variant_created_successfully'),
             201,
         );
     }
@@ -48,28 +47,28 @@ class AdminLayoutVariantController extends Controller
 
         $variant = $this->variants->updateVariant($layoutVariant, $data);
 
-        return $this->successResponse($this->variants->variantDetail($variant), 'Layout variant updated successfully');
+        return $this->successResponse($this->variants->variantDetail($variant), api_message('layout_variant_updated_successfully'));
     }
 
     public function activate(LayoutVariant $layoutVariant)
     {
         $this->variants->activate($layoutVariant);
 
-        return $this->successResponse($this->variants->variantDetail($layoutVariant->fresh()), 'Layout variant activated successfully');
+        return $this->successResponse($this->variants->variantDetail($layoutVariant->fresh()), api_message('layout_variant_activated_successfully'));
     }
 
     public function destroy(LayoutVariant $layoutVariant)
     {
         $this->variants->deleteVariant($layoutVariant);
 
-        return $this->successResponse(null, 'Layout variant deleted successfully');
+        return $this->successResponse(null, api_message('layout_variant_deleted_successfully'));
     }
 
     public function meta()
     {
         return $this->successResponse([
             'pages' => SitePageRegistry::options(),
-        ], 'Chrome metadata retrieved successfully');
+        ], api_message('chrome_metadata_retrieved_successfully'));
     }
 
     /**

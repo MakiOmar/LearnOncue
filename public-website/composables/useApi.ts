@@ -54,13 +54,12 @@ export const useApi = () => {
           sessionReplaced.value = true
         }
 
-        if (import.meta.client) {
+        if (import.meta.client && hadToken) {
           const route = useRoute()
           const authPaths = ['/login', '/register', '/forgot-password']
           if (!authPaths.includes(route.path)) {
             const redirect = encodeURIComponent(route.fullPath)
-            const replaced = hadToken ? '&session=replaced' : ''
-            navigateTo(`/login?redirect=${redirect}${replaced}`)
+            navigateTo(`/login?redirect=${redirect}&session=replaced`)
           }
         }
       }
@@ -72,11 +71,12 @@ export const useApi = () => {
 }
 
 const formatApiError = (error: any, fallback: string) => {
+  const { t } = useLocale()
   if (error.code === 'ECONNABORTED') {
-    return 'Request timed out. Make sure the Laravel backend is running (backend\\xampp-serve.bat).'
+    return t('errors.request_timeout')
   }
   if (error.message === 'Network Error') {
-    return 'Cannot reach the API server. Start the backend and restart the Nuxt dev server.'
+    return t('errors.network_error')
   }
   return error.response?.data?.message || error.message || fallback
 }
@@ -98,7 +98,7 @@ export const useApiCall = async <T>(
     const result = await apiCall()
     return result
   } catch (err: any) {
-    const errorMessage = formatApiError(err, 'An error occurred')
+    const errorMessage = formatApiError(err, useLocale().t('common.error'))
     
     if (error) error.value = errorMessage
     

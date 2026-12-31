@@ -29,7 +29,7 @@ class EducationalStageBelongsToSchoolType implements ValidationRule
         $educationalStage = EducationalStage::find($value);
         
         if (!$educationalStage) {
-            $fail('The selected educational stage does not exist.');
+            $fail(api_message('educational_stage_does_not_exist'));
             return;
         }
 
@@ -39,7 +39,7 @@ class EducationalStageBelongsToSchoolType implements ValidationRule
             ->exists();
 
         if (!$hasSchoolType) {
-            $fail('The selected educational stage is not available for the selected school type.');
+            $fail(api_message('educational_stage_not_available_for_school_type'));
         }
     }
 }

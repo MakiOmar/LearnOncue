@@ -34,11 +34,11 @@ class VideoController extends Controller
         $lesson->loadMissing('course');
 
         if (! $this->access->canManageCourse($user, $lesson->course)) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         if (RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
-            return $this->errorResponse('Teacher account is pending approval', 403);
+            return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
         }
 
         try {
@@ -47,7 +47,7 @@ class VideoController extends Controller
             return $this->errorResponse($e->getMessage(), 422);
         }
 
-        return $this->successResponse($provider->startUpload($user, $lesson, $validated), 'Upload started');
+        return $this->successResponse($provider->startUpload($user, $lesson, $validated), api_message('upload_started'));
     }
 
     public function storeSelfHosted(Request $request, Lesson $lesson)
@@ -60,11 +60,11 @@ class VideoController extends Controller
         $lesson->loadMissing('course');
 
         if (! $this->access->canManageCourse($user, $lesson->course)) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         if (RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
-            return $this->errorResponse('Teacher account is pending approval', 403);
+            return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
         }
 
         try {
@@ -74,20 +74,20 @@ class VideoController extends Controller
             return $this->errorResponse($e->getMessage(), 422);
         }
 
-        return $this->successResponse($stored, 'Video uploaded successfully', 201);
+        return $this->successResponse($stored, api_message('video_uploaded_successfully'), 201);
     }
 
     public function playback(Request $request, Lesson $lesson)
     {
         $user = $request->user('sanctum') ?? $request->user();
         if (! $this->access->canReadLesson($user, $lesson)) {
-            return $this->errorResponse('User does not have access to this lesson', 403);
+            return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
         if ($user && \App\Support\RoleHelper::isStudent($user)) {
             $sessionId = (string) $request->query('playback_session_id', $request->header('X-Playback-Session', ''));
             if ($sessionId !== '' && ! app(\App\Services\PlaybackLockService::class)->heartbeat($user, $sessionId)) {
-                return $this->errorResponse('Playback is already active on another device.', 409);
+                return $this->errorResponse(api_message('playback_is_already_active_on_another_device'), 409);
             }
         }
 
@@ -96,7 +96,7 @@ class VideoController extends Controller
                 'provider' => null,
                 'url' => $lesson->video_url,
                 'legacy' => true,
-            ], 'Legacy video URL');
+            ], api_message('legacy_video_url'));
         }
 
         try {
@@ -108,24 +108,41 @@ class VideoController extends Controller
         $payload = $provider->playback($lesson);
         unset($payload['api_key'], $payload['secret']);
 
-        return $this->successResponse($payload, 'Playback URL issued');
+        if (($payload['provider'] ?? null) === 'self_hosted' && $lesson->video_asset_id) {
+            $payload['url'] = $this->signer->url(
+                $lesson->id,
+                (string) $lesson->video_asset_id,
+                120,
+                (int) ($user?->id ?? 0)
+            );
+        }
+
+        return $this->successResponse($payload, api_message('playback_url_issued'));
     }
 
     public function streamSelfHosted(Request $request, Lesson $lesson, string $assetId)
     {
         $expires = (int) $request->query('expires');
         $signature = (string) $request->query('signature');
+        $userId = (int) $request->query('uid', 0);
 
-        if (! $this->signer->verify($lesson->id, $assetId, $expires, $signature)) {
-            return $this->errorResponse('Invalid or expired playback signature', 403);
+        if (! $this->signer->verify($lesson->id, $assetId, $expires, $signature, $userId)) {
+            return $this->errorResponse(api_message('invalid_or_expired_playback_signature'), 403);
+        }
+
+        if ($userId > 0 && ! \Laravel\Sanctum\PersonalAccessToken::query()
+            ->where('tokenable_id', $userId)
+            ->where('tokenable_type', \App\Models\User::class)
+            ->exists()) {
+            return $this->errorResponse(api_message('playback_session_was_replaced'), 403);
         }
 
         if ($lesson->video_asset_id !== $assetId || ! $lesson->video_url) {
-            return $this->errorResponse('Video not found', 404);
+            return $this->errorResponse(api_message('video_not_found'), 404);
         }
 
         if (! Storage::disk('lesson_videos')->exists($lesson->video_url)) {
-            return $this->errorResponse('Video not found', 404);
+            return $this->errorResponse(api_message('video_not_found'), 404);
         }
 
         return Storage::disk('lesson_videos')->response($lesson->video_url);

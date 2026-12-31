@@ -9,8 +9,10 @@ trait ApiResponse
     /**
      * Success response
      */
-    protected function successResponse($data = null, string $message = 'Success', int $code = 200): JsonResponse
+    protected function successResponse($data = null, string $message = '', int $code = 200): JsonResponse
     {
+        $message = $message !== '' ? $message : api_message('success');
+
         return response()->json([
             'success' => true,
             'message' => $message,
@@ -21,8 +23,9 @@ trait ApiResponse
     /**
      * Error response
      */
-    protected function errorResponse(string $message = 'Error', int $code = 400, $errors = null): JsonResponse
+    protected function errorResponse(string $message = '', int $code = 400, $errors = null): JsonResponse
     {
+        $message = $message !== '' ? $message : api_message('error');
         $response = [
             'success' => false,
             'message' => $message,
@@ -38,41 +41,41 @@ trait ApiResponse
     /**
      * Validation error response
      */
-    protected function validationErrorResponse($errors, string $message = 'Validation failed'): JsonResponse
+    protected function validationErrorResponse($errors, string $message = ''): JsonResponse
     {
-        return $this->errorResponse($message, 422, $errors);
+        return $this->errorResponse($message !== '' ? $message : api_message('validation_failed'), 422, $errors);
     }
 
     /**
      * Not found response
      */
-    protected function notFoundResponse(string $message = 'Resource not found'): JsonResponse
+    protected function notFoundResponse(string $message = ''): JsonResponse
     {
-        return $this->errorResponse($message, 404);
+        return $this->errorResponse($message !== '' ? $message : api_message('resource_not_found'), 404);
     }
 
     /**
      * Unauthorized response
      */
-    protected function unauthorizedResponse(string $message = 'Unauthorized'): JsonResponse
+    protected function unauthorizedResponse(string $message = ''): JsonResponse
     {
-        return $this->errorResponse($message, 401);
+        return $this->errorResponse($message !== '' ? $message : api_message('unauthorized'), 401);
     }
 
     /**
      * Forbidden response
      */
-    protected function forbiddenResponse(string $message = 'Forbidden'): JsonResponse
+    protected function forbiddenResponse(string $message = ''): JsonResponse
     {
-        return $this->errorResponse($message, 403);
+        return $this->errorResponse($message !== '' ? $message : api_message('forbidden'), 403);
     }
 
     /**
      * Created response
      */
-    protected function createdResponse($data = null, string $message = 'Resource created successfully'): JsonResponse
+    protected function createdResponse($data = null, string $message = ''): JsonResponse
     {
-        return $this->successResponse($data, $message, 201);
+        return $this->successResponse($data, $message !== '' ? $message : api_message('resource_created_successfully'), 201);
     }
 
     /**

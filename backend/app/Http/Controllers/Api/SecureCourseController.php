@@ -61,7 +61,7 @@ class SecureCourseController extends Controller
         $perPage = Pagination::perPage($request);
         $courses = $query->paginate($perPage);
 
-        return $this->successResponse($courses, 'Courses retrieved successfully');
+        return $this->successResponse($courses, api_message('courses_retrieved_successfully'));
     }
 
     /**
@@ -107,7 +107,7 @@ class SecureCourseController extends Controller
         // Security check: Only admin can assign other instructors
         $user = $request->user();
         if (!$user->is_admin && $validated['instructor_id'] !== $user->id) {
-            return $this->errorResponse('You can only create courses for yourself', 403);
+            return $this->errorResponse(api_message('you_can_only_create_courses_for_yourself'), 403);
         }
 
         // Security check: Only admin can create featured courses
@@ -145,11 +145,11 @@ class SecureCourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, 'Course created successfully', 201);
+            return $this->successResponse($course, api_message('course_created_successfully'), 201);
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to create course', 500);
+            return $this->errorResponse(api_message('failed_to_create_course'), 500);
         }
     }
 
@@ -162,7 +162,7 @@ class SecureCourseController extends Controller
         
         // Check access permissions
         if (!$this->canAccessCourse($course, $user)) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         $course->load([
@@ -192,7 +192,7 @@ class SecureCourseController extends Controller
             }
         ]);
 
-        return $this->successResponse($course, 'Course retrieved successfully');
+        return $this->successResponse($course, api_message('course_retrieved_successfully'));
     }
 
     /**
@@ -204,7 +204,7 @@ class SecureCourseController extends Controller
         
         // Check ownership
         if (!$user->is_admin && $course->instructor_id !== $user->id) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         $validated = $request->validate([
@@ -245,7 +245,7 @@ class SecureCourseController extends Controller
 
         // Security checks
         if (isset($validated['instructor_id']) && !$user->is_admin && $validated['instructor_id'] !== $user->id) {
-            return $this->errorResponse('You can only assign yourself as instructor', 403);
+            return $this->errorResponse(api_message('you_can_only_assign_yourself_as_instructor'), 403);
         }
 
         if (isset($validated['is_featured']) && $validated['is_featured'] && !$user->is_admin) {
@@ -255,7 +255,7 @@ class SecureCourseController extends Controller
         // Prevent changing published courses to draft if they have enrollments
         if (isset($validated['status']) && $validated['status'] === 'draft' && 
             $course->status === 'published' && $course->enrollments()->count() > 0) {
-            return $this->errorResponse('Cannot change published course to draft when it has enrollments', 422);
+            return $this->errorResponse(api_message('cannot_change_published_course_to_draft_when_it_has_enrollments'), 422);
         }
 
         DB::beginTransaction();
@@ -295,11 +295,11 @@ class SecureCourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, 'Course updated successfully');
+            return $this->successResponse($course, api_message('course_updated_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to update course', 500);
+            return $this->errorResponse(api_message('failed_to_update_course'), 500);
         }
     }
 
@@ -312,23 +312,23 @@ class SecureCourseController extends Controller
         
         // Check ownership
         if (!$user->is_admin && $course->instructor_id !== $user->id) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         // Safety check: Prevent deletion of courses with enrollments
         if ($course->enrollments()->count() > 0) {
-            return $this->errorResponse('Cannot delete course with active enrollments. Archive it instead.', 422);
+            return $this->errorResponse(api_message('cannot_delete_course_with_active_enrollments_archive_it_instead'), 422);
         }
 
         DB::beginTransaction();
         try {
             $course->delete();
             DB::commit();
-            return $this->successResponse(null, 'Course deleted successfully');
+            return $this->successResponse(null, api_message('course_deleted_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to delete course', 500);
+            return $this->errorResponse(api_message('failed_to_delete_course'), 500);
         }
     }
 

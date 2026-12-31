@@ -60,6 +60,8 @@
               <div v-show="showUserMenu" class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 z-50 border border-slate-100">
                 <NuxtLink :to="localePath('/profile')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.profile') }}</NuxtLink>
                 <NuxtLink v-if="isStudent" :to="localePath('/student')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('navigation.student_panel') }}</NuxtLink>
+                <NuxtLink v-if="isStudent" :to="localePath('/payment-requests')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('payments.requests_title') }}</NuxtLink>
+                <NuxtLink v-if="isStudent" :to="localePath('/purchases')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('payments.purchases_title') }}</NuxtLink>
                 <a v-if="isTeacher || isAdmin" href="/dashboard" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ isAdmin ? $t('navigation.admin_panel') : $t('navigation.teacher_panel') }}</a>
                 <hr class="my-1">
                 <button @click="handleLogout" class="block w-full text-start px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">{{ $t('auth.logout') }}</button>
@@ -117,6 +119,8 @@
         <template v-else>
           <NuxtLink :to="localePath('/profile')" :class="drawerLinkClass" @click="showMobileMenu = false">{{ $t('navigation.profile') }}</NuxtLink>
           <NuxtLink v-if="isStudent" :to="localePath('/student')" :class="drawerLinkClass" @click="showMobileMenu = false">{{ $t('navigation.student_panel') }}</NuxtLink>
+          <NuxtLink v-if="isStudent" :to="localePath('/payment-requests')" :class="drawerLinkClass" @click="showMobileMenu = false">{{ $t('payments.requests_title') }}</NuxtLink>
+          <NuxtLink v-if="isStudent" :to="localePath('/purchases')" :class="drawerLinkClass" @click="showMobileMenu = false">{{ $t('payments.purchases_title') }}</NuxtLink>
           <a v-if="isTeacher || isAdmin" href="/dashboard" :class="drawerLinkClass">{{ isAdmin ? $t('navigation.admin_panel') : $t('navigation.teacher_panel') }}</a>
           <button type="button" :class="drawerLinkClass" class="w-full text-start" @click="handleLogout">{{ $t('auth.logout') }}</button>
         </template>

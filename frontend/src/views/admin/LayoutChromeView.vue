@@ -158,20 +158,20 @@ const activate = async (id: number) => {
     await chromeAPI.activateVariant(id)
     await loadRegions()
   } catch (error) {
-    showToast(apiErrorMessage(error, 'Activate failed'), 'error')
+    showToast(apiErrorMessage(error, t('chrome.activate_failed')), 'error')
   }
 }
 
 const createVariant = async () => {
   if (!region.value) return
-  const name = window.prompt(t('chrome.variant_name') || 'Name')
+  const name = window.prompt(t('chrome.variant_name'))
   if (!name) return
   try {
     const response = await chromeAPI.createVariant(region.value.id, { name, sort_order: (region.value.variants?.length || 0) + 1, config: {}, translations: blankTranslations() })
     await openVariant(response.data.data.id)
     await loadRegions()
   } catch (error) {
-    showToast(apiErrorMessage(error, 'Create failed'), 'error')
+    showToast(apiErrorMessage(error, t('chrome.create_failed')), 'error')
   }
 }
 

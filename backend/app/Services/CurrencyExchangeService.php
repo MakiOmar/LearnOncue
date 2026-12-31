@@ -19,17 +19,17 @@ class CurrencyExchangeService
         $settings = CurrencySetting::getSettings();
         
         if (!$settings->multi_currency_enabled || !$settings->api_provider) {
-            return ['success' => false, 'message' => 'API provider not configured'];
+            return ['success' => false, 'message' => api_message('api_provider_not_configured')];
         }
 
         if (!$force && !$this->shouldUpdateRates()) {
-            return ['success' => false, 'message' => 'Rates are up to date'];
+            return ['success' => false, 'message' => api_message('rates_are_up_to_date')];
         }
 
         try {
             $baseCurrency = Currency::getBase();
             if (!$baseCurrency) {
-                return ['success' => false, 'message' => 'No base currency configured'];
+                return ['success' => false, 'message' => api_message('no_base_currency_configured')];
             }
 
             $currencies = Currency::active()->get();
@@ -49,7 +49,7 @@ class CurrencyExchangeService
                         $updatedRates++;
                     }
                 } catch (\Exception $e) {
-                    $errors[] = "Failed to update rate for {$currency->code}: " . $e->getMessage();
+                    $errors[] = api_message('failed_to_update_rate_for', ['code' => $currency->code, 'error' => $e->getMessage()]);
                     Log::error("Currency rate update failed for {$currency->code}", [
                         'error' => $e->getMessage(),
                         'currency' => $currency->code
@@ -61,7 +61,7 @@ class CurrencyExchangeService
 
             return [
                 'success' => true,
-                'message' => "Updated {$updatedRates} exchange rates",
+                'message' => api_message('updated_exchange_rates_count', ['count' => $updatedRates]),
                 'updated_rates' => $updatedRates,
                 'errors' => $errors
             ];
@@ -72,7 +72,7 @@ class CurrencyExchangeService
                 'provider' => $settings->api_provider
             ]);
 
-            return ['success' => false, 'message' => 'Failed to update exchange rates: ' . $e->getMessage()];
+            return ['success' => false, 'message' => api_message('failed_to_update_exchange_rates')];
         }
     }
 
@@ -91,7 +91,7 @@ class CurrencyExchangeService
             case 'currencylayer':
                 return $this->fetchFromCurrencyLayer($fromCurrency, $toCurrency);
             default:
-                throw new \Exception("Unsupported API provider: {$settings->api_provider}");
+                throw new \Exception(api_message('unsupported_api_provider', ['provider' => $settings->api_provider]));
         }
     }
 
@@ -257,7 +257,7 @@ class CurrencyExchangeService
         $settings = CurrencySetting::getSettings();
         
         if (!$settings->api_provider || !$settings->api_key) {
-            return ['success' => false, 'message' => 'API provider or key not configured'];
+            return ['success' => false, 'message' => api_message('api_provider_or_key_not_configured')];
         }
 
         try {
@@ -267,14 +267,14 @@ class CurrencyExchangeService
             if ($rate !== null) {
                 return [
                     'success' => true,
-                    'message' => 'API connection successful',
+                    'message' => api_message('api_connection_successful'),
                     'test_rate' => $rate
                 ];
             } else {
-                return ['success' => false, 'message' => 'API returned null rate'];
+                return ['success' => false, 'message' => api_message('api_returned_null_rate')];
             }
         } catch (\Exception $e) {
-            return ['success' => false, 'message' => 'API connection failed: ' . $e->getMessage()];
+            return ['success' => false, 'message' => api_message('api_connection_failed')];
         }
     }
 

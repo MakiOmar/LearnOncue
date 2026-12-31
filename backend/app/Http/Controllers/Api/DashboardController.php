@@ -78,12 +78,12 @@ class DashboardController extends Controller
             $stats += $this->trends((int) $request->input('period'));
         }
 
-        return $this->successResponse($stats, 'Dashboard statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('dashboard_statistics_retrieved_successfully'));
     }
 
     public function queueCounts(QuizGradingService $grading)
     {
-        return $this->successResponse($this->counts($grading), 'Queue counts retrieved successfully');
+        return $this->successResponse($this->counts($grading), api_message('queue_counts_retrieved_successfully'));
     }
 
     private function counts(QuizGradingService $grading): array
@@ -177,7 +177,7 @@ class DashboardController extends Controller
             ),
         ];
 
-        return $this->successResponse($stats, 'Teacher dashboard statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('teacher_dashboard_statistics_retrieved_successfully'));
     }
 
     /**
@@ -209,7 +209,7 @@ class DashboardController extends Controller
             ),
         ];
 
-        return $this->successResponse($stats, 'Student dashboard statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('student_dashboard_statistics_retrieved_successfully'));
     }
 
     /**
@@ -233,7 +233,7 @@ class DashboardController extends Controller
             ],
         ];
 
-        return $this->successResponse($stats, 'Content statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('content_statistics_retrieved_successfully'));
     }
 
     /**
@@ -252,6 +252,6 @@ class DashboardController extends Controller
             'recent_registrations' => User::latest()->take(10)->get(['id', 'name', 'email', 'role', 'created_at']),
         ];
 
-        return $this->successResponse($stats, 'User statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('user_statistics_retrieved_successfully'));
     }
 } 

@@ -296,10 +296,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { coursesAPI, lessonsAPI, quizzesAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const course = ref<any>(null)
@@ -322,7 +324,7 @@ const loadCourse = async () => {
     course.value = response.data?.data || response.data
   } catch (error: any) {
     console.error('Error loading course:', error)
-    showToast('Error loading course: ' + (error.response?.data?.message || error.message), 'error')
+    showToast(t('student_app.error_loading_course', { message: error.response?.data?.message || error.message }), 'error')
     course.value = null
   } finally {
     loading.value = false
@@ -337,7 +339,7 @@ const loadLessons = async () => {
     lessons.value = response.data?.data?.data || response.data?.data || []
   } catch (error: any) {
     console.error('Error loading lessons:', error)
-    showToast('Error loading lessons', 'error')
+    showToast(t('lessons.error_loading'), 'error')
     lessons.value = []
   } finally {
     lessonsLoading.value = false
@@ -351,13 +353,13 @@ const loadQuizzes = async () => {
     quizzes.value = response.data?.data?.data || response.data?.data || []
   } catch (error: any) {
     console.error('Error loading quizzes:', error)
-    showToast('Error loading quizzes', 'error')
+    showToast(t('student_app.error_loading_quizzes'), 'error')
     quizzes.value = []
   }
 }
 
 const formatDate = (dateString: string) => {
-  if (!dateString) return 'N/A'
+  if (!dateString) return t('student_app.not_available')
   return new Date(dateString).toLocaleDateString()
 }
 
@@ -382,11 +384,11 @@ const getLessonStatusClass = (status: string) => {
 
 const getLessonButtonText = (status: string) => {
   switch (status) {
-    case 'completed': return 'Review'
-    case 'in_progress': return 'Continue'
-    case 'not_started': return 'Start'
-    case 'locked': return 'Locked'
-    default: return 'Start'
+    case 'completed': return t('student_app.review')
+    case 'in_progress': return t('student_app.continue')
+    case 'not_started': return t('student_app.start')
+    case 'locked': return t('student_app.locked')
+    default: return t('student_app.start')
   }
 }
 
@@ -400,7 +402,7 @@ const startCourse = () => {
 
 const startLesson = (lesson: any) => {
   if (lesson.status === 'locked') {
-    showToast('This lesson is locked. Complete previous lessons first.', 'warning')
+    showToast(t('student_app.lesson_locked'), 'warning')
     return
   }
   router.push(`/student/lessons/${lesson.id}`)
@@ -411,7 +413,7 @@ const startQuiz = (quiz: any) => {
 }
 
 const viewCertificate = () => {
-  showToast('Certificate functionality coming soon!', 'info')
+  showToast(t('student_app.certificate_coming_soon'), 'info')
 }
 
 // Lifecycle

@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="mb-8">
-      <h1 class="text-3xl font-bold text-secondary-900">My Students</h1>
-      <p class="mt-2 text-secondary-600">Manage and track your students' progress</p>
+      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('students.my_students') }}</h1>
+      <p class="mt-2 text-secondary-600">{{ $t('students.manage_students') }}</p>
     </div>
 
     <!-- Search and Filters -->
@@ -12,7 +12,7 @@
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="Search students by name or email..."
+            :placeholder="$t('students.search_placeholder')"
             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             @input="debounceSearch"
           />
@@ -22,7 +22,7 @@
             v-model="stageFilter"
             class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="">All Stages</option>
+            <option value="">{{ $t('students.all_stages') }}</option>
             <option v-for="stage in stages" :key="stage.id" :value="stage.id">
               {{ stage.name }}
             </option>
@@ -31,7 +31,7 @@
             v-model="subjectFilter"
             class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="">All Subjects</option>
+            <option value="">{{ $t('students.all_subjects') }}</option>
             <option v-for="subject in subjects" :key="subject.id" :value="subject.id">
               {{ subject.name }}
             </option>
@@ -49,14 +49,14 @@
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Loading students...
+            {{ $t('students.loading_students') }}
           </div>
         </div>
       </div>
       
       <div v-else-if="filteredStudents.length === 0" class="col-span-full">
         <div class="card text-center py-8">
-          <p class="text-gray-500">No students found</p>
+          <p class="text-gray-500">{{ $t('students.no_students_found') }}</p>
         </div>
       </div>
       
@@ -79,7 +79,7 @@
             <button
               @click="viewProgress(student)"
               class="text-green-600 hover:text-green-800 p-1"
-              title="View progress"
+              :title="$t('students.view_progress')"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -88,7 +88,7 @@
             <button
               @click="sendMessage(student)"
               class="text-blue-600 hover:text-blue-800 p-1"
-              title="Send message"
+              :title="$t('students.send_message')"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
@@ -99,17 +99,17 @@
         
         <div class="space-y-3">
           <div class="flex justify-between text-sm">
-            <span class="text-gray-600">Stage:</span>
-            <span class="text-gray-900 font-medium">{{ getLocalizedEducationalStageName(student.educational_stage) || 'Not assigned' }}</span>
+            <span class="text-gray-600">{{ $t('students.stage') }}:</span>
+            <span class="text-gray-900 font-medium">{{ getLocalizedEducationalStageName(student.educational_stage) || $t('users.not_assigned') }}</span>
           </div>
           
           <div class="flex justify-between text-sm">
-            <span class="text-gray-600">Status:</span>
+            <span class="text-gray-600">{{ $t('common.status') }}:</span>
             <span
               :class="student.email_verified_at ? 'text-green-600' : 'text-yellow-600'"
               class="font-medium"
             >
-              {{ student.email_verified_at ? 'Active' : 'Pending' }}
+              {{ student.email_verified_at ? $t('common.active') : $t('common.pending') }}
             </span>
           </div>
         </div>
@@ -118,19 +118,19 @@
           <div class="grid grid-cols-2 gap-4 text-sm">
             <div class="text-center">
               <div class="text-lg font-semibold text-primary-600">{{ student.completed_content_count || 0 }}</div>
-              <div class="text-gray-600">Completed</div>
+              <div class="text-gray-600">{{ $t('students.completed') }}</div>
             </div>
             <div class="text-center">
               <div class="text-lg font-semibold text-green-600">{{ student.average_score || 0 }}%</div>
-              <div class="text-gray-600">Average Score</div>
+              <div class="text-gray-600">{{ $t('students.average_score') }}</div>
             </div>
           </div>
         </div>
         
         <div class="mt-4">
           <div class="flex justify-between items-center text-sm text-gray-600">
-            <span>Last Active: {{ formatDate(student.last_login_at || student.created_at) }}</span>
-            <span>Joined: {{ formatDate(student.created_at) }}</span>
+            <span>{{ $t('students.last_active') }}: {{ formatDate(student.last_login_at || student.created_at) }}</span>
+            <span>{{ $t('students.joined') }}: {{ formatDate(student.created_at) }}</span>
           </div>
         </div>
       </div>
@@ -140,7 +140,7 @@
     <div v-if="showProgressModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div class="bg-white rounded-lg p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-lg font-semibold">Student Progress - {{ selectedStudent?.name }}</h3>
+          <h3 class="text-lg font-semibold">{{ $t('students.progress_for', { name: selectedStudent?.name }) }}</h3>
           <button
             @click="closeProgressModal"
             class="text-gray-400 hover:text-gray-600"
@@ -157,33 +157,33 @@
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Loading progress...
+            {{ $t('students.loading_progress') }}
           </div>
         </div>
         
         <div v-else class="space-y-6">
           <!-- Overall Progress -->
           <div class="card">
-            <h4 class="font-semibold mb-3">Overall Progress</h4>
+            <h4 class="font-semibold mb-3">{{ $t('students.overall_progress') }}</h4>
             <div class="grid grid-cols-3 gap-4 text-center">
               <div>
                 <div class="text-2xl font-bold text-primary-600">{{ overallProgress.total_content || 0 }}</div>
-                <div class="text-sm text-gray-600">Total Content</div>
+                <div class="text-sm text-gray-600">{{ $t('students.total_content') }}</div>
               </div>
               <div>
                 <div class="text-2xl font-bold text-green-600">{{ overallProgress.completed_content || 0 }}</div>
-                <div class="text-sm text-gray-600">Completed</div>
+                <div class="text-sm text-gray-600">{{ $t('students.completed') }}</div>
               </div>
               <div>
                 <div class="text-2xl font-bold text-blue-600">{{ overallProgress.average_score || 0 }}%</div>
-                <div class="text-sm text-gray-600">Average Score</div>
+                <div class="text-sm text-gray-600">{{ $t('students.average_score') }}</div>
               </div>
             </div>
           </div>
           
           <!-- Subject Progress -->
           <div class="card">
-            <h4 class="font-semibold mb-3">Subject Progress</h4>
+            <h4 class="font-semibold mb-3">{{ $t('students.subject_progress') }}</h4>
             <div class="space-y-3">
               <div
                 v-for="subject in subjectProgress"
@@ -192,11 +192,11 @@
               >
                 <div>
                   <div class="font-medium">{{ subject.name }}</div>
-                  <div class="text-sm text-gray-600">{{ subject.completed_content || 0 }} / {{ subject.total_content || 0 }} completed</div>
+                  <div class="text-sm text-gray-600">{{ $t('students.completed_of', { completed: subject.completed_content || 0, total: subject.total_content || 0 }) }}</div>
                 </div>
                 <div class="text-right">
                   <div class="font-semibold text-green-600">{{ subject.average_score || 0 }}%</div>
-                  <div class="text-sm text-gray-600">Average</div>
+                  <div class="text-sm text-gray-600">{{ $t('students.average') }}</div>
                 </div>
               </div>
             </div>
@@ -204,7 +204,7 @@
           
           <!-- Recent Activity -->
           <div class="card">
-            <h4 class="font-semibold mb-3">Recent Activity</h4>
+            <h4 class="font-semibold mb-3">{{ $t('students.recent_activity') }}</h4>
             <div class="space-y-2">
               <div
                 v-for="activity in recentActivity"
@@ -233,11 +233,13 @@
 <script setup lang="ts">
 import { formatDate } from '@/utils/format'
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { usersAPI, educationalStagesAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { getLocalizedEducationalStageName } from '@/utils/educationalStageUtils'
 
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const students = ref<any[]>([])
@@ -286,7 +288,7 @@ const loadStudents = async () => {
     const studentsData = response.data?.data?.data || response.data?.data || []
     students.value = Array.isArray(studentsData) ? studentsData : []
   } catch (error: any) {
-    showToast('Error loading students', 'error')
+    showToast(t('students.error_loading_students'), 'error')
   } finally {
     loading.value = false
   }
@@ -299,7 +301,7 @@ const loadStages = async () => {
     const stagesData = response.data?.data?.data || response.data?.data || []
     stages.value = Array.isArray(stagesData) ? stagesData : []
   } catch (error: any) {
-    showToast('Error loading educational stages', 'error')
+    showToast(t('subjects.error_loading_stages'), 'error')
   }
 }
 
@@ -310,7 +312,7 @@ const loadSubjects = async () => {
     const subjectsData = response.data?.data?.data || response.data?.data || []
     subjects.value = Array.isArray(subjectsData) ? subjectsData : []
   } catch (error: any) {
-    showToast('Error loading subjects', 'error')
+    showToast(t('subjects.error_loading_subjects'), 'error')
   }
 }
 
@@ -350,7 +352,7 @@ const viewProgress = async (student: any) => {
       { id: 3, content_title: 'Grammar Review', subject_name: 'English', score: 92, completed_at: new Date(Date.now() - 172800000).toISOString() }
     ]
   } catch (error: any) {
-    showToast('Error loading student progress', 'error')
+    showToast(t('students.error_loading_progress'), 'error')
   } finally {
     progressLoading.value = false
   }
@@ -358,7 +360,7 @@ const viewProgress = async (student: any) => {
 
 const sendMessage = (student: any) => {
   // This would open a messaging interface
-  showToast(`Messaging feature for ${student.name} coming soon`, 'info')
+  showToast(t('students.messaging_coming_soon', { name: student.name }), 'info')
 }
 
 const closeProgressModal = () => {

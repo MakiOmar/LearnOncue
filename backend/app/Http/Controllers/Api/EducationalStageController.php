@@ -34,7 +34,7 @@ class EducationalStageController extends Controller
         TranslationApiHelper::presentEducationalStages($stages, $request);
         TranslationApiHelper::presentNestedLoaded($stages, $request);
 
-        return $this->successResponse($stages, 'Educational stages retrieved successfully');
+        return $this->successResponse($stages, api_message('educational_stages_retrieved_successfully'));
     }
 
     /**
@@ -97,7 +97,7 @@ class EducationalStageController extends Controller
             $stage->schoolTypes()->attach($schoolTypeData);
         }
 
-        return $this->successResponse($stage->load('schoolTypes'), 'Educational stage created successfully', 201);
+        return $this->successResponse($stage->load('schoolTypes'), api_message('educational_stage_created_successfully'), 201);
     }
 
     /**
@@ -110,8 +110,7 @@ class EducationalStageController extends Controller
         TranslationApiHelper::presentNestedLoaded($educationalStage, $request);
 
         return $this->successResponse(
-            $educationalStage,
-            'Educational stage retrieved successfully'
+            $educationalStage, api_message('educational_stage_retrieved_successfully')
         );
     }
 
@@ -164,8 +163,7 @@ class EducationalStageController extends Controller
         }
 
         return $this->successResponse(
-            $educationalStage->load('schoolTypes'),
-            'Educational stage updated successfully'
+            $educationalStage->load('schoolTypes'), api_message('educational_stage_updated_successfully')
         );
     }
 
@@ -185,7 +183,7 @@ class EducationalStageController extends Controller
             $contentCount = $educationalStage->content()->count();
             if ($contentCount > 0) {
                 $educationalStage->content()->delete();
-                $deletedCounts[] = "{$contentCount} content items";
+                $deletedCounts[] = api_message('educational_stage_deleted_content_items', ['count' => $contentCount]);
             }
 
             // 2. Delete related subjects (and their associated data)
@@ -193,35 +191,35 @@ class EducationalStageController extends Controller
             if ($subjectsCount > 0) {
                 // Delete subjects (this will cascade to related data if foreign key constraints are set up)
                 $educationalStage->subjects()->delete();
-                $deletedCounts[] = "{$subjectsCount} subjects";
+                $deletedCounts[] = api_message('educational_stage_deleted_subjects', ['count' => $subjectsCount]);
             }
 
             // 3. Delete user educational stage associations
             $userStageCount = $educationalStage->userEducationalStages()->count();
             if ($userStageCount > 0) {
                 $educationalStage->userEducationalStages()->delete();
-                $deletedCounts[] = "{$userStageCount} user-stage associations";
+                $deletedCounts[] = api_message('educational_stage_deleted_user_stage_associations', ['count' => $userStageCount]);
             }
 
             // 4. Delete educational paths
             $pathsCount = $educationalStage->educationalPaths()->count();
             if ($pathsCount > 0) {
                 $educationalStage->educationalPaths()->delete();
-                $deletedCounts[] = "{$pathsCount} educational paths";
+                $deletedCounts[] = api_message('educational_stage_deleted_paths', ['count' => $pathsCount]);
             }
 
             // 5. Delete semesters
             $semestersCount = $educationalStage->semesters()->count();
             if ($semestersCount > 0) {
                 $educationalStage->semesters()->delete();
-                $deletedCounts[] = "{$semestersCount} semesters";
+                $deletedCounts[] = api_message('educational_stage_deleted_semesters', ['count' => $semestersCount]);
             }
 
             // 6. Update users that reference this stage (set to null)
             $usersCount = $educationalStage->users()->count();
             if ($usersCount > 0) {
                 $educationalStage->users()->update(['educational_stage_id' => null]);
-                $deletedCounts[] = "updated {$usersCount} users";
+                $deletedCounts[] = api_message('educational_stage_deleted_updated_users', ['count' => $usersCount]);
             }
 
             // 7. Finally, delete the educational stage itself
@@ -231,9 +229,9 @@ class EducationalStageController extends Controller
             \DB::commit();
 
             // Prepare success message
-            $message = "Educational stage '{$stageName}' deleted successfully";
+            $message = api_message('educational_stage_named_deleted_successfully', ['name' => $stageName]);
             if (!empty($deletedCounts)) {
-                $message .= ". Also deleted: " . implode(', ', $deletedCounts);
+                $message .= ' '.api_message('educational_stage_also_deleted', ['items' => implode(', ', $deletedCounts)]);
             }
 
             return $this->successResponse(
@@ -250,7 +248,7 @@ class EducationalStageController extends Controller
             report($e);
             
             return $this->errorResponse(
-                'Failed to delete educational stage',
+                api_message('failed_to_delete_educational_stage'),
                 500
             );
         }
@@ -276,6 +274,6 @@ class EducationalStageController extends Controller
         $stages = $stageQuery->get();
         TranslationApiHelper::presentEducationalStages($stages, request());
 
-        return $this->successResponse($stages, 'Educational stages retrieved successfully');
+        return $this->successResponse($stages, api_message('educational_stages_retrieved_successfully'));
     }
 } 

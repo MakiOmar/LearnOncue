@@ -40,7 +40,7 @@ class SvgSanitizer
     public static function sanitize(string $svg): string
     {
         if (trim($svg) === '' || preg_match('/<!ENTITY/i', $svg)) {
-            throw new InvalidArgumentException('Invalid SVG.');
+            throw new InvalidArgumentException(api_message('invalid_svg'));
         }
 
         $doc = new DOMDocument();
@@ -51,7 +51,7 @@ class SvgSanitizer
 
         $root = $doc->documentElement;
         if (! $loaded || ! $root || $root->localName !== 'svg' || ! in_array($root->namespaceURI, [null, self::NS], true)) {
-            throw new InvalidArgumentException('Invalid SVG.');
+            throw new InvalidArgumentException(api_message('invalid_svg'));
         }
 
         foreach (iterator_to_array($doc->childNodes) as $node) {
@@ -64,7 +64,7 @@ class SvgSanitizer
 
         $output = $doc->saveXML($root);
         if ($output === false || preg_match('/<script|foreignObject|javascript:|\son[a-z]+\s*=/i', $output)) {
-            throw new InvalidArgumentException('Invalid SVG.');
+            throw new InvalidArgumentException(api_message('invalid_svg'));
         }
 
         return $output;

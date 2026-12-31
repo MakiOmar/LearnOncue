@@ -78,7 +78,7 @@ class MediaController extends Controller
 
         $media = $query->paginate(Pagination::perPage($request, 20));
 
-        return $this->successResponse($media, 'Media retrieved successfully');
+        return $this->successResponse($media, api_message('media_retrieved_successfully'));
     }
 
     /**
@@ -88,9 +88,9 @@ class MediaController extends Controller
     {
         $media = Media::with(['folder', 'uploader', 'tags', 'usage.usable'])->findOrFail($id);
         if (! $this->canManageMedia(request()->user(), $media)) {
-            return $this->errorResponse('Media not found', 404);
+            return $this->errorResponse(api_message('media_not_found'), 404);
         }
-        return $this->successResponse($media, 'Media retrieved successfully');
+        return $this->successResponse($media, api_message('media_retrieved_successfully'));
     }
 
     /**
@@ -108,11 +108,11 @@ class MediaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->errorResponse('Validation failed', 422, $validator->errors());
+            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
         if (! \App\Support\RoleHelper::isAdmin($request->user()) && ! $request->user()->isApprovedTeacher()) {
-            return $this->errorResponse('Only approved teachers and admins can upload media', 403);
+            return $this->errorResponse(api_message('only_approved_teachers_and_admins_can_upload_media'), 403);
         }
 
         try {
@@ -125,12 +125,12 @@ class MediaController extends Controller
                 'uploaded_by' => auth()->id()
             ]);
 
-            return $this->successResponse($media, 'Media uploaded successfully', 201);
+            return $this->successResponse($media, api_message('media_uploaded_successfully'), 201);
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), 422, ['file' => [$e->getMessage()]]);
         } catch (\Exception $e) {
             report($e);
-            return $this->errorResponse('Upload failed', 500);
+            return $this->errorResponse(api_message('upload_failed'), 500);
         }
     }
 
@@ -141,7 +141,7 @@ class MediaController extends Controller
     {
         $media = Media::findOrFail($id);
         if (! $this->canManageMedia($request->user(), $media)) {
-            return $this->errorResponse('Media not found', 404);
+            return $this->errorResponse(api_message('media_not_found'), 404);
         }
 
         $validator = Validator::make($request->all(), [
@@ -153,7 +153,7 @@ class MediaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->errorResponse('Validation failed', 422, $validator->errors());
+            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
         $media->update($request->only([
@@ -164,7 +164,7 @@ class MediaController extends Controller
             'folder_id'
         ]));
 
-        return $this->successResponse($media, 'Media updated successfully');
+        return $this->successResponse($media, api_message('media_updated_successfully'));
     }
 
     /**
@@ -174,15 +174,15 @@ class MediaController extends Controller
     {
         $media = Media::findOrFail($id);
         if (! $this->canManageMedia(request()->user(), $media)) {
-            return $this->errorResponse('Media not found', 404);
+            return $this->errorResponse(api_message('media_not_found'), 404);
         }
         
         try {
             $this->mediaService->deleteMedia($media);
-            return $this->successResponse(null, 'Media deleted successfully');
+            return $this->successResponse(null, api_message('media_deleted_successfully'));
         } catch (\Exception $e) {
             report($e);
-            return $this->errorResponse('Delete failed', 500);
+            return $this->errorResponse(api_message('delete_failed'), 500);
         }
     }
 
@@ -197,7 +197,7 @@ class MediaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->errorResponse('Validation failed', 422, $validator->errors());
+            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
         $ids = Media::whereIn('id', $request->ids)->get()
@@ -205,7 +205,7 @@ class MediaController extends Controller
             ->pluck('id')->all();
         $deleted = $this->mediaService->bulkDelete($ids);
         
-        return $this->successResponse(['deleted' => $deleted], "{$deleted} media files deleted successfully");
+        return $this->successResponse(['deleted' => $deleted], api_message('media_files_deleted_count', ['count' => $deleted]));
     }
 
     /**
@@ -220,7 +220,7 @@ class MediaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->errorResponse('Validation failed', 422, $validator->errors());
+            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
         $moved = 0;
@@ -256,7 +256,7 @@ class MediaController extends Controller
 
         $folders = $query->orderBy('order')->get();
 
-        return $this->successResponse($folders, 'Folders retrieved successfully');
+        return $this->successResponse($folders, api_message('folders_retrieved_successfully'));
     }
 
     /**
@@ -271,14 +271,14 @@ class MediaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->errorResponse('Validation failed', 422, $validator->errors());
+            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
         $folder = $this->mediaService->createFolder(array_merge($request->all(), [
             'created_by' => $request->user()->id,
         ]));
 
-        return $this->successResponse($folder, 'Folder created successfully', 201);
+        return $this->successResponse($folder, api_message('folder_created_successfully'), 201);
     }
 
     /**
@@ -294,12 +294,12 @@ class MediaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->errorResponse('Validation failed', 422, $validator->errors());
+            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
         $folder->update($request->only(['name', 'description']));
 
-        return $this->successResponse($folder, 'Folder updated successfully');
+        return $this->successResponse($folder, api_message('folder_updated_successfully'));
     }
 
     /**
@@ -311,12 +311,12 @@ class MediaController extends Controller
 
         // Check if folder has media
         if ($folder->media_count > 0) {
-            return $this->errorResponse('Cannot delete folder with media files. Please move or delete them first.', 400);
+            return $this->errorResponse(api_message('cannot_delete_folder_with_media_files_please_move_or_delete_them_first'), 400);
         }
 
         $folder->delete();
 
-        return $this->successResponse(null, 'Folder deleted successfully');
+        return $this->successResponse(null, api_message('folder_deleted_successfully'));
     }
 
     /**
@@ -334,7 +334,7 @@ class MediaController extends Controller
             'most_used' => Media::orderBy('usage_count', 'desc')->limit(5)->get()
         ];
 
-        return $this->successResponse($stats, 'Statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('statistics_retrieved_successfully'));
     }
 
     private function canManageMedia($user, Media $media): bool

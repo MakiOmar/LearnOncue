@@ -271,10 +271,12 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { quizzesAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const quiz = ref<any>(null)
@@ -332,7 +334,7 @@ const loadQuizResults = async () => {
     }
   } catch (error: any) {
     console.error('Error loading quiz results:', error)
-    showToast('Error loading quiz results: ' + (error.response?.data?.message || error.message), 'error')
+    showToast(t('student_app.error_loading_quiz_results', { message: error.response?.data?.message || error.message }), 'error')
     quiz.value = null
   } finally {
     loading.value = false
@@ -355,45 +357,45 @@ const downloadResults = () => {
   a.click()
   document.body.removeChild(a)
   window.URL.revokeObjectURL(url)
-  showToast('Results downloaded successfully!', 'success')
+  showToast(t('student_app.results_downloaded'), 'success')
 }
 
 const generateTextReport = () => {
-  let report = `Quiz Results Report\n`
+  let report = `${t('student_app.report_title')}\n`
   report += `========================\n\n`
-  report += `Quiz: ${quiz.value.title}\n`
-  report += `Score: ${quizResult.value.score}%\n`
-  report += `Correct Answers: ${quizResult.value.correct_answers}/${quizResult.value.total_questions}\n`
-  report += `Time Taken: ${formatTime(quizResult.value.time_taken)}\n`
-  report += `Attempt: ${quizResult.value.attempt_number}\n`
-  report += `Date: ${new Date().toLocaleDateString()}\n\n`
+  report += `${t('student_app.report_quiz', { title: quiz.value.title })}\n`
+  report += `${t('student_app.report_score', { score: quizResult.value.score })}\n`
+  report += `${t('student_app.report_correct', { correct: quizResult.value.correct_answers, total: quizResult.value.total_questions })}\n`
+  report += `${t('student_app.report_time', { time: formatTime(quizResult.value.time_taken) })}\n`
+  report += `${t('student_app.report_attempt', { attempt: quizResult.value.attempt_number })}\n`
+  report += `${t('student_app.report_date', { date: new Date().toLocaleDateString() })}\n\n`
   
-  report += `Question-by-Question Results\n`
+  report += `${t('student_app.report_questions')}\n`
   report += `============================\n\n`
   
   questions.value.forEach((question, index) => {
-    report += `Question ${index + 1}: ${question.question}\n`
-    report += `Status: ${question.is_correct ? 'Correct' : 'Incorrect'}\n`
-    report += `Points: ${question.points_earned}/${question.points_possible}\n`
+    report += `${t('student_app.report_question', { index: index + 1, question: question.question })}\n`
+    report += `${t('student_app.report_status', { status: question.is_correct ? t('quizzes.correct') : t('quizzes.incorrect') })}\n`
+    report += `${t('student_app.report_points', { earned: question.points_earned, possible: question.points_possible })}\n`
     
     if (question.type === 'multiple_choice') {
-      report += `Your Answer: ${question.user_answer}\n`
-      report += `Correct Answer: ${question.correct_answer}\n`
+      report += `${t('student_app.report_your_answer', { answer: question.user_answer })}\n`
+      report += `${t('student_app.report_correct_answer', { answer: question.correct_answer })}\n`
     } else if (question.type === 'true_false') {
-      report += `Your Answer: ${question.user_answer}\n`
-      report += `Correct Answer: ${question.correct_answer}\n`
+      report += `${t('student_app.report_your_answer', { answer: question.user_answer })}\n`
+      report += `${t('student_app.report_correct_answer', { answer: question.correct_answer })}\n`
     } else if (question.type === 'fill_blank') {
-      report += `Your Answer: ${question.user_answer || 'No answer'}\n`
-      report += `Correct Answer: ${question.correct_answer}\n`
+      report += `${t('student_app.report_your_answer', { answer: question.user_answer || t('quizzes.no_answer') })}\n`
+      report += `${t('student_app.report_correct_answer', { answer: question.correct_answer })}\n`
     } else if (question.type === 'essay') {
-      report += `Your Answer: ${question.user_answer || 'No answer'}\n`
+      report += `${t('student_app.report_your_answer', { answer: question.user_answer || t('quizzes.no_answer') })}\n`
       if (question.feedback) {
-        report += `Instructor Feedback: ${question.feedback}\n`
+        report += `${t('student_app.report_feedback', { feedback: question.feedback })}\n`
       }
     }
     
     if (question.explanation) {
-      report += `Explanation: ${question.explanation}\n`
+      report += `${t('student_app.report_explanation', { explanation: question.explanation })}\n`
     }
     
     report += `\n`

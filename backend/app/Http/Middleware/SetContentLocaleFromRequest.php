@@ -19,9 +19,9 @@ class SetContentLocaleFromRequest
         if ($requested !== null && ! ActiveSiteLocales::isActive($requested)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unsupported content locale',
+                'message' => api_message('unsupported_content_locale'),
                 'errors' => [
-                    'content_locale' => ['The selected content locale is not active.'],
+                    'content_locale' => [api_message('the_selected_content_locale_is_not_active')],
                 ],
             ], 422);
         }

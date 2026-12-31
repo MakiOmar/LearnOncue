@@ -9,7 +9,7 @@ Route::get('/', function () {
 
 // Auth routes for Sanctum
 Route::get('/login', function () {
-    return response()->json(['message' => 'Please use API authentication endpoints'], 401);
+    return response()->json(['message' => api_message('please_use_api_authentication_endpoints')], 401);
 })->name('login');
 
 Route::get('/reset-password/{token}', function (Request $request, string $token) {

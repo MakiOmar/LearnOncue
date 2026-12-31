@@ -88,6 +88,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { TrashIcon } from '@heroicons/vue/24/outline'
 import PageHeader from '@/components/base/PageHeader.vue'
 import CheckboxField from '@/components/base/CheckboxField.vue'
@@ -114,6 +115,7 @@ type MenuItemForm = {
 }
 
 const { showToast } = useToast()
+const { t } = useI18n()
 const {
   selectedLocale,
   selectedLanguage,
@@ -208,10 +210,10 @@ const save = async () => {
         children: items.value.filter((child) => child._parent === item._key).map(toPayload),
       }))
     await chromeAPI.saveMenuItems(selectedMenuId.value, payload)
-    showToast('Saved', 'success')
+    showToast(t('chrome.menu_saved'), 'success')
     await loadMenu()
   } catch (error) {
-    showToast(apiErrorMessage(error, 'Save failed'), 'error')
+    showToast(apiErrorMessage(error, t('chrome.save_failed')), 'error')
   } finally {
     saving.value = false
   }
@@ -223,9 +225,9 @@ const runLinkCheck = async () => {
   try {
     await chromeAPI.linkCheck(selectedMenuId.value)
     await loadMenu()
-    showToast('Link check finished', 'success')
+    showToast(t('chrome.link_check_done'), 'success')
   } catch (error) {
-    showToast(apiErrorMessage(error, 'Link check failed'), 'error')
+    showToast(apiErrorMessage(error, t('chrome.link_check_error')), 'error')
   } finally {
     checking.value = false
   }

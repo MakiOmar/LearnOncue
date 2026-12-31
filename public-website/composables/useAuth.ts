@@ -60,7 +60,7 @@ export const useAuth = () => {
       return { success: true, user: userData }
     } catch (error: any) {
       console.error('Login error:', error)
-      throw new Error(formatApiError(error, 'Login failed'))
+      throw new Error(formatApiError(error, useLocale().t('auth.login_failed')))
     }
   }
 
@@ -78,7 +78,7 @@ export const useAuth = () => {
 
       return { success: true, user: newUser }
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Registration failed')
+      throw new Error(error.response?.data?.message || useLocale().t('auth.registration_failed'))
     }
   }
 
@@ -122,7 +122,7 @@ export const useAuth = () => {
       user.value = extractUser(response.data.data) ?? user.value
       return user.value
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Profile update failed')
+      throw new Error(error.response?.data?.message || useLocale().t('auth.profile_update_failed'))
     }
   }
 
@@ -133,7 +133,7 @@ export const useAuth = () => {
       await api.post('/auth/change-password', passwordData)
       return { success: true }
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Password change failed')
+      throw new Error(error.response?.data?.message || useLocale().t('auth.password_change_failed'))
     }
   }
 
@@ -144,7 +144,7 @@ export const useAuth = () => {
       await api.post('/auth/forgot-password', { email })
       return { success: true }
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Password reset request failed')
+      throw new Error(error.response?.data?.message || useLocale().t('auth.password_reset_request_failed'))
     }
   }
 
@@ -155,7 +155,7 @@ export const useAuth = () => {
       await api.post('/auth/reset-password', resetData)
       return { success: true }
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Password reset failed')
+      throw new Error(error.response?.data?.message || useLocale().t('auth.password_reset_failed'))
     }
   }
 

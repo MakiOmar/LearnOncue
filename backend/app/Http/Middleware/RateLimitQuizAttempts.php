@@ -19,7 +19,7 @@ class RateLimitQuizAttempts
         if (!$user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized'
+                'message' => api_message('unauthorized')
             ], 401);
         }
 
@@ -30,7 +30,7 @@ class RateLimitQuizAttempts
         if ($attempts >= 10) {
             return response()->json([
                 'success' => false,
-                'message' => 'Too many quiz attempts. Please try again later.'
+                'message' => api_message('too_many_quiz_attempts_please_try_again_later')
             ], 429);
         }
 

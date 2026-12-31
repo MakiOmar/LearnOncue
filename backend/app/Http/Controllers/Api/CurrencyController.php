@@ -48,7 +48,7 @@ class CurrencyController extends Controller
         $currencies = $query->ordered()->get();
         \App\Support\TranslationApiHelper::presentCurrencies($currencies, $request, false);
 
-        return $this->successResponse($currencies, 'Currencies retrieved successfully');
+        return $this->successResponse($currencies, api_message('currencies_retrieved_successfully'));
     }
 
     /**
@@ -92,11 +92,11 @@ class CurrencyController extends Controller
 
             DB::commit();
             \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
-            return $this->successResponse($currency, 'Currency created successfully', 201);
+            return $this->successResponse($currency, api_message('currency_created_successfully'), 201);
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to create currency', 500);
+            return $this->errorResponse(api_message('failed_to_create_currency'), 500);
         }
     }
 
@@ -107,7 +107,7 @@ class CurrencyController extends Controller
     {
         $currency->load(['fromExchangeRates.toCurrency', 'toExchangeRates.fromCurrency']);
         \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
-        return $this->successResponse($currency, 'Currency retrieved successfully');
+        return $this->successResponse($currency, api_message('currency_retrieved_successfully'));
     }
 
     /**
@@ -149,11 +149,11 @@ class CurrencyController extends Controller
 
             DB::commit();
             \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
-            return $this->successResponse($currency, 'Currency updated successfully');
+            return $this->successResponse($currency, api_message('currency_updated_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to update currency', 500);
+            return $this->errorResponse(api_message('failed_to_update_currency'), 500);
         }
     }
 
@@ -164,17 +164,17 @@ class CurrencyController extends Controller
     {
         // Check if currency is in use
         if ($currency->courses()->exists() || $currency->lessons()->exists() || $currency->purchases()->exists()) {
-            return $this->errorResponse('Cannot delete currency that is in use', 422);
+            return $this->errorResponse(api_message('cannot_delete_currency_that_is_in_use'), 422);
         }
 
         // Check if it's the default currency
         if ($currency->is_default) {
-            return $this->errorResponse('Cannot delete the default currency', 422);
+            return $this->errorResponse(api_message('cannot_delete_the_default_currency'), 422);
         }
 
         // Check if it's the base currency
         if ($currency->is_base) {
-            return $this->errorResponse('Cannot delete the base currency', 422);
+            return $this->errorResponse(api_message('cannot_delete_the_base_currency'), 422);
         }
 
         DB::beginTransaction();
@@ -186,11 +186,11 @@ class CurrencyController extends Controller
             $currency->delete();
 
             DB::commit();
-            return $this->successResponse(null, 'Currency deleted successfully');
+            return $this->successResponse(null, api_message('currency_deleted_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to delete currency', 500);
+            return $this->errorResponse(api_message('failed_to_delete_currency'), 500);
         }
     }
 
@@ -202,7 +202,7 @@ class CurrencyController extends Controller
         $locale = $request->get('locale', 'en');
         $currencies = Currency::getForFrontend($locale);
         
-        return $this->successResponse($currencies, 'Currencies retrieved successfully');
+        return $this->successResponse($currencies, api_message('currencies_retrieved_successfully'));
     }
 
     /**
@@ -211,7 +211,7 @@ class CurrencyController extends Controller
     public function getSettings()
     {
         $settings = CurrencySetting::getForFrontend();
-        return $this->successResponse($settings, 'Currency settings retrieved successfully');
+        return $this->successResponse($settings, api_message('currency_settings_retrieved_successfully'));
     }
 
     /**
@@ -232,7 +232,7 @@ class CurrencyController extends Controller
         // Validate API settings if API source is selected
         if ($validated['exchange_rate_source'] === 'api') {
             if (empty($validated['api_provider'])) {
-                return $this->errorResponse('API provider is required when using API source', 422);
+                return $this->errorResponse(api_message('api_provider_is_required_when_using_api_source'), 422);
             }
         }
 
@@ -243,7 +243,7 @@ class CurrencyController extends Controller
 
         CurrencySetting::updateSettings($validated);
 
-        return $this->successResponse(CurrencySetting::getForFrontend(), 'Currency settings updated successfully');
+        return $this->successResponse(CurrencySetting::getForFrontend(), api_message('currency_settings_updated_successfully'));
     }
 
     /**
@@ -259,7 +259,7 @@ class CurrencyController extends Controller
         ->active()
         ->get();
 
-        return $this->successResponse($rates, 'Exchange rates retrieved successfully');
+        return $this->successResponse($rates, api_message('exchange_rates_retrieved_successfully'));
     }
 
     /**
@@ -276,7 +276,7 @@ class CurrencyController extends Controller
         ]);
 
         if ($validated['from_currency_id'] === $validated['to_currency_id']) {
-            return $this->errorResponse('From and to currencies cannot be the same', 422);
+            return $this->errorResponse(api_message('from_and_to_currencies_cannot_be_the_same'), 422);
         }
 
         $exchangeRate = ExchangeRate::getOrCreate(
@@ -293,7 +293,7 @@ class CurrencyController extends Controller
             'is_active' => true,
         ]);
 
-        return $this->successResponse($exchangeRate, 'Exchange rate updated successfully');
+        return $this->successResponse($exchangeRate, api_message('exchange_rate_updated_successfully'));
     }
 
     /**
@@ -305,7 +305,7 @@ class CurrencyController extends Controller
         $result = $exchangeService->updateRatesFromApi($force);
         
         if ($result['success']) {
-            return $this->successResponse($result, 'Exchange rates updated successfully');
+            return $this->successResponse($result, api_message('exchange_rates_updated_successfully'));
         } else {
             return $this->errorResponse($result['message'], 400);
         }
@@ -319,7 +319,7 @@ class CurrencyController extends Controller
         $result = $exchangeService->testApiConnection();
         
         if ($result['success']) {
-            return $this->successResponse($result, 'API connection successful');
+            return $this->successResponse($result, api_message('api_connection_successful'));
         } else {
             return $this->errorResponse($result['message'], 400);
         }
@@ -331,7 +331,7 @@ class CurrencyController extends Controller
     public function getApiProviders()
     {
         $providers = CurrencyExchangeService::getApiProviders();
-        return $this->successResponse($providers, 'API providers retrieved successfully');
+        return $this->successResponse($providers, api_message('api_providers_retrieved_successfully'));
     }
 
     /**
@@ -353,7 +353,7 @@ class CurrencyController extends Controller
         );
 
         if ($convertedAmount === null) {
-            return $this->errorResponse('Exchange rate not found', 404);
+            return $this->errorResponse(api_message('exchange_rate_not_found'), 404);
         }
 
         $fromCurrency = Currency::find($validated['from_currency_id']);
@@ -365,6 +365,6 @@ class CurrencyController extends Controller
             'from_currency' => $fromCurrency,
             'to_currency' => $toCurrency,
             'rate' => $exchangeService->getExchangeRate($validated['from_currency_id'], $validated['to_currency_id'])
-        ], 'Amount converted successfully');
+        ], api_message('amount_converted_successfully'));
     }
 }

@@ -45,7 +45,7 @@ class LevelController extends Controller
         TranslationApiHelper::presentLevels($levels, $request);
         TranslationApiHelper::presentNestedLoaded($levels, $request);
 
-        return $this->successResponse($levels, 'Levels retrieved successfully');
+        return $this->successResponse($levels, api_message('levels_retrieved_successfully'));
     }
 
     /**
@@ -78,8 +78,7 @@ class LevelController extends Controller
         app(TranslationWriteService::class)->syncLevel($level, $translations);
 
         return $this->successResponse(
-            $level->load('educationalStage'),
-            'Level created successfully',
+            $level->load('educationalStage'), api_message('level_created_successfully'),
             201
         );
     }
@@ -94,8 +93,7 @@ class LevelController extends Controller
         TranslationApiHelper::presentNestedLoaded($level, $request);
 
         return $this->successResponse(
-            $level,
-            'Level retrieved successfully'
+            $level, api_message('level_retrieved_successfully')
         );
     }
 
@@ -131,8 +129,7 @@ class LevelController extends Controller
         app(TranslationWriteService::class)->syncLevel($level, $translations);
 
         return $this->successResponse(
-            $level->load('educationalStage'),
-            'Level updated successfully'
+            $level->load('educationalStage'), api_message('level_updated_successfully')
         );
     }
 
@@ -143,12 +140,12 @@ class LevelController extends Controller
     {
         // Check if level has associated subjects or courses
         if ($level->subjects()->count() > 0 || $level->courses()->count() > 0) {
-            return $this->errorResponse('Cannot delete level with associated subjects or courses', 422);
+            return $this->errorResponse(api_message('cannot_delete_level_with_associated_subjects_or_courses'), 422);
         }
 
         $level->delete();
 
-        return $this->successResponse(null, 'Level deleted successfully');
+        return $this->successResponse(null, api_message('level_deleted_successfully'));
     }
 
     /**
@@ -164,7 +161,7 @@ class LevelController extends Controller
         TranslationApiHelper::presentLevels($levels, request());
         TranslationApiHelper::presentNestedLoaded($levels, request());
 
-        return $this->successResponse($levels, 'Levels retrieved successfully');
+        return $this->successResponse($levels, api_message('levels_retrieved_successfully'));
     }
 
     /**
@@ -180,7 +177,7 @@ class LevelController extends Controller
         TranslationApiHelper::presentLevels($levels, request());
         TranslationApiHelper::presentNestedLoaded($levels, request());
 
-        return $this->successResponse($levels, 'Levels retrieved successfully');
+        return $this->successResponse($levels, api_message('levels_retrieved_successfully'));
     }
 
     /**
@@ -202,14 +199,14 @@ class LevelController extends Controller
             ->count();
 
         if ($levelsWithData > 0) {
-            return $this->errorResponse('Cannot delete levels with associated subjects or courses', 422);
+            return $this->errorResponse(api_message('cannot_delete_levels_with_associated_subjects_or_courses'), 422);
         }
 
         $deletedCount = Level::whereIn('id', $validated['ids'])->delete();
 
         return $this->successResponse(
             ['deleted_count' => $deletedCount],
-            "Successfully deleted {$deletedCount} levels"
+            api_message('levels_deleted_count', ['count' => $deletedCount])
         );
     }
 }

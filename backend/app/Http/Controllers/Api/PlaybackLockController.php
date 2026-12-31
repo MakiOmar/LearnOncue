@@ -17,7 +17,7 @@ class PlaybackLockController extends Controller
     public function start(Request $request, Lesson $lesson, LessonAccessService $access, PlaybackLockService $locks)
     {
         if (! $access->canReadLesson($request->user(), $lesson)) {
-            return $this->errorResponse('User does not have access to this lesson', 403);
+            return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
         $validated = $request->validate([
@@ -31,7 +31,7 @@ class PlaybackLockController extends Controller
             return $this->errorResponse($result['message'], 409);
         }
 
-        return $this->successResponse($result, 'Playback started');
+        return $this->successResponse($result, api_message('playback_started'));
     }
 
     public function heartbeat(Request $request, PlaybackLockService $locks)
@@ -41,9 +41,9 @@ class PlaybackLockController extends Controller
         ]);
 
         if (! $locks->heartbeat($request->user(), $validated['playback_session_id'])) {
-            return $this->errorResponse('Playback session was replaced', 409);
+            return $this->errorResponse(api_message('playback_session_was_replaced'), 409);
         }
 
-        return $this->successResponse(null, 'Playback heartbeat accepted');
+        return $this->successResponse(null, api_message('playback_heartbeat_accepted'));
     }
 }

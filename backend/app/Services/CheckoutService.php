@@ -30,37 +30,37 @@ class CheckoutService
     public function checkout(User $student, Course $course, array $input): array
     {
         if (! RoleHelper::isStudent($student)) {
-            throw new RuntimeException('Only students can checkout.', 403);
+            throw new RuntimeException(api_message('only_students_can_checkout'), 403);
         }
 
         if ($course->status !== 'published' || ! $course->published_at || $course->published_at->isFuture()) {
-            throw new RuntimeException('Course is not available.', 422);
+            throw new RuntimeException(api_message('course_is_not_available'), 422);
         }
 
         $year = $this->years->current();
         if (! $year) {
-            throw new RuntimeException('Current academic year is not configured.', 422);
+            throw new RuntimeException(api_message('current_academic_year_is_not_configured'), 422);
         }
 
         if (! $this->catalog->studentMatchesCourse($student, $course)) {
-            throw new RuntimeException('Course not found', 404);
+            throw new RuntimeException(api_message('course_not_found'), 404);
         }
 
         if ($this->enrollments->hasCurrentYearAccess($student, $course)) {
-            throw new RuntimeException('You already have access to this course this academic year.', 400);
+            throw new RuntimeException(api_message('you_already_have_access_to_this_course_this_academic_year'), 400);
         }
 
         if ($course->pricing_type === 'free') {
-            throw new RuntimeException('Free courses are enrolled without checkout.', 422);
+            throw new RuntimeException(api_message('free_courses_are_enrolled_without_checkout'), 422);
         }
 
         $method = $input['method'] ?? null;
         if (! in_array($method, ['fawry', 'manual'], true)) {
-            throw new RuntimeException('Checkout method is required.', 422);
+            throw new RuntimeException(api_message('checkout_method_is_required'), 422);
         }
 
         if (! $this->methodAllowed($course, $method)) {
-            throw new RuntimeException('This payment method is not available for this course.', 422);
+            throw new RuntimeException(api_message('this_payment_method_is_not_available_for_this_course'), 422);
         }
 
         return DB::transaction(function () use ($student, $course, $input, $method, $year) {
@@ -95,7 +95,7 @@ class CheckoutService
                 ]);
             } else {
                 if ((float) $purchase->final_amount !== $amount) {
-                    throw new RuntimeException('Course price changed. Cancel the open invoice and try again.', 409);
+                    throw new RuntimeException(api_message('course_price_changed_cancel_the_open_invoice_and_try_again'), 409);
                 }
             }
 
@@ -132,18 +132,18 @@ class CheckoutService
             ->first();
 
         if ($openPayment) {
-            throw new RuntimeException('A Fawry payment is already open for this course. Cancel it before submitting a manual request.', 409);
+            throw new RuntimeException(api_message('a_fawry_payment_is_already_open_for_this_course_cancel_it_before_submitting_a_manual_request'), 409);
         }
 
         $paymentMethod = $input['payment_method'] ?? null;
         if (! in_array($paymentMethod, ['instapay', 'vodafone_cash', 'bank_transfer'], true)) {
-            throw new RuntimeException('Choose Instapay, Vodafone Cash, or bank transfer.', 422);
+            throw new RuntimeException(api_message('choose_instapay_vodafone_cash_or_bank_transfer'), 422);
         }
 
         $raw = trim((string) ($input['reference'] ?? ''));
         $normalized = PaymentReference::normalize($raw);
         if ($normalized === '') {
-            throw new RuntimeException('Payment reference is required.', 422);
+            throw new RuntimeException(api_message('payment_reference_is_required'), 422);
         }
 
         $existing = PaymentRequest::query()
@@ -155,7 +155,15 @@ class CheckoutService
             ->first();
 
         if ($existing) {
-            throw new RuntimeException('You already have a pending payment request for this course', 409);
+            throw new RuntimeException(api_message('you_already_have_a_pending_payment_request_for_this_course'), 409);
+        }
+
+        $taken = PaymentRequest::query()
+            ->where('normalized_reference', $normalized)
+            ->lockForUpdate()
+            ->exists();
+        if ($taken) {
+            throw new RuntimeException(api_message('this_payment_reference_has_already_been_used'), 409);
         }
 
         $request = PaymentRequest::create([
@@ -187,15 +195,15 @@ class CheckoutService
     private function checkoutFawry(User $student, Course $course, CoursePurchase $purchase, string $year, array $input): array
     {
         if (strtoupper((string) ($purchase->currency ?: 'EGP')) !== 'EGP') {
-            throw new RuntimeException('Fawry checkout requires EGP.', 422);
+            throw new RuntimeException(api_message('fawry_checkout_requires_egp'), 422);
         }
 
         $phone = EgyptianPhone::normalize($input['phone'] ?? $student->phone);
         if (! $phone) {
-            throw new RuntimeException('A valid Egyptian mobile number is required for Fawry.', 422);
+            throw new RuntimeException(api_message('a_valid_egyptian_mobile_number_is_required_for_fawry'), 422);
         }
         if (! filled($student->email)) {
-            throw new RuntimeException('Email is required for Fawry.', 422);
+            throw new RuntimeException(api_message('email_is_required_for_fawry'), 422);
         }
         $student->update(['phone' => $phone]);
 
@@ -263,15 +271,15 @@ class CheckoutService
                 ]);
             } elseif ($status->errorCode === '9938') {
                 $payment->markTerminal('failed');
-                throw new RuntimeException('Fawry could not create a payment code. Please try again.', 502);
+                throw new RuntimeException(api_message('fawry_could_not_create_a_payment_code_please_try_again'), 502);
             } else {
-                throw new RuntimeException('Fawry timed out. Refresh payment status shortly.', 502);
+                throw new RuntimeException(api_message('fawry_timed_out_refresh_payment_status_shortly'), 502);
             }
         } elseif (! $charge->ok) {
             if (in_array($charge->errorCode, ['9938', '9901', '9946'], true) || filled($charge->errorCode)) {
                 $payment->markTerminal('failed');
             }
-            throw new RuntimeException($charge->errorMessage ?: 'Fawry charge failed.', 502);
+            throw new RuntimeException($charge->errorMessage ?: api_message('fawry_charge_failed'), 502);
         } else {
             $payment->update([
                 'gateway_reference' => $charge->referenceNumber,

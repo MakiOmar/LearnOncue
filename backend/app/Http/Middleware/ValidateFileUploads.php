@@ -24,7 +24,7 @@ class ValidateFileUploads
                 if (!$this->isValidFile($file)) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Invalid file type or size. Only images and documents are allowed.'
+                        'message' => api_message('invalid_file_type_or_size_only_images_and_documents_are_allowed')
                     ], 422);
                 }
             }

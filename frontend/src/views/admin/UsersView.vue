@@ -190,13 +190,13 @@
           </div>
         </div>
         <div v-else class="mt-3 flex flex-wrap gap-2">
-          <button type="button" class="btn-secondary" @click="ask(resetAction(editing))">
+          <button type="button" class="btn-secondary" @click="confirmAndRun(resetAction(editing))">
             <KeyIcon class="h-5 w-5" aria-hidden="true" />{{ $t('users.reset_password') }}
           </button>
-          <button v-if="editing.role === 'student' || editing.role === 'school_student'" type="button" class="btn-secondary" @click="ask(resetSessionsAction(editing))">
+          <button v-if="editing.role === 'student' || editing.role === 'school_student'" type="button" class="btn-secondary" @click="confirmAndRun(resetSessionsAction(editing))">
             {{ $t('users.reset_sessions') }}
           </button>
-          <button v-if="!isSelf(editing)" type="button" class="btn-secondary" @click="ask(toggleAction(editing))">
+          <button v-if="!isSelf(editing)" type="button" class="btn-secondary" @click="confirmAndRun(toggleAction(editing))">
             <component :is="editing.is_active ? NoSymbolIcon : CheckCircleIcon" class="h-5 w-5" aria-hidden="true" />
             {{ editing.is_active ? $t('users.deactivate') : $t('users.reactivate') }}
           </button>

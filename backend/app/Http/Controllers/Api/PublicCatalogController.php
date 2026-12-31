@@ -20,8 +20,7 @@ class PublicCatalogController extends Controller
     public function home()
     {
         return $this->successResponse(
-            $this->homepage->payload(),
-            'Home statistics retrieved successfully',
+            $this->homepage->payload(), api_message('home_statistics_retrieved_successfully'),
         );
     }
 
@@ -63,6 +62,6 @@ class PublicCatalogController extends Controller
             'students_count' => (int) ($studentCounts[$teacher->id] ?? 0),
         ])->values();
 
-        return $this->successResponse($payload, 'Teachers retrieved successfully');
+        return $this->successResponse($payload, api_message('teachers_retrieved_successfully'));
     }
 }

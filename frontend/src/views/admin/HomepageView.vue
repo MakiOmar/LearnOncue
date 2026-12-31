@@ -459,7 +459,7 @@ async function saveLocale() {
       }))
     }
     await homepageAPI.saveLocale(detail.value.id, payload)
-    showToast('Saved', 'success')
+    showToast(t('homepage.section_saved'), 'success')
     await loadIndex()
     await selectSection(detail.value.id)
   } catch (e) {

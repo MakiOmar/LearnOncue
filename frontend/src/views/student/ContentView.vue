@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="mb-8">
-      <h1 class="text-3xl font-bold text-secondary-900">Learning Content</h1>
-      <p class="mt-2 text-secondary-600">Explore and access educational materials</p>
+      <h1 class="text-3xl font-bold text-secondary-900">{{ $t('navigation.learning_content') }}</h1>
+      <p class="mt-2 text-secondary-600">{{ $t('student_app.learning_content_description') }}</p>
     </div>
 
     <!-- Search and Filters -->
@@ -12,7 +12,7 @@
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="Search content by title..."
+            :placeholder="$t('content.search_content_placeholder')"
             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             @input="debounceSearch"
           />
@@ -22,7 +22,7 @@
             v-model="subjectFilter"
             class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="">All Subjects</option>
+            <option value="">{{ $t('content.all_subjects') }}</option>
             <option v-for="subject in subjects" :key="subject.id" :value="subject.id">
               {{ subject.name }}
             </option>
@@ -31,21 +31,21 @@
             v-model="typeFilter"
             class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="">All Types</option>
-            <option value="lesson">Lesson</option>
-            <option value="quiz">Quiz</option>
-            <option value="assignment">Assignment</option>
-            <option value="video">Video</option>
-            <option value="document">Document</option>
+            <option value="">{{ $t('content.all_types') }}</option>
+            <option value="lesson">{{ $t('content.lesson') }}</option>
+            <option value="quiz">{{ $t('content.quiz') }}</option>
+            <option value="assignment">{{ $t('content.assignment') }}</option>
+            <option value="video">{{ $t('content.video') }}</option>
+            <option value="document">{{ $t('content.document') }}</option>
           </select>
           <select
             v-model="statusFilter"
             class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="">All Status</option>
-            <option value="completed">Completed</option>
-            <option value="in_progress">In Progress</option>
-            <option value="not_started">Not Started</option>
+            <option value="">{{ $t('student_app.all_status') }}</option>
+            <option value="completed">{{ $t('lessons.status_completed') }}</option>
+            <option value="in_progress">{{ $t('student_app.in_progress') }}</option>
+            <option value="not_started">{{ $t('student_app.not_started') }}</option>
           </select>
         </div>
       </div>
@@ -60,14 +60,14 @@
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Loading content...
+            {{ $t('content.loading_content') }}
           </div>
         </div>
       </div>
       
       <div v-else-if="filteredContent.length === 0" class="col-span-full">
         <div class="card text-center py-8">
-          <p class="text-gray-500">No content found</p>
+          <p class="text-gray-500">{{ $t('content.no_content_found') }}</p>
         </div>
       </div>
       
@@ -99,18 +99,18 @@
         </div>
         
         <div class="space-y-2 mb-4">
-          <p class="text-sm text-gray-600 line-clamp-2">{{ content.description || 'No description' }}</p>
+          <p class="text-sm text-gray-600 line-clamp-2">{{ content.description || $t('content.no_description') }}</p>
           
           <div class="flex items-center justify-between text-sm">
-            <span class="text-gray-600">Duration: {{ content.duration || 'N/A' }} min</span>
-            <span class="text-gray-600">Difficulty: {{ content.difficulty || 'N/A' }}</span>
+            <span class="text-gray-600">{{ $t('student_app.duration_minutes', { duration: content.duration || $t('student_app.not_available') }) }}</span>
+            <span class="text-gray-600">{{ $t('student_app.difficulty', { difficulty: content.difficulty || $t('student_app.not_available') }) }}</span>
           </div>
         </div>
         
         <!-- Progress Bar -->
         <div class="mb-4">
           <div class="flex justify-between text-sm text-gray-600 mb-1">
-            <span>Progress</span>
+            <span>{{ $t('courses.progress') }}</span>
             <span>{{ content.progress_percentage || 0 }}%</span>
           </div>
           <div class="w-full bg-gray-200 rounded-full h-2">
@@ -135,14 +135,14 @@
                 {{ getStatusText(content.status) }}
               </span>
               <span v-if="content.score" class="text-gray-600">
-                Score: {{ content.score }}%
+                {{ $t('student_app.score', { score: content.score }) }}
               </span>
             </div>
             <button
               @click.stop="openContent(content)"
               class="text-primary-600 hover:text-primary-800 font-medium text-sm"
             >
-              {{ content.status === 'completed' ? 'Review' : 'Start' }}
+              {{ content.status === 'completed' ? $t('student_app.review') : $t('student_app.start') }}
             </button>
           </div>
         </div>
@@ -169,9 +169,9 @@
           <div class="flex items-center space-x-4 text-sm text-gray-600">
             <span>{{ selectedContent?.subject?.name }}</span>
             <span>•</span>
-            <span>{{ selectedContent?.duration || 'N/A' }} min</span>
+            <span>{{ $t('student_app.duration_short', { duration: selectedContent?.duration || $t('student_app.not_available') }) }}</span>
             <span>•</span>
-            <span>{{ selectedContent?.difficulty || 'N/A' }}</span>
+            <span>{{ selectedContent?.difficulty || $t('student_app.not_available') }}</span>
           </div>
           
           <!-- Content Description -->
@@ -180,25 +180,25 @@
           <!-- Content Display -->
           <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
             <div v-if="selectedContent?.content_url" class="mb-4">
-              <h4 class="font-semibold mb-2">External Content</h4>
+              <h4 class="font-semibold mb-2">{{ $t('student_app.external_content') }}</h4>
               <a
                 :href="selectedContent.content_url"
                 target="_blank"
                 class="text-primary-600 hover:text-primary-800 underline"
               >
-                Open External Content
+                {{ $t('student_app.open_external') }}
               </a>
             </div>
             
             <div v-if="selectedContent?.content_text">
-              <h4 class="font-semibold mb-2">Content</h4>
+              <h4 class="font-semibold mb-2">{{ $t('lessons.content') }}</h4>
               <div class="prose max-w-none">
                 {{ selectedContent.content_text }}
               </div>
             </div>
             
             <div v-if="!selectedContent?.content_url && !selectedContent?.content_text" class="text-center py-8">
-              <p class="text-gray-500">Content preview not available</p>
+              <p class="text-gray-500">{{ $t('student_app.preview_unavailable') }}</p>
             </div>
           </div>
           
@@ -208,21 +208,21 @@
               @click="closeContentModal"
               class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
             >
-              Close
+              {{ $t('common.close') }}
             </button>
             <button
               v-if="selectedContent?.status !== 'completed'"
               @click="markAsComplete"
               class="btn btn-primary"
             >
-              Mark as Complete
+              {{ $t('student_app.mark_as_complete') }}
             </button>
             <button
               v-if="selectedContent?.type === 'quiz'"
               @click="startQuiz"
               class="btn btn-primary"
             >
-              Start Quiz
+              {{ $t('courses.start_quiz') }}
             </button>
           </div>
         </div>
@@ -235,8 +235,10 @@
 import { ref, computed, onMounted } from 'vue'
 import { contentAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const content = ref<any[]>([])
@@ -286,7 +288,7 @@ const loadContent = async () => {
     content.value = Array.isArray(contentData) ? contentData : []
   } catch (error: any) {
     console.error('Error loading content:', error)
-    showToast('Error loading content: ' + (error.response?.data?.message || error.message), 'error')
+    showToast(t('content.error_loading_content') + ': ' + (error.response?.data?.message || error.message), 'error')
     content.value = []
   } finally {
     loading.value = false
@@ -300,7 +302,7 @@ const loadSubjects = async () => {
     const subjectsData = response.data?.data?.data || response.data?.data || []
     subjects.value = Array.isArray(subjectsData) ? subjectsData : []
   } catch (error: any) {
-    showToast('Error loading subjects', 'error')
+    showToast(t('content.error_loading_subjects'), 'error')
   }
 }
 
@@ -312,10 +314,10 @@ const debounceSearch = () => {
 
 const getStatusText = (status: string) => {
   switch (status) {
-    case 'completed': return 'Completed'
-    case 'in_progress': return 'In Progress'
-    case 'not_started': return 'Not Started'
-    default: return 'Not Started'
+    case 'completed': return t('lessons.status_completed')
+    case 'in_progress': return t('student_app.in_progress')
+    case 'not_started': return t('student_app.not_started')
+    default: return t('student_app.not_started')
   }
 }
 
@@ -334,16 +336,16 @@ const markAsComplete = async () => {
   
   try {
     // This would update the student's progress
-    showToast('Content marked as complete!', 'success')
+    showToast(t('student_app.content_marked_complete'), 'success')
     closeContentModal()
     loadContent() // Reload to update progress
   } catch (error: any) {
-    showToast('Error updating progress', 'error')
+    showToast(t('student_app.error_updating_progress'), 'error')
   }
 }
 
 const startQuiz = () => {
-  showToast('Quiz functionality coming soon!', 'info')
+  showToast(t('student_app.quiz_coming_soon'), 'info')
 }
 
 // Lifecycle

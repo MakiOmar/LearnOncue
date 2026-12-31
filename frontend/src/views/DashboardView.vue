@@ -4,8 +4,8 @@
       <div class="px-4 py-6 sm:px-0">
         <div class="text-center">
           <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-          <h1 class="text-3xl font-bold text-secondary-900">Redirecting...</h1>
-          <p class="mt-2 text-secondary-600">Taking you to your dashboard</p>
+          <h1 class="text-3xl font-bold text-secondary-900">{{ $t('dashboard.redirecting') }}</h1>
+          <p class="mt-2 text-secondary-600">{{ $t('dashboard.taking_you_to_dashboard') }}</p>
         </div>
       </div>
     </div>
@@ -37,4 +37,4 @@ onMounted(() => {
     }
   }, 100)
 })
-</script> 
+</script>

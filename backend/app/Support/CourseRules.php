@@ -86,7 +86,7 @@ class CourseRules
                 }
                 $instructor = User::find($value);
                 if (! $instructor || ! RoleHelper::isApprovedTeacher($instructor) || ! $instructor->is_active) {
-                    $fail('The instructor must be an approved active teacher.');
+                    $fail(api_message('instructor_must_be_approved_teacher'));
                 }
             };
         } else {

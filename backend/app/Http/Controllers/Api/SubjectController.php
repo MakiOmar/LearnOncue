@@ -37,7 +37,7 @@ class SubjectController extends Controller
         $subjects = $query->get();
         \App\Support\TranslationApiHelper::presentSubjects($subjects, $request, false);
         \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, $request, false);
-        return $this->successResponse($subjects, 'Subjects retrieved successfully');
+        return $this->successResponse($subjects, api_message('subjects_retrieved_successfully'));
     }
 
     /**
@@ -125,8 +125,7 @@ class SubjectController extends Controller
         \App\Support\TranslationApiHelper::presentNestedLoaded($subject, $request, false);
 
         return $this->successResponse(
-            $subject,
-            'Subject created successfully',
+            $subject, api_message('subject_created_successfully'),
             201
         );
     }
@@ -141,8 +140,7 @@ class SubjectController extends Controller
         \App\Support\TranslationApiHelper::presentNestedLoaded($subject, $request, false);
 
         return $this->successResponse(
-            $subject,
-            'Subject retrieved successfully'
+            $subject, api_message('subject_retrieved_successfully')
         );
     }
 
@@ -225,8 +223,7 @@ class SubjectController extends Controller
         \App\Support\TranslationApiHelper::presentNestedLoaded($subject, $request, false);
 
         return $this->successResponse(
-            $subject,
-            'Subject updated successfully'
+            $subject, api_message('subject_updated_successfully')
         );
     }
 
@@ -237,11 +234,11 @@ class SubjectController extends Controller
     {
         // Check if subject has related content
         if ($subject->content()->exists() || $subject->courses()->exists()) {
-            return $this->errorResponse('Cannot delete subject with associated courses or content', 422);
+            return $this->errorResponse(api_message('cannot_delete_subject_with_associated_courses_or_content'), 422);
         }
 
         $subject->delete();
-        return $this->successResponse(null, 'Subject deleted successfully');
+        return $this->successResponse(null, api_message('subject_deleted_successfully'));
     }
 
     /**
@@ -259,7 +256,7 @@ class SubjectController extends Controller
         \App\Support\TranslationApiHelper::presentSubjects($subjects, request(), true);
         \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, request(), true);
 
-        return $this->successResponse($subjects, 'Subjects retrieved successfully');
+        return $this->successResponse($subjects, api_message('subjects_retrieved_successfully'));
     }
 
     /**
@@ -274,7 +271,7 @@ class SubjectController extends Controller
         \App\Support\TranslationApiHelper::presentSubjects($subjects, request(), true);
         \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, request(), true);
 
-        return $this->successResponse($subjects, 'Subjects retrieved successfully');
+        return $this->successResponse($subjects, api_message('subjects_retrieved_successfully'));
     }
 
     /**
@@ -307,7 +304,7 @@ class SubjectController extends Controller
         return $this->successResponse([
             'exists' => !empty($duplicates),
             'duplicates' => $duplicates,
-        ], 'Duplicate check completed');
+        ], api_message('duplicate_check_completed'));
     }
 
     /**
@@ -338,7 +335,7 @@ class SubjectController extends Controller
                 foreach ($subjectsList as $subject) {
                     if ($subject->content()->exists() || $subject->courses()->exists()) {
                         return $this->errorResponse(
-                            "Cannot delete subject '{$subject->name}' with associated courses or content",
+                            api_message('cannot_delete_named_subject_with_associated_courses_or_content', ['name' => $subject->name]),
                             422
                         );
                     }
@@ -351,7 +348,7 @@ class SubjectController extends Controller
             'action' => $validated['action'],
             'affected_count' => $count,
             'subject_ids' => $validated['subject_ids'],
-        ], "Bulk {$validated['action']} operation completed successfully");
+        ], api_message('bulk_action_completed_successfully', ['action' => $validated['action']]));
     }
 
     /**
@@ -370,7 +367,7 @@ class SubjectController extends Controller
         foreach ($subjects as $subject) {
             if ($subject->content()->exists() || $subject->courses()->exists()) {
                 return $this->errorResponse(
-                    "Cannot delete subject '{$subject->name}' with associated courses or content",
+                    api_message('cannot_delete_named_subject_with_associated_courses_or_content', ['name' => $subject->name]),
                     422
                 );
             }
@@ -380,7 +377,7 @@ class SubjectController extends Controller
         
         return $this->successResponse(
             ['deleted_count' => $deletedCount], 
-            "Successfully deleted {$deletedCount} subjects"
+            api_message('subjects_deleted_count', ['count' => $deletedCount])
         );
     }
 } 

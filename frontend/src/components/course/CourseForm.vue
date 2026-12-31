@@ -130,7 +130,10 @@
         </select>
       </FormField>
       <FormField v-if="form.pricing_type !== 'free'" v-slot="{ attrs }" name="price" :label="$t('courses.price')" required :error="errors.price">
-        <input v-model="form.price" v-bind="attrs" type="number" min="0" step="0.01" class="input-field" :placeholder="$t('courses.price_placeholder')" />
+        <input v-model="form.price" v-bind="attrs" type="number" min="0.01" step="0.01" class="input-field" :placeholder="$t('courses.price_placeholder')" />
+      </FormField>
+      <FormField v-if="form.pricing_type !== 'free'" v-slot="{ attrs }" name="sale_price" :label="$t('courses.sale_price')" :error="errors.sale_price">
+        <input v-model="form.sale_price" v-bind="attrs" type="number" min="0" step="0.01" class="input-field" :placeholder="$t('courses.sale_price_placeholder')" />
       </FormField>
       <FormField v-slot="{ attrs }" name="duration_hours" :label="$t('courses.duration_hours')" :error="errors.duration_hours">
         <input v-model="form.duration_hours" v-bind="attrs" type="number" min="0" step="1" class="input-field" placeholder="10" />

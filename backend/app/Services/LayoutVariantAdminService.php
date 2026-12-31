@@ -107,7 +107,7 @@ class LayoutVariantAdminService
     {
         if ($variant->is_active) {
             throw ValidationException::withMessages([
-                'variant' => ['The active variant cannot be deleted. Activate another variant first.'],
+                'variant' => [api_message('active_variant_cannot_be_deleted')],
             ]);
         }
 

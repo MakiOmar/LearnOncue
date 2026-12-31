@@ -27,7 +27,7 @@ class GumletVideoProvider implements VideoProviderInterface
 
         $assetId = (string) ($created['asset_id'] ?? $created['id'] ?? '');
         if ($assetId === '') {
-            throw new RuntimeException('Gumlet did not return an asset id.');
+            throw new RuntimeException(api_message('gumlet_did_not_return_an_asset_id'));
         }
 
         $lesson->update([
@@ -44,7 +44,7 @@ class GumletVideoProvider implements VideoProviderInterface
 
     public function storeSelfHosted(Lesson $lesson, UploadedFile $file): array
     {
-        throw new RuntimeException('Gumlet uploads go directly to Gumlet.');
+        throw new RuntimeException(api_message('gumlet_uploads_go_directly_to_gumlet'));
     }
 
     public function playback(Lesson $lesson): array

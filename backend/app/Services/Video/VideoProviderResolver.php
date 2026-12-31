@@ -17,13 +17,13 @@ class VideoProviderResolver
     public function resolve(string $provider): VideoProviderInterface
     {
         if (! in_array($provider, $this->settings->enabledVideoProviders(), true)) {
-            throw new InvalidArgumentException('Video provider is disabled.');
+            throw new InvalidArgumentException(api_message('video_provider_is_disabled'));
         }
 
         return match ($provider) {
             'self_hosted' => $this->selfHosted,
             'gumlet' => $this->gumlet,
-            default => throw new InvalidArgumentException('Unknown video provider.'),
+            default => throw new InvalidArgumentException(api_message('unknown_video_provider')),
         };
     }
 }

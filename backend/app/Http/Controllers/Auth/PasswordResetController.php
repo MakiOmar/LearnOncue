@@ -27,7 +27,7 @@ class PasswordResetController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation failed',
+                'message' => api_message('validation_failed'),
                 'errors' => $validator->errors()
             ], 422);
         }
@@ -39,13 +39,13 @@ class PasswordResetController extends Controller
         if ($status === Password::RESET_LINK_SENT) {
             return response()->json([
                 'success' => true,
-                'message' => 'Password reset link sent to your email'
+                'message' => api_message('password_reset_link_sent_to_your_email')
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Unable to send reset link'
+            'message' => api_message('unable_to_send_reset_link')
         ], 400);
     }
 
@@ -63,7 +63,7 @@ class PasswordResetController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation failed',
+                'message' => api_message('validation_failed'),
                 'errors' => $validator->errors()
             ], 422);
         }
@@ -84,13 +84,13 @@ class PasswordResetController extends Controller
         if ($status === Password::PASSWORD_RESET) {
             return response()->json([
                 'success' => true,
-                'message' => 'Password reset successfully'
+                'message' => api_message('password_reset_successfully')
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Unable to reset password'
+            'message' => api_message('unable_to_reset_password')
         ], 400);
     }
 
@@ -107,7 +107,7 @@ class PasswordResetController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation failed',
+                'message' => api_message('validation_failed'),
                 'errors' => $validator->errors()
             ], 422);
         }
@@ -124,13 +124,13 @@ class PasswordResetController extends Controller
         if ($tokenExists) {
             return response()->json([
                 'success' => true,
-                'message' => 'Token is valid'
+                'message' => api_message('token_is_valid')
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Invalid or expired token'
+            'message' => api_message('invalid_or_expired_token')
         ], 400);
     }
 } 

@@ -96,7 +96,7 @@ const begin = async () => {
     await startAttempt()
     started.value = true
   } catch (err: any) {
-    error.value = err.response?.data?.message || err.message || 'Failed to start quiz'
+    error.value = err.response?.data?.message || err.message || useLocale().t('courses.quiz_start_failed')
   } finally {
     starting.value = false
   }

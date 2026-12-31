@@ -56,7 +56,7 @@ class ContentController extends Controller
         TranslationApiHelper::presentContent($content, $request, $forPublic);
         TranslationApiHelper::presentNestedLoaded($content, $request, $forPublic);
 
-        return $this->successResponse($content, 'Content retrieved successfully');
+        return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
 
     /**
@@ -80,7 +80,7 @@ class ContentController extends Controller
 
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
-            'Content created successfully',
+            api_message('content_created_successfully'),
             201
         );
     }
@@ -92,10 +92,10 @@ class ContentController extends Controller
     {
         $user = $request->user();
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
-            return $this->errorResponse('Content not found', 404);
+            return $this->errorResponse(api_message('content_not_found'), 404);
         }
         if (! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user) && $content->status !== 'published') {
-            return $this->errorResponse('Content not found', 404);
+            return $this->errorResponse(api_message('content_not_found'), 404);
         }
 
         $content->load(['subject', 'educationalStage', 'teacher']);
@@ -103,7 +103,7 @@ class ContentController extends Controller
         TranslationApiHelper::presentContent(collect([$content]), $request, ! $adminExact);
         TranslationApiHelper::presentNestedLoaded($content, $request, ! $adminExact);
 
-        return $this->successResponse($content, 'Content retrieved successfully');
+        return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
 
     /**
@@ -121,7 +121,7 @@ class ContentController extends Controller
 
         $user = $request->user();
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
-            return $this->errorResponse('Access denied. You can only manage your own content.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_content'), 403);
         }
 
         DB::beginTransaction();
@@ -136,7 +136,7 @@ class ContentController extends Controller
 
         return $this->successResponse(
             $content->load(['subject', 'educationalStage', 'teacher']),
-            'Content updated successfully'
+            api_message('content_updated_successfully')
         );
     }
 
@@ -146,11 +146,11 @@ class ContentController extends Controller
     public function destroy(Request $request, Content $content)
     {
         if ($request->user()->cannot('delete', $content)) {
-            return $this->errorResponse('Access denied. You can only manage your own content.', 403);
+            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_content'), 403);
         }
 
         $content->delete();
-        return $this->successResponse(null, 'Content deleted successfully');
+        return $this->successResponse(null, api_message('content_deleted_successfully'));
     }
 
     /**
@@ -167,7 +167,7 @@ class ContentController extends Controller
         TranslationApiHelper::presentContent($content, request(), true);
         TranslationApiHelper::presentNestedLoaded($content, request(), true);
 
-        return $this->successResponse($content, 'Content retrieved successfully');
+        return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
 
     /**
@@ -184,7 +184,7 @@ class ContentController extends Controller
         TranslationApiHelper::presentContent($content, request(), true);
         TranslationApiHelper::presentNestedLoaded($content, request(), true);
 
-        return $this->successResponse($content, 'Content retrieved successfully');
+        return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
 
     /**
@@ -195,7 +195,7 @@ class ContentController extends Controller
         $query = $request->get('q');
         
         if (!$query) {
-            return $this->errorResponse('Search query is required', 400);
+            return $this->errorResponse(api_message('search_query_is_required'), 400);
         }
 
         $contentQuery = Content::where('status', 'published')
@@ -208,7 +208,7 @@ class ContentController extends Controller
         TranslationApiHelper::presentContent($content, $request, true);
         TranslationApiHelper::presentNestedLoaded($content, $request, true);
 
-        return $this->successResponse($content, 'Search results retrieved successfully');
+        return $this->successResponse($content, api_message('search_results_retrieved_successfully'));
     }
 
     private function ownerId(Request $request, array $validated): ?int

@@ -73,7 +73,7 @@ class MenuAdminService
         $variants = $this->variantsReferencingMenu($menu);
         if ($variants !== []) {
             throw ValidationException::withMessages([
-                'menu' => ['This menu is assigned to layout variants: '.collect($variants)->pluck('name')->join(', ').'.'],
+                'menu' => [api_message('menu_assigned_to_layout_variants', ['names' => collect($variants)->pluck('name')->join(', ')])],
             ]);
         }
     }
@@ -110,25 +110,25 @@ class MenuAdminService
             $type = (string) ($row['target_type'] ?? '');
             if (! in_array($type, ['page', 'course', 'stage', 'custom'], true)) {
                 throw ValidationException::withMessages([
-                    'items' => ['Invalid menu item target type.'],
+                    'items' => [api_message('invalid_menu_item_target')],
                 ]);
             }
 
             if ($type === 'page' && SitePageRegistry::pathFor($row['target_ref'] ?? null) === null) {
                 throw ValidationException::withMessages([
-                    'items' => ['Unknown page target.'],
+                    'items' => [api_message('unknown_page_target')],
                 ]);
             }
 
             if ($type === 'course' && empty($row['target_ref'])) {
                 throw ValidationException::withMessages([
-                    'items' => ['A course target is required.'],
+                    'items' => [api_message('course_target_required')],
                 ]);
             }
 
             if ($type === 'stage' && empty($row['target_ref'])) {
                 throw ValidationException::withMessages([
-                    'items' => ['A stage target is required.'],
+                    'items' => [api_message('stage_target_required')],
                 ]);
             }
 
@@ -139,7 +139,7 @@ class MenuAdminService
             $children = $row['children'] ?? [];
             if ($isChild && $children !== []) {
                 throw ValidationException::withMessages([
-                    'items' => ['Menu items may only nest one level deep.'],
+                    'items' => [api_message('menu_items_one_level')],
                 ]);
             }
 

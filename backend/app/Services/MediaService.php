@@ -59,12 +59,12 @@ class MediaService
         }
 
         if ($filePath === false) {
-            throw new \RuntimeException('Failed to store uploaded file on public disk.');
+            throw new \RuntimeException(api_message('failed_to_store_uploaded_file_on_public_disk'));
         }
 
         $storedFullPath = Storage::disk('public')->path($filePath);
         if (!file_exists($storedFullPath)) {
-            throw new \RuntimeException('Uploaded file was not found after storage write.');
+            throw new \RuntimeException(api_message('uploaded_file_was_not_found_after_storage_write'));
         }
 
         // Get file info

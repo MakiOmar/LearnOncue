@@ -174,6 +174,7 @@ class OwnershipPaymentsVideoTest extends TestCase
         Sanctum::actingAs($student);
         $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertStatus(403);
         $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $student->createToken('playback');
         $play = $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertOk();
         $this->assertStringContainsString('signature=', $play->json('data.url'));
         $stream = $this->get($play->json('data.url'));

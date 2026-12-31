@@ -69,7 +69,7 @@ class SelfHostedVideoProvider implements VideoProviderInterface
         $detected = (string) $file->getMimeType();
 
         if (! isset($allowed[$extension]) || ! in_array($detected, $allowed[$extension], true)) {
-            throw new InvalidArgumentException('Video type is not allowed.');
+            throw new InvalidArgumentException(api_message('video_type_is_not_allowed'));
         }
 
         return $extension;

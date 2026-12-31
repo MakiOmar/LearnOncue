@@ -17,14 +17,14 @@ class HomepageSectionService
 
         if (! SectionTypeRegistry::has($type)) {
             throw ValidationException::withMessages([
-                'type' => ['Unknown homepage section type.'],
+                'type' => [api_message('unknown_homepage_section_type')],
             ]);
         }
 
         if (SectionTypeRegistry::isSingleton($type)
             && HomepageSection::query()->where('type', $type)->exists()) {
             throw ValidationException::withMessages([
-                'type' => ['Only one section of this type is allowed.'],
+                'type' => [api_message('only_one_section_of_type')],
             ]);
         }
 

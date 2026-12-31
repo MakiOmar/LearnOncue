@@ -140,7 +140,7 @@ class AdminController extends Controller
             ],
         ];
 
-        return $this->successResponse($stats, 'Admin dashboard statistics retrieved successfully');
+        return $this->successResponse($stats, api_message('admin_dashboard_statistics_retrieved_successfully'));
     }
 
     /**
@@ -189,7 +189,7 @@ class AdminController extends Controller
         );
         \App\Support\TranslationApiHelper::presentNestedLoaded($courses, $request, false);
 
-        return $this->successResponse($courses, 'All courses retrieved successfully');
+        return $this->successResponse($courses, api_message('all_courses_retrieved_successfully'));
     }
 
     /**
@@ -243,7 +243,7 @@ class AdminController extends Controller
         $perPage = Pagination::perPage($request);
         $users = $query->paginate($perPage);
 
-        return $this->successResponse($users, 'All users retrieved successfully');
+        return $this->successResponse($users, api_message('all_users_retrieved_successfully'));
     }
 
     /**
@@ -291,7 +291,7 @@ class AdminController extends Controller
         $enrollments = $query->paginate($perPage);
         \App\Support\TranslationApiHelper::presentNestedLoaded($enrollments, $request, false);
 
-        return $this->successResponse($enrollments, 'All enrollments retrieved successfully');
+        return $this->successResponse($enrollments, api_message('all_enrollments_retrieved_successfully'));
     }
 
     /**
@@ -339,7 +339,7 @@ class AdminController extends Controller
         $purchases = $query->paginate($perPage);
         \App\Support\TranslationApiHelper::presentNestedLoaded($purchases, $request, false);
 
-        return $this->successResponse($purchases, 'All purchases retrieved successfully');
+        return $this->successResponse($purchases, api_message('all_purchases_retrieved_successfully'));
     }
 
     /**
@@ -388,7 +388,7 @@ class AdminController extends Controller
         $attempts = $query->paginate($perPage);
         \App\Support\TranslationApiHelper::presentNestedLoaded($attempts, $request, false);
 
-        return $this->successResponse($attempts, 'All quiz attempts retrieved successfully');
+        return $this->successResponse($attempts, api_message('all_quiz_attempts_retrieved_successfully'));
     }
 
     /**
@@ -442,7 +442,7 @@ class AdminController extends Controller
                     // Check for enrollments before deletion
                     $coursesWithEnrollments = $courses->whereHas('enrollments')->count();
                     if ($coursesWithEnrollments > 0) {
-                        return $this->errorResponse('Some courses have enrollments and cannot be deleted', 422);
+                        return $this->errorResponse(api_message('some_courses_have_enrollments_and_cannot_be_deleted'), 422);
                     }
                     $count = $courses->delete();
                     break;
@@ -453,11 +453,11 @@ class AdminController extends Controller
                 'action' => $validated['action'],
                 'affected_count' => $count,
                 'course_ids' => $validated['course_ids']
-            ], "Bulk {$validated['action']} operation completed successfully");
+            ], api_message('bulk_action_completed_successfully', ['action' => $validated['action']]));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Bulk operation failed', 500);
+            return $this->errorResponse(api_message('bulk_operation_failed'), 500);
         }
     }
 
@@ -490,7 +490,7 @@ class AdminController extends Controller
                     // Prevent deleting admin users
                     $adminUsers = $users->where('role', 'admin')->count();
                     if ($adminUsers > 0) {
-                        return $this->errorResponse('Admin users cannot be deleted', 422);
+                        return $this->errorResponse(api_message('admin_users_cannot_be_deleted'), 422);
                     }
                     $count = $users->delete();
                     break;
@@ -501,11 +501,11 @@ class AdminController extends Controller
                 'action' => $validated['action'],
                 'affected_count' => $count,
                 'user_ids' => $validated['user_ids']
-            ], "Bulk {$validated['action']} operation completed successfully");
+            ], api_message('bulk_action_completed_successfully', ['action' => $validated['action']]));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Bulk operation failed', 500);
+            return $this->errorResponse(api_message('bulk_operation_failed'), 500);
         }
     }
 
@@ -541,17 +541,17 @@ class AdminController extends Controller
                     return $this->successResponse([
                         'deleted_quiz_attempts' => $deletedAttempts,
                         'deleted_lesson_progress' => $deletedProgress,
-                    ], 'Old data cleanup completed successfully');
+                    ], api_message('old_data_cleanup_completed_successfully'));
 
                 case 'backup_data':
                     // This would integrate with backup systems
-                    return $this->successResponse([], 'Backup process initiated successfully');
+                    return $this->successResponse([], api_message('backup_process_initiated_successfully'));
             }
 
-            return $this->successResponse([], "System maintenance action '{$validated['action']}' completed successfully");
+            return $this->successResponse([], api_message('maintenance_action_completed_successfully', ['action' => $validated['action']]));
         } catch (\Exception $e) {
             report($e);
-            return $this->errorResponse('System maintenance failed', 500);
+            return $this->errorResponse(api_message('system_maintenance_failed'), 500);
         }
     }
 

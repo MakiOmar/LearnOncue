@@ -286,9 +286,32 @@
               </div>
             </div>
 
+            <div v-if="actionError" class="mb-3 text-sm text-error-600">{{ actionError }}</div>
+            <div v-if="course.pending_payment_request" class="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p>{{ $t('courses.pending_payment') }}</p>
+              <NuxtLink :to="localePath(`/payment-requests/${course.pending_payment_request.id}`)" class="mt-2 inline-block font-medium text-amber-950 underline">
+                {{ $t('courses.view_pending_payment') }}
+              </NuxtLink>
+            </div>
             <div class="space-y-3">
+              <NuxtLink
+                v-if="course.has_access"
+                :to="localePath(`/courses/${course.slug}`)"
+                class="btn-primary w-full text-center block"
+                @click.prevent="openFirstLesson"
+              >
+                {{ $t('courses.continue_learning') }}
+              </NuxtLink>
               <button
-                v-if="course.pricing_type === 'free'"
+                v-else-if="course.pending_payment_request"
+                type="button"
+                class="btn-primary w-full"
+                disabled
+              >
+                {{ $t('courses.payment_pending') }}
+              </button>
+              <button
+                v-else-if="course.pricing_type === 'free'"
                 @click="enrollCourse"
                 :disabled="enrolling"
                 class="btn-primary w-full"
@@ -412,6 +435,7 @@ const loading = ref(true)
 const enrolling = ref(false)
 const purchasing = ref(false)
 const wishlistLoading = ref(false)
+const actionError = ref('')
 
 // SEO Meta
 const { t } = useLocale()
@@ -419,9 +443,9 @@ const { t } = useLocale()
 useHead(() => ({
   title: course.value?.title || t('courses.view_course'),
   meta: [
-    { name: 'description', content: course.value?.description || 'Course details on LearnOnCue' },
+    { name: 'description', content: course.value?.description || t('courses.seo_details') },
     { property: 'og:title', content: course.value?.title || t('courses.view_course') },
-    { property: 'og:description', content: course.value?.description || 'Course details on LearnOnCue' },
+    { property: 'og:description', content: course.value?.description || t('courses.seo_details') },
     { property: 'og:type', content: 'website' },
     { property: 'og:image', content: course.value?.thumbnail || '' }
   ]
@@ -469,23 +493,27 @@ const loadRelatedCourses = async () => {
 
 const enrollCourse = async () => {
   if (!course.value) return
-  
+
   enrolling.value = true
+  actionError.value = ''
   try {
     const api = useApi()
     await api.post(`/courses/${course.value.id}/enroll`)
-    
-    // Show success message
-    // You can integrate with a toast notification system here
-    
-    // Redirect to student dashboard or course content
-    await navigateTo('/student')
-  } catch (error) {
-    console.error('Failed to enroll in course:', error)
-    // Show error message
+    await navigateTo(localePath('/student'))
+  } catch (error: any) {
+    actionError.value = error.response?.data?.message || t('courses.enroll_failed')
   } finally {
     enrolling.value = false
   }
+}
+
+const openFirstLesson = async () => {
+  const first = (course.value?.lessons || []).find((lesson: any) => lesson.can_access)
+  if (first) {
+    await navigateTo(localePath(`/courses/${course.value.slug}/lessons/${first.id}`))
+    return
+  }
+  await navigateTo(localePath('/student'))
 }
 
 const displayPrice = computed(() => {
@@ -496,22 +524,24 @@ const displayPrice = computed(() => {
 
 const purchaseCourse = async () => {
   if (!course.value) return
-  await navigateTo(`/courses/${route.params.slug}/checkout`)
+  actionError.value = ''
+  if (course.value.has_access) {
+    actionError.value = t('courses.already_have_access')
+    return
+  }
+  await navigateTo(localePath(`/courses/${route.params.slug}/checkout`))
 }
 
 const addToWishlist = async () => {
   if (!course.value) return
   
   wishlistLoading.value = true
+  actionError.value = ''
   try {
     const api = useApi()
     await api.post(`/courses/${course.value.id}/wishlist`)
-    
-    // Show success message
-    // You can integrate with a toast notification system here
-  } catch (error) {
-    console.error('Failed to add to wishlist:', error)
-    // Show error message
+  } catch (error: any) {
+    actionError.value = error.response?.data?.message || t('courses.wishlist_failed')
   } finally {
     wishlistLoading.value = false
   }

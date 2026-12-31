@@ -2,6 +2,7 @@
 
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,9 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append([\App\Http\Middleware\SetSecurityHeaders::class]);
-        $middleware->prependToGroup('api', [\App\Http\Middleware\SetContentLocaleFromRequest::class]);
-        $middleware->appendToGroup('api', [
+        $middleware->prependToGroup('api', [
             \App\Http\Middleware\SetValidationLocale::class,
+            \App\Http\Middleware\SetContentLocaleFromRequest::class,
+        ]);
+        $middleware->appendToGroup('api', [
             \App\Http\Middleware\ThrottleWrites::class,
             \App\Http\Middleware\ApplyPublicCache::class,
         ]);
@@ -43,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'Too many requests',
+                    'message' => api_message('too_many_requests'),
                 ], 429)->withHeaders([
                     'Retry-After' => $retryAfter,
                     'Cache-Control' => 'private, no-store',
@@ -55,7 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Resource not found',
+                    'message' => api_message('resource_not_found'),
                 ], 404)->header('Cache-Control', 'private, no-store');
             }
         });
@@ -63,8 +66,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 $message = $e->getPrevious() instanceof ModelNotFoundException
-                    ? 'Resource not found'
-                    : 'Route not found';
+                    ? api_message('resource_not_found')
+                    : api_message('route_not_found');
 
                 return response()->json([
                     'success' => false,
@@ -77,9 +80,25 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Unauthenticated.',
+                    'message' => api_message('unauthenticated'),
                 ], 401);
             }
+        });
+
+        $exceptions->render(function (QueryException $e, Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            $message = $e->getMessage();
+            if (str_contains($message, 'normalized_reference') || str_contains($message, 'payment_requests_normalized_reference_unique')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => api_message('this_payment_reference_has_already_been_used'),
+                ], 409)->header('Cache-Control', 'private, no-store');
+            }
+
+            return null;
         });
 
         $exceptions->render(function (\Throwable $e, Request $request) {
@@ -107,7 +126,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json([
                 'success' => false,
-                'message' => 'Server error',
+                'message' => api_message('server_error'),
             ], $status);
         });
     })->create();

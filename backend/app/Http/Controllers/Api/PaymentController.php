@@ -21,7 +21,7 @@ class PaymentController extends Controller
      */
     public function purchaseCourse(Request $request, Course $course)
     {
-        return $this->errorResponse('Simulated payment completion is disabled. Submit a payment request instead.', 422);
+        return $this->errorResponse(api_message('simulated_payment_completion_is_disabled_submit_a_payment_request_instead'), 422);
 
         $validated = $request->validate([
             'payment_method' => 'required|in:credit_card,paypal,bank_transfer,cash',
@@ -38,17 +38,17 @@ class PaymentController extends Controller
             ->first();
 
         if ($existingPurchase) {
-            return $this->errorResponse('You have already purchased this course', 409);
+            return $this->errorResponse(api_message('you_have_already_purchased_this_course'), 409);
         }
 
         // Security check: Validate course is purchasable
         if ($course->pricing_type === 'free') {
-            return $this->errorResponse('This course is free. You can enroll directly.', 422);
+            return $this->errorResponse(api_message('this_course_is_free_you_can_enroll_directly'), 422);
         }
 
         // Security check: Validate course is published
         if ($course->status !== 'published') {
-            return $this->errorResponse('Course is not available for purchase', 422);
+            return $this->errorResponse(api_message('course_is_not_available_for_purchase'), 422);
         }
 
         DB::beginTransaction();
@@ -107,17 +107,17 @@ class PaymentController extends Controller
                 DB::commit();
                 return $this->successResponse([
                     'purchase' => $purchase,
-                    'enrollment' => 'You have been enrolled in the course successfully'
-                ], 'Course purchased and enrollment completed successfully', 201);
+                    'enrollment' => api_message('enrolled_in_course_successfully')
+                ], api_message('course_purchased_and_enrollment_completed_successfully'), 201);
             } else {
                 $purchase->markAsFailed($paymentResult['error']);
                 DB::commit();
-                return $this->errorResponse('Payment failed: ' . $paymentResult['error'], 402);
+                return $this->errorResponse(api_message('payment_failed'), 402);
             }
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Purchase failed', 500);
+            return $this->errorResponse(api_message('purchase_failed'), 500);
         }
     }
 
@@ -126,7 +126,7 @@ class PaymentController extends Controller
      */
     public function purchaseLesson(Request $request, Lesson $lesson)
     {
-        return $this->errorResponse('Simulated payment completion is disabled. Submit a payment request instead.', 422);
+        return $this->errorResponse(api_message('simulated_payment_completion_is_disabled_submit_a_payment_request_instead'), 422);
 
         $validated = $request->validate([
             'payment_method' => 'required|in:credit_card,paypal,bank_transfer,cash',
@@ -143,22 +143,22 @@ class PaymentController extends Controller
             ->first();
 
         if ($existingPurchase) {
-            return $this->errorResponse('You have already purchased this lesson', 409);
+            return $this->errorResponse(api_message('you_have_already_purchased_this_lesson'), 409);
         }
 
         // Security check: Validate lesson is purchasable
         if ($lesson->is_free) {
-            return $this->errorResponse('This lesson is free. You can access it directly.', 422);
+            return $this->errorResponse(api_message('this_lesson_is_free_you_can_access_it_directly'), 422);
         }
 
         // Security check: Validate lesson is published
         if ($lesson->status !== 'published') {
-            return $this->errorResponse('Lesson is not available for purchase', 422);
+            return $this->errorResponse(api_message('lesson_is_not_available_for_purchase'), 422);
         }
 
         // Security check: Check if user already has access through course enrollment
         if ($lesson->course->isEnrolledBy($user->id)) {
-            return $this->errorResponse('You already have access to this lesson through course enrollment', 409);
+            return $this->errorResponse(api_message('you_already_have_access_to_this_lesson_through_course_enrollment'), 409);
         }
 
         DB::beginTransaction();
@@ -211,16 +211,16 @@ class PaymentController extends Controller
                 DB::commit();
                 return $this->successResponse([
                     'purchase' => $purchase,
-                ], 'Lesson purchased successfully', 201);
+                ], api_message('lesson_purchased_successfully'), 201);
             } else {
                 $purchase->markAsFailed($paymentResult['error']);
                 DB::commit();
-                return $this->errorResponse('Payment failed: ' . $paymentResult['error'], 402);
+                return $this->errorResponse(api_message('payment_failed'), 402);
             }
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Purchase failed', 500);
+            return $this->errorResponse(api_message('purchase_failed'), 500);
         }
     }
 
@@ -232,11 +232,12 @@ class PaymentController extends Controller
         $user = $request->user();
         
         $purchases = CoursePurchase::where('user_id', $user->id)
-            ->with(['course:id,title', 'lesson:id,title'])
+            ->with(['course:id,title,slug', 'lesson:id,title'])
             ->orderBy('purchased_at', 'desc')
             ->paginate(Pagination::perPage($request));
+        \App\Support\TranslationApiHelper::presentNestedLoaded($purchases, $request, false);
 
-        return $this->successResponse($purchases, 'Purchase history retrieved successfully');
+        return $this->successResponse($purchases, api_message('purchase_history_retrieved_successfully'));
     }
 
     /**
@@ -264,14 +265,14 @@ class PaymentController extends Controller
         if (rand(1, 100) <= 5) {
             return [
                 'success' => false,
-                'error' => 'Payment gateway temporarily unavailable'
+                'error' => api_message('payment_gateway_temporarily_unavailable')
             ];
         }
 
         return [
             'success' => true,
             'transaction_id' => 'TXN_' . strtoupper(uniqid()),
-            'gateway_response' => 'Payment processed successfully',
+            'gateway_response' => api_message('payment_processed_successfully'),
             'processed_at' => now()->toISOString(),
         ];
     }
@@ -281,22 +282,22 @@ class PaymentController extends Controller
      */
     public function refund(Request $request, CoursePurchase $purchase)
     {
-        return $this->errorResponse('Simulated refunds are disabled.', 422);
+        return $this->errorResponse(api_message('simulated_refunds_are_disabled'), 422);
 
         $user = $request->user();
 
         if (! \App\Support\RoleHelper::isAdmin($user)) {
-            return $this->errorResponse('Access denied', 403);
+            return $this->errorResponse(api_message('access_denied'), 403);
         }
 
         // Security check: Only allow refunds for completed purchases
         if ($purchase->payment_status !== 'completed') {
-            return $this->errorResponse('Only completed purchases can be refunded', 422);
+            return $this->errorResponse(api_message('only_completed_purchases_can_be_refunded'), 422);
         }
 
         // Security check: Prevent duplicate refunds
         if ($purchase->payment_status === 'refunded') {
-            return $this->errorResponse('Purchase has already been refunded', 409);
+            return $this->errorResponse(api_message('purchase_has_already_been_refunded'), 409);
         }
 
         $validated = $request->validate([
@@ -328,15 +329,15 @@ class PaymentController extends Controller
                         'reason' => $validated['reason'],
                         'transaction_id' => $refundResult['transaction_id'],
                     ]
-                ], 'Refund processed successfully');
+                ], api_message('refund_processed_successfully'));
             } else {
                 DB::rollBack();
-                return $this->errorResponse('Refund failed: ' . $refundResult['error'], 500);
+                return $this->errorResponse(api_message('refund_failed'), 500);
             }
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Refund failed', 500);
+            return $this->errorResponse(api_message('refund_failed'), 500);
         }
     }
 

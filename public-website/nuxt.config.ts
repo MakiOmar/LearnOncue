@@ -113,6 +113,8 @@ export default defineNuxtConfig({
       }),
       '/courses/*/checkout': { headers: { 'Cache-Control': 'private, no-store' } },
       '/payments/**': { headers: { 'Cache-Control': 'private, no-store' } },
+      '/payment-requests/**': { headers: { 'Cache-Control': 'private, no-store' } },
+      '/purchases': { headers: { 'Cache-Control': 'private, no-store' } },
       '/student/**': { headers: { 'Cache-Control': 'private, no-store' } },
       '/profile': { headers: { 'Cache-Control': 'private, no-store' } }
     }

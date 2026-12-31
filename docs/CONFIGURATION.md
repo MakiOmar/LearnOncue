@@ -59,9 +59,9 @@ Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `
 
 ## Lesson access
 
-`GET /api/lessons/{lesson}`, `GET /api/lessons/{lesson}/playback`, and lesson quizzes require an active enrollment, which a paid course grants only after a payment request is approved or an admin enrolls the student. Admins and the course's teacher can always open its lessons. Everyone else gets `403` unless the lesson has `is_preview` enabled ("Allow preview without enrollment" in the dashboard). The older `is_free` flag no longer grants access.
+`GET /api/lessons/{lesson}`, `GET /api/lessons/{lesson}/playback`, and lesson quizzes require an active enrollment, which a paid course grants only after a payment request is approved or an admin enrolls the student. Admins and the course's teacher can always open its lessons. Everyone else gets `403` unless the lesson has `is_preview` enabled ("Allow preview without enrollment" in the dashboard). The older `is_free` flag no longer grants access. A guest can open a published preview lesson and its playback URL without signing in. `POST /api/lessons/{lesson}/playback/start` stays authenticated.
 
-`GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson.
+`GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson. For a signed-in student without access, the payload also includes `pending_payment_request` when a current-year request is waiting for review.
 
 ## Academic year, payments, and sessions
 
@@ -78,7 +78,9 @@ Fawry keys live in the API `.env` and `config/fawry.php`:
 
 Register the callback with Fawry. Access is granted only after Notification V2 signature verification and Get Payment Status V2 `PAID`. Simulated purchase and refund stay disabled.
 
-Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. One student playback lock lasts about 120 seconds without a heartbeat.
+Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. One student playback lock lasts about 120 seconds without a heartbeat. Self-hosted playback URLs are signed for 120 seconds and include the viewer id. `POST /api/admin/users/{user}/reset-sessions` deletes the student's tokens and playback lock, and a later stream request for that signed URL returns `403` once no token remains.
+
+The public site lists a student's manual payment requests at `/payment-requests` and purchase history at `/purchases`. After a manual checkout the student is sent to `/payment-requests/{id}`. A reused transfer reference returns `409` with a translated message and never a database error.
 
 Named rate limits: checkout, payment refresh, Fawry webhook, login, and playback start. Numbers come from `config/http-rate-limits.php` and the matching `*_RATE_LIMIT_PER_MINUTE` env keys. Trusted proxies are enabled so limiter keys use the client IP.
 
@@ -145,7 +147,9 @@ Accounts use the roles `admin`, `teacher`, and `student`. Registration and user 
 
 ## Dashboard API
 
-API validation messages follow the `Accept-Language` request header (`ar` or `en`). The dashboard sends its current interface language. Content localization keeps using `APP_LOCALE`.
+API validation and JSON `message` strings follow the `Accept-Language` request header. Supported locales are the directories under `backend/lang` that contain `messages.php` (`ar` and `en` today). Add a language by creating `backend/lang/{code}/messages.php` with the same keys. PHP language files are used because OPcache and `php artisan lang:cache` keep lookups in memory. The dashboard and public site keep UI copy in their JSON locale files and display the API `message` as returned. The dashboard sends its current interface language. Content localization keeps using `APP_LOCALE`.
+
+Production must set `APP_DEBUG=false` so exception details, including SQL, never reach a browser.
 
 School types, educational stages, levels, educational paths, subjects, courses, lessons, quizzes, and content store names and titles in translation tables. Writes send `translations.{locale}.{field}` and reject locale-suffixed fields such as `name_ar` and `title_en` with `422`. Reads return the requested content locale on `name` or `title`. Admin edit responses also include a `translations` map. Listings include a row only when that locale has a translation. Educational stages store `order` as `sort_order`. Invalid input returns `422` with an `errors` object.
 

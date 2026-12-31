@@ -51,7 +51,7 @@ use App\Http\Controllers\Api\AdminHomepageSectionController;
 Route::get('/test', function () {
     return response()->json([
         'success' => true,
-        'message' => 'API is working!',
+        'message' => api_message('api_is_working'),
         'timestamp' => now()
     ]);
 });
@@ -124,7 +124,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {
         return response()->json([
             'success' => true,
-            'message' => 'Authenticated user',
+            'message' => api_message('authenticated_user'),
             'data' => [
                 'user' => $request->user()->load(['educationalStage'])
             ]
@@ -511,6 +511,6 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::fallback(function () {
     return response()->json([
         'success' => false,
-        'message' => 'Route not found'
+        'message' => api_message('route_not_found')
     ], 404);
 }); 

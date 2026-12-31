@@ -243,9 +243,11 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { coursesAPI, subjectsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 const router = useRouter()
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const courses = ref<any[]>([])
@@ -295,7 +297,7 @@ const loadCourses = async (page = 1) => {
     pagination.value = responseData.pagination || null
   } catch (error: any) {
     console.error('Error loading courses:', error)
-    showToast('Error loading courses: ' + (error.response?.data?.message || error.message), 'error')
+    showToast(t('student_app.error_loading_courses', { message: error.response?.data?.message || error.message }), 'error')
     courses.value = []
   } finally {
     loading.value = false
@@ -308,7 +310,7 @@ const loadSubjects = async () => {
     const subjectsData = response.data?.data?.data || response.data?.data || []
     subjects.value = Array.isArray(subjectsData) ? subjectsData : []
   } catch (error: any) {
-    showToast('Error loading subjects', 'error')
+    showToast(t('subjects.error_loading_subjects'), 'error')
   }
 }
 

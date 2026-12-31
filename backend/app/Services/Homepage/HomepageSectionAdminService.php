@@ -95,7 +95,7 @@ class HomepageSectionAdminService
     public function create(string $type, array $data = []): HomepageSection
     {
         if (! SectionTypeRegistry::has($type)) {
-            throw ValidationException::withMessages(['type' => ['Unknown section type.']]);
+            throw ValidationException::withMessages(['type' => [api_message('unknown_section_type')]]);
         }
 
         $section = $this->sectionCreator->create([
@@ -154,12 +154,12 @@ class HomepageSectionAdminService
     {
         $locale = strtolower($locale);
         if (! in_array($locale, ActiveSiteLocales::codes(), true)) {
-            throw ValidationException::withMessages(['locale' => ['Unknown locale.']]);
+            throw ValidationException::withMessages(['locale' => [api_message('unknown_locale')]]);
         }
 
         $def = SectionTypeRegistry::get($section->type);
         if (! $def) {
-            throw ValidationException::withMessages(['type' => ['Unknown section type.']]);
+            throw ValidationException::withMessages(['type' => [api_message('unknown_section_type')]]);
         }
 
         DB::transaction(function () use ($section, $locale, $fields, $items, $def) {

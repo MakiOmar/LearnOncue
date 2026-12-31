@@ -34,7 +34,7 @@ class MenuLinkCheckService
         'ok' => $ok,
         'checked_at' => $checkedAt,
         'status' => $ok ? 200 : null,
-        'message' => $ok ? null : 'Unknown page route.',
+        'message' => $ok ? null : api_message('unknown_page_route'),
       ]);
     }
 
@@ -45,7 +45,7 @@ class MenuLinkCheckService
           'item_id' => $item->id,
           'ok' => false,
           'checked_at' => $checkedAt,
-          'message' => 'Empty URL.',
+          'message' => api_message('empty_url'),
         ]);
       }
 
@@ -60,7 +60,7 @@ class MenuLinkCheckService
       'item_id' => $item->id,
       'ok' => true,
       'checked_at' => $checkedAt,
-      'message' => 'Record targets are validated when rendered.',
+      'message' => api_message('record_targets_are_validated_when_rendered'),
     ]);
   }
 

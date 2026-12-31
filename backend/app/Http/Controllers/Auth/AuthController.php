@@ -45,7 +45,7 @@ class AuthController extends Controller
         if ($request->role === 'student' && $levelId && $request->educational_stage_id) {
             $level = Level::find($levelId);
             if (! $level || (int) $level->educational_stage_id !== (int) $request->educational_stage_id) {
-                return $this->validationErrorResponse(['level_id' => ['Level must belong to the selected stage.']]);
+                return $this->validationErrorResponse(['level_id' => [api_message('level_must_belong_to_the_selected_stage')]]);
             }
         }
 
@@ -72,7 +72,7 @@ class AuthController extends Controller
             'user' => $user->load(['educationalStage', 'level']),
             'token' => $token,
             'token_type' => 'Bearer'
-        ], 'User registered successfully');
+        ], api_message('user_registered_successfully'));
     }
 
     /**
@@ -92,11 +92,11 @@ class AuthController extends Controller
         $user = User::where('email', $request->email)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
-            return $this->unauthorizedResponse('Invalid credentials');
+            return $this->unauthorizedResponse(api_message('invalid_credentials'));
         }
 
         if (!$user->is_active) {
-            return $this->forbiddenResponse('Account is deactivated');
+            return $this->forbiddenResponse(api_message('account_is_deactivated'));
         }
 
         $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
@@ -105,7 +105,7 @@ class AuthController extends Controller
             'user' => $user->load(['educationalStage', 'level']),
             'token' => $token,
             'token_type' => 'Bearer'
-        ], 'Login successful');
+        ], api_message('login_successful'));
     }
 
     /**
@@ -115,7 +115,7 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        return $this->successResponse(null, 'Logged out successfully');
+        return $this->successResponse(null, api_message('logged_out_successfully'));
     }
 
     /**
@@ -163,17 +163,17 @@ class AuthController extends Controller
 
             if ($wantsLevelChange) {
                 if ($alreadySet && $yearConfirmed) {
-                    return $this->errorResponse('Stage and level cannot be changed after they are set.', 422);
+                    return $this->errorResponse(api_message('stage_and_level_cannot_be_changed_after_they_are_set'), 422);
                 }
 
                 $stageId = $request->input('educational_stage_id', $user->educational_stage_id);
                 $levelId = $request->input('level_id', $user->level_id);
                 if (! $stageId || ! $levelId) {
-                    return $this->validationErrorResponse(['level_id' => ['Stage and level are required.']]);
+                    return $this->validationErrorResponse(['level_id' => [api_message('stage_and_level_are_required')]]);
                 }
                 $level = Level::find($levelId);
                 if (! $level || (int) $level->educational_stage_id !== (int) $stageId) {
-                    return $this->validationErrorResponse(['level_id' => ['Level must belong to the selected stage.']]);
+                    return $this->validationErrorResponse(['level_id' => [api_message('level_must_belong_to_the_selected_stage')]]);
                 }
 
                 $payload['educational_stage_id'] = $stageId;
@@ -186,7 +186,7 @@ class AuthController extends Controller
 
         return $this->successResponse([
             'user' => $user->load(['educationalStage', 'level'])
-        ], 'Profile updated successfully');
+        ], api_message('profile_updated_successfully'));
     }
 
     /**
@@ -206,7 +206,7 @@ class AuthController extends Controller
         $user = $request->user();
 
         if (!Hash::check($request->current_password, $user->password)) {
-            return $this->errorResponse('Current password is incorrect', 400);
+            return $this->errorResponse(api_message('current_password_is_incorrect'), 400);
         }
 
         $user->update([
@@ -218,7 +218,7 @@ class AuthController extends Controller
             $user->tokens()->when($currentId, fn ($q) => $q->where('id', '!=', $currentId))->delete();
         }
 
-        return $this->successResponse(null, 'Password changed successfully');
+        return $this->successResponse(null, api_message('password_changed_successfully'));
     }
 
     /**
@@ -234,6 +234,6 @@ class AuthController extends Controller
         return $this->successResponse([
             'token' => $token,
             'token_type' => 'Bearer'
-        ], 'Token refreshed successfully');
+        ], api_message('token_refreshed_successfully'));
     }
 } 

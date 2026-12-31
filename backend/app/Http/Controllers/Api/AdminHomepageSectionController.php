@@ -24,12 +24,12 @@ class AdminHomepageSectionController extends Controller
             'sections' => $this->sections->index(),
             'addable_types' => $this->sections->addableTypes(),
             'registry' => SectionTypeRegistry::all(),
-        ], 'Homepage sections retrieved successfully');
+        ], api_message('homepage_sections_retrieved_successfully'));
     }
 
     public function show(HomepageSection $homepageSection)
     {
-        return $this->successResponse($this->sections->show($homepageSection), 'Homepage section retrieved successfully');
+        return $this->successResponse($this->sections->show($homepageSection), api_message('homepage_section_retrieved_successfully'));
     }
 
     public function store(Request $request)
@@ -44,8 +44,7 @@ class AdminHomepageSectionController extends Controller
         $section = $this->sections->create($validated['type'], $validated);
 
         return $this->successResponse(
-            $this->sections->show($section),
-            'Homepage section created successfully',
+            $this->sections->show($section), api_message('homepage_section_created_successfully'),
             201,
         );
     }
@@ -60,7 +59,7 @@ class AdminHomepageSectionController extends Controller
 
         $section = $this->sections->update($homepageSection, $validated);
 
-        return $this->successResponse($this->sections->show($section), 'Homepage section updated successfully');
+        return $this->successResponse($this->sections->show($section), api_message('homepage_section_updated_successfully'));
     }
 
     public function reorder(Request $request)
@@ -73,7 +72,7 @@ class AdminHomepageSectionController extends Controller
 
         $this->sections->reorder($validated['order']);
 
-        return $this->successResponse(null, 'Homepage sections reordered successfully');
+        return $this->successResponse(null, api_message('homepage_sections_reordered_successfully'));
     }
 
     public function saveLocale(Request $request, HomepageSection $homepageSection)
@@ -91,6 +90,6 @@ class AdminHomepageSectionController extends Controller
             $validated['items'] ?? null,
         );
 
-        return $this->successResponse($this->sections->show($homepageSection->fresh()), 'Homepage section saved successfully');
+        return $this->successResponse($this->sections->show($homepageSection->fresh()), api_message('homepage_section_saved_successfully'));
     }
 }

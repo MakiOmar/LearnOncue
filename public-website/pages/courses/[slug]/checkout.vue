@@ -31,9 +31,9 @@
           <div>
             <label class="block text-sm font-medium text-gray-700">{{ $t('checkout.manual_method') }}</label>
             <select v-model="paymentMethod" class="form-select mt-1">
-              <option value="instapay">Instapay</option>
-              <option value="vodafone_cash">Vodafone Cash</option>
-              <option value="bank_transfer">{{ $t('checkout.bank_transfer') }}</option>
+              <option value="instapay">{{ $t('checkout.method_instapay') }}</option>
+              <option value="vodafone_cash">{{ $t('checkout.method_vodafone_cash') }}</option>
+              <option value="bank_transfer">{{ $t('checkout.method_bank_transfer') }}</option>
             </select>
           </div>
           <div>
@@ -59,7 +59,13 @@ definePageMeta({ layout: 'default' })
 
 const route = useRoute()
 const { t } = useLocale()
+const { localePath } = useLocalizedRoute()
 const { init, isAuthenticated, user } = useAuth()
+
+useHead(() => ({
+  title: t('checkout.title'),
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
+}))
 const course = ref<any>(null)
 const loading = ref(true)
 const submitting = ref(false)
@@ -84,7 +90,7 @@ const formatPrice = (value: number) => Number(value || 0).toFixed(2)
 onMounted(async () => {
   await init()
   if (!isAuthenticated.value) {
-    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    await navigateTo(localePath(`/login?redirect=${encodeURIComponent(route.fullPath)}`))
     return
   }
   phone.value = user.value?.phone || ''
@@ -120,9 +126,10 @@ const submit = async () => {
     }
     const response = await api.post(`/courses/${course.value.id}/checkout`, payload)
     if (method.value === 'fawry') {
-      await navigateTo(`/payments/${response.data.data.payment.id}`)
+      await navigateTo(localePath(`/payments/${response.data.data.payment.id}`))
     } else {
-      await navigateTo(`/courses/${route.params.slug}`)
+      const requestId = response.data.data.payment_request?.id
+      await navigateTo(requestId ? localePath(`/payment-requests/${requestId}`) : localePath(`/courses/${route.params.slug}`))
     }
   } catch (err: any) {
     error.value = err.response?.data?.message || t('checkout.submit_failed')

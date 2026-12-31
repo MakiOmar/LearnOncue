@@ -21,8 +21,7 @@ class PublicChromeController extends Controller
         $locale = LocaleListing::locale();
 
         return $this->successResponse(
-            $this->chrome->publicPayload($locale),
-            'Site chrome retrieved successfully',
+            $this->chrome->publicPayload($locale), api_message('site_chrome_retrieved_successfully'),
         );
     }
 }

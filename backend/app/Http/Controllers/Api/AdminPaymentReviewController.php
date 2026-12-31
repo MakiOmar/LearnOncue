@@ -20,7 +20,7 @@ class AdminPaymentReviewController extends Controller
             ->where('payment_status', 'paid_needs_review')
             ->latest();
 
-        return $this->successResponse($query->paginate(20), 'Purchases awaiting review');
+        return $this->successResponse($query->paginate(20), api_message('purchases_awaiting_review'));
     }
 
     public function fawryPayments(Request $request)
@@ -34,7 +34,7 @@ class AdminPaymentReviewController extends Controller
             $query->whereHas('course', fn ($q) => $q->where('instructor_id', $user->id));
         }
 
-        return $this->successResponse($query->paginate(20), 'Fawry payments retrieved');
+        return $this->successResponse($query->paginate(20), api_message('fawry_payments_retrieved'));
     }
 
     public function grant(Request $request, CoursePurchase $purchase, PaymentFulfilmentService $fulfilment)
@@ -45,7 +45,7 @@ class AdminPaymentReviewController extends Controller
             return $this->errorResponse($e->getMessage(), 422);
         }
 
-        return $this->successResponse($purchase->fresh(), 'Current-year access granted');
+        return $this->successResponse($purchase->fresh(), api_message('current_year_access_granted'));
     }
 
     public function offlineRefund(Request $request, CoursePurchase $purchase, PaymentFulfilmentService $fulfilment)
@@ -53,18 +53,18 @@ class AdminPaymentReviewController extends Controller
         $validated = $request->validate(['reason' => 'required|string|max:500']);
         $fulfilment->recordOfflineRefund($purchase, $request->user(), $validated['reason']);
 
-        return $this->successResponse($purchase->fresh(), 'Offline refund recorded');
+        return $this->successResponse($purchase->fresh(), api_message('offline_refund_recorded'));
     }
 
     public function resetSessions(Request $request, \App\Models\User $user)
     {
         if (! RoleHelper::isStudent($user)) {
-            return $this->errorResponse('Session reset is available for student accounts only.', 422);
+            return $this->errorResponse(api_message('session_reset_is_available_for_student_accounts_only'), 422);
         }
 
         $user->tokens()->delete();
         \App\Models\PlaybackLock::query()->where('user_id', $user->id)->delete();
 
-        return $this->successResponse(null, 'Student sessions reset');
+        return $this->successResponse(null, api_message('student_sessions_reset'));
     }
 }

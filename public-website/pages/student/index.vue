@@ -118,6 +118,24 @@
                   <span class="text-gray-700">{{ $t('dashboard.browse_courses') }}</span>
                 </NuxtLink>
                 <NuxtLink
+                  :to="localePath('/payment-requests')"
+                  class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
+                >
+                  <svg class="h-5 w-5 text-primary-600 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a5 5 0 00-10 0v2M5 9h14l-1 11H6L5 9z" />
+                  </svg>
+                  <span class="text-gray-700">{{ $t('payments.requests_title') }}</span>
+                </NuxtLink>
+                <NuxtLink
+                  :to="localePath('/purchases')"
+                  class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
+                >
+                  <svg class="h-5 w-5 text-primary-600 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h18v4H3V3zm2 6h14v12H5V9z" />
+                  </svg>
+                  <span class="text-gray-700">{{ $t('payments.purchases_title') }}</span>
+                </NuxtLink>
+                <NuxtLink
                   :to="localePath('/profile')"
                   class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
                 >
@@ -156,7 +174,7 @@ const { user, isStudent, init, getRoleHome } = useAuth()
 const pageLoading = ref(true)
 const coursesLoading = ref(false)
 const stats = ref({
-  subjects: 0,
+  enrollments: 0,
   completed: 0,
   hours: 0,
   score: 0
@@ -165,9 +183,9 @@ const enrolledCourses = ref<any[]>([])
 
 const statCards = computed(() => [
   {
-    key: 'subjects',
-    label: t('dashboard.enrolled_subjects'),
-    value: stats.value.subjects,
+    key: 'enrollments',
+    label: t('dashboard.enrolled_courses'),
+    value: stats.value.enrollments,
     bgClass: 'bg-primary-100',
     iconClass: 'text-primary-600',
     icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'
@@ -204,7 +222,7 @@ const loadStats = async () => {
     const response = await api.get('/dashboard/student-stats')
     const data = response.data.data
     stats.value = {
-      subjects: data.subjects ?? 0,
+      enrollments: data.enrollments ?? 0,
       completed: data.completed ?? 0,
       hours: data.hours ?? 0,
       score: data.score ?? 0

@@ -52,7 +52,7 @@ class UserController extends Controller
 
         $users = $query->paginate(Pagination::perPage($request));
         \App\Support\TranslationApiHelper::presentNestedLoaded($users, $request, false);
-        return $this->successResponse($users, 'Users retrieved successfully');
+        return $this->successResponse($users, api_message('users_retrieved_successfully'));
     }
 
     /**
@@ -80,7 +80,7 @@ class UserController extends Controller
         if (! empty($validated['level_id'])) {
             $level = \App\Models\Level::find($validated['level_id']);
             if (! $level || empty($validated['educational_stage_id']) || (int) $level->educational_stage_id !== (int) $validated['educational_stage_id']) {
-                return $this->errorResponse('Level must belong to the selected educational stage.', 422);
+                return $this->errorResponse(api_message('level_must_belong_to_the_selected_educational_stage'), 422);
             }
         }
 
@@ -109,7 +109,7 @@ class UserController extends Controller
 
         return $this->successResponse(
             $user->load(['educationalStages', 'subjects']),
-            'User created successfully',
+            api_message('user_created_successfully'),
             201
         );
     }
@@ -121,7 +121,7 @@ class UserController extends Controller
     {
         return $this->successResponse(
             $user->load(['educationalStages', 'subjects']),
-            'User retrieved successfully'
+            api_message('user_retrieved_successfully')
         );
     }
 
@@ -161,7 +161,7 @@ class UserController extends Controller
             $level = \App\Models\Level::find($validated['level_id']);
             $stageId = $validated['educational_stage_id'] ?? $user->educational_stage_id;
             if (! $level || ! $stageId || (int) $level->educational_stage_id !== (int) $stageId) {
-                return $this->errorResponse('Level must belong to the selected educational stage.', 422);
+                return $this->errorResponse(api_message('level_must_belong_to_the_selected_educational_stage'), 422);
             }
             $validated['level_confirmed_year'] = app(\App\Services\AcademicYearService::class)->current();
         }
@@ -187,7 +187,7 @@ class UserController extends Controller
 
         return $this->successResponse(
             $user->load(['educationalStages', 'subjects']),
-            'User updated successfully'
+            api_message('user_updated_successfully')
         );
     }
 
@@ -202,7 +202,7 @@ class UserController extends Controller
 
         $user->tokens()->delete();
         $user->delete();
-        return $this->successResponse(null, 'User deleted successfully');
+        return $this->successResponse(null, api_message('user_deleted_successfully'));
     }
 
     public function deactivate(Request $request, User $user)
@@ -214,14 +214,14 @@ class UserController extends Controller
         $user->update(['is_active' => false]);
         $user->tokens()->delete();
 
-        return $this->successResponse($user->fresh(), 'User deactivated successfully');
+        return $this->successResponse($user->fresh(), api_message('user_deactivated_successfully'));
     }
 
     public function activate(User $user)
     {
         $user->update(['is_active' => true]);
 
-        return $this->successResponse($user->fresh(), 'User activated successfully');
+        return $this->successResponse($user->fresh(), api_message('user_activated_successfully'));
     }
 
     public function sendPasswordReset(User $user)
@@ -229,21 +229,21 @@ class UserController extends Controller
         $status = Password::sendResetLink(['email' => $user->email]);
 
         if ($status !== Password::RESET_LINK_SENT) {
-            return $this->errorResponse('Unable to send reset link', $status === Password::RESET_THROTTLED ? 429 : 422);
+            return $this->errorResponse(api_message('unable_to_send_reset_link'), $status === Password::RESET_THROTTLED ? 429 : 422);
         }
 
-        return $this->successResponse(null, 'Password reset link sent');
+        return $this->successResponse(null, api_message('password_reset_link_sent'));
     }
 
     public function approveTeacher(User $user)
     {
         if (! in_array($user->role, ['teacher', 'school_teacher'], true)) {
-            return $this->errorResponse('User is not a teacher', 422);
+            return $this->errorResponse(api_message('user_is_not_a_teacher'), 422);
         }
 
         $user->update(['role' => 'teacher', 'approval_status' => 'approved', 'is_active' => true, 'rejection_reason' => null]);
 
-        return $this->successResponse($user->fresh(), 'Teacher approved successfully');
+        return $this->successResponse($user->fresh(), api_message('teacher_approved_successfully'));
     }
 
     public function rejectTeacher(Request $request, User $user)
@@ -251,12 +251,12 @@ class UserController extends Controller
         $validated = $request->validate(['rejection_reason' => 'required|string|max:500']);
 
         if (! in_array($user->role, ['teacher', 'school_teacher'], true)) {
-            return $this->errorResponse('User is not a teacher', 422);
+            return $this->errorResponse(api_message('user_is_not_a_teacher'), 422);
         }
 
         $user->update(['approval_status' => 'rejected', 'rejection_reason' => trim($validated['rejection_reason'])]);
 
-        return $this->successResponse($user->fresh(), 'Teacher rejected successfully');
+        return $this->successResponse($user->fresh(), api_message('teacher_rejected_successfully'));
     }
 
     public function bulkReviewTeachers(Request $request)
@@ -273,7 +273,7 @@ class UserController extends Controller
             ? $teachers->update(['role' => 'teacher', 'approval_status' => 'approved', 'is_active' => true, 'rejection_reason' => null])
             : $teachers->update(['approval_status' => 'rejected', 'rejection_reason' => trim($validated['rejection_reason'])]);
 
-        return $this->successResponse(['action' => $validated['action'], 'affected_count' => $affected], 'Teachers reviewed successfully');
+        return $this->successResponse(['action' => $validated['action'], 'affected_count' => $affected], api_message('teachers_reviewed_successfully'));
     }
 
     public function teacherStudents(Request $request)
@@ -283,7 +283,7 @@ class UserController extends Controller
         $studentIds = \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)->pluck('user_id')->unique();
         $students = User::whereIn('id', $studentIds)->paginate(Pagination::perPage($request, 20));
 
-        return $this->successResponse($students, 'Teacher students retrieved successfully');
+        return $this->successResponse($students, api_message('teacher_students_retrieved_successfully'));
     }
 
     /**
@@ -298,7 +298,7 @@ class UserController extends Controller
             ->with(['educationalStages', 'subjects'])
             ->get();
 
-        return $this->successResponse($teachers, 'Teachers retrieved successfully');
+        return $this->successResponse($teachers, api_message('teachers_retrieved_successfully'));
     }
 
     /**
@@ -313,7 +313,7 @@ class UserController extends Controller
             ->with(['educationalStages', 'subjects'])
             ->get();
 
-        return $this->successResponse($teachers, 'Teachers retrieved successfully');
+        return $this->successResponse($teachers, api_message('teachers_retrieved_successfully'));
     }
 
     /**
@@ -328,7 +328,7 @@ class UserController extends Controller
             ->with(['educationalStages', 'subjects'])
             ->get();
 
-        return $this->successResponse($students, 'Students retrieved successfully');
+        return $this->successResponse($students, api_message('students_retrieved_successfully'));
     }
 
     /**
@@ -343,7 +343,7 @@ class UserController extends Controller
             ->with(['educationalStages', 'subjects'])
             ->get();
 
-        return $this->successResponse($students, 'Students retrieved successfully');
+        return $this->successResponse($students, api_message('students_retrieved_successfully'));
     }
 
     /**
@@ -352,14 +352,14 @@ class UserController extends Controller
     public function verify(User $user)
     {
         if ($user->email_verified_at) {
-            return $this->errorResponse('User is already verified', 422);
+            return $this->errorResponse(api_message('user_is_already_verified'), 422);
         }
 
         $user->forceFill(['email_verified_at' => now()])->save();
 
         return $this->successResponse(
             $user->load(['educationalStages', 'subjects']),
-            'User verified successfully'
+            api_message('user_verified_successfully')
         );
     }
 
@@ -369,14 +369,14 @@ class UserController extends Controller
     public function unverify(User $user)
     {
         if (!$user->email_verified_at) {
-            return $this->errorResponse('User is not verified', 422);
+            return $this->errorResponse(api_message('user_is_not_verified'), 422);
         }
 
         $user->forceFill(['email_verified_at' => null])->save();
 
         return $this->successResponse(
             $user->load(['educationalStages', 'subjects']),
-            'User unverified successfully'
+            api_message('user_unverified_successfully')
         );
     }
 
@@ -406,7 +406,7 @@ class UserController extends Controller
             'user_id' => $user->id,
             'notification_sent' => true,
             'type' => $validated['type']
-        ], 'Notification sent successfully');
+        ], api_message('notification_sent_successfully'));
     }
 
     /**
@@ -476,7 +476,7 @@ class UserController extends Controller
             'action' => $validated['action'],
             'affected_count' => $count,
             'user_ids' => $validated['user_ids']
-        ], "Bulk {$validated['action']} operation completed successfully");
+        ], api_message('bulk_action_completed_successfully', ['action' => $validated['action']]));
     }
 
     /**
@@ -535,8 +535,7 @@ class UserController extends Controller
         ]);
 
         return $this->successResponse(
-            $importer->import($request->file('file'), (bool) ($validated['update_existing'] ?? false)),
-            'Import completed successfully'
+            $importer->import($request->file('file'), (bool) ($validated['update_existing'] ?? false)), api_message('import_completed_successfully')
         );
     }
 

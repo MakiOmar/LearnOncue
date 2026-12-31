@@ -34,11 +34,11 @@ class AcademicYearController extends Controller
                 'academic_year' => ['required', 'regex:/^\d{4}\/\d{4}$/'],
             ]);
             if (! $this->years->isValid($validated['academic_year'])) {
-                return $this->errorResponse('Academic year must be YYYY/YYYY with consecutive years.', 422);
+                return $this->errorResponse(api_message('academic_year_must_be_yyyy_yyyy_with_consecutive_years'), 422);
             }
             $this->years->setCurrent($validated['academic_year']);
 
-            return $this->successResponse(['current_academic_year' => $validated['academic_year']], 'Academic year initialized');
+            return $this->successResponse(['current_academic_year' => $validated['academic_year']], api_message('academic_year_initialized'));
         }
 
         $next = $this->years->nextYear($current);
@@ -48,11 +48,11 @@ class AcademicYearController extends Controller
         ]);
 
         if (! empty($validated['academic_year']) && $validated['academic_year'] !== $next) {
-            return $this->errorResponse('Academic year can only move forward to the next year.', 422);
+            return $this->errorResponse(api_message('academic_year_can_only_move_forward_to_the_next_year'), 422);
         }
 
         if (AcademicYearRollover::query()->whereIn('status', ['pending', 'running'])->exists()) {
-            return $this->errorResponse('An academic year rollover is already running.', 409);
+            return $this->errorResponse(api_message('an_academic_year_rollover_is_already_running'), 409);
         }
 
         $rollover = DB::transaction(function () use ($current, $next) {
@@ -72,6 +72,6 @@ class AcademicYearController extends Controller
         return $this->successResponse([
             'current_academic_year' => $next,
             'rollover' => $rollover,
-        ], 'Academic year rollover started');
+        ], api_message('academic_year_rollover_started'));
     }
 }

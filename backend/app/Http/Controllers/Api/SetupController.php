@@ -86,11 +86,11 @@ class SetupController extends Controller
                 return $admin;
             });
         } catch (\Throwable $e) {
-            return $this->errorResponse('Setup failed', 500);
+            return $this->errorResponse(api_message('setup_failed'), 500);
         }
 
         if ($result === null) {
-            return $this->errorResponse('Setup has already been completed', 409);
+            return $this->errorResponse(api_message('setup_has_already_been_completed'), 409);
         }
 
         $token = $result->createToken('auth_token')->plainTextToken;
@@ -99,6 +99,6 @@ class SetupController extends Controller
             'user' => $result,
             'token' => $token,
             'settings' => $this->settings->publicSettings(),
-        ], 'Setup completed successfully');
+        ], api_message('setup_completed_successfully'));
     }
 }

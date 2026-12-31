@@ -40,16 +40,16 @@ class SecureQuizController extends Controller
             ->first();
 
         if (!$attempt) {
-            return $this->errorResponse('Quiz attempt not found', 404);
+            return $this->errorResponse(api_message('quiz_attempt_not_found'), 404);
         }
 
         if ($attempt->status !== 'in_progress') {
-            return $this->errorResponse('Quiz attempt is not in progress', 400);
+            return $this->errorResponse(api_message('quiz_attempt_is_not_in_progress'), 400);
         }
 
         // Security check: Verify quiz is still available
         if (!$quiz->is_available) {
-            return $this->errorResponse('Quiz is no longer available', 403);
+            return $this->errorResponse(api_message('quiz_is_no_longer_available'), 403);
         }
 
         // Security check: Check time limit
@@ -57,7 +57,7 @@ class SecureQuizController extends Controller
             $timeElapsed = $attempt->started_at->diffInMinutes(now());
             if ($timeElapsed > $quiz->time_limit_minutes) {
                 $attempt->timeout();
-                return $this->errorResponse('Time limit exceeded', 408);
+                return $this->errorResponse(api_message('time_limit_exceeded'), 408);
             }
         }
 
@@ -68,13 +68,13 @@ class SecureQuizController extends Controller
         // Check for invalid question IDs
         $invalidQuestions = array_diff($providedAnswers, $quizQuestions);
         if (!empty($invalidQuestions)) {
-            return $this->errorResponse('Invalid question IDs provided', 422);
+            return $this->errorResponse(api_message('invalid_question_ids_provided'), 422);
         }
 
         // Security check: Rate limiting for answer submission
         $submissionKey = "quiz_submission_user_{$userId}_attempt_{$attempt->id}";
         if (Cache::has($submissionKey)) {
-            return $this->errorResponse('Answer already submitted for this attempt', 409);
+            return $this->errorResponse(api_message('answer_already_submitted_for_this_attempt'), 409);
         }
 
         DB::beginTransaction();
@@ -107,11 +107,11 @@ class SecureQuizController extends Controller
                 'attempt' => $attempt,
                 'score_data' => $scoreData,
                 'results' => $results,
-            ], 'Quiz submitted successfully');
+            ], api_message('quiz_submitted_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to submit quiz', 500);
+            return $this->errorResponse(api_message('failed_to_submit_quiz'), 500);
         }
     }
 
@@ -124,23 +124,23 @@ class SecureQuizController extends Controller
 
         // Security check: Verify quiz is available
         if (!$quiz->is_available) {
-            return $this->errorResponse('Quiz is not available', 403);
+            return $this->errorResponse(api_message('quiz_is_not_available'), 403);
         }
 
         // Security check: Check if user can attempt the quiz
         if (!$quiz->canAttempt($userId)) {
-            return $this->errorResponse('User cannot attempt this quiz', 403);
+            return $this->errorResponse(api_message('user_cannot_attempt_this_quiz'), 403);
         }
 
         // Security check: Verify user has access to the course/lesson
         if (!$this->hasQuizAccess($quiz, $userId)) {
-            return $this->errorResponse('Access denied to this quiz', 403);
+            return $this->errorResponse(api_message('access_denied_to_this_quiz'), 403);
         }
 
         // Security check: Prevent multiple simultaneous attempts
         $activeAttemptKey = "active_quiz_attempt_user_{$userId}_quiz_{$quiz->id}";
         if (Cache::has($activeAttemptKey)) {
-            return $this->errorResponse('You already have an active attempt for this quiz', 409);
+            return $this->errorResponse(api_message('you_already_have_an_active_attempt_for_this_quiz'), 409);
         }
 
         DB::beginTransaction();
@@ -164,11 +164,11 @@ class SecureQuizController extends Controller
             Cache::put($activeAttemptKey, $attempt->id, $quiz->time_limit_minutes ? $quiz->time_limit_minutes * 60 : 3600);
 
             DB::commit();
-            return $this->successResponse($attempt, 'Quiz attempt started successfully', 201);
+            return $this->successResponse($attempt, api_message('quiz_attempt_started_successfully'), 201);
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return $this->errorResponse('Failed to start quiz attempt', 500);
+            return $this->errorResponse(api_message('failed_to_start_quiz_attempt'), 500);
         }
     }
 
@@ -181,12 +181,12 @@ class SecureQuizController extends Controller
 
         // Security check: Verify user has access
         if (!$this->hasQuizAccess($quiz, $userId)) {
-            return $this->errorResponse('Access denied to this quiz', 403);
+            return $this->errorResponse(api_message('access_denied_to_this_quiz'), 403);
         }
 
         // Security check: Only show questions if quiz is available
         if (!$quiz->is_available) {
-            return $this->errorResponse('Quiz is not available', 403);
+            return $this->errorResponse(api_message('quiz_is_not_available'), 403);
         }
 
         // Get questions with proper ordering
@@ -213,7 +213,7 @@ class SecureQuizController extends Controller
             ];
         });
 
-        return $this->successResponse($sanitizedQuestions, 'Quiz questions retrieved successfully');
+        return $this->successResponse($sanitizedQuestions, api_message('quiz_questions_retrieved_successfully'));
     }
 
     /**
@@ -225,16 +225,16 @@ class SecureQuizController extends Controller
         $attempt = $quiz->getAttemptForUser($userId);
 
         if (!$attempt) {
-            return $this->errorResponse('No quiz attempt found', 404);
+            return $this->errorResponse(api_message('no_quiz_attempt_found'), 404);
         }
 
         if (!$attempt->canReview()) {
-            return $this->errorResponse('Quiz results are not available for review', 403);
+            return $this->errorResponse(api_message('quiz_results_are_not_available_for_review'), 403);
         }
 
         // Security check: Verify user has access to results
         if (!$this->hasQuizAccess($quiz, $userId)) {
-            return $this->errorResponse('Access denied to quiz results', 403);
+            return $this->errorResponse(api_message('access_denied_to_quiz_results'), 403);
         }
 
         $detailedResults = $attempt->getDetailedResults();
@@ -257,7 +257,7 @@ class SecureQuizController extends Controller
         return $this->successResponse([
             'attempt' => $attempt,
             'detailed_results' => $detailedResults,
-        ], 'Quiz results retrieved successfully');
+        ], api_message('quiz_results_retrieved_successfully'));
     }
 
     /**

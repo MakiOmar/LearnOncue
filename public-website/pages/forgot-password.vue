@@ -115,7 +115,7 @@ const { t } = useLocale()
 useHead({
   title: () => t('auth.forgot_password'),
   meta: [
-    { name: 'description', content: 'Reset your LearnOnCue account password.' },
+    { name: 'description', content: () => t('auth.seo_forgot_password') },
     { robots: 'noindex, nofollow' }
   ]
 })

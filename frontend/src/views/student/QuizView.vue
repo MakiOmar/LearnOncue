@@ -300,10 +300,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { quizzesAPI, lessonsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import QuizQuestionRenderer from '@/components/quiz/QuizQuestionRenderer.vue'
+import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
+const { t } = useI18n()
 
 // Reactive data
 const quiz = ref<any>(null)
@@ -345,7 +347,7 @@ const loadQuiz = async () => {
     }
   } catch (error: any) {
     console.error('Error loading quiz:', error)
-    showToast('Error loading quiz: ' + (error.response?.data?.message || error.message), 'error')
+    showToast(t('student_app.error_loading_quiz', { message: error.response?.data?.message || error.message }), 'error')
     quiz.value = null
   } finally {
     loading.value = false
@@ -360,7 +362,7 @@ const loadQuestions = async () => {
     questions.value = response.data?.data || []
   } catch (error: any) {
     console.error('Error loading questions:', error)
-    showToast('Error loading questions', 'error')
+    showToast(t('student_app.error_loading_questions'), 'error')
     questions.value = []
   }
 }
@@ -389,7 +391,7 @@ const startQuiz = async () => {
     if (timeRemaining.value > 0) startTimer()
   } catch (error: any) {
     console.error('Error starting quiz:', error)
-    showToast('Error starting quiz', 'error')
+    showToast(t('student_app.error_starting_quiz'), 'error')
   } finally {
     startingQuiz.value = false
   }
@@ -452,7 +454,7 @@ const submitQuiz = async () => {
       passed: data.score_data?.passed,
     }
     quizSubmitted.value = true
-    showToast('Quiz submitted successfully!', 'success')
+    showToast(t('student_app.quiz_submitted'), 'success')
 
     if (data.score_data?.passed && quiz.value?.lesson_id) {
       try {
@@ -463,7 +465,7 @@ const submitQuiz = async () => {
     }
   } catch (error: any) {
     console.error('Error submitting quiz:', error)
-    showToast('Error submitting quiz', 'error')
+    showToast(t('student_app.error_submitting_quiz'), 'error')
   } finally {
     submittingQuiz.value = false
   }
