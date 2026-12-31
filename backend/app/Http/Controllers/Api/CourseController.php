@@ -9,9 +9,7 @@ use App\Jobs\CancelUnpaidCoursePaymentsJob;
 use App\Models\Level;
 use App\Models\Payment;
 use App\Models\PaymentRequest;
-use App\Rules\EducationalStageBelongsToSchoolType;
 use App\Services\AcademicYearService;
-use App\Services\EnrollmentService;
 use App\Services\LessonAccessService;
 use App\Services\StudentCatalogService;
 use App\Support\Pagination;
@@ -23,7 +21,6 @@ use App\Services\TranslationWriteService;
 use App\Support\NestedTranslations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CourseController extends Controller
@@ -799,139 +796,6 @@ class CourseController extends Controller
         ];
 
         return $this->successResponse($stats, api_message('course_statistics_retrieved_successfully'));
-    }
-
-    /**
-     * Enroll user in course.
-     */
-    public function enroll(Request $request, Course $course)
-    {
-        $user = $request->user();
-        $userId = $user->id;
-
-        if ($course->status !== 'published') {
-            return $this->errorResponse(api_message('course_is_not_available_for_enrollment'), 422);
-        }
-
-        if ($course->isEnrolledBy($userId)) {
-            return $this->errorResponse(api_message('user_is_already_enrolled_in_this_course'), 400);
-        }
-
-        if ($course->pricing_type !== 'free') {
-            return $this->errorResponse(api_message('this_course_requires_payment_approval_before_enrollment'), 403);
-        }
-
-        if (! $this->canViewCourse($request, $course)) {
-            return $this->errorResponse(api_message('course_not_found'), 404);
-        }
-        if (app(AcademicYearService::class)->current() === null) {
-            return $this->errorResponse(api_message('current_academic_year_is_not_configured'), 422);
-        }
-        if (RoleHelper::isStudent($user) && ! app(StudentCatalogService::class)->studentMatchesCourse($user, $course)) {
-            return $this->errorResponse(api_message('course_not_found'), 404);
-        }
-
-        try {
-            $enrollment = app(EnrollmentService::class)->grantCurrentYear($user, $course);
-
-            return $this->successResponse($enrollment, api_message('user_enrolled_successfully'), 201);
-        } catch (\Exception $e) {
-            report($e);
-            return $this->errorResponse(api_message('failed_to_enroll_user'), 500);
-        }
-    }
-
-    /**
-     * Get enrolled users for a course.
-     */
-    public function enrolledUsers(Request $request, Course $course)
-    {
-        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
-            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
-        }
-
-        $enrollments = $course->enrollments()
-            ->with(['user:id,name,email,profile_image'])
-            ->orderBy('enrolled_at', 'desc')
-            ->paginate(Pagination::perPage($request));
-
-        return $this->successResponse($enrollments, api_message('enrolled_users_retrieved_successfully'));
-    }
-
-    /**
-     * Force enroll user in course (Admin only).
-     */
-    public function forceEnroll(Request $request, Course $course)
-    {
-        $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'status' => 'nullable|in:active,completed,suspended,cancelled',
-        ]);
-
-        $userId = $validated['user_id'];
-        $student = \App\Models\User::findOrFail($userId);
-
-        if ($course->isEnrolledBy($userId)) {
-            return $this->errorResponse(api_message('user_is_already_enrolled_in_this_course'), 400);
-        }
-
-        try {
-            $enrollment = app(EnrollmentService::class)->grantCurrentYear(
-                $student,
-                $course,
-                $validated['status'] ?? 'active'
-            );
-
-            return $this->successResponse($enrollment, api_message('user_force_enrolled_successfully'), 201);
-        } catch (\Exception $e) {
-            report($e);
-            return $this->errorResponse(api_message('failed_to_force_enroll_user'), 500);
-        }
-    }
-
-    /**
-     * Force publish course (Admin only).
-     */
-    public function forcePublish(Course $course)
-    {
-        DB::beginTransaction();
-        try {
-            $course->update([
-                'status' => 'published',
-                'published_at' => now(),
-            ]);
-
-            DB::commit();
-            return $this->successResponse($course, api_message('course_force_published_successfully'));
-        } catch (\Exception $e) {
-            DB::rollBack();
-            report($e);
-            return $this->errorResponse(api_message('failed_to_force_publish_course'), 500);
-        }
-    }
-
-    /**
-     * Force feature course (Admin only).
-     */
-    public function forceFeature(Request $request, Course $course)
-    {
-        $validated = $request->validate([
-            'is_featured' => 'required|boolean',
-        ]);
-
-        DB::beginTransaction();
-        try {
-            $course->update([
-                'is_featured' => $validated['is_featured'],
-            ]);
-
-            DB::commit();
-            return $this->successResponse($course, api_message('course_featured_status_updated_successfully'));
-        } catch (\Exception $e) {
-            DB::rollBack();
-            report($e);
-            return $this->errorResponse(api_message('failed_to_update_featured_status'), 500);
-        }
     }
 
     private function canViewCourse(Request $request, Course $course): bool

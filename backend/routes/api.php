@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\SchoolTypeController;
 use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\CourseEnrollmentController;
+use App\Http\Controllers\Api\CourseForceActionController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\LessonProgressController;
 use App\Http\Controllers\Api\QuizAttemptController;
@@ -295,10 +297,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('courses')->group(function () {
         Route::get('/by-instructor/{instructorId}', [CourseController::class, 'byInstructor']);
         Route::get('/{course}/stats', [CourseController::class, 'stats']);
-        Route::get('/{course}/enrolled-users', [CourseController::class, 'enrolledUsers']);
+        Route::get('/{course}/enrolled-users', [CourseEnrollmentController::class, 'enrolledUsers']);
         
         // Course enrollment
-        Route::post('/{course}/enroll', [CourseController::class, 'enroll']);
+        Route::post('/{course}/enroll', [CourseEnrollmentController::class, 'enroll']);
         Route::post('/{course}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout');
         
         // Nested lesson routes for better REST API
@@ -321,9 +323,9 @@ Route::middleware('auth:sanctum')->group(function () {
         
         // Admin-only routes (bypass ownership checks)
         Route::middleware('role:admin')->group(function () {
-            Route::post('/{course}/force-enroll', [CourseController::class, 'forceEnroll']);
-            Route::post('/{course}/force-publish', [CourseController::class, 'forcePublish']);
-            Route::post('/{course}/force-feature', [CourseController::class, 'forceFeature']);
+            Route::post('/{course}/force-enroll', [CourseForceActionController::class, 'forceEnroll']);
+            Route::post('/{course}/force-publish', [CourseForceActionController::class, 'forcePublish']);
+            Route::post('/{course}/force-feature', [CourseForceActionController::class, 'forceFeature']);
         });
     });
 
