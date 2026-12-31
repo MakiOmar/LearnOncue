@@ -20,14 +20,14 @@ Controller splits, Actions, and API Resources are in scope. Do them gradually, o
 - Media `upload()` folder ownership: a destination folder must follow the same manage check as `move-to-folder`. Missing or unmanaged folders return `404` and store nothing. Tests live in `CourseContentMediaTest`.
 - Query-count coverage on other list endpoints: public course/teacher/language lists, admin index and queue lists, teacher and student lists, nested course lessons/quizzes, and `GET /api/homepage-sections`. Homepage section records are loaded once per request instead of once per selected id. Tests live in `BoundedListReadsTest`.
 - School types: Form Requests, write Actions, API Resource, and a policy. Public/admin payload keys stay the same. Create and update run in a transaction. Tests live in `SchoolTypeApiTest`.
+- Levels: same Form Request, Action, and Resource pattern as school types. Public/admin payload keys stay the same. Create, update, and bulk delete run in a transaction. Tests live in `LevelApiTest`.
 
 ## Next
 
-- Levels: same Form Request, Action, and Resource pattern as school types.
+- Educational paths: same pattern.
 
 ## Later
 
-- Educational paths: same pattern.
 - Educational stages: same pattern.
 - Subjects: same pattern, including bulk writes.
 - Currencies: same pattern for catalog writes.
