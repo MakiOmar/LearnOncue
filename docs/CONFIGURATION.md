@@ -55,7 +55,7 @@ Gumlet secrets stay on the server:
 
 Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `mp4`, `webm`, and `mov` only when the extension matches the detected type. The file is stored by stream, and playback streams the private file through a signed URL with range requests. Media library uploads require the same extension and detected-type match.
 
-`QUEUE_CONNECTION=database` is the default. Image processing stays in the upload request until a `queue:work` process is running. Do not switch uploads onto the queue without that worker.
+`QUEUE_CONNECTION=database` is the default. Raster image resizing after `POST /api/media/upload` runs on the queue when `MEDIA_QUEUE_IMAGE_PROCESSING` is `true` (the default). `QUEUE_CONNECTION=sync` still finishes before the HTTP response. A database or redis queue needs `php artisan queue:work` so width, height, and resized copies are written. Set `MEDIA_QUEUE_IMAGE_PROCESSING=false` to resize inline on the request. SVG uploads are stored without resizing.
 
 ## Lesson access
 
@@ -168,7 +168,7 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 - `POST /api/content` and `PUT /api/content/{content}` require `translations`, `subject_id`, and `educational_stage_id`. The default locale title is required. `duration` is in seconds, and only admins can set `teacher_id`.
 - `POST /api/subjects/bulk-operations` and `POST /api/subjects/delete-multiple` accept up to 500 distinct existing ids. Subjects with courses or content cannot be deleted.
 - `POST /api/levels/delete-multiple` accepts up to 500 distinct existing ids. Levels with courses cannot be deleted.
-- Media library routes require an admin or teacher. Teachers see and change only their own files and folders. `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` and `POST /api/media/move-to-folder` accept up to 100 distinct existing ids. If any file or destination folder is missing or not manageable by the caller, the request returns `404` and changes nothing. `GET /api/media/statistics` uses the same ownership scope.
+- Media library routes require an admin or teacher. Teachers see and change only their own files and folders. `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Raster images are resized according to `MEDIA_QUEUE_IMAGE_PROCESSING`. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` and `POST /api/media/move-to-folder` accept up to 100 distinct existing ids. If any file or destination folder is missing or not manageable by the caller, the request returns `404` and changes nothing. `GET /api/media/statistics` uses the same ownership scope.
 - `GET /api/users` also filters by `approval_status` (`pending`, `approved`, `rejected`). `sort_by=pending` lists pending teachers first.
 - `POST /api/users/{user}/reject-teacher` and `POST /api/payment-requests/{id}/reject` require `rejection_reason` (up to 500 characters). The student's payment `notes` are kept.
 - `POST /api/users/bulk-review-teachers` accepts `action` (`approve` or `reject`), up to 100 `user_ids`, and `rejection_reason` when rejecting.

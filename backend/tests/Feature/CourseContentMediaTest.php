@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\ProcessMediaImageJob;
 use App\Models\Content;
 use App\Models\Course;
 use App\Models\EducationalPath;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Support\SvgSanitizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\LmsWorld;
@@ -173,6 +175,81 @@ class CourseContentMediaTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         SvgSanitizer::sanitize('<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>');
+    }
+
+    public function test_image_upload_queues_resizing_when_enabled(): void
+    {
+        Storage::fake('public');
+        config(['media.queue_image_processing' => true]);
+        Queue::fake();
+
+        $this->post('/api/media/upload', [], ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('file');
+
+        Sanctum::actingAs($this->makeUser('student'));
+        $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('student.png')], ['Accept' => 'application/json'])
+            ->assertForbidden();
+
+        Sanctum::actingAs($this->admin);
+        $id = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('queued.png', 400, 300)], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+
+        Queue::assertPushed(ProcessMediaImageJob::class, fn (ProcessMediaImageJob $job) => $job->mediaId === $id);
+        $media = Media::find($id);
+        $this->assertNull($media->width);
+        $this->assertNull($media->sizes);
+        Storage::disk('public')->assertExists($media->file_path);
+    }
+
+    public function test_image_upload_resizes_inline_when_queueing_is_disabled(): void
+    {
+        Storage::fake('public');
+        config(['media.queue_image_processing' => false]);
+        Queue::fake();
+
+        $id = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('inline.png', 400, 300)], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('data.width', 400)->json('data.id');
+
+        Queue::assertNotPushed(ProcessMediaImageJob::class);
+        $media = Media::find($id);
+        $this->assertSame(400, $media->width);
+        $this->assertSame(300, $media->height);
+        $this->assertNotEmpty($media->sizes['thumbnail'] ?? null);
+        Storage::disk('public')->assertExists($media->sizes['thumbnail']);
+    }
+
+    public function test_sync_queue_finishes_image_resizing_before_upload_returns(): void
+    {
+        Storage::fake('public');
+        config(['media.queue_image_processing' => true]);
+
+        $id = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('sync.png', 400, 300)], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('data.width', 400)->json('data.id');
+
+        $media = Media::find($id);
+        $this->assertSame(300, $media->height);
+        $this->assertNotEmpty($media->sizes['thumbnail'] ?? null);
+        Storage::disk('public')->assertExists($media->sizes['thumbnail']);
+    }
+
+    public function test_svg_and_text_uploads_do_not_queue_image_resizing(): void
+    {
+        Storage::fake('public');
+        config(['media.queue_image_processing' => true]);
+        Queue::fake();
+
+        $this->post('/api/media/upload', ['file' => $this->upload('icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>')], ['Accept' => 'application/json'])
+            ->assertCreated();
+        $this->post('/api/media/upload', ['file' => $this->upload('notes.txt', 'plain text')], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        Queue::assertNotPushed(ProcessMediaImageJob::class);
+    }
+
+    public function test_image_job_noops_when_media_is_missing(): void
+    {
+        (new ProcessMediaImageJob(999999))->handle(app(\App\Services\MediaService::class));
+        $this->assertNull(Media::find(999999));
     }
 
     public function test_media_statistics_and_bulk_delete_ownership(): void

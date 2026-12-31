@@ -12,11 +12,11 @@ Work one incomplete item at a time. Keep dashboard formulas, revenue math, and c
 - Growing list reads are paginated: user by-stage/by-subject, content by-subject/by-stage, lessons by-type, courses by-instructor. Query-count tests live in `BoundedListReadsTest`. Content translations are eager-loaded once per page. `content/by-subject` and `content/by-stage` are registered before `content/{content}`.
 - Follow-up chats read this file via `AGENTS.md` and `.cursor/rules/project/learnoncue.mdc`.
 - Rule attachments: `docs-sync.mdc` and `public-endpoints.mdc` load on the files this repo edits. Backend bulk checks live in `controller-integrity.mdc`.
+- Raster image resizing is queued: `ProcessMediaImageJob`, `media.queue_image_processing` / `MEDIA_QUEUE_IMAGE_PROCESSING`. Sync queues still finish before the upload response. Tests live in `CourseContentMediaTest`.
 
 ## Next
 
-1. **Queue image resizing** in `MediaService::upload()`. Encoding still runs on the request. Add a job and `media.queue_image_processing`.
-2. **Media `update()` folder ownership**: destination folder must follow the same manage check as `move-to-folder`.
+1. **Media `update()` folder ownership**: destination folder must follow the same manage check as `move-to-folder`.
 
 ## Later
 

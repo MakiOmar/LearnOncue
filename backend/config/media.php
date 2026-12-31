@@ -56,4 +56,17 @@ return [
 
     // Unique filename handling
     'unique_filenames' => env('MEDIA_UNIQUE_FILENAMES', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Queue image processing
+    |--------------------------------------------------------------------------
+    |
+    | When true, raster image resizing runs on the queue after upload.
+    | QUEUE_CONNECTION=sync (tests, or local without a worker) still finishes
+    | before the HTTP response. Set false to always process inline.
+    | Production database queues need: php artisan queue:work
+    |
+    */
+    'queue_image_processing' => filter_var(env('MEDIA_QUEUE_IMAGE_PROCESSING', true), FILTER_VALIDATE_BOOL),
 ];

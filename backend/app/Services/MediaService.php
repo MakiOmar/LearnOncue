@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Http\Middleware\SetValidationLocale;
+use App\Jobs\ProcessMediaImageJob;
 use App\Models\Media;
 use App\Models\MediaFolder;
 use App\Support\SvgSanitizer;
@@ -88,10 +89,7 @@ class MediaService
             'uploaded_by' => $data['uploaded_by'] ?? auth()->id()
         ]);
 
-        // Process based on type
-        if ($type === 'image' && $svg === null) {
-            $this->processImage($media, $filePath);
-        } elseif ($type === 'video') {
+        if ($type === 'video') {
             $this->processVideo($media, $filePath);
         }
 
@@ -102,7 +100,49 @@ class MediaService
             $media->folder->updateMediaCount();
         }
 
+        if ($type === 'image' && $svg === null) {
+            return $this->queueOrProcessImage($media);
+        }
+
         return $media;
+    }
+
+    /**
+     * Resize a stored raster image inline or on the queue. Sync queues finish before return.
+     */
+    public function queueOrProcessImage(Media $media): Media
+    {
+        if ($media->type !== 'image' || $media->mime_type === 'image/svg+xml') {
+            return $media;
+        }
+
+        if (! config('media.queue_image_processing', true)) {
+            $this->processStoredImage($media);
+
+            return $media->fresh() ?? $media;
+        }
+
+        ProcessMediaImageJob::dispatch($media->id);
+
+        return $media->fresh() ?? $media;
+    }
+
+    /**
+     * Fill dimensions, resized copies, and EXIF for a stored raster image.
+     */
+    public function processStoredImage(Media $media): void
+    {
+        if ($media->type !== 'image' || $media->mime_type === 'image/svg+xml') {
+            return;
+        }
+
+        $disk = $media->disk ?: 'public';
+        if (! $media->file_path || ! Storage::disk($disk)->exists($media->file_path)) {
+            return;
+        }
+
+        $this->processImage($media, $media->file_path);
+        $media->save();
     }
 
     /**
