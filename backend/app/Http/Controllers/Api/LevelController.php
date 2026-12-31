@@ -186,8 +186,8 @@ class LevelController extends Controller
     public function deleteMultiple(Request $request)
     {
         $validated = $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'exists:levels,id'
+            'ids' => 'required|array|min:1|max:500',
+            'ids.*' => 'integer|distinct|exists:levels,id',
         ]);
 
         // Check if any level has associated data

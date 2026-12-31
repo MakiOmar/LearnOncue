@@ -199,12 +199,10 @@
     "total_media": "Total Media",
     "total_lessons": "Total Lessons",
     "total_quizzes": "Total Quizzes",
-    "total_live_lessons": "Total Live Lessons",
     "students": "Students",
     "teachers": "Teachers",
     "lessons": "Lessons",
     "quizzes": "Quizzes",
-    "live_lessons": "Live Lessons",
     "stages": "Stages",
     "media_library": "Media Library",
     "media_library_description": "Manage and organize your media files",
@@ -1458,16 +1456,6 @@
     "bulk_done": "Updated {count} courses",
     "edit_slug_button": "Edit link",
     "save_as_draft": "Save as draft"
-  },
-  "live_lessons": {
-    "live_lessons": "Live Lessons",
-    "manage_sessions": "Manage Sessions",
-    "schedule_lesson": "Schedule Lesson",
-    "join_session": "Join Session",
-    "session_details": "Session Details",
-    "upcoming_sessions": "Upcoming Sessions",
-    "past_sessions": "Past Sessions",
-    "recordings": "Recordings"
   },
   "lessons": {
     "title": "Lessons",

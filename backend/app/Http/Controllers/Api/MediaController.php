@@ -192,18 +192,20 @@ class MediaController extends Controller
     public function bulkDelete(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'ids' => 'required|array',
-            'ids.*' => 'exists:media,id'
+            'ids' => 'required|array|min:1|max:100',
+            'ids.*' => 'integer|distinct|exists:media,id',
         ]);
 
         if ($validator->fails()) {
             return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
-        $ids = Media::whereIn('id', $request->ids)->get()
-            ->filter(fn (Media $media) => $this->canManageMedia($request->user(), $media))
-            ->pluck('id')->all();
-        $deleted = $this->mediaService->bulkDelete($ids);
+        $media = Media::whereIn('id', $validator->validated()['ids'])->get();
+        if ($media->contains(fn (Media $item) => ! $this->canManageMedia($request->user(), $item))) {
+            return $this->errorResponse(api_message('media_not_found'), 404);
+        }
+
+        $deleted = $this->mediaService->bulkDelete($media->pluck('id')->all());
         
         return $this->successResponse(['deleted' => $deleted], api_message('media_files_deleted_count', ['count' => $deleted]));
     }

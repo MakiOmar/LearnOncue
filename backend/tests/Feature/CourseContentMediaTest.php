@@ -183,7 +183,14 @@ class CourseContentMediaTest extends TestCase
         $this->getJson('/api/media/statistics')->assertOk()->assertJsonPath('data.total_media', 1);
 
         Sanctum::actingAs($this->teacher);
-        $this->postJson('/api/media/bulk-delete', ['ids' => [$id]])->assertOk()->assertJsonPath('data.deleted', 0);
+        $this->postJson('/api/media/bulk-delete', ['ids' => [$id]])->assertNotFound();
         $this->assertNotNull(Media::find($id));
+
+        $own = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('own.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $this->postJson('/api/media/bulk-delete', ['ids' => []])->assertStatus(422)->assertJsonValidationErrors('ids');
+        $this->postJson('/api/media/bulk-delete', ['ids' => range(1, 101)])->assertStatus(422)->assertJsonValidationErrors('ids');
+        $this->postJson('/api/media/bulk-delete', ['ids' => [$own]])->assertOk()->assertJsonPath('data.deleted', 1);
+        $this->assertNull(Media::find($own));
     }
 }

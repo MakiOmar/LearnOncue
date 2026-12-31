@@ -80,6 +80,63 @@ class ReferenceDataTest extends TestCase
         $this->deleteJson("/api/levels/{$level}")->assertOk();
     }
 
+    public function test_subject_bulk_operations_validate_and_guard_in_use_subjects(): void
+    {
+        $this->seedWorld();
+        $free = $this->postJson('/api/subjects', [
+            'translations' => ['ar' => ['name' => 'أحياء'], 'en' => ['name' => 'Biology']],
+        ])->assertCreated()->json('data.id');
+        $used = $this->taxonomy()['subject']->id;
+        $this->makeCourse($this->makeUser('teacher'));
+
+        $this->postJson('/api/subjects/bulk-operations', ['action' => 'activate', 'subject_ids' => []])
+            ->assertStatus(422)->assertJsonValidationErrors('subject_ids');
+        $this->postJson('/api/subjects/bulk-operations', ['action' => 'delete', 'subject_ids' => range(1, 501)])
+            ->assertStatus(422)->assertJsonValidationErrors('subject_ids');
+        $this->postJson('/api/subjects/delete-multiple', ['ids' => []])
+            ->assertStatus(422)->assertJsonValidationErrors('ids');
+
+        $this->postJson('/api/subjects/bulk-operations', ['action' => 'deactivate', 'subject_ids' => [$free]])
+            ->assertOk()->assertJsonPath('data.affected_count', 1);
+        $this->assertFalse((bool) Subject::find($free)->is_active);
+
+        $this->postJson('/api/subjects/bulk-operations', ['action' => 'delete', 'subject_ids' => [$used]])
+            ->assertStatus(422);
+        $this->assertNotNull(Subject::find($used));
+
+        $this->postJson('/api/subjects/delete-multiple', ['ids' => [$free]])
+            ->assertOk()->assertJsonPath('data.deleted_count', 1);
+        $this->assertNull(Subject::find($free));
+
+        Sanctum::actingAs($this->makeUser('teacher'));
+        $this->postJson('/api/subjects/bulk-operations', ['action' => 'activate', 'subject_ids' => [$used]])->assertForbidden();
+    }
+
+    public function test_level_delete_multiple_validates_and_guards_in_use_levels(): void
+    {
+        $this->seedWorld();
+        $stage = $this->taxonomy()['stage']->id;
+        $free = $this->postJson('/api/levels', [
+            'translations' => ['ar' => ['name' => 'مستوى حر']],
+            'educational_stage_id' => $stage,
+            'level_number' => 9,
+        ])->assertCreated()->json('data.id');
+        $used = $this->taxonomy()['level']->id;
+        $this->makeCourse($this->makeUser('teacher'));
+
+        $this->postJson('/api/levels/delete-multiple', ['ids' => []])
+            ->assertStatus(422)->assertJsonValidationErrors('ids');
+        $this->postJson('/api/levels/delete-multiple', ['ids' => range(1, 501)])
+            ->assertStatus(422)->assertJsonValidationErrors('ids');
+        $this->postJson('/api/levels/delete-multiple', ['ids' => [$used]])
+            ->assertStatus(422);
+        $this->postJson('/api/levels/delete-multiple', ['ids' => [$free]])
+            ->assertOk()->assertJsonPath('data.deleted_count', 1);
+
+        Sanctum::actingAs($this->makeUser('teacher'));
+        $this->postJson('/api/levels/delete-multiple', ['ids' => [$used]])->assertForbidden();
+    }
+
     public function test_school_type_validation_returns_field_errors(): void
     {
         $this->postJson('/api/school-types', [])->assertUnprocessable()->assertJsonValidationErrors('translations');

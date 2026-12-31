@@ -166,7 +166,9 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 - `POST /api/courses/bulk-operations` accepts `action` (`publish`, `unpublish`, `archive`, `feature`, `unfeature`, `delete`) and up to 100 `course_ids`. Teachers can act only on their own courses, and only admins can feature courses.
 - `GET /api/courses/{course}` includes `educational_paths`. An empty `duration_hours` is stored as `0`.
 - `POST /api/content` and `PUT /api/content/{content}` require `translations`, `subject_id`, and `educational_stage_id`. The default locale title is required. `duration` is in seconds, and only admins can set `teacher_id`.
-- `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` only deletes files the caller can manage.
+- `POST /api/subjects/bulk-operations` and `POST /api/subjects/delete-multiple` accept up to 500 distinct existing ids. Subjects with courses or content cannot be deleted.
+- `POST /api/levels/delete-multiple` accepts up to 500 distinct existing ids. Levels with courses cannot be deleted.
+- `POST /api/media/upload` checks the file extension against the detected MIME type and sanitizes SVG files. Rejected files return `422` with `errors.file`. `POST /api/media/bulk-delete` accepts up to 100 distinct existing ids. If any file is missing or not manageable by the caller, the request returns `404` and deletes nothing.
 - `GET /api/users` also filters by `approval_status` (`pending`, `approved`, `rejected`). `sort_by=pending` lists pending teachers first.
 - `POST /api/users/{user}/reject-teacher` and `POST /api/payment-requests/{id}/reject` require `rejection_reason` (up to 500 characters). The student's payment `notes` are kept.
 - `POST /api/users/bulk-review-teachers` accepts `action` (`approve` or `reject`), up to 100 `user_ids`, and `rejection_reason` when rejecting.

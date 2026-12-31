@@ -91,7 +91,6 @@ export const educationalStagesAPI = {
   create: (data: any) => api.post('/educational-stages', data),
   update: (id: number, data: any) => api.put(`/educational-stages/${id}`, data),
   delete: (id: number) => api.delete(`/educational-stages/${id}`),
-  getSubjects: (stageId: number) => api.get(`/educational-stages/${stageId}/subjects`),
 }
 
 // Educational Paths API
@@ -172,33 +171,6 @@ export const schoolTypesAPI = {
   create: (data: any) => api.post('/school-types', data),
   update: (id: number, data: any) => api.put(`/school-types/${id}`, data),
   delete: (id: number) => api.delete(`/school-types/${id}`),
-}
-
-// Subject Classes API
-export const subjectClassesAPI = {
-  getAll: (params?: any) => api.get('/subject-classes', { params }),
-  getById: (id: number) => api.get(`/subject-classes/${id}`),
-  getByStage: (stageId: number) => api.get(`/subject-classes/by-stage/${stageId}`),
-  getBySemester: (semesterId: number) => api.get(`/subject-classes/by-semester/${semesterId}`),
-  getByPath: (pathId: number) => api.get(`/subject-classes/by-path/${pathId}`),
-  getBySubject: (subjectId: number) => api.get(`/subject-classes/by-subject/${subjectId}`),
-  getAvailableSubjects: (stageId: number) => api.get(`/subject-classes/available-subjects/${stageId}`),
-  getAvailableSemesters: (stageId: number) => api.get(`/subject-classes/available-semesters/${stageId}`),
-  getAvailablePaths: (stageId: number) => api.get(`/subject-classes/available-paths/${stageId}`),
-  create: (data: any) => api.post('/subject-classes', data),
-  update: (id: number, data: any) => api.put(`/subject-classes/${id}`, data),
-  delete: (id: number) => api.delete(`/subject-classes/${id}`),
-  deleteMultiple: (ids: number[]) => api.post('/subject-classes/delete-multiple', { ids }),
-}
-
-// Semesters API
-export const semestersAPI = {
-  getAll: (params?: any) => api.get('/semesters', { params }),
-  getById: (id: number) => api.get(`/semesters/${id}`),
-  getByStage: (stageId: number) => api.get(`/semesters/by-stage/${stageId}`),
-  create: (data: any) => api.post('/semesters', data),
-  update: (id: number, data: any) => api.put(`/semesters/${id}`, data),
-  delete: (id: number) => api.delete(`/semesters/${id}`),
 }
 
 // Levels API
@@ -325,7 +297,6 @@ export const mediaAPI = {
   updateMedia: (id: number, data: any) => api.put(`/media/${id}`, data),
   deleteMedia: (id: number) => api.delete(`/media/${id}`),
   bulkDelete: (ids: number[]) => api.post('/media/bulk-delete', { ids }),
-  searchMedia: (params: any) => api.get('/media/search', { params }),
   getFolders: () => api.get('/media/folders/list'),
   createFolder: (data: any) => api.post('/media/folders', data),
   updateFolder: (id: number, data: any) => api.put(`/media/folders/${id}`, data),

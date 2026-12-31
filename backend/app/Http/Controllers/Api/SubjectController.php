@@ -346,8 +346,8 @@ class SubjectController extends Controller
     {
         $validated = $request->validate([
             'action' => 'required|in:activate,deactivate,delete',
-            'subject_ids' => 'required|array|min:1',
-            'subject_ids.*' => 'integer|exists:subjects,id',
+            'subject_ids' => 'required|array|min:1|max:500',
+            'subject_ids.*' => 'integer|distinct|exists:subjects,id',
         ]);
 
         $subjects = Subject::whereIn('id', $validated['subject_ids']);
@@ -363,14 +363,11 @@ class SubjectController extends Controller
                 break;
 
             case 'delete':
-                $subjectsList = $subjects->get();
-                foreach ($subjectsList as $subject) {
-                    if ($subject->content()->exists() || $subject->courses()->exists()) {
-                        return $this->errorResponse(
-                            api_message('cannot_delete_named_subject_with_associated_courses_or_content', ['name' => $subject->name]),
-                            422
-                        );
-                    }
+                if ($blocked = $this->subjectBlockedFromDelete($validated['subject_ids'])) {
+                    return $this->errorResponse(
+                        api_message('cannot_delete_named_subject_with_associated_courses_or_content', ['name' => $blocked->name]),
+                        422
+                    );
                 }
                 $count = Subject::whereIn('id', $validated['subject_ids'])->delete();
                 break;
@@ -389,20 +386,15 @@ class SubjectController extends Controller
     public function deleteMultiple(Request $request)
     {
         $validated = $request->validate([
-            'ids' => 'required|array',
-            'ids.*' => 'integer|exists:subjects,id'
+            'ids' => 'required|array|min:1|max:500',
+            'ids.*' => 'integer|distinct|exists:subjects,id',
         ]);
 
-        $subjects = Subject::whereIn('id', $validated['ids'])->get();
-        
-        // Check if any subject has related content
-        foreach ($subjects as $subject) {
-            if ($subject->content()->exists() || $subject->courses()->exists()) {
-                return $this->errorResponse(
-                    api_message('cannot_delete_named_subject_with_associated_courses_or_content', ['name' => $subject->name]),
-                    422
-                );
-            }
+        if ($blocked = $this->subjectBlockedFromDelete($validated['ids'])) {
+            return $this->errorResponse(
+                api_message('cannot_delete_named_subject_with_associated_courses_or_content', ['name' => $blocked->name]),
+                422
+            );
         }
 
         $deletedCount = Subject::whereIn('id', $validated['ids'])->delete();
@@ -411,5 +403,15 @@ class SubjectController extends Controller
             ['deleted_count' => $deletedCount], 
             api_message('subjects_deleted_count', ['count' => $deletedCount])
         );
+    }
+
+    private function subjectBlockedFromDelete(array $ids): ?Subject
+    {
+        return Subject::query()
+            ->whereIn('id', $ids)
+            ->where(function ($query) {
+                $query->whereHas('content')->orWhereHas('courses');
+            })
+            ->first();
     }
 } 

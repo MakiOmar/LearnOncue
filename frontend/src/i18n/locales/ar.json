@@ -199,12 +199,10 @@
     "total_media": "إجمالي الوسائط",
     "total_lessons": "إجمالي الدروس",
     "total_quizzes": "إجمالي الاختبارات",
-    "total_live_lessons": "إجمالي الدروس المباشرة",
     "students": "الطلاب",
     "teachers": "المعلمون",
     "lessons": "الدروس",
     "quizzes": "الاختبارات",
-    "live_lessons": "الدروس المباشرة",
     "stages": "المراحل",
     "media_library": "مكتبة الوسائط",
     "media_library_description": "إدارة وتنظيم ملفات الوسائط الخاصة بك",
@@ -1458,16 +1456,6 @@
     "bulk_done": "تم تحديث {count} دورة",
     "edit_slug_button": "تعديل الرابط",
     "save_as_draft": "حفظ كمسودة"
-  },
-  "live_lessons": {
-    "live_lessons": "الدروس المباشرة",
-    "manage_sessions": "إدارة الجلسات",
-    "schedule_lesson": "جدولة الدرس",
-    "join_session": "الانضمام للجلسة",
-    "session_details": "تفاصيل الجلسة",
-    "upcoming_sessions": "الجلسات القادمة",
-    "past_sessions": "الجلسات السابقة",
-    "recordings": "التسجيلات"
   },
   "quizzes": {
     "generate_demo": "توليد اختبارات تجريبية",
