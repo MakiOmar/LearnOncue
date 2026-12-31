@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\SchoolTypeController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\LessonProgressController;
 use App\Http\Controllers\Api\QuizAttemptController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\QuizQuestionController;
@@ -331,15 +332,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [LessonController::class, 'index']);
         Route::get('/by-course/{courseId}', [LessonController::class, 'byCourse']);
         Route::get('/by-type/{type}', [LessonController::class, 'byType']);
-        Route::get('/{lesson}/progress', [LessonController::class, 'progress']);
+        Route::get('/{lesson}/progress', [LessonProgressController::class, 'progress']);
         Route::post('/{lesson}/playback/start', [PlaybackLockController::class, 'start'])->middleware('throttle:playback-start');
         Route::post('/playback/heartbeat', [PlaybackLockController::class, 'heartbeat']);
         Route::get('/{lesson}/next', [LessonController::class, 'next']);
         Route::get('/{lesson}/previous', [LessonController::class, 'previous']);
         
         // Lesson progress
-        Route::post('/{lesson}/progress', [LessonController::class, 'updateProgress']);
-        Route::post('/{lesson}/complete', [LessonController::class, 'complete']);
+        Route::post('/{lesson}/progress', [LessonProgressController::class, 'updateProgress']);
+        Route::post('/{lesson}/complete', [LessonProgressController::class, 'complete']);
         
         // Admin and instructor routes
         Route::middleware('role:admin,teacher')->group(function () {
@@ -352,7 +353,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Admin-only routes (bypass ownership checks)
         Route::middleware('role:admin')->group(function () {
             Route::post('/{lesson}/force-publish', [LessonController::class, 'forcePublish']);
-            Route::post('/{lesson}/force-complete', [LessonController::class, 'forceComplete']);
+            Route::post('/{lesson}/force-complete', [LessonProgressController::class, 'forceComplete']);
         });
     });
 
