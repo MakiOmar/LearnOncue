@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\QuizResource;
 use App\Models\Course;
 use App\Models\Quiz;
 use App\Services\QuizGradingService;
@@ -88,7 +89,7 @@ class QuizController extends Controller
         TranslationApiHelper::presentQuizzes($quizzes, $request, $forPublic);
         TranslationApiHelper::presentNestedLoaded($quizzes, $request, $forPublic);
 
-        return $this->successResponse($quizzes, api_message('quizzes_retrieved_successfully'));
+        return $this->successResponse(QuizResource::payload($quizzes), api_message('quizzes_retrieved_successfully'));
     }
 
     /**
@@ -125,7 +126,7 @@ class QuizController extends Controller
 
             DB::commit();
 
-            return $this->successResponse($quiz, api_message('quiz_created_successfully'), 201);
+            return $this->successResponse(QuizResource::payload($quiz), api_message('quiz_created_successfully'), 201);
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
@@ -172,10 +173,10 @@ class QuizController extends Controller
                 }
             }
 
-            return $this->successResponse($quizData, api_message('quiz_retrieved_successfully'));
+            return $this->successResponse(QuizResource::payload($quizData), api_message('quiz_retrieved_successfully'));
         }
 
-        return $this->successResponse($quiz, api_message('quiz_retrieved_successfully'));
+        return $this->successResponse(QuizResource::payload($quiz), api_message('quiz_retrieved_successfully'));
     }
 
     /**
@@ -203,7 +204,7 @@ class QuizController extends Controller
 
             DB::commit();
 
-            return $this->successResponse($quiz, api_message('quiz_updated_successfully'));
+            return $this->successResponse(QuizResource::payload($quiz), api_message('quiz_updated_successfully'));
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
@@ -290,7 +291,7 @@ class QuizController extends Controller
         TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
         TranslationApiHelper::presentNestedLoaded($quizzes, $request, $user === null);
 
-        return $this->successResponse($quizzes, api_message('course_quizzes_retrieved_successfully'));
+        return $this->successResponse(QuizResource::payload($quizzes), api_message('course_quizzes_retrieved_successfully'));
     }
 
     public function byLesson(Request $request, $lessonId)
@@ -311,13 +312,13 @@ class QuizController extends Controller
         TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
         TranslationApiHelper::presentNestedLoaded($quizzes, $request, $user === null);
 
-        return $this->successResponse($quizzes, api_message('lesson_quizzes_retrieved_successfully'));
+        return $this->successResponse(QuizResource::payload($quizzes), api_message('lesson_quizzes_retrieved_successfully'));
     }
 
     public function forcePublish(Quiz $quiz)
     {
         $quiz->update(['status' => 'published', 'published_at' => now()]);
 
-        return $this->successResponse($quiz, api_message('quiz_force_published_successfully'));
+        return $this->successResponse(QuizResource::payload($quiz), api_message('quiz_force_published_successfully'));
     }
 }

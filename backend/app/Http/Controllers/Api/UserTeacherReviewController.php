@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class UserTeacherReviewController extends Controller
 
         $user->update(['role' => 'teacher', 'approval_status' => 'approved', 'is_active' => true, 'rejection_reason' => null]);
 
-        return $this->successResponse($user->fresh(), api_message('teacher_approved_successfully'));
+        return $this->successResponse(UserResource::payload($user->fresh()), api_message('teacher_approved_successfully'));
     }
 
     public function rejectTeacher(Request $request, User $user)
@@ -32,7 +33,7 @@ class UserTeacherReviewController extends Controller
 
         $user->update(['approval_status' => 'rejected', 'rejection_reason' => trim($validated['rejection_reason'])]);
 
-        return $this->successResponse($user->fresh(), api_message('teacher_rejected_successfully'));
+        return $this->successResponse(UserResource::payload($user->fresh()), api_message('teacher_rejected_successfully'));
     }
 
     public function bulkReviewTeachers(Request $request)

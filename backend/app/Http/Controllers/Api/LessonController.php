@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\LessonResource;
 use App\Models\Lesson;
 use App\Models\Course;
 use App\Models\Quiz;
@@ -76,7 +77,7 @@ class LessonController extends Controller
             $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
 
-        return $this->successResponse($lessons, api_message('lessons_retrieved_successfully'));
+        return $this->successResponse(LessonResource::payload($lessons), api_message('lessons_retrieved_successfully'));
     }
 
     /**
@@ -131,7 +132,7 @@ class LessonController extends Controller
             }
 
             DB::commit();
-            return $this->successResponse($lesson, api_message('lesson_created_successfully'), 201);
+            return $this->successResponse(LessonResource::payload($lesson), api_message('lesson_created_successfully'), 201);
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
@@ -179,7 +180,7 @@ class LessonController extends Controller
             }
         }
 
-        return $this->successResponse($lesson, api_message('lesson_retrieved_successfully'));
+        return $this->successResponse(LessonResource::payload($lesson), api_message('lesson_retrieved_successfully'));
     }
 
     /**
@@ -229,7 +230,7 @@ class LessonController extends Controller
             }
 
             DB::commit();
-            return $this->successResponse($lesson, api_message('lesson_updated_successfully'));
+            return $this->successResponse(LessonResource::payload($lesson), api_message('lesson_updated_successfully'));
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
@@ -316,7 +317,7 @@ class LessonController extends Controller
             $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
 
-        return $this->successResponse($lessons, api_message('course_lessons_retrieved_successfully'));
+        return $this->successResponse(LessonResource::payload($lessons), api_message('course_lessons_retrieved_successfully'));
     }
 
     /**
@@ -340,7 +341,7 @@ class LessonController extends Controller
             $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
 
-        return $this->successResponse($lessons, api_message('lessons_by_type_retrieved_successfully'));
+        return $this->successResponse(LessonResource::payload($lessons), api_message('lessons_by_type_retrieved_successfully'));
     }
 
     /**
@@ -400,7 +401,7 @@ class LessonController extends Controller
             $nextLesson->hideBodyFields();
         }
         
-        return $this->successResponse($nextLesson, api_message('next_lesson_retrieved_successfully'));
+        return $this->successResponse(LessonResource::payload($nextLesson), api_message('next_lesson_retrieved_successfully'));
     }
 
     /**
@@ -428,7 +429,7 @@ class LessonController extends Controller
             $previousLesson->hideBodyFields();
         }
         
-        return $this->successResponse($previousLesson, api_message('previous_lesson_retrieved_successfully'));
+        return $this->successResponse(LessonResource::payload($previousLesson), api_message('previous_lesson_retrieved_successfully'));
     }
 
     /**
@@ -446,7 +447,7 @@ class LessonController extends Controller
             $this->publishLessonQuizIfNeeded($lesson->fresh());
 
             DB::commit();
-            return $this->successResponse($lesson, api_message('lesson_force_published_successfully'));
+            return $this->successResponse(LessonResource::payload($lesson), api_message('lesson_force_published_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);

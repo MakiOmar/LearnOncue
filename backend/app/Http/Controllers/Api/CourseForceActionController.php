@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CourseResource;
 use App\Models\Course;
 use App\Services\EnrollmentService;
 use App\Traits\ApiResponse;
@@ -57,7 +58,7 @@ class CourseForceActionController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, api_message('course_force_published_successfully'));
+            return $this->successResponse(CourseResource::payload($course), api_message('course_force_published_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
@@ -81,7 +82,7 @@ class CourseForceActionController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, api_message('course_featured_status_updated_successfully'));
+            return $this->successResponse(CourseResource::payload($course), api_message('course_featured_status_updated_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);

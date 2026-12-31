@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
 use App\Models\Level;
 use App\Models\User;
 use App\Services\AcademicYearService;
@@ -69,7 +70,7 @@ class AuthController extends Controller
         $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
 
         return $this->createdResponse([
-            'user' => $user->load(['educationalStage', 'level']),
+            'user' => UserResource::payload($user->load(['educationalStage', 'level'])),
             'token' => $token,
             'token_type' => 'Bearer'
         ], api_message('user_registered_successfully'));
@@ -102,7 +103,7 @@ class AuthController extends Controller
         $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
 
         return $this->successResponse([
-            'user' => $user->load(['educationalStage', 'level']),
+            'user' => UserResource::payload($user->load(['educationalStage', 'level'])),
             'token' => $token,
             'token_type' => 'Bearer'
         ], api_message('login_successful'));
@@ -125,7 +126,7 @@ class AuthController extends Controller
     {
         $user = $request->user()->load(['educationalStage', 'level']);
 
-        return $this->successResponse(['user' => $user]);
+        return $this->successResponse(['user' => UserResource::payload($user)]);
     }
 
     /**
@@ -185,7 +186,7 @@ class AuthController extends Controller
         $user->update($payload);
 
         return $this->successResponse([
-            'user' => $user->load(['educationalStage', 'level'])
+            'user' => UserResource::payload($user->load(['educationalStage', 'level']))
         ], api_message('profile_updated_successfully'));
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
+use App\Http\Resources\UserResource;
 use Illuminate\Support\Facades\Password;
 use App\Models\User;
 use App\Support\Pagination;
@@ -51,7 +52,7 @@ class UserController extends Controller
 
         $users = $query->paginate(Pagination::perPage($request));
         \App\Support\TranslationApiHelper::presentNestedLoaded($users, $request, false);
-        return $this->successResponse($users, api_message('users_retrieved_successfully'));
+        return $this->successResponse(UserResource::payload($users), api_message('users_retrieved_successfully'));
     }
 
     /**
@@ -107,7 +108,7 @@ class UserController extends Controller
         }
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects']),
+            UserResource::payload($user->load(['educationalStages', 'subjects'])),
             api_message('user_created_successfully'),
             201
         );
@@ -119,7 +120,7 @@ class UserController extends Controller
     public function show(User $user)
     {
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects']),
+            UserResource::payload($user->load(['educationalStages', 'subjects'])),
             api_message('user_retrieved_successfully')
         );
     }
@@ -185,7 +186,7 @@ class UserController extends Controller
         }
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects']),
+            UserResource::payload($user->load(['educationalStages', 'subjects'])),
             api_message('user_updated_successfully')
         );
     }
@@ -213,14 +214,14 @@ class UserController extends Controller
         $user->update(['is_active' => false]);
         $user->tokens()->delete();
 
-        return $this->successResponse($user->fresh(), api_message('user_deactivated_successfully'));
+        return $this->successResponse(UserResource::payload($user->fresh()), api_message('user_deactivated_successfully'));
     }
 
     public function activate(User $user)
     {
         $user->update(['is_active' => true]);
 
-        return $this->successResponse($user->fresh(), api_message('user_activated_successfully'));
+        return $this->successResponse(UserResource::payload($user->fresh()), api_message('user_activated_successfully'));
     }
 
     public function sendPasswordReset(User $user)
@@ -313,7 +314,7 @@ class UserController extends Controller
             TranslationApiHelper::presentEducationalStages($stages, $request, false);
         }
 
-        return $this->successResponse($students, api_message('teacher_students_retrieved_successfully'));
+        return $this->successResponse(UserResource::payload($students), api_message('teacher_students_retrieved_successfully'));
     }
 
     /**
@@ -379,7 +380,7 @@ class UserController extends Controller
         $users = $query->paginate(Pagination::perPage($request));
         TranslationApiHelper::presentNestedLoaded($users, $request, false);
 
-        return $this->successResponse($users, api_message($message));
+        return $this->successResponse(UserResource::payload($users), api_message($message));
     }
 
     /**
@@ -394,7 +395,7 @@ class UserController extends Controller
         $user->forceFill(['email_verified_at' => now()])->save();
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects']),
+            UserResource::payload($user->load(['educationalStages', 'subjects'])),
             api_message('user_verified_successfully')
         );
     }
@@ -411,7 +412,7 @@ class UserController extends Controller
         $user->forceFill(['email_verified_at' => null])->save();
 
         return $this->successResponse(
-            $user->load(['educationalStages', 'subjects']),
+            UserResource::payload($user->load(['educationalStages', 'subjects'])),
             api_message('user_unverified_successfully')
         );
     }

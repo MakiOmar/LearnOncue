@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CourseResource;
 use App\Models\Course;
 use App\Traits\ApiResponse;
 use App\Jobs\CancelUnpaidCoursePaymentsJob;
@@ -161,7 +162,7 @@ class CourseController extends Controller
             });
         }
 
-        $response = $this->successResponse($courses, api_message('courses_retrieved_successfully'));
+        $response = $this->successResponse(CourseResource::payload($courses), api_message('courses_retrieved_successfully'));
         if (RoleHelper::isStudent($user)) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
@@ -263,7 +264,7 @@ class CourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, api_message('course_created_successfully'), 201);
+            return $this->successResponse(CourseResource::payload($course), api_message('course_created_successfully'), 201);
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
@@ -526,7 +527,7 @@ class CourseController extends Controller
         $relatedCourses = TranslationApiHelper::presentCourses($relatedCourses, $request, true);
         TranslationApiHelper::presentNestedLoaded($relatedCourses, $request, true);
 
-        return $this->successResponse($relatedCourses, api_message('related_courses_retrieved_successfully'));
+        return $this->successResponse(CourseResource::payload($relatedCourses), api_message('related_courses_retrieved_successfully'));
     }
 
     /**
@@ -638,7 +639,7 @@ class CourseController extends Controller
             ]);
 
             DB::commit();
-            return $this->successResponse($course, api_message('course_updated_successfully'));
+            return $this->successResponse(CourseResource::payload($course), api_message('course_updated_successfully'));
         } catch (ValidationException $e) {
             DB::rollBack();
             throw $e;
@@ -736,7 +737,7 @@ class CourseController extends Controller
         );
         TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
 
-        return $this->successResponse($courses, api_message('instructor_courses_retrieved_successfully'));
+        return $this->successResponse(CourseResource::payload($courses), api_message('instructor_courses_retrieved_successfully'));
     }
 
     /**
@@ -770,7 +771,7 @@ class CourseController extends Controller
             return $course;
         });
 
-        return $this->successResponse($courses, api_message('featured_courses_retrieved_successfully'));
+        return $this->successResponse(CourseResource::payload($courses), api_message('featured_courses_retrieved_successfully'));
     }
 
     /**
@@ -820,7 +821,7 @@ class CourseController extends Controller
 
     private function courseDetailResponse(Request $request, Course $course)
     {
-        $response = $this->successResponse($course, api_message('course_retrieved_successfully'));
+        $response = $this->successResponse(CourseResource::payload($course), api_message('course_retrieved_successfully'));
         if (RoleHelper::isStudent($request->user('sanctum') ?? $request->user())) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
