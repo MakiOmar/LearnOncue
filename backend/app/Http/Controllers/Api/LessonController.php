@@ -334,11 +334,11 @@ class LessonController extends Controller
         } elseif (! RoleHelper::isAdmin($user)) {
             $this->scopeVisibleLessons($query, $user);
         }
-        $lessons = $query->get();
+        $lessons = $query->paginate(Pagination::perPage($request));
         TranslationApiHelper::presentLessons($lessons, $request, $user === null);
         TranslationApiHelper::presentNestedLoaded($lessons, $request, $user === null);
         if (! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user)) {
-            $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
+            $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
 
         return $this->successResponse($lessons, api_message('lessons_by_type_retrieved_successfully'));

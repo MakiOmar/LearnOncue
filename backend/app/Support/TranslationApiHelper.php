@@ -190,10 +190,11 @@ class TranslationApiHelper
         $presenter = app(EntityTranslationPresenter::class);
         $collection = $items instanceof LengthAwarePaginator ? $items->getCollection() : $items;
         $locales = $presenter->localesToEagerLoadForReference();
-        foreach ($collection as $content) {
-            if ($locales !== []) {
-                $content->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
-            }
+        if ($locales !== [] && $collection->isNotEmpty()) {
+            $eloquent = $collection instanceof \Illuminate\Database\Eloquent\Collection
+                ? $collection
+                : \Illuminate\Database\Eloquent\Collection::make($collection->all());
+            $eloquent->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
         }
 
         $collection->transform(function (Content $content) use ($request, $forPublic, $presenter) {

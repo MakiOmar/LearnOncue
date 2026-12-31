@@ -1,5 +1,6 @@
 ---
 description: Update docs in the same change when env keys, config, APIs, or operator-visible behavior change
+globs: **/.env.example,**/config/**,**/routes/**,**/docs/**,**/app/Http/Controllers/**,**/.cursor/**
 alwaysApply: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 description: Unauthenticated public API endpoints — input normalization, published-only data, Cache-Control/CDN
-globs: **/app/Http/Controllers/**/Public*.php,**/app/Services/**/Public*.php,**/app/Http/Resources/**/Public*.php,**/config/http-cache.php
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Http/Resources/**,**/routes/**,**/config/http-cache.php
 alwaysApply: false
 ---
 

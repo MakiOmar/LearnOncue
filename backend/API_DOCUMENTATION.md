@@ -180,10 +180,14 @@ GET /content/{id}
 GET /content/by-subject/{subjectId}
 ```
 
+Paginated. Query: `page`, `per_page` (allowed values in `config/pagination.php`).
+
 ### Get Content by Stage
 ```
 GET /content/by-stage/{stageId}
 ```
+
+Paginated. Query: `page`, `per_page`.
 
 ### Create Content (Admin/Teacher Only)
 ```
@@ -239,20 +243,28 @@ DELETE /users/{id}
 GET /users/teachers/by-stage/{stageId}
 ```
 
+Admin only. Paginated. Query: `page`, `per_page`, `sort_by`, `sort_order`.
+
 ### Get Teachers by Subject
 ```
 GET /users/teachers/by-subject/{subjectId}
 ```
+
+Admin only. Paginated. Query: `page`, `per_page`, `sort_by`, `sort_order`.
 
 ### Get Students by Stage
 ```
 GET /users/students/by-stage/{stageId}
 ```
 
+Admin only. Paginated. Query: `page`, `per_page`, `sort_by`, `sort_order`.
+
 ### Get Students by Subject
 ```
 GET /users/students/by-subject/{subjectId}
 ```
+
+Admin only. Paginated. Query: `page`, `per_page`, `sort_by`, `sort_order`.
 
 ## Dashboard
 

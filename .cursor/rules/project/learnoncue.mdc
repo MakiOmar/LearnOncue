@@ -6,7 +6,7 @@ alwaysApply: false
 
 # LearnOnCue
 
-Follow `AGENTS.md` and `.cursor/rules/core/00-router.mdc`.
+Follow `AGENTS.md` and `.cursor/rules/core/00-router.mdc`. For optimization, hardening, correctness, or rules follow-up, read `docs/OPTIMIZATION.md` and continue from the first incomplete item.
 
 - API code is under `backend/`. Apply the `laravel/` pack there, including `laravel/controller-integrity.mdc` when editing controllers, services, jobs, or support helpers used by an endpoint.
 - Public pages are under `public-website/`. Apply the `nuxt/` and `public-site/` packs there.

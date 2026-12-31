@@ -190,6 +190,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { subjectsAPI, educationalStagesAPI, usersAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
+import { listFrom } from '@/composables/useReferenceCrud'
 
 const { showToast } = useToast()
 const { t } = useI18n()
@@ -253,10 +254,7 @@ const loadStages = async () => {
 
 const loadSubjectStudents = async (subjectId: number) => {
   try {
-    const response = await usersAPI.getStudentsBySubject(subjectId)
-    // Handle paginated response structure
-    const studentsData = response.data?.data?.data || response.data?.data || []
-    subjectStudents.value = Array.isArray(studentsData) ? studentsData : []
+    subjectStudents.value = listFrom(await usersAPI.getStudentsBySubject(subjectId, { per_page: 100 }))
   } catch (error: any) {
     showToast(t('subjects.error_loading_students'), 'error')
   }

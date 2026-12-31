@@ -18,11 +18,7 @@ Applies when creating a list page and when touching one that lacks these.
 
 ## Bulk endpoints (backend)
 
-- `POST /<version>/<things>/bulk-delete` and `POST /<version>/<things>/bulk-<action>`, registered **before** `apiResource`, with their own throttle limiter (`laravel/rate-limits.mdc`).
-- Payload `{ ids: int[] (min 1, max 500, exists), …action fields }` validated by a Form Request.
-- Authorize with `bulkDelete` / `bulkUpdate` abilities (`laravel/requests-and-policies.mdc`).
-- One `whereIn(...)->update()` / `->delete()`; return `{ updated|deleted: count, message }`.
-- Feature test for success, validation failure, and forbidden.
+Backend bulk writes are specified in `laravel/controller-integrity.mdc` and `laravel/rate-limits.mdc`. Those rules load on controllers and routes. This file stays on list pages.
 
 ## Row actions
 

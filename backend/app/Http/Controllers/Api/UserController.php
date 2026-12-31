@@ -364,61 +364,67 @@ class UserController extends Controller
     /**
      * Get teachers by educational stage.
      */
-    public function teachersByStage($stageId)
+    public function teachersByStage(Request $request, $stageId)
     {
-        $teachers = User::where('role', 'teacher')
-            ->whereHas('educationalStages', function($q) use ($stageId) {
+        return $this->paginatedRoleUsers(
+            $request,
+            User::where('role', 'teacher')->whereHas('educationalStages', function ($q) use ($stageId) {
                 $q->where('educational_stage_id', $stageId);
-            })
-            ->with(['educationalStages', 'subjects'])
-            ->get();
-
-        return $this->successResponse($teachers, api_message('teachers_retrieved_successfully'));
+            }),
+            'teachers_retrieved_successfully'
+        );
     }
 
     /**
      * Get teachers by subject.
      */
-    public function teachersBySubject($subjectId)
+    public function teachersBySubject(Request $request, $subjectId)
     {
-        $teachers = User::where('role', 'teacher')
-            ->whereHas('subjects', function($q) use ($subjectId) {
+        return $this->paginatedRoleUsers(
+            $request,
+            User::where('role', 'teacher')->whereHas('subjects', function ($q) use ($subjectId) {
                 $q->where('subject_id', $subjectId);
-            })
-            ->with(['educationalStages', 'subjects'])
-            ->get();
-
-        return $this->successResponse($teachers, api_message('teachers_retrieved_successfully'));
+            }),
+            'teachers_retrieved_successfully'
+        );
     }
 
     /**
      * Get students by educational stage.
      */
-    public function studentsByStage($stageId)
+    public function studentsByStage(Request $request, $stageId)
     {
-        $students = User::where('role', 'student')
-            ->whereHas('educationalStages', function($q) use ($stageId) {
+        return $this->paginatedRoleUsers(
+            $request,
+            User::where('role', 'student')->whereHas('educationalStages', function ($q) use ($stageId) {
                 $q->where('educational_stage_id', $stageId);
-            })
-            ->with(['educationalStages', 'subjects'])
-            ->get();
-
-        return $this->successResponse($students, api_message('students_retrieved_successfully'));
+            }),
+            'students_retrieved_successfully'
+        );
     }
 
     /**
      * Get students by subject.
      */
-    public function studentsBySubject($subjectId)
+    public function studentsBySubject(Request $request, $subjectId)
     {
-        $students = User::where('role', 'student')
-            ->whereHas('subjects', function($q) use ($subjectId) {
+        return $this->paginatedRoleUsers(
+            $request,
+            User::where('role', 'student')->whereHas('subjects', function ($q) use ($subjectId) {
                 $q->where('subject_id', $subjectId);
-            })
-            ->with(['educationalStages', 'subjects'])
-            ->get();
+            }),
+            'students_retrieved_successfully'
+        );
+    }
 
-        return $this->successResponse($students, api_message('students_retrieved_successfully'));
+    private function paginatedRoleUsers(Request $request, $query, string $message)
+    {
+        $query->with(['educationalStages', 'subjects']);
+        Pagination::sort($query, $request, ['name', 'email', 'created_at']);
+        $users = $query->paginate(Pagination::perPage($request));
+        TranslationApiHelper::presentNestedLoaded($users, $request, false);
+
+        return $this->successResponse($users, api_message($message));
     }
 
     /**

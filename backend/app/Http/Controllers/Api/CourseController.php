@@ -731,10 +731,12 @@ class CourseController extends Controller
         if ($queryPublishedOnly) {
             app(StudentCatalogService::class)->applyStudentScope($coursesQuery, $user);
         }
-        $courses = $coursesQuery->orderBy('created_at', 'desc')->get();
+        $courses = $coursesQuery->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request));
         $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && (int) $user->id === (int) $instructorId);
         TranslationApiHelper::eagerLoadCourseTranslations($courses);
-        $courses = TranslationApiHelper::presentCourses($courses, $request, $forPublic);
+        $courses->setCollection(
+            TranslationApiHelper::presentCourses($courses->getCollection(), $request, $forPublic)
+        );
         TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
 
         return $this->successResponse($courses, api_message('instructor_courses_retrieved_successfully'));

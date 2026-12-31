@@ -204,9 +204,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('content')->group(function () {
         Route::get('/', [ContentController::class, 'index']);
         Route::get('/search', [ContentController::class, 'search']);
-        Route::get('/{content}', [ContentController::class, 'show']);
         Route::get('/by-subject/{subjectId}', [ContentController::class, 'bySubject']);
         Route::get('/by-stage/{stageId}', [ContentController::class, 'byStage']);
+        Route::get('/{content}', [ContentController::class, 'show']);
         
         // Admin and teacher routes
         Route::middleware('role:admin,teacher')->group(function () {

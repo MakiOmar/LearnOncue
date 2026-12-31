@@ -1,6 +1,6 @@
 # LearnOnCue agent instructions
 
-Read `.cursor/rules/core/00-router.mdc` first. Then read every matching rule under `.cursor/rules/` before editing. If a task matches a skill in `.cursor/skills/`, read and follow that `SKILL.md`.
+Read `.cursor/rules/core/00-router.mdc` first. Then read every matching rule under `.cursor/rules/` before editing. If a task matches a skill in `.cursor/skills/`, read and follow that `SKILL.md`. For optimization, hardening, correctness, or rules follow-up, read `docs/OPTIMIZATION.md` and continue from the first incomplete item.
 
 Commit, push, or deploy only when the user asks.
 
@@ -39,6 +39,7 @@ Local dev, when verifying UI:
 
 - Project rules: `.cursor/rules/`
 - Project skills: `.cursor/skills/`
+- Optimization follow-up: `docs/OPTIMIZATION.md`
 - Deploy: `.cursor/skills/learnoncue-deploy/SKILL.md`
 - Admin UI lives in `frontend/src/views/` and `frontend/src/layouts/`, not `pages/admin/`. Still apply the `admin/` pack there.
 

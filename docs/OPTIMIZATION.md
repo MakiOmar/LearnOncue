@@ -1,0 +1,38 @@
+# LearnOnCue optimization backlog
+
+Read this file before any optimization, hardening, correctness, or rules follow-up. Update it in the same change when a batch finishes.
+
+Work one incomplete item at a time. Keep dashboard formulas, revenue math, and controller splits out of scope unless the user asks for them. Commit, push, or deploy only when asked.
+
+## Done
+
+- Rules: `laravel/controller-integrity.mdc`, query/cache/locale/queue globs, admin view attachments, rate limits on routes and controllers.
+- Unused `/api/admin/*` leftovers removed; live bulk-id caps and transaction/sort defects on remaining endpoints.
+- Media library: admin/teacher only; teachers limited to their own files and folders; bulk delete and move capped; statistics scoped.
+- Growing list reads are paginated: user by-stage/by-subject, content by-subject/by-stage, lessons by-type, courses by-instructor. Query-count tests live in `BoundedListReadsTest`. Content translations are eager-loaded once per page. `content/by-subject` and `content/by-stage` are registered before `content/{content}`.
+- Follow-up chats read this file via `AGENTS.md` and `.cursor/rules/project/learnoncue.mdc`.
+- Rule attachments: `docs-sync.mdc` and `public-endpoints.mdc` load on the files this repo edits. Backend bulk checks live in `controller-integrity.mdc`.
+
+## Next
+
+1. **Queue image resizing** in `MediaService::upload()`. Encoding still runs on the request. Add a job and `media.queue_image_processing`.
+2. **Media `update()` folder ownership**: destination folder must follow the same manage check as `move-to-folder`.
+
+## Later
+
+- Remaining unbounded taxonomy `->get()` lists (`subjects/by-stage`, `levels/by-stage`, paths, currencies). These are catalog-sized today; bound them without breaking register/profile callers that expect an array.
+- Query-count coverage on other list endpoints.
+- Shared library copies live in `E:\xampp\htdocs\credocode`. Reinstall packs from that library, not from an old copy.
+
+## Out of scope until asked
+
+- Dashboard or revenue formula changes
+- Controller splits, Actions, API Resources
+- Push to `origin/main` or production deploy
+
+## How a new chat should start
+
+1. Read `AGENTS.md`, `.cursor/rules/project/learnoncue.mdc`, and this file.
+2. Do the first incomplete **Next** item only.
+3. Run `cd backend && php artisan test`. For UI contract changes, exercise the dashboard caller.
+4. Mark the item done here and name the following item.

@@ -156,16 +156,16 @@ class ContentController extends Controller
     /**
      * Get content by subject.
      */
-    public function bySubject($subjectId)
+    public function bySubject(Request $request, $subjectId)
     {
         $contentQuery = Content::where('subject_id', $subjectId)
             ->with(['subject', 'educationalStage', 'teacher'])
             ->where('status', 'published')
             ->orderBy('created_at', 'desc');
         \App\Support\LocaleListing::constrainContent($contentQuery);
-        $content = $contentQuery->get();
-        TranslationApiHelper::presentContent($content, request(), true);
-        TranslationApiHelper::presentNestedLoaded($content, request(), true);
+        $content = $contentQuery->paginate(Pagination::perPage($request));
+        TranslationApiHelper::presentContent($content, $request, true);
+        TranslationApiHelper::presentNestedLoaded($content, $request, true);
 
         return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
@@ -173,16 +173,16 @@ class ContentController extends Controller
     /**
      * Get content by educational stage.
      */
-    public function byStage($stageId)
+    public function byStage(Request $request, $stageId)
     {
         $contentQuery = Content::where('educational_stage_id', $stageId)
             ->with(['subject', 'educationalStage', 'teacher'])
             ->where('status', 'published')
             ->orderBy('created_at', 'desc');
         \App\Support\LocaleListing::constrainContent($contentQuery);
-        $content = $contentQuery->get();
-        TranslationApiHelper::presentContent($content, request(), true);
-        TranslationApiHelper::presentNestedLoaded($content, request(), true);
+        $content = $contentQuery->paginate(Pagination::perPage($request));
+        TranslationApiHelper::presentContent($content, $request, true);
+        TranslationApiHelper::presentNestedLoaded($content, $request, true);
 
         return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }

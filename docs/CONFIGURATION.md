@@ -188,3 +188,4 @@ Set `VITE_PUBLIC_SITE_URL` in `frontend/.env` when the public site runs on a dif
 - `POST /api/users/{user}/notify` queues email when `type` is `email` or `both`. In-app notifications are not stored. Delivery still depends on the mailer and a running queue worker.
 - Course pages no longer advertise a completion certificate. Certificate settings are hidden until that feature exists.
 - `GET /api/subjects?mine=1` limits a signed-in teacher to subjects they teach and adds `students_count` for their current-year enrollments.
+- `GET /api/users/teachers/by-stage/{id}`, `GET /api/users/teachers/by-subject/{id}`, `GET /api/users/students/by-stage/{id}`, `GET /api/users/students/by-subject/{id}`, `GET /api/content/by-subject/{id}`, `GET /api/content/by-stage/{id}`, `GET /api/lessons/by-type/{type}`, and `GET /api/courses/by-instructor/{id}` are paginated. They accept `page` and `per_page` using the same limits as the other lists.
