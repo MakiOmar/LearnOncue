@@ -1,6 +1,6 @@
 ---
 description: Rate limiters and client IP — trusted proxies, per-real-client keys, separate limits by cost
-globs: **/app/Providers/AppServiceProvider.php,**/config/http-rate-limits.php
+globs: **/app/Providers/AppServiceProvider.php,**/config/http-rate-limits.php,**/routes/**,**/app/Http/Controllers/**
 alwaysApply: false
 ---
 

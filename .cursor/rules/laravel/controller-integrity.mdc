@@ -1,6 +1,6 @@
 ---
 description: Laravel endpoint integrity — mutable query builders, transactions, truthful responses, validated filters, metrics, tests
-globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Support/**,**/app/Jobs/**,**/app/Http/Requests/**
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Support/**,**/app/Jobs/**,**/app/Http/Requests/**,**/routes/**
 alwaysApply: false
 ---
 
@@ -43,6 +43,7 @@ Validate request input before it reaches a query. Inline `validate()` is enough 
 - Allowlist sort columns. Normalize sort direction to `asc` or `desc`. Reuse `Pagination::sort()` when the endpoint already uses it; keep that helper's fallback unless the task is to tighten validation.
 - Inclusive calendar `date_to` on a timestamp column must cover the whole day in the app timezone. Use `whereDate()`, start/end of day, or `00:00:00`/`23:59:59`. Do not compare a timestamp to a bare `YYYY-MM-DD` upper bound. Validate date format and reject `date_to` before `date_from`.
 - Bulk ids: array, min 1, exists, and a max (`100` or `500` to match sibling endpoints). Authorize the mutation. Protect admin, self, or last-admin records when sibling endpoints already do.
+- Register bulk write routes with the bulk throttle (`laravel/rate-limits.mdc`). If any selected id is unauthorized, fail the request and change nothing.
 
 ## Metrics and money
 

@@ -193,4 +193,42 @@ class CourseContentMediaTest extends TestCase
         $this->postJson('/api/media/bulk-delete', ['ids' => [$own]])->assertOk()->assertJsonPath('data.deleted', 1);
         $this->assertNull(Media::find($own));
     }
+
+    public function test_media_move_folders_and_statistics_respect_ownership(): void
+    {
+        Storage::fake('public');
+        $adminMedia = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('admin.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $adminFolder = $this->postJson('/api/media/folders', ['name' => 'Admin folder'])->assertCreated()->json('data.id');
+
+        Sanctum::actingAs($this->teacher);
+        $own = $this->post('/api/media/upload', ['file' => UploadedFile::fake()->image('own.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->json('data.id');
+        $ownFolder = $this->postJson('/api/media/folders', ['name' => 'Teacher folder'])->assertCreated()->json('data.id');
+
+        $this->getJson('/api/media/statistics')->assertOk()->assertJsonPath('data.total_media', 1);
+        $this->postJson('/api/media/move-to-folder', ['media_ids' => [], 'folder_id' => $ownFolder])
+            ->assertStatus(422)->assertJsonValidationErrors('media_ids');
+        $this->postJson('/api/media/move-to-folder', ['media_ids' => range(1, 101), 'folder_id' => $ownFolder])
+            ->assertStatus(422)->assertJsonValidationErrors('media_ids');
+        $this->postJson('/api/media/move-to-folder', ['media_ids' => [$adminMedia], 'folder_id' => $ownFolder])->assertNotFound();
+        $this->assertNull(Media::find($adminMedia)->folder_id);
+
+        $this->postJson('/api/media/move-to-folder', ['media_ids' => [$own], 'folder_id' => $adminFolder])->assertNotFound();
+        $this->postJson('/api/media/move-to-folder', ['media_ids' => [$own], 'folder_id' => $ownFolder])
+            ->assertOk()->assertJsonPath('data.moved', 1);
+        $this->assertSame($ownFolder, (int) Media::find($own)->folder_id);
+
+        $this->putJson('/api/media/folders/'.$adminFolder, ['name' => 'Hacked'])->assertNotFound();
+        $this->deleteJson('/api/media/folders/'.$adminFolder)->assertNotFound();
+        $this->putJson('/api/media/folders/'.$ownFolder, ['name' => 'Renamed'])->assertOk();
+
+        Sanctum::actingAs($this->makeUser('student'));
+        $this->getJson('/api/media')->assertForbidden();
+        $this->getJson('/api/media/statistics')->assertForbidden();
+        $this->postJson('/api/media/move-to-folder', ['media_ids' => [$own], 'folder_id' => $ownFolder])->assertForbidden();
+
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/media/statistics')->assertOk()->assertJsonPath('data.total_media', 2);
+    }
 }

@@ -1,6 +1,6 @@
 ---
 description: Admin feedback — confirm dialogs, toasts, loading/error/empty states, mobile-first layout
-globs: **/routes/**/admin/**,**/pages/admin/**,**/components/admin/**
+globs: **/routes/**/admin/**,**/pages/admin/**,**/components/admin/**,**/views/**,**/layouts/**,**/components/base/**
 alwaysApply: false
 ---
 

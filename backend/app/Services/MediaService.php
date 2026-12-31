@@ -350,19 +350,33 @@ class MediaService
      */
     public function moveToFolder(Media $media, ?int $folderId): bool
     {
-        $oldFolderId = $media->folder_id;
-        
-        $media->update(['folder_id' => $folderId]);
-        
-        // Update folder counts
-        if ($oldFolderId) {
-            MediaFolder::find($oldFolderId)?->updateMediaCount();
-        }
-        if ($folderId) {
-            MediaFolder::find($folderId)?->updateMediaCount();
-        }
-        
+        $this->moveManyToFolder(collect([$media]), $folderId);
+
         return true;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Media>  $media
+     */
+    public function moveManyToFolder($media, ?int $folderId): int
+    {
+        $ids = $media->pluck('id')->all();
+        if ($ids === []) {
+            return 0;
+        }
+
+        $folderIds = $media->pluck('folder_id')->filter()->unique()->values();
+        Media::whereIn('id', $ids)->update(['folder_id' => $folderId]);
+
+        if ($folderId) {
+            $folderIds->push($folderId);
+        }
+
+        MediaFolder::whereIn('id', $folderIds->unique()->all())
+            ->get()
+            ->each(fn (MediaFolder $folder) => $folder->updateMediaCount());
+
+        return count($ids);
     }
 
     /**

@@ -1,6 +1,6 @@
 ---
 description: Admin CRUD — list, create, and edit are separate routes/pages; shared create/edit form layout
-globs: **/routes/**/admin/**,**/pages/admin/**
+globs: **/routes/**/admin/**,**/pages/admin/**,**/views/**,**/layouts/**
 alwaysApply: false
 ---
 

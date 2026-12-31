@@ -1,6 +1,6 @@
 ---
 description: Admin/dashboard routes are never indexed — noindex meta, X-Robots-Tag, no sitemap entries
-globs: **/routes/**/admin/**/layout.tsx,**/layouts/admin*,**/routes/robots.txt/**,**/router-head*
+globs: **/routes/**/admin/**/layout.tsx,**/layouts/**,**/routes/robots.txt/**,**/router-head*
 alwaysApply: false
 ---
 

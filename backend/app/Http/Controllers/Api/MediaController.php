@@ -28,13 +28,9 @@ class MediaController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Media::with(['folder', 'uploader:id,name,email', 'tags'])
-                     ->select('media.*');
-
-        $user = $request->user();
-        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
-            $query->where('uploaded_by', $user->id);
-        }
+        $query = $this->scopedMediaQuery($request->user())
+            ->with(['folder', 'uploader:id,name,email', 'tags'])
+            ->select('media.*');
 
         // Search
         if ($request->filled('search')) {
@@ -216,25 +212,33 @@ class MediaController extends Controller
     public function moveToFolder(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'media_ids' => 'required|array',
-            'media_ids.*' => 'exists:media,id',
-            'folder_id' => 'nullable|exists:media_folders,id'
+            'media_ids' => 'required|array|min:1|max:100',
+            'media_ids.*' => 'integer|distinct|exists:media,id',
+            'folder_id' => 'nullable|exists:media_folders,id',
         ]);
 
         if ($validator->fails()) {
             return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
-        $moved = 0;
-        foreach ($request->media_ids as $mediaId) {
-            $media = Media::find($mediaId);
-            if ($media) {
-                $this->mediaService->moveToFolder($media, $request->folder_id);
-                $moved++;
+        $validated = $validator->validated();
+        $media = Media::whereIn('id', $validated['media_ids'])->get();
+        if ($media->count() !== count($validated['media_ids'])
+            || $media->contains(fn (Media $item) => ! $this->canManageMedia($request->user(), $item))) {
+            return $this->errorResponse(api_message('media_not_found'), 404);
+        }
+
+        $folderId = $validated['folder_id'] ?? null;
+        if ($folderId !== null) {
+            $folder = MediaFolder::find($folderId);
+            if (! $folder || ! $this->canManageFolder($request->user(), $folder)) {
+                return $this->errorResponse(api_message('folder_not_found'), 404);
             }
         }
 
-        return $this->successResponse(['moved' => $moved], "{$moved} media files moved successfully");
+        $moved = $this->mediaService->moveManyToFolder($media, $folderId);
+
+        return $this->successResponse(['moved' => $moved], api_message('media_files_moved_count', ['count' => $moved]));
     }
 
     /**
@@ -242,11 +246,7 @@ class MediaController extends Controller
      */
     public function getFolders(Request $request)
     {
-        $query = MediaFolder::withCount('media');
-        $user = $request->user();
-        if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
-            $query->where('created_by', $user->id);
-        }
+        $query = $this->scopedFolderQuery($request->user())->withCount('media');
 
         if ($request->filled('parent_id')) {
             if ($request->parent_id === 'null') {
@@ -276,6 +276,14 @@ class MediaController extends Controller
             return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
         }
 
+        $parentId = $validator->validated()['parent_id'] ?? null;
+        if ($parentId !== null) {
+            $parent = MediaFolder::find($parentId);
+            if (! $parent || ! $this->canManageFolder($request->user(), $parent)) {
+                return $this->errorResponse(api_message('folder_not_found'), 404);
+            }
+        }
+
         $folder = $this->mediaService->createFolder(array_merge($request->all(), [
             'created_by' => $request->user()->id,
         ]));
@@ -289,6 +297,9 @@ class MediaController extends Controller
     public function updateFolder(Request $request, $id)
     {
         $folder = MediaFolder::findOrFail($id);
+        if (! $this->canManageFolder($request->user(), $folder)) {
+            return $this->errorResponse(api_message('folder_not_found'), 404);
+        }
 
         $validator = Validator::make($request->all(), [
             'name' => 'string|max:255',
@@ -310,6 +321,9 @@ class MediaController extends Controller
     public function deleteFolder($id)
     {
         $folder = MediaFolder::findOrFail($id);
+        if (! $this->canManageFolder(request()->user(), $folder)) {
+            return $this->errorResponse(api_message('folder_not_found'), 404);
+        }
 
         // Check if folder has media
         if ($folder->media_count > 0) {
@@ -324,19 +338,46 @@ class MediaController extends Controller
     /**
      * Get media statistics
      */
-    public function statistics()
+    public function statistics(Request $request)
     {
+        $query = $this->scopedMediaQuery($request->user());
         $stats = [
-            'total_media' => Media::count(),
-            'total_size' => Media::sum('file_size'),
-            'by_type' => Media::selectRaw('type, COUNT(*) as count, SUM(file_size) as total_size')
-                              ->groupBy('type')
-                              ->get(),
-            'recent_uploads' => Media::recentlyUploaded()->limit(5)->get(),
-            'most_used' => Media::orderBy('usage_count', 'desc')->limit(5)->get()
+            'total_media' => (clone $query)->count(),
+            'total_size' => (clone $query)->sum('file_size'),
+            'by_type' => (clone $query)->selectRaw('type, COUNT(*) as count, SUM(file_size) as total_size')
+                ->groupBy('type')
+                ->get(),
+            'recent_uploads' => (clone $query)->recentlyUploaded()->limit(5)->get(),
+            'most_used' => (clone $query)->orderBy('usage_count', 'desc')->limit(5)->get(),
         ];
 
         return $this->successResponse($stats, api_message('statistics_retrieved_successfully'));
+    }
+
+    private function scopedMediaQuery($user)
+    {
+        $query = Media::query();
+        if (\App\Support\RoleHelper::isAdmin($user)) {
+            return $query;
+        }
+        if (\App\Support\RoleHelper::isTeacher($user)) {
+            return $query->where('uploaded_by', $user->id);
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
+    private function scopedFolderQuery($user)
+    {
+        $query = MediaFolder::query();
+        if (\App\Support\RoleHelper::isAdmin($user)) {
+            return $query;
+        }
+        if (\App\Support\RoleHelper::isTeacher($user)) {
+            return $query->where('created_by', $user->id);
+        }
+
+        return $query->whereRaw('1 = 0');
     }
 
     private function canManageMedia($user, Media $media): bool
@@ -346,6 +387,15 @@ class MediaController extends Controller
         }
 
         return \App\Support\RoleHelper::isTeacher($user) && (int) $media->uploaded_by === (int) $user->id;
+    }
+
+    private function canManageFolder($user, MediaFolder $folder): bool
+    {
+        if (\App\Support\RoleHelper::isAdmin($user)) {
+            return true;
+        }
+
+        return \App\Support\RoleHelper::isTeacher($user) && (int) $folder->created_by === (int) $user->id;
     }
 }
 

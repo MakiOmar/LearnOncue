@@ -462,7 +462,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Media Library routes
-    Route::prefix('media')->group(function () {
+    Route::middleware('role:admin,teacher')->prefix('media')->group(function () {
         // List and search media
         Route::get('/', [MediaController::class, 'index']);
         Route::get('/statistics', [MediaController::class, 'statistics']);
@@ -477,7 +477,7 @@ Route::middleware('auth:sanctum')->group(function () {
         
         // Bulk operations
         Route::post('/bulk-delete', [MediaController::class, 'bulkDelete'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
-        Route::post('/move-to-folder', [MediaController::class, 'moveToFolder']);
+        Route::post('/move-to-folder', [MediaController::class, 'moveToFolder'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
         
         // Folders
         Route::get('/folders/list', [MediaController::class, 'getFolders']);
