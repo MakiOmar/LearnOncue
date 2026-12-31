@@ -2,195 +2,160 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Currencies\CreateCurrency;
+use App\Actions\Currencies\DeleteCurrency;
+use App\Actions\Currencies\UpdateCurrency;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCurrencyRequest;
+use App\Http\Requests\UpdateCurrencyRequest;
+use App\Http\Resources\CurrencyResource;
 use App\Models\Currency;
 use App\Models\CurrencySetting;
 use App\Models\ExchangeRate;
 use App\Services\CurrencyExchangeService;
+use App\Support\LocaleListing;
 use App\Support\Pagination;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CurrencyController extends Controller
 {
     use ApiResponse;
 
-    public function __construct()
+    public function __construct(
+        private readonly CreateCurrency $createCurrency,
+        private readonly UpdateCurrency $updateCurrency,
+        private readonly DeleteCurrency $deleteCurrency,
+    ) {}
+
+    public function index(Request $request): JsonResponse
     {
-        // Middleware is handled in routes
-    }
-
-    /**
-     * Display a listing of currencies.
-     */
-    public function index(Request $request)
-    {
-        $query = Currency::query();
-
-        // Filter by active status
-        if ($request->has('is_active')) {
-            $query->where('is_active', $request->boolean('is_active'));
-        }
-
-        // Search
-        if ($request->has('search')) {
-            $search = (string) $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('code', 'like', '%'.$search.'%');
-                $q->orWhere(function ($translated) use ($search) {
-                    \App\Support\LocaleListing::searchTranslation($translated, 'name', $search);
-                });
-            });
-        }
-
-        \App\Support\LocaleListing::constrainReference($query);
-        $currencies = $query->ordered()->limit(Pagination::catalogCap())->get();
-        \App\Support\TranslationApiHelper::presentCurrencies($currencies, $request, false);
-
-        return $this->successResponse($currencies, api_message('currencies_retrieved_successfully'));
-    }
-
-    /**
-     * Store a newly created currency.
-     */
-    public function store(Request $request)
-    {
-        $validated = $request->validate(array_merge([
-            'code' => 'required|string|max:3|unique:currencies,code',
-            'name' => 'prohibited',
-            'name_ar' => 'prohibited',
-            'symbol' => 'prohibited',
-            'symbol_ar' => 'prohibited',
-            'position' => 'required|in:before,after',
-            'decimal_places' => 'integer|min:0|max:4',
-            'decimal_separator' => 'string|max:1',
-            'thousands_separator' => 'string|max:1',
-            'is_active' => 'boolean',
-            'is_default' => 'boolean',
-            'is_base' => 'boolean',
-            'sort_order' => 'integer|min:0',
-        ], app(\App\Services\TranslationWriteService::class)->nestedTranslationRules(['name', 'symbol'], 255, true, ['name', 'symbol'])));
-        $translations = \App\Support\NestedTranslations::pull($validated);
-        $validated['name'] = \App\Support\NestedTranslations::defaultText($translations, 'name');
-        $validated['symbol'] = \App\Support\NestedTranslations::defaultText($translations, 'symbol');
-
-        DB::beginTransaction();
         try {
-            // If this is set as default, unset other defaults
-            if ($validated['is_default'] ?? false) {
-                Currency::where('is_default', true)->update(['is_default' => false]);
+            $filters = $request->validate([
+                'is_active' => 'sometimes|boolean',
+                'search' => 'sometimes|nullable|string|max:255',
+            ]);
+
+            $query = Currency::query();
+
+            if (array_key_exists('is_active', $filters)) {
+                $query->where('is_active', $request->boolean('is_active'));
             }
 
-            // If this is set as base, unset other bases
-            if ($validated['is_base'] ?? false) {
-                Currency::where('is_base', true)->update(['is_base' => false]);
+            if (array_key_exists('search', $filters) && $filters['search'] !== null) {
+                $search = (string) $filters['search'];
+                $query->where(function ($q) use ($search) {
+                    $q->where('code', 'like', '%'.$search.'%');
+                    $q->orWhere(function ($translated) use ($search) {
+                        LocaleListing::searchTranslation($translated, 'name', $search);
+                    });
+                });
             }
 
-            $currency = Currency::create($validated);
-            app(\App\Services\TranslationWriteService::class)->syncCurrency($currency, $translations);
+            LocaleListing::constrainReference($query);
+            $currencies = $query->ordered()->limit(Pagination::catalogCap())->get();
+            TranslationApiHelper::presentCurrencies($currencies, $request, false);
 
-            DB::commit();
-            \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
-            return $this->successResponse($currency, api_message('currency_created_successfully'), 201);
+            return response()->json([
+                'success' => true,
+                'message' => api_message('currencies_retrieved_successfully'),
+                'data' => CurrencyResource::collection($currencies)->resolve(),
+            ]);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            DB::rollBack();
             report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => api_message('failed_to_retrieve_currencies'),
+            ], 500);
+        }
+    }
+
+    public function store(StoreCurrencyRequest $request): JsonResponse
+    {
+        try {
+            $currency = $this->createCurrency->handle($request->validated());
+            TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
+
+            return response()->json([
+                'success' => true,
+                'message' => api_message('currency_created_successfully'),
+                'data' => (new CurrencyResource($currency))->resolve(),
+            ], 201);
+        } catch (\Exception $e) {
+            report($e);
+
             return $this->errorResponse(api_message('failed_to_create_currency'), 500);
         }
     }
 
-    /**
-     * Display the specified currency.
-     */
-    public function show(Request $request, Currency $currency)
+    public function show(Request $request, Currency $currency): JsonResponse
     {
-        $currency->load(['fromExchangeRates.toCurrency', 'toExchangeRates.fromCurrency']);
-        \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
-        return $this->successResponse($currency, api_message('currency_retrieved_successfully'));
+        try {
+            $currency->load(['fromExchangeRates.toCurrency', 'toExchangeRates.fromCurrency']);
+            TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
+
+            return response()->json([
+                'success' => true,
+                'message' => api_message('currency_retrieved_successfully'),
+                'data' => (new CurrencyResource($currency))->resolve(),
+            ]);
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => api_message('failed_to_retrieve_currency'),
+            ], 500);
+        }
     }
 
-    /**
-     * Update the specified currency.
-     */
-    public function update(Request $request, Currency $currency)
+    public function update(UpdateCurrencyRequest $request, Currency $currency): JsonResponse
     {
-        $validated = $request->validate(array_merge([
-            'code' => ['sometimes', 'required', 'string', 'max:3', Rule::unique('currencies')->ignore($currency->id)],
-            'name' => 'prohibited',
-            'name_ar' => 'prohibited',
-            'symbol' => 'prohibited',
-            'symbol_ar' => 'prohibited',
-            'position' => 'sometimes|required|in:before,after',
-            'decimal_places' => 'integer|min:0|max:4',
-            'decimal_separator' => 'string|max:1',
-            'thousands_separator' => 'string|max:1',
-            'is_active' => 'boolean',
-            'is_default' => 'boolean',
-            'is_base' => 'boolean',
-            'sort_order' => 'integer|min:0',
-        ], app(\App\Services\TranslationWriteService::class)->nestedTranslationRules(['name', 'symbol'], 255)));
-        $translations = \App\Support\NestedTranslations::pull($validated);
-
-        DB::beginTransaction();
         try {
-            // If this is set as default, unset other defaults
-            if (isset($validated['is_default']) && $validated['is_default']) {
-                Currency::where('is_default', true)->where('id', '!=', $currency->id)->update(['is_default' => false]);
-            }
+            $currency = $this->updateCurrency->handle($currency, $request->validated());
+            TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
 
-            // If this is set as base, unset other bases
-            if (isset($validated['is_base']) && $validated['is_base']) {
-                Currency::where('is_base', true)->where('id', '!=', $currency->id)->update(['is_base' => false]);
-            }
-
-            $currency->update($validated);
-            app(\App\Services\TranslationWriteService::class)->syncCurrency($currency, $translations);
-
-            DB::commit();
-            \App\Support\TranslationApiHelper::presentCurrencies(collect([$currency]), $request, false);
-            return $this->successResponse($currency, api_message('currency_updated_successfully'));
+            return response()->json([
+                'success' => true,
+                'message' => api_message('currency_updated_successfully'),
+                'data' => (new CurrencyResource($currency))->resolve(),
+            ]);
         } catch (\Exception $e) {
-            DB::rollBack();
             report($e);
+
             return $this->errorResponse(api_message('failed_to_update_currency'), 500);
         }
     }
 
-    /**
-     * Remove the specified currency.
-     */
-    public function destroy(Currency $currency)
+    public function destroy(Currency $currency): JsonResponse
     {
-        // Check if currency is in use
-        if ($currency->courses()->exists() || $currency->lessons()->exists() || $currency->purchases()->exists()) {
-            return $this->errorResponse(api_message('cannot_delete_currency_that_is_in_use'), 422);
-        }
+        $this->authorize('delete', $currency);
 
-        // Check if it's the default currency
-        if ($currency->is_default) {
-            return $this->errorResponse(api_message('cannot_delete_the_default_currency'), 422);
-        }
-
-        // Check if it's the base currency
-        if ($currency->is_base) {
-            return $this->errorResponse(api_message('cannot_delete_the_base_currency'), 422);
-        }
-
-        DB::beginTransaction();
         try {
-            // Delete associated exchange rates
-            $currency->fromExchangeRates()->delete();
-            $currency->toExchangeRates()->delete();
-            
-            $currency->delete();
+            $blocked = $this->deleteCurrency->handle($currency);
 
-            DB::commit();
+            if ($blocked === 'in_use') {
+                return $this->errorResponse(api_message('cannot_delete_currency_that_is_in_use'), 422);
+            }
+
+            if ($blocked === 'default') {
+                return $this->errorResponse(api_message('cannot_delete_the_default_currency'), 422);
+            }
+
+            if ($blocked === 'base') {
+                return $this->errorResponse(api_message('cannot_delete_the_base_currency'), 422);
+            }
+
             return $this->successResponse(null, api_message('currency_deleted_successfully'));
         } catch (\Exception $e) {
-            DB::rollBack();
             report($e);
+
             return $this->errorResponse(api_message('failed_to_delete_currency'), 500);
         }
     }
@@ -202,7 +167,7 @@ class CurrencyController extends Controller
     {
         $locale = $request->get('locale', 'en');
         $currencies = Currency::getForFrontend($locale);
-        
+
         return $this->successResponse($currencies, api_message('currencies_retrieved_successfully'));
     }
 
@@ -212,6 +177,7 @@ class CurrencyController extends Controller
     public function getSettings()
     {
         $settings = CurrencySetting::getForFrontend();
+
         return $this->successResponse($settings, api_message('currency_settings_retrieved_successfully'));
     }
 
@@ -238,7 +204,7 @@ class CurrencyController extends Controller
         }
 
         // A blank key means keep the stored secret. The key is never returned to the browser.
-        if (!array_key_exists('api_key', $validated) || $validated['api_key'] === null || $validated['api_key'] === '') {
+        if (! array_key_exists('api_key', $validated) || $validated['api_key'] === null || $validated['api_key'] === '') {
             unset($validated['api_key']);
         }
 
@@ -254,11 +220,11 @@ class CurrencyController extends Controller
     {
         $rates = ExchangeRate::where(function ($query) use ($currency) {
             $query->where('from_currency_id', $currency->id)
-                  ->orWhere('to_currency_id', $currency->id);
+                ->orWhere('to_currency_id', $currency->id);
         })
-        ->with(['fromCurrency', 'toCurrency'])
-        ->active()
-        ->get();
+            ->with(['fromCurrency', 'toCurrency'])
+            ->active()
+            ->get();
 
         return $this->successResponse($rates, api_message('exchange_rates_retrieved_successfully'));
     }
@@ -304,7 +270,7 @@ class CurrencyController extends Controller
     {
         $force = $request->boolean('force', false);
         $result = $exchangeService->updateRatesFromApi($force);
-        
+
         if ($result['success']) {
             return $this->successResponse($result, api_message('exchange_rates_updated_successfully'));
         } else {
@@ -318,7 +284,7 @@ class CurrencyController extends Controller
     public function testApiConnection(CurrencyExchangeService $exchangeService)
     {
         $result = $exchangeService->testApiConnection();
-        
+
         if ($result['success']) {
             return $this->successResponse($result, api_message('api_connection_successful'));
         } else {
@@ -332,6 +298,7 @@ class CurrencyController extends Controller
     public function getApiProviders()
     {
         $providers = CurrencyExchangeService::getApiProviders();
+
         return $this->successResponse($providers, api_message('api_providers_retrieved_successfully'));
     }
 
@@ -365,7 +332,7 @@ class CurrencyController extends Controller
             'converted_amount' => $convertedAmount,
             'from_currency' => $fromCurrency,
             'to_currency' => $toCurrency,
-            'rate' => $exchangeService->getExchangeRate($validated['from_currency_id'], $validated['to_currency_id'])
+            'rate' => $exchangeService->getExchangeRate($validated['from_currency_id'], $validated['to_currency_id']),
         ], api_message('amount_converted_successfully'));
     }
 }

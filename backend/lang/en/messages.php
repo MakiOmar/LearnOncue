@@ -162,6 +162,8 @@ return [
     'failed_to_create_quiz' => 'Failed to create quiz',
     'failed_to_delete_course' => 'Failed to delete course',
     'failed_to_delete_currency' => 'Failed to delete currency',
+    'failed_to_retrieve_currencies' => 'Failed to retrieve currencies',
+    'failed_to_retrieve_currency' => 'Failed to retrieve currency',
     'failed_to_delete_educational_stage' => 'Failed to delete educational stage',
     'failed_to_delete_lesson' => 'Failed to delete lesson',
     'failed_to_delete_quiz' => 'Failed to delete quiz',

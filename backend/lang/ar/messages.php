@@ -162,6 +162,8 @@ return [
     'failed_to_create_quiz' => 'تعذر إنشاء الاختبار.',
     'failed_to_delete_course' => 'تعذر حذف الدورة.',
     'failed_to_delete_currency' => 'تعذر حذف العملة.',
+    'failed_to_retrieve_currencies' => 'تعذر جلب العملات.',
+    'failed_to_retrieve_currency' => 'تعذر جلب العملة.',
     'failed_to_delete_educational_stage' => 'تعذر حذف المرحلة التعليمية.',
     'failed_to_delete_lesson' => 'تعذر حذف الدرس.',
     'failed_to_delete_quiz' => 'تعذر حذف الاختبار.',
