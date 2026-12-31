@@ -122,8 +122,9 @@ Returns a JSON array capped at `pagination.catalog_max`.
 
 **Query Parameters:**
 - `educational_stage_id` - Filter by educational stage
-- `educational_path_id` - Filter by educational path
-- `teaching_language` - Filter by language (arabic, english, french)
+- `educational_path_id` - Filter by educational path (`path_id` or the subject path pivot)
+- `teaching_language` - Filter by a related school type teaching language
+- `mine` - When `1`, a signed-in teacher sees only subjects they teach
 
 ### Get Subject by ID
 ```
@@ -141,6 +142,8 @@ Returns a JSON array capped at `pagination.catalog_max`.
 ```
 GET /subjects/by-path/{pathId}
 ```
+
+Returns subjects whose `path_id` matches or that are linked through the subject path pivot.
 
 ### Create Subject (Admin/Teacher Only)
 ```

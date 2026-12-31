@@ -22,4 +22,14 @@ class SubjectPolicy
     {
         return RoleHelper::isAdmin($user);
     }
+
+    public function bulkDelete(User $user): bool
+    {
+        return RoleHelper::isAdmin($user);
+    }
+
+    public function bulkUpdate(User $user): bool
+    {
+        return RoleHelper::isAdmin($user);
+    }
 }
