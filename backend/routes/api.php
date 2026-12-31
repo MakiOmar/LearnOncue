@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\EducationalPathController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\LevelController;
 use App\Http\Controllers\Api\ContentController;
+use App\Http\Controllers\Api\UserBulkController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserTeacherReviewController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\SchoolTypeController;
 use App\Http\Controllers\Api\CourseController;
@@ -224,7 +226,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin')->prefix('users')->group(function () {
         Route::get('/', [UserController::class, 'index']);
         Route::post('/', [UserController::class, 'store']);
-        Route::get('/export', [UserController::class, 'export']);
+        Route::get('/export', [UserBulkController::class, 'export']);
         Route::get('/{user}', [UserController::class, 'show']);
         Route::put('/{user}', [UserController::class, 'update']);
         Route::delete('/{user}', [UserController::class, 'destroy']);
@@ -242,15 +244,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{user}/deactivate', [UserController::class, 'deactivate']);
         Route::post('/{user}/activate', [UserController::class, 'activate']);
         Route::post('/{user}/send-password-reset', [UserController::class, 'sendPasswordReset']);
-        Route::post('/{user}/approve-teacher', [UserController::class, 'approveTeacher']);
-        Route::post('/{user}/reject-teacher', [UserController::class, 'rejectTeacher']);
+        Route::post('/{user}/approve-teacher', [UserTeacherReviewController::class, 'approveTeacher']);
+        Route::post('/{user}/reject-teacher', [UserTeacherReviewController::class, 'rejectTeacher']);
         
         // Bulk operations
-        Route::post('/bulk-operations', [UserController::class, 'bulkOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
-        Route::post('/bulk-review-teachers', [UserController::class, 'bulkReviewTeachers'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
+        Route::post('/bulk-operations', [UserBulkController::class, 'bulkOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
+        Route::post('/bulk-review-teachers', [UserTeacherReviewController::class, 'bulkReviewTeachers'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
         
         // Export/Import
-        Route::post('/import', [UserController::class, 'import'])->middleware('throttle:uploads')->withoutMiddleware('throttle:api');
+        Route::post('/import', [UserBulkController::class, 'import'])->middleware('throttle:uploads')->withoutMiddleware('throttle:api');
     });
 
     // Dashboard Routes

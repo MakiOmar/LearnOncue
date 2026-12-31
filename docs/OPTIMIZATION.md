@@ -28,14 +28,14 @@ Controller splits, Actions, and API Resources are in scope. Do them gradually, o
 - Quizzes: `QuizController` keeps CRUD, listing, stats, and force-publish. `QuizQuestionController` handles questions, options, take, and question reads. `QuizAttemptController` handles attempts, results, grading, export, and reset. Route paths stay the same.
 - Lessons: `LessonController` keeps CRUD, listing, navigation, reorder, and force-publish. `LessonProgressController` handles progress, complete, and force-complete. Route paths stay the same. Tests live in `LessonProgressApiTest`.
 - Courses: `CourseController` keeps catalog, CRUD, listing, stats, and bulk operations. `CourseEnrollmentController` handles enroll and enrolled users. `CourseForceActionController` handles force-enroll, force-publish, and force-feature. Route paths stay the same. Tests live in `CourseEnrollmentApiTest` and `CourseForceActionApiTest`.
+- Users: `UserController` keeps CRUD, listing, account actions, and teacher-student reads. `UserTeacherReviewController` handles approve, reject, and bulk review. `UserBulkController` handles bulk operations, import, and export. Route paths stay the same. Tests live in `UserTeacherReviewApiTest` and `UserBulkApiTest`.
 
 ## Next
 
-- Split `UserController` into CRUD, teacher review, and bulk/import/export controllers. Keep route paths.
+- API Resources for course, lesson, quiz, and user payloads. Keep current keys.
 
 ## Later
 
-- API Resources for course, lesson, quiz, and user payloads. Keep current keys.
 - Shared library copies live in `E:\xampp\htdocs\credocode`. Reinstall packs from that library, not from an old copy.
 
 ## Out of scope until asked
