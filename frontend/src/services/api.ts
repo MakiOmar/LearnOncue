@@ -1,4 +1,5 @@
 import { i18n } from '@/i18n'
+import { requestContentLocale } from '@/lib/contentLocale'
 import axios from 'axios'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
@@ -17,7 +18,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const locale = i18n.global.locale.value
-    const contentLocale = localStorage.getItem('contentLocale') || locale
+    const contentLocale = requestContentLocale()
     config.headers['Accept-Language'] = locale
     config.headers['X-Content-Locale'] = contentLocale
     config.params = { locale: contentLocale, ...(config.params || {}) }

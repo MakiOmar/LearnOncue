@@ -1,5 +1,5 @@
 <template>
-  <label class="inline-flex items-center gap-2 text-sm">
+  <label v-if="languages.length > 1" class="inline-flex items-center gap-2 text-sm">
     <span class="hidden sm:inline" :class="inverse ? 'text-white/90' : 'text-slate-600'">
       {{ uiLocale === 'ar' ? 'لغة المحتوى' : 'Content' }}
     </span>
@@ -20,33 +20,34 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { i18n } from '@/i18n'
-import axios from 'axios'
+import { requestContentLocale, setStoredContentLocale } from '@/lib/contentLocale'
+import { useSiteLanguages } from '@/composables/useSiteLanguages'
 
 defineProps<{ inverse?: boolean }>()
 
 const uiLocale = i18n.global.locale
-const contentLocale = ref(localStorage.getItem('contentLocale') || String(uiLocale.value || 'ar'))
-const languages = ref<Array<{ code: string; name?: string; native_name?: string }>>([
-  { code: 'ar', native_name: 'العربية' },
-  { code: 'en', native_name: 'English' },
-])
+const contentLocale = ref(requestContentLocale())
+const { activeLanguages, loadLanguages } = useSiteLanguages()
+const languages = activeLanguages
 
 const onChange = (event: Event) => {
   const value = (event.target as HTMLSelectElement).value
+  if (!languages.value.some((language) => language.code === value)) {
+    return
+  }
   contentLocale.value = value
-  localStorage.setItem('contentLocale', value)
+  setStoredContentLocale(value)
   window.location.reload()
 }
 
 onMounted(async () => {
-  try {
-    const response = await axios.get('/api/languages')
-    const rows = response.data?.data
-    if (Array.isArray(rows) && rows.length) {
-      languages.value = rows.filter((row: { is_active?: boolean }) => row.is_active !== false)
-    }
-  } catch {
-    // Keep the built-in locale list when the public language request fails.
+  await loadLanguages()
+  const allowed = languages.value.map((language) => language.code)
+  if (allowed.length && !allowed.includes(contentLocale.value)) {
+    const next = languages.value.find((language) => language.is_default)?.code || allowed[0]
+    setStoredContentLocale(next)
+    contentLocale.value = next
+    window.location.reload()
   }
 })
 </script>

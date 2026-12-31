@@ -5,7 +5,7 @@
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>منصة تعليمية</title>
+    <title>لوحة التحكم</title>
     <script src="/brand-paint.js"></script>
     <script>
       (function () {
@@ -15,12 +15,14 @@
           document.documentElement.lang = lang
           document.documentElement.dir = rtl ? 'rtl' : 'ltr'
           document.documentElement.classList.add(rtl ? 'rtl' : 'ltr')
+          document.title = rtl ? 'لوحة التحكم' : 'Dashboard'
           var brand = JSON.parse(localStorage.getItem('site_brand') || 'null')
           if (brand) {
             window.__SITE_BRAND__ = brand
             if (window.__applyBrandPaint) window.__applyBrandPaint(brand)
-            if (brand.site_name_ar || brand.site_name) {
-              document.title = brand.site_name_ar || brand.site_name
+            var cachedName = brand.site_name || brand.site_name_ar
+            if (cachedName) {
+              document.title = cachedName
             }
           }
         } catch (e) {}

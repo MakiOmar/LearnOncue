@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import axios from 'axios'
+import { rememberActiveContentLocales } from '@/lib/contentLocale'
 
 export interface SiteLanguage {
   id: number
@@ -39,7 +40,11 @@ export const secondarySiteLocales = computed(() => {
 
 export function activeSiteLocaleCodes(): string[] {
   const codes = activeLanguages.value.map((lang) => lang.code)
-  return codes.length > 0 ? codes : ['ar', 'en']
+  if (codes.length > 0) {
+    return codes
+  }
+  const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('contentLocale') : null
+  return stored ? [stored] : ['ar']
 }
 
 export function useSiteLanguages() {
@@ -59,6 +64,7 @@ export function useSiteLanguages() {
         const response = await axios.get(`${API_BASE_URL}/languages`, config)
         const list = response.data?.data as SiteLanguage[] | undefined
         languages.value = Array.isArray(list) ? list : []
+        rememberActiveContentLocales(languages.value)
       } catch {
         languages.value = []
       }

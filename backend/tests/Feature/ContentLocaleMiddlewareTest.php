@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\SiteLanguage;
+use App\Support\ActiveSiteLocales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\LmsWorld;
@@ -62,6 +64,22 @@ class ContentLocaleMiddlewareTest extends TestCase
         ])
             ->assertStatus(422)
             ->assertJsonPath('success', false);
+    }
+
+    public function test_settings_reject_an_inactive_english_locale(): void
+    {
+        $english = SiteLanguage::query()->where('code', 'en')->first();
+        $this->assertNotNull($english);
+        $english->update(['is_active' => false]);
+        ActiveSiteLocales::flush();
+
+        $this->getJson('/api/settings?locale=en')
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('errors.content_locale.0', api_message('the_selected_content_locale_is_not_active'));
+
+        $this->getJson('/api/languages')->assertOk();
+        $this->getJson('/api/settings?locale=ar')->assertOk();
     }
 
     public function test_content_locale_does_not_leak_between_requests(): void

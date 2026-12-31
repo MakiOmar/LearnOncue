@@ -34,7 +34,7 @@
     </div>
 
     <div v-else-if="loadError" class="panel">
-      <ErrorState :message="$t('site_settings.load_error')" @retry="loadSettings" />
+      <ErrorState :message="loadErrorMessage" @retry="() => loadSettings()" />
     </div>
 
     <form v-else id="site-settings-form" novalidate @submit.prevent="save" @input="onInput">
@@ -171,11 +171,29 @@
             </SettingsField>
           </div>
           <div class="overflow-hidden rounded-xl border border-slate-200">
-            <div class="flex items-center gap-3 px-4 py-3 text-white" :style="{ background: previewPrimary }">
-              <div class="flex h-9 w-9 items-center justify-center rounded-xl font-bold" :style="{ background: contrastWithWhite(previewAccent) }">
-                {{ previewInitial }}
+            <div class="border-b border-slate-200">
+              <p class="px-4 pt-2 text-xs font-medium text-slate-600">{{ $t('site_settings.preview_desktop') }}</p>
+              <div class="flex items-center gap-3 px-4 py-3" :style="{ background: previewPrimary, color: previewForeground }">
+                <SiteLogo
+                  :settings="previewLogoSettings"
+                  :alt="previewName"
+                  viewport="desktop"
+                  :tile-background="previewTileColor"
+                />
+                <span v-if="showPreviewName" class="font-bold">{{ previewName }}</span>
               </div>
-              <span class="font-bold">{{ previewName }}</span>
+            </div>
+            <div>
+              <p class="px-4 pt-2 text-xs font-medium text-slate-600">{{ $t('site_settings.preview_mobile') }}</p>
+              <div class="flex items-center gap-3 px-4 py-3" :style="{ background: previewPrimary, color: previewForeground }">
+                <SiteLogo
+                  :settings="previewLogoSettings"
+                  :alt="previewName"
+                  viewport="mobile"
+                  :tile-background="previewTileColor"
+                />
+                <span v-if="showPreviewName" class="font-bold">{{ previewName }}</span>
+              </div>
             </div>
             <p class="px-4 py-2 text-xs text-slate-600">{{ $t('site_settings.color_preview') }}</p>
           </div>
@@ -335,6 +353,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/services/api'
+import SiteLogo from '@/components/SiteLogo.vue'
 import EditableLocaleSwitcher from '@/components/base/EditableLocaleSwitcher.vue'
 import ErrorState from '@/components/base/ErrorState.vue'
 import FormErrorSummary from '@/components/base/FormErrorSummary.vue'
@@ -348,8 +367,10 @@ import SettingsToggle from '@/components/settings/SettingsToggle.vue'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { useEditableContentLocale } from '@/composables/useEditableContentLocale'
 import { apiErrorMessage, rules, useFormErrors, type Rule } from '@/composables/useFormErrors'
-import { PLATFORM_COLOR_DEFAULTS, PLATFORM_NAME_FALLBACK } from '@/lib/brandColors'
+import { PLATFORM_COLOR_DEFAULTS, foregroundOnBackground } from '@/lib/brandColors'
 import { contrastWithWhite, useSiteBrand } from '@/composables/useSiteBrand'
+import { shouldShowSiteNameBesideLogo, type LogoPresentationSettings } from '@/lib/siteLogo'
+import { requestContentLocale, setStoredContentLocale } from '@/lib/contentLocale'
 import { confirmAction } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
@@ -435,7 +456,7 @@ const TRANSLATION_FIELD_SECTION: Record<SettingsTranslatedFieldKey, string> = {
 const TAB_IDS = ['identity', 'appearance', 'homepage', 'footer', 'contact', 'video-search', 'academic-year'] as const
 type TabId = (typeof TAB_IDS)[number]
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
@@ -452,6 +473,7 @@ const {
 
 const loading = ref(true)
 const loadError = ref(false)
+const loadErrorMessage = ref('')
 const saving = ref(false)
 const academicYear = ref('')
 const startingYear = ref(false)
@@ -531,18 +553,23 @@ useDirtyGuard(dirty)
 const hexPattern = /^#[0-9A-Fa-f]{6}$/
 const previewPrimary = computed(() => (hexPattern.test(form.primary_color) ? form.primary_color : PLATFORM_COLOR_DEFAULTS.primary))
 const previewAccent = computed(() => (hexPattern.test(form.accent_color) ? form.accent_color : PLATFORM_COLOR_DEFAULTS.accent))
+const previewForeground = computed(() => foregroundOnBackground(previewPrimary.value))
+const previewTileColor = computed(() => contrastWithWhite(previewAccent.value))
+
+const previewLogoSettings = computed<LogoPresentationSettings>(() => ({
+  logo_url: form.logo_url,
+  mobile_logo_url: form.mobile_logo_url,
+  logo_display_mode: form.logo_display_mode,
+  logo_height_desktop: form.logo_height_desktop,
+  logo_height_mobile: form.logo_height_mobile,
+  logo_show_site_name: form.logo_show_site_name,
+}))
 
 const previewName = computed(() => {
-  const uiCode = locale.value === 'ar' ? 'ar' : 'en'
-  const fields = translationsByLocale[uiCode]
-  const name = fields?.site_name?.trim()
-  if (name) {
-    return name
-  }
-  const fallback = PLATFORM_NAME_FALLBACK[uiCode as 'ar' | 'en']
-  return fallback || PLATFORM_NAME_FALLBACK.ar
+  const fields = translationsByLocale[selectedLocale.value]
+  return fields?.site_name?.trim() || ''
 })
-const previewInitial = computed(() => previewName.value.charAt(0) || '?')
+const showPreviewName = computed(() => shouldShowSiteNameBesideLogo(previewLogoSettings.value) && Boolean(previewName.value))
 
 const snapshot = () => {
   savedScalars.value = { ...form, video_providers: [...form.video_providers] }
@@ -588,17 +615,33 @@ const applyData = (data: Record<string, any>) => {
   snapshot()
 }
 
-const loadSettings = async () => {
+const inactiveLocaleError = (error: unknown) => {
+  const response = (error as { response?: { status?: number; data?: { errors?: { content_locale?: unknown } } } })?.response
+  return response?.status === 422 && Boolean(response.data?.errors?.content_locale)
+}
+
+const loadSettings = async (retried = false) => {
   loading.value = true
   loadError.value = false
+  loadErrorMessage.value = ''
   try {
     await initLocales()
     const response = await api.get('/settings')
     applyData(response.data.data || {})
     const year = await api.get('/admin/academic-year')
     academicYear.value = year.data.data?.current_academic_year || response.data.data?.current_academic_year || ''
-  } catch {
+  } catch (error) {
+    if (!retried && inactiveLocaleError(error)) {
+      const fallback = defaultSiteLanguage.value?.code || 'ar'
+      setStoredContentLocale(fallback)
+      await loadSettings(true)
+      return
+    }
     loadError.value = true
+    const locale = requestContentLocale()
+    loadErrorMessage.value = inactiveLocaleError(error)
+      ? t('site_settings.load_error_locale', { locale })
+      : t('site_settings.load_error')
   } finally {
     loading.value = false
   }

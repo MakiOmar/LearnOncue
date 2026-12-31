@@ -2,7 +2,6 @@ import { computed, ref } from 'vue'
 import api from '@/services/api'
 import {
   PLATFORM_COLOR_DEFAULTS,
-  PLATFORM_NAME_FALLBACK,
   applyBrandTokensToElement,
   computeBrandTokens,
   contrastWithWhite,
@@ -92,9 +91,7 @@ export function useSiteBrand() {
 
   const brandName = computed(() => {
     const name = brand.value.site_name
-    if (name) return name
-    const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'ar'
-    return lang === 'ar' ? PLATFORM_NAME_FALLBACK.ar : PLATFORM_NAME_FALLBACK.en
+    return typeof name === 'string' ? name.trim() : ''
   })
 
   const tileColor = computed(() => contrastWithWhite(brand.value.accent_color))

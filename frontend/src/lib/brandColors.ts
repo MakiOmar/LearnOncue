@@ -78,11 +78,6 @@ export const PLATFORM_COLOR_DEFAULTS = {
   accent: '#34841c',
 } as const
 
-export const PLATFORM_NAME_FALLBACK = {
-  en: 'Learning platform',
-  ar: 'منصة تعليمية',
-} as const
-
 export function computeBrandTokens(
   primary: string | null | undefined,
   accentColor: string | null | undefined,
