@@ -256,6 +256,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/teacher-stats', [DashboardController::class, 'teacherStats'])->middleware('role:teacher');
         Route::get('/teacher-students', [UserController::class, 'teacherStudents'])->middleware('role:teacher');
         Route::get('/student-stats', [DashboardController::class, 'studentStats'])->middleware('role:student');
+        Route::get('/student-progress', [DashboardController::class, 'studentProgress'])->middleware('role:student');
         Route::get('/content-stats', [DashboardController::class, 'contentStats'])->middleware('role:admin,teacher');
         Route::get('/user-stats', [DashboardController::class, 'userStats'])->middleware('role:admin');
     });

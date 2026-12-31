@@ -8,19 +8,19 @@
     <!-- Overall Progress Summary -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
       <div class="card text-center">
-        <div class="text-3xl font-bold text-primary-600 mb-2">{{ overallProgress.total_content || 0 }}</div>
-        <div class="text-sm text-gray-600">{{ $t('students.total_content') }}</div>
+        <div class="text-3xl font-bold text-primary-600 mb-2">{{ overallProgress.total_lessons || 0 }}</div>
+        <div class="text-sm text-gray-600">{{ $t('courses.total_lessons') }}</div>
       </div>
       <div class="card text-center">
-        <div class="text-3xl font-bold text-green-600 mb-2">{{ overallProgress.completed_content || 0 }}</div>
-        <div class="text-sm text-gray-600">{{ $t('students.completed') }}</div>
+        <div class="text-3xl font-bold text-green-600 mb-2">{{ overallProgress.completed || 0 }}</div>
+        <div class="text-sm text-gray-600">{{ $t('dashboard.completed_lessons_count') }}</div>
       </div>
       <div class="card text-center">
-        <div class="text-3xl font-bold text-blue-600 mb-2">{{ overallProgress.average_score || 0 }}%</div>
+        <div class="text-3xl font-bold text-blue-600 mb-2">{{ overallProgress.score || 0 }}%</div>
         <div class="text-sm text-gray-600">{{ $t('progress.average_score') }}</div>
       </div>
       <div class="card text-center">
-        <div class="text-3xl font-bold text-purple-600 mb-2">{{ overallProgress.study_hours || 0 }}</div>
+        <div class="text-3xl font-bold text-purple-600 mb-2">{{ overallProgress.hours || 0 }}</div>
         <div class="text-sm text-gray-600">{{ $t('dashboard.study_hours') }}</div>
       </div>
     </div>
@@ -85,7 +85,7 @@
             </div>
           </div>
           
-          <div class="grid grid-cols-3 gap-4 text-sm">
+          <div class="grid grid-cols-2 gap-4 text-sm">
             <div class="text-center">
               <div class="font-semibold text-blue-600">{{ subject.lessons_completed || 0 }}</div>
               <div class="text-gray-600">{{ $t('student_app.lessons') }}</div>
@@ -93,10 +93,6 @@
             <div class="text-center">
               <div class="font-semibold text-purple-600">{{ subject.quizzes_completed || 0 }}</div>
               <div class="text-gray-600">{{ $t('student_app.quizzes') }}</div>
-            </div>
-            <div class="text-center">
-              <div class="font-semibold text-orange-600">{{ subject.assignments_completed || 0 }}</div>
-              <div class="text-gray-600">{{ $t('student_app.assignments') }}</div>
             </div>
           </div>
         </div>
@@ -168,121 +164,31 @@
 import { ref, onMounted } from 'vue'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from 'vue-i18n'
+import { dashboardAPI } from '@/services/api'
 
 const { showToast } = useToast()
 const { t } = useI18n()
 
-// Reactive data
 const loading = ref(false)
 const overallProgress = ref<any>({})
 const subjectProgress = ref<any[]>([])
 const recentActivity = ref<any[]>([])
 const achievements = ref<any[]>([])
 
-// Methods
 const loadProgress = async () => {
   loading.value = true
   try {
-    // Simulate loading progress data
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
+    const response = await dashboardAPI.getStudentProgress()
+    const data = response.data?.data?.data || response.data?.data || response.data || {}
     overallProgress.value = {
-      total_content: 45,
-      completed_content: 32,
-      average_score: 87,
-      study_hours: 24
+      total_lessons: data.total_lessons ?? 0,
+      completed: data.completed ?? 0,
+      score: data.score ?? 0,
+      hours: data.hours ?? 0,
     }
-    
-    subjectProgress.value = [
-      {
-        id: 1,
-        name: 'Mathematics',
-        educational_stage: { name: 'Grade 10' },
-        average_score: 92,
-        completed_content: 12,
-        total_content: 15,
-        progress_percentage: 80,
-        lessons_completed: 8,
-        quizzes_completed: 3,
-        assignments_completed: 1
-      },
-      {
-        id: 2,
-        name: 'Science',
-        educational_stage: { name: 'Grade 10' },
-        average_score: 85,
-        completed_content: 10,
-        total_content: 12,
-        progress_percentage: 83,
-        lessons_completed: 6,
-        quizzes_completed: 3,
-        assignments_completed: 1
-      },
-      {
-        id: 3,
-        name: 'English',
-        educational_stage: { name: 'Grade 10' },
-        average_score: 78,
-        completed_content: 8,
-        total_content: 10,
-        progress_percentage: 80,
-        lessons_completed: 5,
-        quizzes_completed: 2,
-        assignments_completed: 1
-      }
-    ]
-    
-    recentActivity.value = [
-      {
-        id: 1,
-        content_title: 'Algebra Basics Quiz',
-        subject_name: 'Mathematics',
-        score: 95,
-        completed_at: new Date().toISOString()
-      },
-      {
-        id: 2,
-        content_title: 'Chemical Reactions Lesson',
-        subject_name: 'Science',
-        score: 88,
-        completed_at: new Date(Date.now() - 86400000).toISOString()
-      },
-      {
-        id: 3,
-        content_title: 'Grammar Review Assignment',
-        subject_name: 'English',
-        score: 92,
-        completed_at: new Date(Date.now() - 172800000).toISOString()
-      },
-      {
-        id: 4,
-        content_title: 'Geometry Fundamentals',
-        subject_name: 'Mathematics',
-        score: 90,
-        completed_at: new Date(Date.now() - 259200000).toISOString()
-      }
-    ]
-    
-    achievements.value = [
-      {
-        id: 1,
-        title: 'First Steps',
-        description: 'Complete your first lesson',
-        earned_at: new Date(Date.now() - 604800000).toISOString()
-      },
-      {
-        id: 2,
-        title: 'Quiz Master',
-        description: 'Score 90% or higher on 5 quizzes',
-        earned_at: new Date(Date.now() - 259200000).toISOString()
-      },
-      {
-        id: 3,
-        title: 'Consistent Learner',
-        description: 'Study for 7 consecutive days',
-        earned_at: new Date(Date.now() - 86400000).toISOString()
-      }
-    ]
+    subjectProgress.value = Array.isArray(data.subjects) ? data.subjects : []
+    recentActivity.value = []
+    achievements.value = []
   } catch (error: any) {
     showToast(t('student_app.error_loading_progress'), 'error')
   } finally {

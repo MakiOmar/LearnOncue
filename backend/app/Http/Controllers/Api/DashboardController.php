@@ -17,6 +17,8 @@ use App\Models\CoursePurchase;
 use App\Models\Currency;
 use App\Models\PaymentRequest;
 use App\Services\QuizGradingService;
+use App\Services\StudentDashboardStatsService;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -183,18 +185,13 @@ class DashboardController extends Controller
     /**
      * Get dashboard statistics for student.
      */
-    public function studentStats()
+    public function studentStats(StudentDashboardStatsService $studentStats)
     {
         $user = auth()->user();
-
         $year = app(\App\Services\AcademicYearService::class)->current();
-        $enrollments = $user->enrollments()->when($year, fn ($q) => $q->where('academic_year', $year));
         $stats = [
             'subjects' => $user->subjects()->count(),
-            'enrollments' => (clone $enrollments)->count(),
-            'completed' => (clone $enrollments)->where('status', 'completed')->count(),
-            'hours' => 0,
-            'score' => 0,
+            ...$studentStats->summary($user),
             'recent_courses' => tap(
                 $user->enrolledCourses()
                     ->when($year, fn ($q) => $q->where('course_enrollments.academic_year', $year))
@@ -203,13 +200,47 @@ class DashboardController extends Controller
                     ->take(5)
                     ->get(),
                 function ($courses) {
-                    \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
-                    \App\Support\TranslationApiHelper::presentCourses($courses, request(), true);
+                    TranslationApiHelper::eagerLoadCourseTranslations($courses);
+                    TranslationApiHelper::presentCourses($courses, request(), true);
                 }
             ),
         ];
 
         return $this->successResponse($stats, api_message('student_dashboard_statistics_retrieved_successfully'));
+    }
+
+    /**
+     * Student progress page: same cards as studentStats, plus per-subject rows.
+     */
+    public function studentProgress(Request $request, StudentDashboardStatsService $studentStats)
+    {
+        $payload = $studentStats->progress($request->user());
+        $subjects = collect($payload['subjects'])->pluck('subject')->filter()->values();
+        $stages = collect($payload['subjects'])->pluck('stage')->filter()->unique('id')->values();
+        if ($subjects->isNotEmpty()) {
+            TranslationApiHelper::presentSubjects($subjects, $request, true);
+        }
+        if ($stages->isNotEmpty()) {
+            TranslationApiHelper::presentEducationalStages($stages, $request, true);
+        }
+        $presentedSubjects = $subjects->keyBy('id');
+        $presentedStages = $stages->keyBy('id');
+        $payload['subjects'] = collect($payload['subjects'])->map(function (array $row) use ($presentedSubjects, $presentedStages) {
+            $subject = $presentedSubjects->get($row['id']);
+            if ($subject) {
+                $row['name'] = $subject->name;
+            }
+            $stage = $row['stage'] ?? null;
+            if ($stage) {
+                $presentedStage = $presentedStages->get($stage->id) ?? $stage;
+                $row['educational_stage'] = ['name' => $presentedStage->name];
+            }
+            unset($row['subject'], $row['stage']);
+
+            return $row;
+        })->all();
+
+        return $this->successResponse($payload, api_message('student_dashboard_statistics_retrieved_successfully'));
     }
 
     /**

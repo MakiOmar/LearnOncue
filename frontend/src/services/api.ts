@@ -302,6 +302,7 @@ export const dashboardAPI = {
   getAdminStats: (params?: any) => api.get('/dashboard/admin-stats', { params }),
   getTeacherStats: () => api.get('/dashboard/teacher-stats'),
   getStudentStats: () => api.get('/dashboard/student-stats'),
+  getStudentProgress: () => api.get('/dashboard/student-progress'),
   getContentStats: () => api.get('/dashboard/content-stats'),
   getUserStats: () => api.get('/dashboard/user-stats'),
 }
