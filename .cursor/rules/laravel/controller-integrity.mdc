@@ -1,0 +1,53 @@
+---
+description: Laravel endpoint integrity — mutable query builders, transactions, truthful responses, validated filters, metrics, tests
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Support/**,**/app/Jobs/**,**/app/Http/Requests/**
+alwaysApply: false
+---
+
+# Controller and service integrity
+
+A completed edit is not enough. If you change a method, understand that method and fix defects in it that affect the same operation. Do not expand the task into unrelated refactors, controller splits, or metric-formula changes.
+
+## Query builders
+
+Eloquent builders are mutable. Clone or rebuild before a second independent use.
+
+```php
+// BAD — later delete keeps the admin filter
+$users = User::whereIn('id', $ids);
+$admins = $users->where('role', 'admin')->count();
+$users->delete();
+
+// GOOD
+$users = User::whereIn('id', $ids);
+$admins = (clone $users)->whereIn('role', ['admin', 'platform_admin'])->count();
+$users->delete();
+```
+
+Bulk update/delete must target the intended ids. Check eligibility on a clone or a fresh query.
+
+## Transactions
+
+Prefer `DB::transaction()` for multi-step writes. If you edit a method that uses `beginTransaction()`, every return and throw path must commit or roll back. Never return while a transaction is still open.
+
+## Truthful endpoints
+
+Return success only when the promised work ran or was accepted by a real job. Do not keep or translate placeholder success for unimplemented backup, optimize, payment, or delete actions. If the work is not implemented, return the project's unsuccessful API shape.
+
+Heavy backups, imports, and similar work belong in a job (`laravel/queues.mdc`).
+
+## Input, sort, dates, bulk
+
+Validate request input before it reaches a query. Inline `validate()` is enough for small filters and bulk ids (`laravel/requests-and-policies.mdc`).
+
+- Allowlist sort columns. Normalize sort direction to `asc` or `desc`. Reuse `Pagination::sort()` when the endpoint already uses it; keep that helper's fallback unless the task is to tighten validation.
+- Inclusive calendar `date_to` on a timestamp column must cover the whole day in the app timezone. Use `whereDate()`, start/end of day, or `00:00:00`/`23:59:59`. Do not compare a timestamp to a bare `YYYY-MM-DD` upper bound. Validate date format and reject `date_to` before `date_from`.
+- Bulk ids: array, min 1, exists, and a max (`100` or `500` to match sibling endpoints). Authorize the mutation. Protect admin, self, or last-admin records when sibling endpoints already do.
+
+## Metrics and money
+
+Do not change a dashboard or revenue figure until the source records, statuses, refunds, and currency handling are confirmed. If the definition is unclear, report the ambiguity and leave the formula. Duplicate `count()` queries are optional cleanup, not a reason to rewrite a working stats method.
+
+## Verify
+
+Add or extend a feature test for the edited endpoint: success, validation failure, forbidden, and any destructive safeguard. Run `cd backend && php artisan test`.

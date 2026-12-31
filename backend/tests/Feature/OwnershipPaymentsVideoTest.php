@@ -63,7 +63,9 @@ class OwnershipPaymentsVideoTest extends TestCase
         Sanctum::actingAs($admin);
         $this->getJson('/api/courses/'.$courseA->id)->assertOk();
         $this->getJson('/api/courses/'.$courseB->id)->assertOk();
-        $this->getJson('/api/admin/courses')->assertOk();
+        $this->getJson('/api/courses')->assertOk();
+        $this->getJson('/api/admin/courses')->assertNotFound();
+        $this->postJson('/api/admin/system-maintenance', ['action' => 'backup_data'])->assertNotFound();
     }
 
     public function test_pending_teacher_cannot_publish_or_upload_video(): void
@@ -71,6 +73,7 @@ class OwnershipPaymentsVideoTest extends TestCase
         $pending = $this->makeUser('teacher', ['approval_status' => 'pending']);
         $admin = $this->makeUser('admin');
         Sanctum::actingAs($pending);
+        $this->postJson('/api/courses', $this->coursePayload($pending, ['status' => 'published']))->assertStatus(403);
         $created = $this->postJson('/api/courses', $this->coursePayload($pending, ['status' => 'draft']))->assertCreated();
         $this->putJson('/api/courses/'.$created->json('data.id'), ['status' => 'published'])->assertStatus(403);
         $course = $this->makeCourse($pending, ['status' => 'draft', 'published_at' => null]);

@@ -1,5 +1,6 @@
 ---
 description: Laravel Cache::remember/flexible/lock usage — keys, null results, stampedes, version bumps, invalidation
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Support/**,**/app/Models/**,**/app/Providers/**,**/config/cache.php
 alwaysApply: false
 ---
 

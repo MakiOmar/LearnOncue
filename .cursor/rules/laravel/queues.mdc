@@ -1,6 +1,6 @@
 ---
 description: Queue image processing, mail, and other heavy work off the HTTP request
-globs: **/app/Jobs/**,**/app/Notifications/**,**/app/Mail/**
+globs: **/app/Jobs/**,**/app/Notifications/**,**/app/Mail/**,**/app/Http/Controllers/**,**/app/Services/**
 alwaysApply: false
 ---
 

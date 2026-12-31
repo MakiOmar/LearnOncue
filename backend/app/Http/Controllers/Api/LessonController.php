@@ -66,12 +66,7 @@ class LessonController extends Controller
         \App\Support\LocaleListing::constrainLessons($query);
 
         // Sorting
-        $sortBy = $request->get('sort_by', 'order_index');
-        $sortOrder = $request->get('sort_order', 'asc');
-        
-        if (in_array($sortBy, ['title', 'order_index', 'duration_minutes', 'created_at'])) {
-            $query->orderBy($sortBy, $sortOrder);
-        }
+        Pagination::sort($query, $request, ['title', 'order_index', 'duration_minutes', 'created_at'], 'order_index', 'asc');
 
         $lessons = $query->paginate(Pagination::perPage($request));
         $user = $request->user('sanctum') ?? $request->user();

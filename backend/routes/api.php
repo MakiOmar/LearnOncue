@@ -15,7 +15,6 @@ use App\Http\Controllers\Api\SchoolTypeController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\QuizController;
-use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\MediaController;
@@ -289,26 +288,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/homepage-sections-reorder', [AdminHomepageSectionController::class, 'reorder']);
     });
 
-    // Admin-only routes with full capabilities
-    Route::middleware('role:admin')->prefix('admin')->group(function () {
-        // Admin Dashboard
-        Route::get('/dashboard-stats', [AdminController::class, 'dashboardStats']);
-        
-        // Comprehensive data access
-        Route::get('/courses', [AdminController::class, 'getAllCourses']);
-        Route::get('/users', [AdminController::class, 'getAllUsers']);
-        Route::get('/enrollments', [AdminController::class, 'getAllEnrollments']);
-        Route::get('/purchases', [AdminController::class, 'getAllPurchases']);
-        Route::get('/quiz-attempts', [AdminController::class, 'getAllQuizAttempts']);
-        
-        // Bulk operations
-        Route::post('/courses/bulk-operations', [AdminController::class, 'bulkCourseOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
-        Route::post('/users/bulk-operations', [AdminController::class, 'bulkUserOperations'])->middleware('throttle:bulk')->withoutMiddleware('throttle:api');
-        
-        // System maintenance
-        Route::post('/system-maintenance', [AdminController::class, 'systemMaintenance']);
-    });
-
     // Courses (protected routes - additional functionality)
     Route::prefix('courses')->group(function () {
         Route::get('/by-instructor/{instructorId}', [CourseController::class, 'byInstructor']);
@@ -507,10 +486,17 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
-// Fallback route
-Route::fallback(function () {
+// Fallback route. Laravel's Route::fallback() is GET-only, so unmatched
+// POST/PUT/PATCH/DELETE would otherwise 405 against that catch-all.
+$missingRoute = function () {
     return response()->json([
         'success' => false,
         'message' => api_message('route_not_found')
     ], 404);
-}); 
+};
+Route::fallback($missingRoute);
+foreach (['POST', 'PUT', 'PATCH', 'DELETE'] as $method) {
+    Route::addRoute($method, '{fallbackPlaceholder}', $missingRoute)
+        ->where('fallbackPlaceholder', '.*')
+        ->fallback();
+} 

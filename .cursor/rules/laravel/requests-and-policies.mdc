@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Form Requests and policies
 
-Controllers stay thin: validation in Form Requests, authorization in policies, business logic in services or actions, data access through Eloquent relationships rather than manual joins.
+Controllers stay thin: validation in Form Requests, authorization in policies, business logic in services or actions, data access through Eloquent relationships rather than manual joins. Endpoint correctness (query builders, transactions, truthful responses, filters) is in `laravel/controller-integrity.mdc`.
 
 ## Form Requests
 

@@ -16,7 +16,6 @@ use App\Support\TranslationApiHelper;
 use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -86,12 +85,7 @@ class QuizController extends Controller
 
         \App\Support\LocaleListing::constrainQuizzes($query);
 
-        $sortBy = $request->get('sort_by', 'created_at');
-        $sortOrder = $request->get('sort_order', 'desc');
-
-        if (in_array($sortBy, ['title', 'created_at', 'published_at'])) {
-            $query->orderBy($sortBy, $sortOrder);
-        }
+        Pagination::sort($query, $request, ['title', 'created_at', 'published_at']);
 
         $quizzes = $query->paginate(Pagination::perPage($request));
         $forPublic = ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user);

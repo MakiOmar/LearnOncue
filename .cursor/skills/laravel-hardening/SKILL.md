@@ -12,6 +12,7 @@ The concepts live in focused rules; this skill says how to apply them across the
 | Cache keys, null results, stampedes, version bumps, dependencies | `laravel/caching.mdc` |
 | Public endpoint inputs, published-only data, Cache-Control / CDN | `laravel/public-endpoints.mdc` |
 | N+1 (incl. hidden in helpers), batching, schema checks, per-request memo | `laravel/query-performance.mdc` |
+| Query-builder reuse, transactions, truthful endpoints, filters, metrics | `laravel/controller-integrity.mdc` |
 | Limiters, trusted proxies, real client IP | `laravel/rate-limits.mdc` |
 | Global middleware stack | `laravel/middleware.mdc` |
 | Uploads and SVG | `laravel/uploads.mdc` |

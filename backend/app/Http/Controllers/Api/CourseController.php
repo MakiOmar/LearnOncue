@@ -207,6 +207,8 @@ class CourseController extends Controller
             }
 
             if (($validated['status'] ?? 'draft') === 'published' && RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
+                DB::rollBack();
+
                 return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
             }
 

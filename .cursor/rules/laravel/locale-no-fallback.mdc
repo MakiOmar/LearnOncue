@@ -1,5 +1,6 @@
 ---
 description: Multilingual listings with a selected locale must not fall back to primary-language content
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Support/**,**/app/Models/**
 alwaysApply: false
 ---
 

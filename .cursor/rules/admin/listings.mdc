@@ -1,6 +1,6 @@
 ---
 description: Admin list pages — row selection, bulk actions, and per-row actions in a dropdown menu
-globs: **/routes/**/admin/**/index.tsx,**/pages/admin/**/index.vue,**/components/admin/**/*List*
+globs: **/routes/**/admin/**/index.tsx,**/pages/admin/**/index.vue,**/components/admin/**/*List*,**/views/**/*.vue,**/views/**/*.tsx
 alwaysApply: false
 ---
 

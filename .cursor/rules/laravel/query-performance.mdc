@@ -1,5 +1,6 @@
 ---
 description: Eloquent query performance and per-request memoization — hidden N+1, batching, columns, settings once
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Support/**,**/app/Models/**,**/app/Providers/**
 alwaysApply: false
 ---
 

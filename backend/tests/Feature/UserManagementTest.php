@@ -182,5 +182,23 @@ class UserManagementTest extends TestCase
 
         $this->getJson('/api/content?sort_by=duration&sort_order=asc')->assertOk()->assertJsonPath('data.data.0.id', $short->id);
         $this->getJson('/api/content?search='.urlencode('قصير'))->assertOk()->assertJsonPath('data.total', 1);
+
+        $firstLesson = $this->makeLesson($cheap, ['order_index' => 1, 'duration_minutes' => 5]);
+        $laterLesson = $this->makeLesson($cheap, ['order_index' => 2, 'duration_minutes' => 40]);
+        $this->getJson('/api/lessons?course_id='.$cheap->id.'&sort_by=duration_minutes&sort_order=desc')
+            ->assertOk()
+            ->assertJsonPath('data.data.0.id', $laterLesson->id);
+        $this->getJson('/api/lessons?sort_by=duration_minutes&sort_order=sideways')->assertOk();
+        $this->getJson('/api/lessons?sort_by=drop_table&sort_order=asc')->assertOk();
+
+        $earlierQuiz = $this->makeQuiz($cheap, $firstLesson, ['published_at' => now()->subDay()]);
+        $laterQuiz = $this->makeQuiz($cheap, $laterLesson, ['published_at' => now()]);
+        $this->getJson('/api/quizzes?course_id='.$cheap->id.'&sort_by=published_at&sort_order=desc')
+            ->assertOk()
+            ->assertJsonPath('data.data.0.id', $laterQuiz->id);
+        $this->getJson('/api/quizzes?course_id='.$cheap->id.'&sort_by=published_at&sort_order=asc')
+            ->assertOk()
+            ->assertJsonPath('data.data.0.id', $earlierQuiz->id);
+        $this->getJson('/api/quizzes?sort_by=password&sort_order=bogus')->assertOk();
     }
 }
