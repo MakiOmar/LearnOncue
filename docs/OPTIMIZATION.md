@@ -22,14 +22,14 @@ Controller splits, Actions, and API Resources are in scope. Do them gradually, o
 - School types: Form Requests, write Actions, API Resource, and a policy. Public/admin payload keys stay the same. Create and update run in a transaction. Tests live in `SchoolTypeApiTest`.
 - Levels: same Form Request, Action, and Resource pattern as school types. Public/admin payload keys stay the same. Create, update, and bulk delete run in a transaction. Tests live in `LevelApiTest`.
 - Educational paths: same pattern. Public/admin payload keys stay the same. Create and update run in a transaction, including school-type and level pivots. Tests live in `EducationalPathApiTest`.
+- Educational stages: same pattern. Public/admin payload keys stay the same. Create, update, and delete run in a transaction, including school-type pivots. Delete still removes related content, subjects, paths, and semesters. Tests live in `EducationalStageApiTest`.
 
 ## Next
 
-- Educational stages: same pattern.
+- Subjects: same pattern, including bulk writes.
 
 ## Later
 
-- Subjects: same pattern, including bulk writes.
 - Currencies: same pattern for catalog writes.
 - Split `QuizController` into CRUD, questions/options, and attempts/grading controllers. Keep route paths.
 - Split `LessonController` into CRUD and progress controllers. Keep route paths.
