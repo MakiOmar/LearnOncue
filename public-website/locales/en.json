@@ -280,11 +280,13 @@
     "loading_profile": "Loading profile...",
     "back_to_dashboard": "Back to Dashboard",
     "confirm_year_level": "Confirm your stage and level for the new academic year.",
+    "choose_stage_level": "Choose your stage and level to see your courses.",
     "level_locked": "Stage and level can be changed by an admin after they are set."
   },
   "dashboard": {
     "student_dashboard": "Student Dashboard",
     "welcome_back": "Welcome back",
+    "welcome_back_named": "Welcome back, {name}.",
     "enrolled_subjects": "Enrolled Subjects",
     "enrolled_courses": "Enrolled courses",
     "completed_lessons_count": "Completed Lessons",
@@ -485,6 +487,20 @@
     "purchase_refunded": "Refunded",
     "purchase_paid_needs_review": "Needs review",
     "purchase_canceled": "Canceled"
+  },
+  "progress": {
+    "my_progress": "My Progress",
+    "subtitle": "Your lessons and quizzes for the current academic year.",
+    "total_lessons": "Total lessons",
+    "completed_lessons": "Completed lessons",
+    "average_score": "Average score",
+    "study_hours": "Completed lesson hours",
+    "subject_progress": "Subject progress",
+    "no_subjects": "No progress yet. Enroll in a course to see your subjects here.",
+    "lessons": "Lessons",
+    "quizzes": "Quizzes",
+    "loading": "Loading progress...",
+    "load_failed": "Could not load progress."
   },
   "session": {
     "replaced": "Your session was replaced by a new login. Sign in again to continue."

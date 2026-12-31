@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type NavigationGuardNext } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { i18n } from '@/i18n'
-import { openStudentArea } from '@/utils/publicSite'
+import { openStudentArea, studentPublicPath } from '@/utils/publicSite'
 import LoginView from '@/views/LoginView.vue'
 
 import { PLATFORM_NAME_FALLBACK } from '@/lib/brandColors'
@@ -429,7 +429,7 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (authStore.isStudent && to.path.startsWith('/student')) {
-    window.location.href = import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:3000'
+    openStudentArea(studentPublicPath(to.path))
     return
   }
 

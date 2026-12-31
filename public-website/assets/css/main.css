@@ -93,8 +93,10 @@ html {
   flex-direction: row-reverse;
 }
 
-[dir="rtl"] .md\:flex-row {
-  flex-direction: row-reverse;
+@media (min-width: 768px) {
+  [dir="rtl"] .md\:flex-row {
+    flex-direction: row-reverse;
+  }
 }
 
 @media (min-width: 1024px) {

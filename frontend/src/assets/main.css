@@ -240,6 +240,12 @@
     cursor: not-allowed;
   }
 
+  .btn-primary:disabled {
+    background-color: #e2e8f0;
+    color: #64748b;
+    opacity: 1;
+  }
+
   .form-modal {
     @apply bg-white w-full max-w-3xl mx-4;
     border: 1px solid var(--border);

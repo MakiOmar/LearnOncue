@@ -665,7 +665,7 @@ onMounted(async () => {
     const settings = await useApi().get('/settings')
     const year = settings.data.data?.current_academic_year
     if (!user.value?.educational_stage_id || !user.value?.level_id || user.value?.level_confirmed_year !== year) {
-      await navigateTo('/profile')
+      await navigateTo({ path: localePath('/profile'), query: { need: 'stage' } })
       return
     }
   }

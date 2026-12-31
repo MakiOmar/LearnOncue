@@ -14,7 +14,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <h1 class="text-3xl font-extrabold">{{ $t('dashboard.student_dashboard') }}</h1>
           <p class="mt-2 text-slate-200">
-            {{ $t('dashboard.welcome_back') }}, {{ user?.name }}!
+            {{ $t('dashboard.welcome_back_named', { name: user?.name }) }}
           </p>
         </div>
       </div>
@@ -154,6 +154,15 @@
                   <span class="text-gray-700">{{ $t('payments.purchases_title') }}</span>
                 </NuxtLink>
                 <NuxtLink
+                  :to="localePath('/student/progress')"
+                  class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
+                >
+                  <svg class="h-5 w-5 text-primary-600 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                  <span class="text-gray-700">{{ $t('progress.my_progress') }}</span>
+                </NuxtLink>
+                <NuxtLink
                   :to="localePath('/profile')"
                   class="flex items-center p-3 rounded-lg border border-gray-200 hover:bg-primary-50 transition-colors"
                 >
@@ -289,7 +298,7 @@ onMounted(async () => {
   const settings = await useApi().get('/settings')
   const year = settings.data.data?.current_academic_year
   if (!user.value.educational_stage_id || !user.value.level_id || user.value.level_confirmed_year !== year) {
-    await navigateTo('/profile')
+    await navigateTo({ path: localePath('/profile'), query: { need: 'stage' } })
     return
   }
 

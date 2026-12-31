@@ -16,5 +16,9 @@ export function formatCourseDuration(
   }
 
   const hours = Number(course?.duration_hours || 0)
-  return labels.duration ? `${hours} ${labels.duration}` : `${hours} ${labels.hours}`
+  if (hours > 0) {
+    return `${hours} ${labels.hours}`
+  }
+
+  return `0 ${labels.minutes}`
 }

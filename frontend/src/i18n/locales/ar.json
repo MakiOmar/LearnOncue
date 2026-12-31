@@ -221,6 +221,7 @@
     "student_dashboard": "لوحة تحكم الطالب",
     "teacher_dashboard": "لوحة تحكم المعلم",
     "welcome_back": "مرحباً بعودتك",
+    "welcome_back_named": "مرحباً بعودتك، {name}.",
     "enrolled_subjects": "المواد المسجلة",
     "enrolled_courses": "الدورات المسجّلة",
     "completed_lessons_count": "الدروس المكتملة",
@@ -1934,6 +1935,7 @@
   "student_dashboard": {
     "student_dashboard": "لوحة الطالب",
     "welcome_back": "مرحباً بعودتك",
+    "welcome_back_named": "مرحباً بعودتك، {name}.",
     "enrolled_subjects": "المواد المسجّل بها",
     "enrolled_courses": "الدورات المسجّلة",
     "completed_lessons_count": "الدروس المكتملة",

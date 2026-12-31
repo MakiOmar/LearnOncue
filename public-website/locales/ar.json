@@ -280,11 +280,13 @@
     "loading_profile": "جاري تحميل الملف الشخصي...",
     "back_to_dashboard": "العودة إلى لوحة التحكم",
     "confirm_year_level": "أكد المرحلة والمستوى للعام الدراسي الجديد.",
+    "choose_stage_level": "اختر المرحلة والمستوى لعرض دوراتك.",
     "level_locked": "بعد التعيين يمكن للإدارة فقط تغيير المرحلة والمستوى."
   },
   "dashboard": {
     "student_dashboard": "لوحة الطالب",
     "welcome_back": "مرحباً بعودتك",
+    "welcome_back_named": "مرحباً بعودتك، {name}.",
     "enrolled_subjects": "المواد المسجّلة",
     "enrolled_courses": "الدورات المسجّلة",
     "completed_lessons_count": "الدروس المكتملة",
@@ -485,6 +487,20 @@
     "purchase_refunded": "مسترد",
     "purchase_paid_needs_review": "يحتاج مراجعة",
     "purchase_canceled": "ملغى"
+  },
+  "progress": {
+    "my_progress": "تقدمي",
+    "subtitle": "دروسك واختباراتك في العام الدراسي الحالي.",
+    "total_lessons": "إجمالي الدروس",
+    "completed_lessons": "الدروس المكتملة",
+    "average_score": "متوسط الدرجات",
+    "study_hours": "ساعات الدروس المكتملة",
+    "subject_progress": "تقدم المادة",
+    "no_subjects": "لا يوجد تقدم بعد. سجّل في دورة لتظهر موادك هنا.",
+    "lessons": "الدروس",
+    "quizzes": "الاختبارات",
+    "loading": "جاري تحميل التقدم...",
+    "load_failed": "تعذر تحميل التقدم."
   },
   "session": {
     "replaced": "تم استبدال جلستك بتسجيل دخول جديد. سجّل الدخول مرة أخرى للمتابعة."

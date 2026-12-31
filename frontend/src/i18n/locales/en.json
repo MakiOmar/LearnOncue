@@ -221,6 +221,7 @@
     "student_dashboard": "Student Dashboard",
     "teacher_dashboard": "Teacher Dashboard",
     "welcome_back": "Welcome back",
+    "welcome_back_named": "Welcome back, {name}.",
     "enrolled_subjects": "Enrolled Subjects",
     "enrolled_courses": "Enrolled courses",
     "completed_lessons_count": "Completed Lessons",
@@ -1803,6 +1804,7 @@
   "student_dashboard": {
     "student_dashboard": "Student Dashboard",
     "welcome_back": "Welcome back",
+    "welcome_back_named": "Welcome back, {name}.",
     "enrolled_subjects": "Enrolled Subjects",
     "enrolled_courses": "Enrolled courses",
     "completed_lessons_count": "Completed Lessons",

@@ -2,7 +2,7 @@
   <div>
     <div class="mb-8">
       <h1 class="text-3xl font-extrabold text-slate-900">{{ $t('dashboard.teacher_dashboard') }}</h1>
-      <p class="mt-2 text-slate-600">{{ $t('dashboard.welcome_back') }}, {{ authStore.user?.name }}!</p>
+      <p class="mt-2 text-slate-600">{{ $t('dashboard.welcome_back_named', { name: authStore.user?.name }) }}</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">

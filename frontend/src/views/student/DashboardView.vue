@@ -2,7 +2,7 @@
   <div>
     <div class="mb-8">
       <h1 class="text-3xl font-bold text-secondary-900">{{ $t('dashboard.student_dashboard') }}</h1>
-      <p class="mt-2 text-secondary-600">{{ $t('dashboard.welcome_back') }}, {{ authStore.user?.name }}!</p>
+      <p class="mt-2 text-secondary-600">{{ $t('dashboard.welcome_back_named', { name: authStore.user?.name }) }}</p>
     </div>
 
     <!-- Stats Grid -->

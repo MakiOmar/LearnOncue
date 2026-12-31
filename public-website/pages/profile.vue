@@ -20,6 +20,9 @@
         <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <h2 class="text-lg font-semibold text-gray-900 mb-6">{{ $t('profile.personal_info') }}</h2>
 
+          <p v-if="needsStageLevel" class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {{ $t('profile.choose_stage_level') }}
+          </p>
           <p v-if="profileMessage" class="mb-4 text-sm text-green-600">{{ profileMessage }}</p>
           <p v-if="profileError" class="mb-4 text-sm text-error-600">{{ profileError }}</p>
 
@@ -193,6 +196,9 @@ const levelLocked = computed(() => {
 })
 const needsYearConfirm = computed(() => {
   return !!(isStudent.value && user.value?.educational_stage_id && user.value?.level_id && user.value?.level_confirmed_year !== academicYear.value)
+})
+const needsStageLevel = computed(() => {
+  return !!(isStudent.value && (!user.value?.educational_stage_id || !user.value?.level_id))
 })
 
 const loadLevels = async () => {

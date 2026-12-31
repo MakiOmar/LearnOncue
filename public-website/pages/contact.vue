@@ -41,7 +41,7 @@
           <div>
             <button
               type="submit"
-              class="w-full px-6 py-3 bg-indigo-600 text-white font-medium rounded-md hover:bg-indigo-700 transition-colors"
+              class="btn-primary w-full px-6 py-3"
             >
               {{ $t('contact.send') }}
             </button>
