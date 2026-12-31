@@ -89,26 +89,66 @@
       </section>
 
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div v-if="error" class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          {{ error }}
-          <NuxtLink v-if="!token" :to="loginUrl" class="ms-2 font-medium underline">{{ $t('auth.login') }}</NuxtLink>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 md:p-8">
-          <h2 class="text-xl font-bold text-gray-900 mb-6">{{ $t('courses.lesson_content') }}</h2>
-          <LessonContent :lesson="lesson" />
-        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2">
+            <div v-if="error" class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              {{ error }}
+              <NuxtLink v-if="!token" :to="loginUrl" class="ms-2 font-medium underline">{{ $t('auth.login') }}</NuxtLink>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 md:p-8">
+              <h2 class="text-xl font-bold text-gray-900 mb-6">{{ $t('courses.lesson_content') }}</h2>
+              <LessonContent :lesson="lesson" />
+            </div>
 
-        <!-- Navigation -->
-        <div class="flex justify-between items-center mt-6 gap-4">
-          <NuxtLink
-            :to="localePath(`/courses/${slug}`)"
-            class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
-          >
-            <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-            </svg>
-            {{ $t('courses.back_to_course') }}
-          </NuxtLink>
+            <div class="flex flex-wrap justify-between items-center mt-6 gap-4">
+              <NuxtLink
+                :to="localePath(`/courses/${slug}`)"
+                class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
+              >
+                <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+                {{ $t('courses.back_to_course') }}
+              </NuxtLink>
+              <div class="flex items-center gap-3">
+                <NuxtLink
+                  v-if="previousLesson"
+                  :to="localePath(`/courses/${slug}/lessons/${previousLesson.id}`)"
+                  class="btn-outline px-4 py-2 text-sm"
+                >
+                  {{ $t('courses.previous_lesson') }}
+                </NuxtLink>
+                <NuxtLink
+                  v-if="nextLesson"
+                  :to="localePath(`/courses/${slug}/lessons/${nextLesson.id}`)"
+                  class="btn-primary px-4 py-2 text-sm"
+                >
+                  {{ $t('courses.next_lesson') }}
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+
+          <aside v-if="courseLessons.length" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 h-fit">
+            <h2 class="text-base font-semibold text-gray-900 mb-3">{{ $t('courses.course_lessons') }}</h2>
+            <ol class="space-y-1">
+              <li v-for="(item, index) in courseLessons" :key="item.id">
+                <NuxtLink
+                  v-if="item.can_access"
+                  :to="localePath(`/courses/${slug}/lessons/${item.id}`)"
+                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
+                  :class="String(item.id) === String(lesson.id) ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-700 hover:bg-gray-50'"
+                >
+                  <span class="w-5 text-xs text-gray-500">{{ index + 1 }}</span>
+                  <span class="line-clamp-2">{{ item.title }}</span>
+                </NuxtLink>
+                <div v-else class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-400">
+                  <span class="w-5 text-xs">{{ index + 1 }}</span>
+                  <span class="line-clamp-2">{{ item.title }}</span>
+                </div>
+              </li>
+            </ol>
+          </aside>
         </div>
       </div>
     </div>
@@ -119,15 +159,28 @@
 const route = useRoute()
 const { localePath } = useLocalizedRoute()
 const { t } = useLocale()
-const slug = route.params.slug as string
-const lessonId = route.params.lessonId as string
+const slug = computed(() => route.params.slug as string)
+const lessonId = computed(() => route.params.lessonId as string)
 
 const loading = ref(true)
 const error = ref('')
 const locked = ref(false)
 const { init, token } = useAuth()
-const loginUrl = computed(() => localePath(`/login?redirect=${encodeURIComponent(localePath(`/courses/${slug}/lessons/${lessonId}`))}`))
+const loginUrl = computed(() => localePath(`/login?redirect=${encodeURIComponent(localePath(`/courses/${slug.value}/lessons/${lessonId.value}`))}`))
 const lesson = ref<any>(null)
+const courseLessons = ref<any[]>([])
+let playbackHeartbeat: ReturnType<typeof setInterval> | null = null
+
+const stopPlaybackHeartbeat = () => {
+  if (playbackHeartbeat) {
+    clearInterval(playbackHeartbeat)
+    playbackHeartbeat = null
+  }
+}
+const accessibleLessons = computed(() => courseLessons.value.filter((item) => item.can_access))
+const currentIndex = computed(() => accessibleLessons.value.findIndex((item) => String(item.id) === String(lessonId.value)))
+const previousLesson = computed(() => currentIndex.value > 0 ? accessibleLessons.value[currentIndex.value - 1] : null)
+const nextLesson = computed(() => currentIndex.value >= 0 && currentIndex.value < accessibleLessons.value.length - 1 ? accessibleLessons.value[currentIndex.value + 1] : null)
 
 const lessonTypeLabel = computed(() => {
   const type = lesson.value?.type || 'text'
@@ -158,28 +211,36 @@ const loadLesson = async () => {
   locked.value = false
 
   await init()
+  stopPlaybackHeartbeat()
 
-  const redirectUrl = `/courses/${slug}/lessons/${lessonId}`
+  const redirectUrl = `/courses/${slug.value}/lessons/${lessonId.value}`
+  courseLessons.value = []
 
   try {
     const api = useApi()
-    const lessonResponse = await api.get(`/lessons/${lessonId}`)
+    const lessonResponse = await api.get(`/lessons/${lessonId.value}`)
     lesson.value = lessonResponse.data.data
+    try {
+      const courseResponse = await api.get(`/courses/slug/${slug.value}`)
+      courseLessons.value = courseResponse.data.data?.lessons || []
+    } catch {
+      courseLessons.value = []
+    }
     if (lesson.value?.type === 'video' || lesson.value?.video_provider) {
       try {
         let sessionId: string | undefined
         if (token.value) {
-          const started = await api.post(`/lessons/${lessonId}/playback/start`, { takeover: true })
+          const started = await api.post(`/lessons/${lessonId.value}/playback/start`, { takeover: true })
           sessionId = started.data.data?.playback_session_id
         }
-        const playback = await api.get(`/lessons/${lessonId}/playback`, {
+        const playback = await api.get(`/lessons/${lessonId.value}/playback`, {
           params: sessionId ? { playback_session_id: sessionId } : undefined
         })
         lesson.value.video_url = playback.data.data?.url
         if (sessionId) {
-          const beat = setInterval(() => {
+          playbackHeartbeat = setInterval(() => {
             api.post('/lessons/playback/heartbeat', { playback_session_id: sessionId }).catch(() => {
-              clearInterval(beat)
+              stopPlaybackHeartbeat()
               if (lesson.value) lesson.value.video_url = null
               error.value = t('courses.playback_busy')
             })
@@ -219,5 +280,13 @@ useHead(() => ({
 
 onMounted(() => {
   loadLesson()
+})
+
+watch(lessonId, () => {
+  loadLesson()
+})
+
+onUnmounted(() => {
+  stopPlaybackHeartbeat()
 })
 </script>

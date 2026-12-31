@@ -12,6 +12,7 @@ use App\Models\EducationalStage;
 use App\Models\Subject;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -281,7 +282,18 @@ class UserController extends Controller
         $user = $request->user();
         $courseIds = \App\Models\Course::where('instructor_id', $user->id)->pluck('id');
         $studentIds = \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)->pluck('user_id')->unique();
-        $students = User::whereIn('id', $studentIds)->paginate(Pagination::perPage($request, 20));
+        $students = User::whereIn('id', $studentIds)
+            ->with(['educationalStage:id,name'])
+            ->paginate(Pagination::perPage($request, 20));
+
+        $stages = $students->getCollection()
+            ->pluck('educationalStage')
+            ->filter()
+            ->unique('id')
+            ->values();
+        if ($stages->isNotEmpty()) {
+            TranslationApiHelper::presentEducationalStages($stages, $request, false);
+        }
 
         return $this->successResponse($students, api_message('teacher_students_retrieved_successfully'));
     }

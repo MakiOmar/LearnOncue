@@ -34,6 +34,7 @@ class PublicCatalogTest extends TestCase
             'user_id' => $student->id,
             'course_id' => $course->id,
             'status' => 'active',
+            'academic_year' => '2026/2027',
             'progress_percentage' => 0,
             'lessons_completed' => 0,
             'total_lessons' => 1,

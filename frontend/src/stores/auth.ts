@@ -95,11 +95,16 @@ export const useAuthStore = defineStore('auth', () => {
       console.error('Logout error:', error)
     } finally {
       // Clear state and localStorage
-      user.value = null
-      token.value = null
-      localStorage.removeItem('auth_token')
-      localStorage.removeItem('user')
+      clearSession()
     }
+  }
+
+  const clearSession = () => {
+    user.value = null
+    token.value = null
+    localStorage.removeItem('auth_token')
+    localStorage.removeItem('user')
+    document.cookie = 'auth_token=; Path=/; Max-Age=0; SameSite=Lax'
   }
 
   const fetchProfile = async () => {
@@ -112,6 +117,7 @@ export const useAuthStore = defineStore('auth', () => {
       return true
     } catch (error) {
       console.error('Fetch profile error:', error)
+      clearSession()
       return false
     }
   }
@@ -190,12 +196,30 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const readCookie = (name: string) => {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+    if (!match) return null
+    let value = decodeURIComponent(match[1])
+    if (value.startsWith('"') && value.endsWith('"')) {
+      try {
+        const parsed = JSON.parse(value)
+        if (typeof parsed === 'string') value = parsed
+      } catch {
+        // Keep the raw cookie value when it is not JSON.
+      }
+    }
+    return value || null
+  }
+
   const initializeAuth = () => {
-    const storedToken = localStorage.getItem('auth_token')
+    const storedToken = localStorage.getItem('auth_token') || readCookie('auth_token')
     const storedUser = localStorage.getItem('user')
-    
-    if (storedToken && storedUser) {
+
+    if (storedToken) {
       token.value = storedToken
+      localStorage.setItem('auth_token', storedToken)
+    }
+    if (storedToken && storedUser) {
       user.value = JSON.parse(storedUser)
     }
   }

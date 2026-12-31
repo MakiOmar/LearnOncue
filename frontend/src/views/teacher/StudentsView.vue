@@ -136,97 +136,6 @@
       </div>
     </div>
 
-    <!-- Progress Modal -->
-    <div v-if="showProgressModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="text-lg font-semibold">{{ $t('students.progress_for', { name: selectedStudent?.name }) }}</h3>
-          <button
-            @click="closeProgressModal"
-            class="text-gray-400 hover:text-gray-600"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        
-        <div v-if="progressLoading" class="text-center py-8">
-          <div class="flex items-center justify-center">
-            <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            {{ $t('students.loading_progress') }}
-          </div>
-        </div>
-        
-        <div v-else class="space-y-6">
-          <!-- Overall Progress -->
-          <div class="card">
-            <h4 class="font-semibold mb-3">{{ $t('students.overall_progress') }}</h4>
-            <div class="grid grid-cols-3 gap-4 text-center">
-              <div>
-                <div class="text-2xl font-bold text-primary-600">{{ overallProgress.total_content || 0 }}</div>
-                <div class="text-sm text-gray-600">{{ $t('students.total_content') }}</div>
-              </div>
-              <div>
-                <div class="text-2xl font-bold text-green-600">{{ overallProgress.completed_content || 0 }}</div>
-                <div class="text-sm text-gray-600">{{ $t('students.completed') }}</div>
-              </div>
-              <div>
-                <div class="text-2xl font-bold text-blue-600">{{ overallProgress.average_score || 0 }}%</div>
-                <div class="text-sm text-gray-600">{{ $t('students.average_score') }}</div>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Subject Progress -->
-          <div class="card">
-            <h4 class="font-semibold mb-3">{{ $t('students.subject_progress') }}</h4>
-            <div class="space-y-3">
-              <div
-                v-for="subject in subjectProgress"
-                :key="subject.id"
-                class="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-              >
-                <div>
-                  <div class="font-medium">{{ subject.name }}</div>
-                  <div class="text-sm text-gray-600">{{ $t('students.completed_of', { completed: subject.completed_content || 0, total: subject.total_content || 0 }) }}</div>
-                </div>
-                <div class="text-right">
-                  <div class="font-semibold text-green-600">{{ subject.average_score || 0 }}%</div>
-                  <div class="text-sm text-gray-600">{{ $t('students.average') }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Recent Activity -->
-          <div class="card">
-            <h4 class="font-semibold mb-3">{{ $t('students.recent_activity') }}</h4>
-            <div class="space-y-2">
-              <div
-                v-for="activity in recentActivity"
-                :key="activity.id"
-                class="flex items-center justify-between py-2 border-b border-gray-100 last:border-b-0"
-              >
-                <div>
-                  <div class="font-medium">{{ activity.content_title }}</div>
-                  <div class="text-sm text-gray-600">{{ activity.subject_name }}</div>
-                </div>
-                <div class="text-right">
-                  <div class="font-semibold" :class="activity.score >= 70 ? 'text-green-600' : 'text-red-600'">
-                    {{ activity.score || 'N/A' }}%
-                  </div>
-                  <div class="text-sm text-gray-600">{{ formatDate(activity.completed_at) }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -246,15 +155,9 @@ const students = ref<any[]>([])
 const stages = ref<any[]>([])
 const subjects = ref<any[]>([])
 const loading = ref(false)
-const progressLoading = ref(false)
 const searchQuery = ref('')
 const stageFilter = ref('')
 const subjectFilter = ref('')
-const showProgressModal = ref(false)
-const selectedStudent = ref<any>(null)
-const overallProgress = ref<any>({})
-const subjectProgress = ref<any[]>([])
-const recentActivity = ref<any[]>([])
 
 // Computed
 const filteredStudents = computed(() => {
@@ -323,52 +226,12 @@ const debounceSearch = () => {
 }
 
 
-const viewProgress = async (student: any) => {
-  selectedStudent.value = student
-  showProgressModal.value = true
-  progressLoading.value = true
-  
-  try {
-    // Load student progress data
-    // This would need to be implemented in the backend
-    // For now, we'll simulate the data
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    overallProgress.value = {
-      total_content: 25,
-      completed_content: 18,
-      average_score: 85
-    }
-    
-    subjectProgress.value = [
-      { id: 1, name: 'Mathematics', completed_content: 8, total_content: 10, average_score: 92 },
-      { id: 2, name: 'Science', completed_content: 6, total_content: 8, average_score: 78 },
-      { id: 3, name: 'English', completed_content: 4, total_content: 7, average_score: 85 }
-    ]
-    
-    recentActivity.value = [
-      { id: 1, content_title: 'Algebra Basics', subject_name: 'Mathematics', score: 95, completed_at: new Date().toISOString() },
-      { id: 2, content_title: 'Chemical Reactions', subject_name: 'Science', score: 88, completed_at: new Date(Date.now() - 86400000).toISOString() },
-      { id: 3, content_title: 'Grammar Review', subject_name: 'English', score: 92, completed_at: new Date(Date.now() - 172800000).toISOString() }
-    ]
-  } catch (error: any) {
-    showToast(t('students.error_loading_progress'), 'error')
-  } finally {
-    progressLoading.value = false
-  }
+const viewProgress = (student: any) => {
+  showToast(t('students.progress_coming_soon', { name: student.name }), 'info')
 }
 
 const sendMessage = (student: any) => {
-  // This would open a messaging interface
   showToast(t('students.messaging_coming_soon', { name: student.name }), 'info')
-}
-
-const closeProgressModal = () => {
-  showProgressModal.value = false
-  selectedStudent.value = null
-  overallProgress.value = {}
-  subjectProgress.value = []
-  recentActivity.value = []
 }
 
 // Lifecycle

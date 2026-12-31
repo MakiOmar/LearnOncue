@@ -390,12 +390,15 @@ const router = createRouter({
 })
 
 // Navigation guards
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   
   // Initialize auth if not already done
   if (!authStore.isAuthenticated) {
     authStore.initializeAuth()
+    if (authStore.token && !authStore.user) {
+      await authStore.fetchProfile()
+    }
   }
 
   // Routes that require authentication

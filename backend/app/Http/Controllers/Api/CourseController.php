@@ -51,7 +51,11 @@ class CourseController extends Controller
             'subject:id,name',
             'language:code,name,native_name,is_rtl',
             'currency:id,code,symbol',
-        ]);
+        ])->withSum(['lessons as lessons_duration_minutes' => function ($lessonQuery) use ($forPublic) {
+            if ($forPublic) {
+                $lessonQuery->published();
+            }
+        }], 'duration_minutes');
 
         if (! RoleHelper::isAdmin($user)) {
             if (RoleHelper::isTeacher($user) && $request->boolean('mine')) {
@@ -354,6 +358,16 @@ class CourseController extends Controller
             $query->whereIn('status', ['active', 'completed'])
                 ->when($year, fn ($inner) => $inner->where('academic_year', $year));
         }]);
+        $course->setAttribute(
+            'lessons_duration_minutes',
+            (int) $course->lessons->sum('duration_minutes'),
+        );
+        if ($course->instructor) {
+            $course->instructor->setAttribute(
+                'courses_count',
+                Course::query()->publiclyListed()->where('instructor_id', $course->instructor_id)->count(),
+            );
+        }
 
         $adminExact = TranslationApiHelper::canManageCourse($request, $course);
         $forPublic = ! $adminExact;

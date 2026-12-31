@@ -42,7 +42,23 @@ export const useAuth = () => {
     const destination = redirectUrl && redirectUrl.startsWith('/') && !redirectUrl.startsWith('//')
       ? redirectUrl
       : getRoleHome(authUser.role)
+    if (destination.startsWith('/dashboard')) {
+      if (import.meta.client && token.value) {
+        localStorage.setItem('auth_token', token.value)
+        localStorage.setItem('user', JSON.stringify(authUser))
+      }
+      await navigateTo(destination, { external: true })
+      return
+    }
     await navigateTo(destination)
+  }
+
+  const goHome = async (authUser?: User | null) => {
+    if (!authUser) {
+      await navigateTo('/')
+      return
+    }
+    await redirectAfterAuth(authUser)
   }
 
   const login = async (credentials: LoginCredentials, options?: { redirectUrl?: string }) => {
@@ -93,6 +109,10 @@ export const useAuth = () => {
     } finally {
       token.value = null
       user.value = null
+      if (import.meta.client) {
+        localStorage.removeItem('auth_token')
+        localStorage.removeItem('user')
+      }
       await navigateTo('/')
     }
   }
@@ -182,7 +202,8 @@ export const useAuth = () => {
     forgotPassword,
     resetPassword,
     init,
-    getRoleHome
+    getRoleHome,
+    goHome
   }
 }
 

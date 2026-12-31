@@ -43,6 +43,7 @@
     "disabled": "معطل",
     "published": "منشور",
     "draft": "مسودة",
+    "pending": "معلق",
     "archived": "مؤرشف",
     "select_all": "تحديد الكل",
     "deselect_all": "إلغاء تحديد الكل",
@@ -874,7 +875,8 @@
     "recent_activity": "النشاط الأخير",
     "completed_of": "{completed} / {total} مكتمل",
     "progress_for": "تقدم الطالب - {name}",
-    "messaging_coming_soon": "مراسلة {name} ستكون متاحة قريبًا"
+    "messaging_coming_soon": "مراسلة {name} ستكون متاحة قريبًا",
+    "progress_coming_soon": "عرض تقدم {name} قريبًا"
   },
   "progress": {
     "title": "التقدم",

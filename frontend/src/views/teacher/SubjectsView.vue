@@ -229,7 +229,7 @@ const filteredSubjects = computed(() => {
 const loadSubjects = async () => {
   loading.value = true
   try {
-    const response = await subjectsAPI.getAll()
+    const response = await subjectsAPI.getAll({ mine: 1 })
     // Handle paginated response structure
     const subjectsData = response.data?.data?.data || response.data?.data || []
     subjects.value = Array.isArray(subjectsData) ? subjectsData : []

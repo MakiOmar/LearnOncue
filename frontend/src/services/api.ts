@@ -42,6 +42,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('auth_token')
       localStorage.removeItem('user')
+      document.cookie = 'auth_token=; Path=/; Max-Age=0; SameSite=Lax'
       const base = import.meta.env.BASE_URL || '/dashboard/'
       const loginUrl = `${base}login`.replace(/([^:]\/)\/+/g, '$1')
       if (!window.location.pathname.endsWith('/login')) {

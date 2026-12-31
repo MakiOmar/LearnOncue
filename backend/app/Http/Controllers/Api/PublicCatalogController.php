@@ -46,9 +46,11 @@ class PublicCatalogController extends Controller
             ->whereIn('instructor_id', $teachers->pluck('id'))
             ->pluck('id', 'id');
 
+        $year = app(\App\Services\AcademicYearService::class)->current();
         $studentCounts = CourseEnrollment::query()
             ->whereIn('course_enrollments.course_id', $publishedCourseIds->keys())
-            ->where('course_enrollments.status', 'active')
+            ->whereIn('course_enrollments.status', ['active', 'completed'])
+            ->when($year, fn ($query) => $query->where('course_enrollments.academic_year', $year))
             ->join('courses', 'courses.id', '=', 'course_enrollments.course_id')
             ->selectRaw('courses.instructor_id, COUNT(DISTINCT course_enrollments.user_id) as students_count')
             ->groupBy('courses.instructor_id')

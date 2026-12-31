@@ -202,12 +202,12 @@ const { brandName, settings } = useSiteSettings()
 const brandPrimary = computed(() => settings.value.primary_color || '#1E1B4B')
 
 // Redirect if already authenticated (client only — avoids SSR API calls)
-const { isAuthenticated, user, getRoleHome, init } = useAuth()
+const { isAuthenticated, user, goHome, init } = useAuth()
 
 onMounted(async () => {
   await init()
   if (isAuthenticated.value && user.value) {
-    await navigateTo(getRoleHome(user.value.role))
+    await goHome(user.value)
   }
 })
 

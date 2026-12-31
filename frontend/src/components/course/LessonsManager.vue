@@ -194,8 +194,8 @@ const loadCourseQuizzes = async () => {
   }
 }
 
-const loadLessons = async () => {
-  loading.value = true
+const loadLessons = async (quiet = false) => {
+  if (!quiet || lessons.value.length === 0) loading.value = true
   loadError.value = false
   try {
     const response = await api.get(`/courses/${props.courseId}/lessons`)
@@ -411,7 +411,7 @@ const saveLesson = async () => {
       showToast(t('lessons.lesson_created'), 'success')
     }
     closeModal()
-    await loadLessons()
+    await loadLessons(true)
   } catch (error: any) {
     if (!applyServerErrors(error)) showToast(apiErrorMessage(error, t('lessons.error_saving')), 'error')
   } finally {

@@ -44,7 +44,7 @@ When `search_indexing_enabled` is `false`, the public site sends `noindex, nofol
 Public catalog helpers:
 
 - `GET /api/public/home` returns approved teacher, published course, published lesson, and active enrollment counts.
-- `GET /api/teachers` returns approved teachers with name, photo, course count, and student count. Emails and phones are omitted.
+- `GET /api/teachers` returns approved teachers with name, photo, course count, and student count. Student count is distinct current-year enrollments with status `active` or `completed`. Emails and phones are omitted.
 
 Gumlet secrets stay on the server:
 
@@ -61,7 +61,7 @@ Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `
 
 `GET /api/lessons/{lesson}`, `GET /api/lessons/{lesson}/playback`, and lesson quizzes require an active enrollment, which a paid course grants only after a payment request is approved or an admin enrolls the student. Admins and the course's teacher can always open its lessons. Everyone else gets `403` unless the lesson has `is_preview` enabled ("Allow preview without enrollment" in the dashboard). The older `is_free` flag no longer grants access. A guest can open a published preview lesson and its playback URL without signing in. `POST /api/lessons/{lesson}/playback/start` stays authenticated.
 
-`GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson. For a signed-in student without access, the payload also includes `pending_payment_request` when a current-year request is waiting for review.
+`GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson. For a signed-in student without access, the payload also includes `pending_payment_request` when a current-year request is waiting for review. Course payloads also include `lessons_duration_minutes` from the lesson durations, and the instructor object includes `courses_count` for publicly listed courses.
 
 ## Academic year, payments, and sessions
 
@@ -176,4 +176,7 @@ Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including
 - `GET /api/dashboard/admin-stats` includes `pending_teacher_approvals`, `pending_payment_requests`, `ungraded_essays`, `draft_courses`, and `media_storage_bytes`. With `period=7d`, `30d`, or `90d` it also returns `deltas`, `currency`, and daily `series.enrollments` and `series.revenue`. Revenue counts completed course purchases, plus approved payment requests that are not yet linked to a purchase. `GET /api/dashboard/queue-counts` returns only the four queue counts.
 - `GET /api/languages?all=1` returns inactive languages and `courses_count` for admins. The default language cannot be deleted or deactivated; setting another language as default replaces it.
 
-Set `VITE_PUBLIC_SITE_URL` in `frontend/.env` when the public site runs on a different origin from the dashboard. Course view links use it. When it is empty, production builds use the dashboard origin and local development uses `http://localhost:3000`. Students who sign in or register on the dashboard are sent to the public site's `/student` page with their session when both share a hostname.
+Set `VITE_PUBLIC_SITE_URL` in `frontend/.env` when the public site runs on a different origin from the dashboard. Course view links use it. When it is empty, production builds use the dashboard origin and local development uses `http://localhost:3000`. Students who sign in or register on the dashboard are sent to the public site's `/student` page with their session when both share a hostname. Teachers and admins who sign in or register on the public site are sent to `/dashboard` with the same `auth_token` cookie. The dashboard reads that cookie when localStorage has no session.
+
+- `GET /api/dashboard/teacher-students` includes each student's `educational_stage`.
+- `GET /api/subjects?mine=1` limits a signed-in teacher to subjects they teach and adds `students_count` for their current-year enrollments.

@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Models\CourseEnrollment;
 use App\Models\Subject;
+use App\Services\AcademicYearService;
+use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 
@@ -33,10 +37,38 @@ class SubjectController extends Controller
             $query->where('teaching_language', $request->teaching_language);
         }
 
+        $viewer = $request->user('sanctum') ?? $request->user();
+        $teacherId = RoleHelper::isTeacher($viewer) ? (int) $viewer->id : null;
+        if ($teacherId && $request->boolean('mine')) {
+            $taughtIds = Course::query()->where('instructor_id', $teacherId)->pluck('subject_id')
+                ->merge($viewer->subjects()->pluck('subjects.id'))
+                ->filter()
+                ->unique()
+                ->values();
+            $query->whereIn('id', $taughtIds);
+        }
+
         \App\Support\LocaleListing::constrainReference($query);
         $subjects = $query->get();
         \App\Support\TranslationApiHelper::presentSubjects($subjects, $request, false);
         \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, $request, false);
+
+        if ($teacherId) {
+            $year = app(AcademicYearService::class)->current();
+            $courseIds = Course::query()->where('instructor_id', $teacherId)->pluck('id');
+            $studentCounts = CourseEnrollment::query()
+                ->whereIn('course_enrollments.course_id', $courseIds)
+                ->whereIn('course_enrollments.status', ['active', 'completed'])
+                ->when($year, fn ($inner) => $inner->where('course_enrollments.academic_year', $year))
+                ->join('courses', 'courses.id', '=', 'course_enrollments.course_id')
+                ->selectRaw('courses.subject_id, COUNT(DISTINCT course_enrollments.user_id) as students_count')
+                ->groupBy('courses.subject_id')
+                ->pluck('students_count', 'subject_id');
+            $subjects->each(function (Subject $subject) use ($studentCounts) {
+                $subject->setAttribute('students_count', (int) ($studentCounts[$subject->id] ?? 0));
+            });
+        }
+
         return $this->successResponse($subjects, api_message('subjects_retrieved_successfully'));
     }
 

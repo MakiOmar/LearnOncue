@@ -43,6 +43,7 @@
     "disabled": "Disabled",
     "published": "Published",
     "draft": "Draft",
+    "pending": "Pending",
     "archived": "Archived",
     "select_all": "Select All",
     "deselect_all": "Deselect All",
@@ -874,7 +875,8 @@
     "recent_activity": "Recent Activity",
     "completed_of": "{completed} / {total} completed",
     "progress_for": "Student Progress - {name}",
-    "messaging_coming_soon": "Messaging for {name} is coming soon"
+    "messaging_coming_soon": "Messaging for {name} is coming soon",
+    "progress_coming_soon": "Progress view for {name} coming soon"
   },
   "progress": {
     "title": "Progress",

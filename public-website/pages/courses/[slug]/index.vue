@@ -66,7 +66,7 @@
             <svg class="w-4 h-4 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
-            {{ course.duration_hours }}h {{ $t('courses.duration') }}
+            {{ formatCourseDuration(course, { minutes: $t('courses.minutes'), hours: $t('courses.hours'), duration: $t('courses.duration') }) }}
           </span>
           <span class="flex items-center">
             <svg class="w-4 h-4 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -74,7 +74,7 @@
             </svg>
             {{ course.students_count }} {{ $t('courses.students') }}
           </span>
-          <span class="flex items-center">
+          <span v-if="Number(course.reviews_count) > 0" class="flex items-center">
             <svg class="w-4 h-4 me-1.5" fill="currentColor" viewBox="0 0 20 20">
               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
             </svg>
@@ -182,7 +182,7 @@
               {{ course.pricing_type === 'free' ? $t('courses.lessons_locked_free') : $t('courses.lessons_locked_paid') }}
             </p>
             
-            <div v-else class="text-center py-8 text-gray-500">
+            <div v-else-if="!course.lessons || course.lessons.length === 0" class="text-center py-8 text-gray-500">
               {{ $t('courses.no_lessons_available') }}
             </div>
           </div>
@@ -215,7 +215,7 @@
                     </svg>
                     {{ course.instructor?.courses_count || 0 }} {{ $t('courses.courses') }}
                   </span>
-                  <span class="flex items-center">
+                  <span v-if="Number(course.instructor?.rating) > 0" class="flex items-center">
                     <svg class="w-4 h-4 mr-1 rtl:mr-0 rtl:ml-1" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
                     </svg>
@@ -276,7 +276,7 @@
         <div class="lg:w-80 flex-shrink-0 order-1 lg:order-2 space-y-6">
           <!-- Purchase card -->
           <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm lg:sticky lg:top-8">
-            <div class="text-center mb-6">
+            <div v-if="!course.has_access" class="text-center mb-6">
               <div class="text-3xl font-bold text-gray-900 mb-2">
                 <span v-if="course.pricing_type === 'free'">{{ $t('courses.free') }}</span>
                 <span v-else>{{ formatPrice(displayPrice) }}</span>
@@ -329,6 +329,7 @@
                 <span v-else>{{ $t('courses.purchase_course') }}</span>
               </button>
               <button
+                v-if="!course.has_access"
                 @click="addToWishlist"
                 :disabled="wishlistLoading"
                 class="btn-outline w-full"
@@ -351,9 +352,9 @@
                   <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                   </svg>
-                  {{ course.duration_hours }}h {{ $t('courses.duration') }}
+                  {{ formatCourseDuration(course, { minutes: $t('courses.minutes'), hours: $t('courses.hours'), duration: $t('courses.duration') }) }}
                 </li>
-                <li class="flex items-center gap-2">
+                <li v-if="course.is_certificate_available" class="flex items-center gap-2">
                   <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                   </svg>

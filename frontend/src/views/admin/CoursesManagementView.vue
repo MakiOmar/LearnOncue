@@ -78,7 +78,8 @@
         <span v-if="row.pricing_type === 'free'">{{ $t('courses.free') }}</span>
         <template v-else-if="row.sale_price && Number(row.sale_price) < Number(row.price)">
           <span>{{ money(row, row.sale_price) }}</span>
-          <span class="ms-1 text-xs text-slate-600 line-through">{{ money(row, row.price) }}</span>
+          <span class="mx-1 text-slate-400" aria-hidden="true">·</span>
+          <span class="text-xs text-slate-600 line-through">{{ money(row, row.price) }}</span>
         </template>
         <span v-else>{{ money(row, row.price) }}</span>
       </template>
@@ -141,7 +142,7 @@ const { search, filters, page, perPage, sort, rows, total, lastPage, loading, er
 })
 
 const title = (row: any) => localizedName(row, 'title')
-const money = (row: any, value: any) => formatCurrency(value, row.currency?.code)
+const money = (row: any, value: any) => formatCurrency(value, row.currency?.code || 'EGP')
 
 const instructorOptions = computed(() => instructors.value.map((user) => ({ value: user.id, label: user.name })))
 const stageOptions = computed(() => toOptions(stages.value))
@@ -179,9 +180,26 @@ const deleteCourse = async (course: any) => {
   }
 }
 
+const setPublishState = async (course: any, action: 'publish' | 'unpublish') => {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await coursesAPI.bulkOperations({ action, course_ids: [course.id] })
+    optimizedApiService.invalidateCache([...CACHE_INVALIDATION_RULES.COURSE_UPDATED])
+    showToast(t('courses.bulk_done', { count: 1 }), 'success')
+    await load()
+  } catch (err) {
+    showToast(apiErrorMessage(err, t('courses.bulk_action_error')), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
 const actionsFor = (course: any): RowAction[] => [
   { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => router.push(`${courseBasePath}/${course.id}/edit`) },
   { key: 'view', label: t('courses.view_course'), icon: EyeIcon, href: publicCourseUrl(course.slug), hidden: course.status !== 'published' || !course.slug },
+  { key: 'publish', label: t('courses.bulk_publish'), icon: CheckCircleIcon, hidden: course.status === 'published', onSelect: () => setPublishState(course, 'publish') },
+  { key: 'unpublish', label: t('courses.bulk_unpublish'), icon: EyeSlashIcon, hidden: course.status !== 'published', onSelect: () => setPublishState(course, 'unpublish') },
   { key: 'delete', label: t('common.delete'), icon: TrashIcon, danger: true, onSelect: () => deleteCourse(course) },
 ]
 
