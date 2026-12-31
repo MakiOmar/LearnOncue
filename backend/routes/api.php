@@ -14,7 +14,9 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\SchoolTypeController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\QuizAttemptController;
 use App\Http\Controllers\Api\QuizController;
+use App\Http\Controllers\Api\QuizQuestionController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\MediaController;
@@ -90,8 +92,8 @@ Route::middleware(['throttle:public'])->withoutMiddleware('throttle:api')->group
     Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
     Route::get('/lessons/{lesson}/playback', [VideoController::class, 'playback']);
     Route::get('/quizzes/{quiz}', [QuizController::class, 'show']);
-    Route::get('/quizzes/{quiz}/take', [QuizController::class, 'take']);
-    Route::get('/quizzes/{quiz}/questions', [QuizController::class, 'questions']);
+    Route::get('/quizzes/{quiz}/take', [QuizQuestionController::class, 'take']);
+    Route::get('/quizzes/{quiz}/questions', [QuizQuestionController::class, 'questions']);
     Route::get('/video/self-hosted/{lesson}/{assetId}', [VideoController::class, 'streamSelfHosted']);
 
     // Public educational data routes
@@ -360,47 +362,47 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/by-course/{courseId}', [QuizController::class, 'byCourse']);
         Route::get('/by-lesson/{lessonId}', [QuizController::class, 'byLesson']);
         Route::get('/{quiz}/stats', [QuizController::class, 'stats']);
-        Route::get('/{quiz}/grade-queue', [QuizController::class, 'gradeQueue'])->middleware('role:admin,teacher');
+        Route::get('/{quiz}/grade-queue', [QuizAttemptController::class, 'gradeQueue'])->middleware('role:admin,teacher');
 
         // Quiz attempts
         Route::middleware('rate.limit.quiz')->group(function () {
-            Route::post('/{quiz}/start', [QuizController::class, 'start']);
-            Route::post('/{quiz}/submit', [QuizController::class, 'submit']);
+            Route::post('/{quiz}/start', [QuizAttemptController::class, 'start']);
+            Route::post('/{quiz}/submit', [QuizAttemptController::class, 'submit']);
         });
-        Route::post('/{quiz}/attempts/{attempt}/autosave', [QuizController::class, 'autosave']);
-        Route::post('/{quiz}/attempts/{attempt}/abandon', [QuizController::class, 'abandon']);
-        Route::get('/{quiz}/attempts', [QuizController::class, 'attempts']);
-        Route::get('/{quiz}/results', [QuizController::class, 'results']);
+        Route::post('/{quiz}/attempts/{attempt}/autosave', [QuizAttemptController::class, 'autosave']);
+        Route::post('/{quiz}/attempts/{attempt}/abandon', [QuizAttemptController::class, 'abandon']);
+        Route::get('/{quiz}/attempts', [QuizAttemptController::class, 'attempts']);
+        Route::get('/{quiz}/results', [QuizAttemptController::class, 'results']);
 
         Route::middleware('role:admin,teacher')->group(function () {
             Route::post('/', [QuizController::class, 'store']);
             Route::put('/{quiz}', [QuizController::class, 'update']);
             Route::delete('/{quiz}', [QuizController::class, 'destroy']);
-            Route::post('/{quiz}/questions', [QuizController::class, 'storeQuestion']);
-            Route::put('/{quiz}/questions/reorder', [QuizController::class, 'reorderQuestions']);
-            Route::get('/{quiz}/export-attempts', [QuizController::class, 'exportAttempts']);
+            Route::post('/{quiz}/questions', [QuizQuestionController::class, 'storeQuestion']);
+            Route::put('/{quiz}/questions/reorder', [QuizQuestionController::class, 'reorderQuestions']);
+            Route::get('/{quiz}/export-attempts', [QuizAttemptController::class, 'exportAttempts']);
         });
 
         Route::middleware('role:admin')->group(function () {
             Route::post('/{quiz}/force-publish', [QuizController::class, 'forcePublish']);
-            Route::post('/{quiz}/reset-attempts', [QuizController::class, 'resetAttempts']);
-            Route::get('/{quiz}/all-attempts', [QuizController::class, 'getAllAttempts']);
+            Route::post('/{quiz}/reset-attempts', [QuizAttemptController::class, 'resetAttempts']);
+            Route::get('/{quiz}/all-attempts', [QuizAttemptController::class, 'getAllAttempts']);
         });
     });
 
     // Quiz questions & options
     Route::prefix('quiz-questions')->group(function () {
         Route::middleware('role:admin,teacher')->group(function () {
-            Route::put('/{question}', [QuizController::class, 'updateQuestion']);
-            Route::delete('/{question}', [QuizController::class, 'destroyQuestion']);
-            Route::post('/{questionId}/options', [QuizController::class, 'storeOption']);
-            Route::put('/options/{optionId}', [QuizController::class, 'updateOption']);
-            Route::delete('/options/{optionId}', [QuizController::class, 'destroyOption']);
+            Route::put('/{question}', [QuizQuestionController::class, 'updateQuestion']);
+            Route::delete('/{question}', [QuizQuestionController::class, 'destroyQuestion']);
+            Route::post('/{questionId}/options', [QuizQuestionController::class, 'storeOption']);
+            Route::put('/options/{optionId}', [QuizQuestionController::class, 'updateOption']);
+            Route::delete('/options/{optionId}', [QuizQuestionController::class, 'destroyOption']);
         });
     });
 
-    Route::get('/essay-queue', [QuizController::class, 'essayQueue'])->middleware('role:admin,teacher');
-    Route::post('/quiz-attempts/{attempt}/grade-essay', [QuizController::class, 'gradeEssay'])->middleware('role:admin,teacher');
+    Route::get('/essay-queue', [QuizAttemptController::class, 'essayQueue'])->middleware('role:admin,teacher');
+    Route::post('/quiz-attempts/{attempt}/grade-essay', [QuizAttemptController::class, 'gradeEssay'])->middleware('role:admin,teacher');
 
     Route::put('/settings', [SettingsController::class, 'update'])->middleware('role:admin');
     Route::get('/admin/academic-year', [AcademicYearController::class, 'show'])->middleware('role:admin');
