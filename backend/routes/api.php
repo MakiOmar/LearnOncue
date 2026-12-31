@@ -188,7 +188,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // Levels (protected routes - additional functionality)
     Route::prefix('levels')->group(function () {
         Route::get('/{level}', [LevelController::class, 'show']);
-        Route::get('/by-stage/{stageId}', [LevelController::class, 'byStage']);
         Route::get('/by-number/{number}', [LevelController::class, 'byNumber']);
         
         // Admin only routes

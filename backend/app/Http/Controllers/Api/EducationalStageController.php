@@ -8,6 +8,7 @@ use App\Models\Subject;
 use App\Traits\ApiResponse;
 use App\Services\TranslationWriteService;
 use App\Support\NestedTranslations;
+use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,7 @@ class EducationalStageController extends Controller
                     $q->whereIn('role', ['student', 'school_student']);
                 });
             }])
+            ->limit(Pagination::catalogCap())
             ->get();
         TranslationApiHelper::presentEducationalStages($stages, $request);
         TranslationApiHelper::presentNestedLoaded($stages, $request);
@@ -271,7 +273,7 @@ class EducationalStageController extends Controller
             }])
             ->orderBy('sort_order');
         \App\Support\LocaleListing::constrainReference($stageQuery);
-        $stages = $stageQuery->get();
+        $stages = $stageQuery->limit(Pagination::catalogCap())->get();
         TranslationApiHelper::presentEducationalStages($stages, request());
 
         return $this->successResponse($stages, api_message('educational_stages_retrieved_successfully'));

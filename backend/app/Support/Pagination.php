@@ -6,6 +6,11 @@ use Illuminate\Http\Request;
 
 class Pagination
 {
+    public static function catalogCap(): int
+    {
+        return max(1, (int) config('pagination.catalog_max', 500));
+    }
+
     public static function perPage(Request $request, int $default = 15): int
     {
         $max = (int) config('pagination.per_page_max', 100);

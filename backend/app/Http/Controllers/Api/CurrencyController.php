@@ -7,6 +7,7 @@ use App\Models\Currency;
 use App\Models\CurrencySetting;
 use App\Models\ExchangeRate;
 use App\Services\CurrencyExchangeService;
+use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ class CurrencyController extends Controller
         }
 
         \App\Support\LocaleListing::constrainReference($query);
-        $currencies = $query->ordered()->get();
+        $currencies = $query->ordered()->limit(Pagination::catalogCap())->get();
         \App\Support\TranslationApiHelper::presentCurrencies($currencies, $request, false);
 
         return $this->successResponse($currencies, api_message('currencies_retrieved_successfully'));

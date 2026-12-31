@@ -8,6 +8,7 @@ use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use App\Services\TranslationWriteService;
 use App\Support\NestedTranslations;
+use App\Support\Pagination;
 use Illuminate\Http\Request;
 
 class EducationalPathController extends Controller
@@ -32,7 +33,7 @@ class EducationalPathController extends Controller
         }
 
         \App\Support\LocaleListing::constrainReference($query);
-        $paths = $query->get();
+        $paths = $query->limit(Pagination::catalogCap())->get();
         TranslationApiHelper::presentEducationalPaths($paths, $request);
         TranslationApiHelper::presentNestedLoaded($paths, $request);
 
@@ -207,7 +208,7 @@ class EducationalPathController extends Controller
         $pathsQuery = EducationalPath::where('educational_stage_id', $stageId)
             ->with(['educationalStage', 'schoolTypes', 'levels']);
         \App\Support\LocaleListing::constrainReference($pathsQuery);
-        $paths = $pathsQuery->get();
+        $paths = $pathsQuery->limit(Pagination::catalogCap())->get();
         TranslationApiHelper::presentEducationalPaths($paths, request());
         TranslationApiHelper::presentNestedLoaded($paths, request());
 
@@ -224,7 +225,7 @@ class EducationalPathController extends Controller
             })
             ->with(['educationalStage', 'schoolTypes', 'levels']);
         \App\Support\LocaleListing::constrainReference($pathsQuery);
-        $paths = $pathsQuery->get();
+        $paths = $pathsQuery->limit(Pagination::catalogCap())->get();
         TranslationApiHelper::presentEducationalPaths($paths, request());
         TranslationApiHelper::presentNestedLoaded($paths, request());
 

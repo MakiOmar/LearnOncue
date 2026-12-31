@@ -7,6 +7,7 @@ use App\Models\SchoolType;
 use App\Services\TranslationWriteService;
 use App\Support\LocaleListing;
 use App\Support\NestedTranslations;
+use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class SchoolTypeController extends Controller
             $schoolTypeQuery = SchoolType::query();
             LocaleListing::constrainReference($schoolTypeQuery);
             LocaleListing::orderByTranslation($schoolTypeQuery, 'school_type_translations', 'school_type_id', 'name', 'asc');
-            $schoolTypes = $schoolTypeQuery->orderByRaw('COALESCE(sort_order, 999999) ASC')->get();
+            $schoolTypes = $schoolTypeQuery->orderByRaw('COALESCE(sort_order, 999999) ASC')->limit(Pagination::catalogCap())->get();
             TranslationApiHelper::presentSchoolTypes($schoolTypes, $request);
 
             return response()->json([

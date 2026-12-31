@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Subject;
 use App\Services\AcademicYearService;
+use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class SubjectController extends Controller
         }
 
         \App\Support\LocaleListing::constrainReference($query);
-        $subjects = $query->get();
+        $subjects = $query->limit(Pagination::catalogCap())->get();
         \App\Support\TranslationApiHelper::presentSubjects($subjects, $request, false);
         \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, $request, false);
 
@@ -284,7 +285,7 @@ class SubjectController extends Controller
         })
             ->with(['educationalStage', 'educationalPath', 'levels', 'educationalStages', 'schoolTypes', 'educationalPaths']);
         \App\Support\LocaleListing::constrainReference($subjects);
-        $subjects = $subjects->get();
+        $subjects = $subjects->limit(Pagination::catalogCap())->get();
         \App\Support\TranslationApiHelper::presentSubjects($subjects, request(), true);
         \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, request(), true);
 
@@ -299,7 +300,7 @@ class SubjectController extends Controller
         $subjects = Subject::where('educational_path_id', $pathId)
             ->with(['educationalStage', 'educationalPath']);
         \App\Support\LocaleListing::constrainReference($subjects);
-        $subjects = $subjects->get();
+        $subjects = $subjects->limit(Pagination::catalogCap())->get();
         \App\Support\TranslationApiHelper::presentSubjects($subjects, request(), true);
         \App\Support\TranslationApiHelper::presentNestedLoaded($subjects, request(), true);
 

@@ -9,6 +9,8 @@ http://localhost:8000/api
 
 Taxonomy, courses, lessons, quizzes, content, currencies, and site text are written with a `translations` object keyed by locale, for example `{ "translations": { "ar": { "name": "رياضيات" }, "en": { "name": "Mathematics" } } }`. Locale-suffixed fields such as `name_ar` and `title_en` return `422`. Reads return the requested locale on `name`, `title`, or `description`. Admin edit responses also include the full `translations` map. Listings omit records that have no translation in the requested locale.
 
+Catalog taxonomy lists (`/subjects`, `/levels`, `/educational-paths`, `/educational-stages`, `/school-types`, `/currencies`, `/currencies/frontend`, and the related by-stage, by-path, by-level, by-number, and by-school-type reads) return a JSON array and are capped at `pagination.catalog_max` (500).
+
 ## Authentication
 All protected endpoints require a Bearer token in the Authorization header:
 ```
@@ -82,6 +84,8 @@ POST /reset-password
 GET /educational-stages
 ```
 
+Returns a JSON array capped at `pagination.catalog_max`.
+
 ### Get Stage by ID
 ```
 GET /educational-stages/{id}
@@ -114,6 +118,8 @@ DELETE /educational-stages/{id}
 GET /subjects
 ```
 
+Returns a JSON array capped at `pagination.catalog_max`.
+
 **Query Parameters:**
 - `educational_stage_id` - Filter by educational stage
 - `educational_path_id` - Filter by educational path
@@ -128,6 +134,8 @@ GET /subjects/{id}
 ```
 GET /subjects/by-stage/{stageId}
 ```
+
+Returns a JSON array capped at `pagination.catalog_max`.
 
 ### Get Subjects by Path
 ```

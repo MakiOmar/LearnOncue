@@ -208,12 +208,7 @@ class TranslationApiHelper
     public static function presentEducationalStages(Collection $stages, Request $request, bool $forPublic = true): void
     {
         $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesToEagerLoadForReference();
-        foreach ($stages as $stage) {
-            if ($locales !== []) {
-                $stage->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
-            }
-        }
+        self::eagerLoadReferenceTranslations($stages);
         $adminExact = self::adminExactReference($request);
         $stages->transform(fn (EducationalStage $stage) => $presenter->attachEducationalStage($stage, $adminExact, $forPublic));
     }
@@ -224,12 +219,7 @@ class TranslationApiHelper
     public static function presentEducationalPaths(Collection $paths, Request $request, bool $forPublic = true): void
     {
         $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesToEagerLoadForReference();
-        foreach ($paths as $path) {
-            if ($locales !== []) {
-                $path->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
-            }
-        }
+        self::eagerLoadReferenceTranslations($paths);
         $adminExact = self::adminExactReference($request);
         $paths->transform(fn (EducationalPath $path) => $presenter->attachEducationalPath($path, $adminExact, $forPublic));
     }
@@ -240,12 +230,7 @@ class TranslationApiHelper
     public static function presentLevels(Collection $levels, Request $request, bool $forPublic = true): void
     {
         $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesToEagerLoadForReference();
-        foreach ($levels as $level) {
-            if ($locales !== []) {
-                $level->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
-            }
-        }
+        self::eagerLoadReferenceTranslations($levels);
         $adminExact = self::adminExactReference($request);
         $levels->transform(fn (Level $level) => $presenter->attachLevel($level, $adminExact, $forPublic));
     }
@@ -293,6 +278,17 @@ class TranslationApiHelper
     public static function presentCurrencies(Collection $currencies, Request $request, bool $forPublic = true): void
     {
         self::presentNamed($currencies, $request, \App\Support\TranslationCompleteness::ENTITY_CURRENCY, ['name', 'symbol'], $forPublic);
+    }
+
+    private static function eagerLoadReferenceTranslations(Collection $rows): void
+    {
+        $locales = app(EntityTranslationPresenter::class)->localesToEagerLoadForReference();
+        if ($locales === [] || $rows->isEmpty()) {
+            return;
+        }
+
+        \Illuminate\Database\Eloquent\Collection::make($rows->all())
+            ->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
     }
 
     /**

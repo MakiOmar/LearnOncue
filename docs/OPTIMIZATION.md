@@ -14,14 +14,14 @@ Work one incomplete item at a time. Keep dashboard formulas, revenue math, and c
 - Rule attachments: `docs-sync.mdc` and `public-endpoints.mdc` load on the files this repo edits. Backend bulk checks live in `controller-integrity.mdc`.
 - Raster image resizing is queued: `ProcessMediaImageJob`, `media.queue_image_processing` / `MEDIA_QUEUE_IMAGE_PROCESSING`. Sync queues still finish before the upload response. Tests live in `CourseContentMediaTest`.
 - Media `update()` folder ownership: a destination folder must follow the same manage check as `move-to-folder`. Missing or unmanaged folders return `404` and leave the file unchanged. Tests live in `CourseContentMediaTest`.
+- Taxonomy catalog lists stay arrays and are capped at `pagination.catalog_max` (500): subjects, levels, educational paths, currencies, educational stages, and school types, including by-stage and related filters. Register/profile callers still receive an array. `GET /api/levels/by-stage/{id}` stays on the public route so a later authenticated duplicate cannot hide it. Tests live in `BoundedListReadsTest`.
 
 ## Next
 
-1. **Remaining unbounded taxonomy `->get()` lists** (`subjects/by-stage`, `levels/by-stage`, paths, currencies). These are catalog-sized today; bound them without breaking register/profile callers that expect an array.
+1. **Media `upload()` folder ownership:** destination folder currently checks `exists` only, not the same manage check as `move-to-folder`.
 
 ## Later
 
-- Media `upload()` folder ownership: destination folder currently checks `exists` only, not the same manage check as `move-to-folder`.
 - Query-count coverage on other list endpoints.
 - Shared library copies live in `E:\xampp\htdocs\credocode`. Reinstall packs from that library, not from an old copy.
 

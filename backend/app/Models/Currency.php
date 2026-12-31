@@ -210,6 +210,8 @@ class Currency extends Model
     {
         return static::active()
             ->ordered()
+            ->with('translations')
+            ->limit(\App\Support\Pagination::catalogCap())
             ->get()
             ->map(function ($currency) use ($locale) {
                 return [

@@ -9,6 +9,7 @@ use App\Traits\ApiResponse;
 use App\Http\Middleware\SetValidationLocale;
 use App\Services\TranslationWriteService;
 use App\Support\NestedTranslations;
+use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class LevelController extends Controller
         }
 
         \App\Support\LocaleListing::constrainReference($query);
-        $levels = $query->ordered()->get();
+        $levels = $query->ordered()->limit(Pagination::catalogCap())->get();
         TranslationApiHelper::presentLevels($levels, $request);
         TranslationApiHelper::presentNestedLoaded($levels, $request);
 
@@ -157,7 +158,7 @@ class LevelController extends Controller
             ->with(['educationalStage'])
             ->ordered();
         \App\Support\LocaleListing::constrainReference($levelsQuery);
-        $levels = $levelsQuery->get();
+        $levels = $levelsQuery->limit(Pagination::catalogCap())->get();
         TranslationApiHelper::presentLevels($levels, request());
         TranslationApiHelper::presentNestedLoaded($levels, request());
 
@@ -173,7 +174,7 @@ class LevelController extends Controller
             ->with(['educationalStage'])
             ->ordered();
         \App\Support\LocaleListing::constrainReference($levelsQuery);
-        $levels = $levelsQuery->get();
+        $levels = $levelsQuery->limit(Pagination::catalogCap())->get();
         TranslationApiHelper::presentLevels($levels, request());
         TranslationApiHelper::presentNestedLoaded($levels, request());
 
