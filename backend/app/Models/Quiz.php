@@ -192,32 +192,6 @@ class Quiz extends Model
             ->get();
     }
 
-    public function canAttempt($userId)
-    {
-        if (!$this->is_available) {
-            return false;
-        }
-
-        $attempts = $this->getUserAttempts($userId);
-        
-        // Block duplicate in-progress attempts
-        if ($attempts->where('status', 'in_progress')->count() > 0) {
-            return false;
-        }
-
-        // Unlimited attempts when max_attempts is 0 or -1
-        if ($this->max_attempts <= 0) {
-            return true;
-        }
-
-        $completedCount = $attempts->where('status', 'completed')->count();
-        if ($completedCount >= $this->max_attempts) {
-            return false;
-        }
-
-        return true;
-    }
-
     public function getBestAttempt($userId)
     {
         return $this->attempts()
@@ -298,25 +272,5 @@ class Quiz extends Model
         }
 
         return $selected->merge($ungrouped)->unique('id')->values();
-    }
-
-    public function calculateScore($answers)
-    {
-        $totalPoints = 0;
-        $earnedPoints = 0;
-        
-        foreach ($this->questions as $question) {
-            $totalPoints += $question->points;
-            
-            if (isset($answers[$question->id])) {
-                $earnedPoints += $question->calculateScore($answers[$question->id]);
-            }
-        }
-        
-        return [
-            'earned_points' => $earnedPoints,
-            'total_points' => $totalPoints,
-            'percentage' => $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0,
-        ];
     }
 }

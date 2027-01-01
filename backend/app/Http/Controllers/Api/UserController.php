@@ -23,8 +23,10 @@ class UserController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private AcademicYearService $years)
-    {
+    public function __construct(
+        private AcademicYearService $years,
+        private TranslationApiHelper $translationApi,
+    ) {
     }
 
     /**
@@ -57,7 +59,7 @@ class UserController extends Controller
         Pagination::sort($query, $request, ['name', 'email', 'role', 'created_at']);
 
         $users = $query->paginate(Pagination::perPage($request));
-        \App\Support\TranslationApiHelper::presentNestedLoaded($users, $request, false);
+        $this->translationApi->presentNestedLoaded($users, $request, false);
         return $this->successResponse(UserResource::payload($users), api_message('users_retrieved_successfully'));
     }
 
@@ -228,7 +230,7 @@ class UserController extends Controller
             ->when($year, fn ($query) => $query->where('academic_year', $year))
             ->orderBy('enrolled_at')
             ->get();
-        TranslationApiHelper::presentNestedLoaded($enrollments, $request, false);
+        $this->translationApi->presentNestedLoaded($enrollments, $request, false);
 
         $purchases = \App\Models\CoursePurchase::query()
             ->whereIn('user_id', $pageIds)
@@ -281,7 +283,7 @@ class UserController extends Controller
             ->unique('id')
             ->values();
         if ($stages->isNotEmpty()) {
-            TranslationApiHelper::presentEducationalStages($stages, $request, false);
+            $this->translationApi->presentEducationalStages($stages, $request, false);
         }
 
         return $this->successResponse(UserResource::payload($students), api_message('teacher_students_retrieved_successfully'));
@@ -348,7 +350,7 @@ class UserController extends Controller
         $query->with(['educationalStages', 'subjects']);
         Pagination::sort($query, $request, ['name', 'email', 'created_at']);
         $users = $query->paginate(Pagination::perPage($request));
-        TranslationApiHelper::presentNestedLoaded($users, $request, false);
+        $this->translationApi->presentNestedLoaded($users, $request, false);
 
         return $this->successResponse(UserResource::payload($users), api_message($message));
     }

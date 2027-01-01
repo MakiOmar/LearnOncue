@@ -24,7 +24,11 @@ use Illuminate\Support\Collection;
 
 class TranslationApiHelper
 {
-    public static function canManageCourse(Request $request, Course $course): bool
+    public function __construct(private EntityTranslationPresenter $presenter)
+    {
+    }
+
+    public function canManageCourse(Request $request, Course $course): bool
     {
         $user = $request->user('sanctum') ?? $request->user();
         if (! $user) {
@@ -38,12 +42,12 @@ class TranslationApiHelper
         return RoleHelper::isTeacher($user) && (int) $course->instructor_id === (int) $user->id;
     }
 
-    public static function adminExactReference(Request $request): bool
+    public function adminExactReference(Request $request): bool
     {
         return RoleHelper::isAdmin($request->user('sanctum') ?? $request->user());
     }
 
-    public static function adminExactContent(Request $request, Content $content): bool
+    public function adminExactContent(Request $request, Content $content): bool
     {
         $user = $request->user('sanctum') ?? $request->user();
         if (! $user) {
@@ -56,11 +60,10 @@ class TranslationApiHelper
         return RoleHelper::isTeacher($user) && (int) $content->teacher_id === (int) $user->id;
     }
 
-    public static function eagerLoadCourseTranslations(LengthAwarePaginator|Collection $courses): void
+    public function eagerLoadCourseTranslations(LengthAwarePaginator|Collection $courses): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
         $collection = $courses instanceof LengthAwarePaginator ? $courses->getCollection() : $courses;
-        $locales = $presenter->localesToEagerLoadForLearning($collection);
+        $locales = $this->presenter->localesToEagerLoadForLearning($collection);
 
         if ($collection->isEmpty() || $locales === []) {
             return;
@@ -71,32 +74,29 @@ class TranslationApiHelper
         ]);
     }
 
-    public static function presentCourses(Collection $courses, Request $request, bool $forPublic): Collection
+    public function presentCourses(Collection $courses, Request $request, bool $forPublic): Collection
     {
-        $presenter = app(EntityTranslationPresenter::class);
-
-        return $courses->map(function (Course $course) use ($request, $forPublic, $presenter) {
-            return $presenter->attachCourseTranslation($course, self::canManageCourse($request, $course), $forPublic);
+        return $courses->map(function (Course $course) use ($request, $forPublic) {
+            return $this->presenter->attachCourseTranslation($course, $this->canManageCourse($request, $course), $forPublic);
         });
     }
 
   /**
    * @param  LengthAwarePaginator<Lesson>|Collection<int, Lesson>  $lessons
    */
-    public static function presentLessons(LengthAwarePaginator|Collection $lessons, Request $request, bool $forPublic): void
+    public function presentLessons(LengthAwarePaginator|Collection $lessons, Request $request, bool $forPublic): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
         $collection = $lessons instanceof LengthAwarePaginator ? $lessons->getCollection() : $lessons;
         $collection->load(['course:id,language_code,instructor_id']);
-        $locales = $presenter->localesToEagerLoadForLearning($collection->pluck('course')->filter());
+        $locales = $this->presenter->localesToEagerLoadForLearning($collection->pluck('course')->filter());
         if ($locales !== []) {
             $collection->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
         }
 
-        $collection->transform(function (Lesson $lesson) use ($request, $forPublic, $presenter) {
-            $adminExact = $lesson->course && self::canManageCourse($request, $lesson->course);
+        $collection->transform(function (Lesson $lesson) use ($request, $forPublic) {
+            $adminExact = $lesson->course && $this->canManageCourse($request, $lesson->course);
 
-            return $presenter->attachLessonTranslation(
+            return $this->presenter->attachLessonTranslation(
                 $lesson,
                 $lesson->course?->language_code,
                 (bool) $adminExact,
@@ -105,36 +105,34 @@ class TranslationApiHelper
         });
     }
 
-    public static function presentLessonModel(Lesson $lesson, Request $request, bool $forPublic): Lesson
+    public function presentLessonModel(Lesson $lesson, Request $request, bool $forPublic): Lesson
     {
         $lesson->loadMissing(['course:id,language_code,instructor_id']);
-        $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesForLearning($lesson->course?->language_code);
+        $locales = $this->presenter->localesForLearning($lesson->course?->language_code);
         if ($locales !== []) {
             $lesson->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
         }
-        $adminExact = $lesson->course && self::canManageCourse($request, $lesson->course);
+        $adminExact = $lesson->course && $this->canManageCourse($request, $lesson->course);
 
-        return $presenter->attachLessonTranslation($lesson, $lesson->course?->language_code, (bool) $adminExact, $forPublic);
+        return $this->presenter->attachLessonTranslation($lesson, $lesson->course?->language_code, (bool) $adminExact, $forPublic);
     }
 
   /**
    * @param  LengthAwarePaginator<Quiz>|Collection<int, Quiz>  $quizzes
    */
-    public static function presentQuizzes(LengthAwarePaginator|Collection $quizzes, Request $request, bool $forPublic): void
+    public function presentQuizzes(LengthAwarePaginator|Collection $quizzes, Request $request, bool $forPublic): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
         $collection = $quizzes instanceof LengthAwarePaginator ? $quizzes->getCollection() : $quizzes;
         $collection->load(['course:id,language_code,instructor_id']);
-        $locales = $presenter->localesToEagerLoadForLearning($collection->pluck('course')->filter());
+        $locales = $this->presenter->localesToEagerLoadForLearning($collection->pluck('course')->filter());
         if ($locales !== []) {
             $collection->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
         }
 
-        $collection->transform(function (Quiz $quiz) use ($request, $forPublic, $presenter) {
-            $adminExact = $quiz->course && self::canManageCourse($request, $quiz->course);
+        $collection->transform(function (Quiz $quiz) use ($request, $forPublic) {
+            $adminExact = $quiz->course && $this->canManageCourse($request, $quiz->course);
 
-            return $presenter->attachQuizTranslation(
+            return $this->presenter->attachQuizTranslation(
                 $quiz,
                 $quiz->course?->language_code,
                 (bool) $adminExact,
@@ -143,12 +141,11 @@ class TranslationApiHelper
         });
     }
 
-    public static function presentQuizModel(Quiz $quiz, Request $request, bool $isManager, bool $forPublic): Quiz
+    public function presentQuizModel(Quiz $quiz, Request $request, bool $isManager, bool $forPublic): Quiz
     {
         $quiz->loadMissing(['course:id,language_code,instructor_id']);
-        $presenter = app(EntityTranslationPresenter::class);
 
-        return $presenter->attachQuizWithNested(
+        return $this->presenter->attachQuizWithNested(
             $quiz,
             $quiz->course?->language_code,
             $isManager,
@@ -159,10 +156,9 @@ class TranslationApiHelper
   /**
    * @param  Collection<int, QuizQuestion>  $questions
    */
-    public static function presentQuizQuestions(Collection $questions, ?string $courseLanguageCode, bool $adminExact, bool $forPublic): Collection
+    public function presentQuizQuestions(Collection $questions, ?string $courseLanguageCode, bool $adminExact, bool $forPublic): Collection
     {
-        $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesForLearning($courseLanguageCode);
+        $locales = $this->presenter->localesForLearning($courseLanguageCode);
         if ($locales !== []) {
             $questions->load([
                 'translations' => fn ($q) => $q->whereIn('locale', $locales),
@@ -170,11 +166,11 @@ class TranslationApiHelper
             ]);
         }
 
-        return $questions->map(function ($question) use ($presenter, $courseLanguageCode, $adminExact, $forPublic) {
-            $presenter->attachQuizQuestionTranslation($question, $courseLanguageCode, $adminExact, $forPublic);
+        return $questions->map(function ($question) use ( $courseLanguageCode, $adminExact, $forPublic) {
+            $this->presenter->attachQuizQuestionTranslation($question, $courseLanguageCode, $adminExact, $forPublic);
             if ($question->relationLoaded('options')) {
                 $question->setRelation('options', $question->options->map(
-                    fn ($option) => $presenter->attachQuizOptionTranslation($option, $courseLanguageCode, $adminExact, $forPublic)
+                    fn ($option) => $this->presenter->attachQuizOptionTranslation($option, $courseLanguageCode, $adminExact, $forPublic)
                 ));
             }
 
@@ -185,11 +181,10 @@ class TranslationApiHelper
   /**
    * @param  LengthAwarePaginator<Content>|Collection<int, Content>  $items
    */
-    public static function presentContent(LengthAwarePaginator|Collection $items, Request $request, bool $forPublic): void
+    public function presentContent(LengthAwarePaginator|Collection $items, Request $request, bool $forPublic): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
         $collection = $items instanceof LengthAwarePaginator ? $items->getCollection() : $items;
-        $locales = $presenter->localesToEagerLoadForReference();
+        $locales = $this->presenter->localesToEagerLoadForReference();
         if ($locales !== [] && $collection->isNotEmpty()) {
             $eloquent = $collection instanceof \Illuminate\Database\Eloquent\Collection
                 ? $collection
@@ -197,60 +192,56 @@ class TranslationApiHelper
             $eloquent->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
         }
 
-        $collection->transform(function (Content $content) use ($request, $forPublic, $presenter) {
-            return $presenter->attachContentTranslation($content, self::adminExactContent($request, $content), $forPublic);
+        $collection->transform(function (Content $content) use ($request, $forPublic) {
+            return $this->presenter->attachContentTranslation($content, $this->adminExactContent($request, $content), $forPublic);
         });
     }
 
   /**
    * @param  Collection<int, EducationalStage>  $stages
    */
-    public static function presentEducationalStages(Collection $stages, Request $request, bool $forPublic = true): void
+    public function presentEducationalStages(Collection $stages, Request $request, bool $forPublic = true): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
-        self::eagerLoadReferenceTranslations($stages);
-        $adminExact = self::adminExactReference($request);
-        $stages->transform(fn (EducationalStage $stage) => $presenter->attachEducationalStage($stage, $adminExact, $forPublic));
+        $this->eagerLoadReferenceTranslations($stages);
+        $adminExact = $this->adminExactReference($request);
+        $stages->transform(fn (EducationalStage $stage) => $this->presenter->attachEducationalStage($stage, $adminExact, $forPublic));
     }
 
   /**
    * @param  Collection<int, EducationalPath>  $paths
    */
-    public static function presentEducationalPaths(Collection $paths, Request $request, bool $forPublic = true): void
+    public function presentEducationalPaths(Collection $paths, Request $request, bool $forPublic = true): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
-        self::eagerLoadReferenceTranslations($paths);
-        $adminExact = self::adminExactReference($request);
-        $paths->transform(fn (EducationalPath $path) => $presenter->attachEducationalPath($path, $adminExact, $forPublic));
+        $this->eagerLoadReferenceTranslations($paths);
+        $adminExact = $this->adminExactReference($request);
+        $paths->transform(fn (EducationalPath $path) => $this->presenter->attachEducationalPath($path, $adminExact, $forPublic));
     }
 
   /**
    * @param  Collection<int, Level>  $levels
    */
-    public static function presentLevels(Collection $levels, Request $request, bool $forPublic = true): void
+    public function presentLevels(Collection $levels, Request $request, bool $forPublic = true): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
-        self::eagerLoadReferenceTranslations($levels);
-        $adminExact = self::adminExactReference($request);
-        $levels->transform(fn (Level $level) => $presenter->attachLevel($level, $adminExact, $forPublic));
+        $this->eagerLoadReferenceTranslations($levels);
+        $adminExact = $this->adminExactReference($request);
+        $levels->transform(fn (Level $level) => $this->presenter->attachLevel($level, $adminExact, $forPublic));
     }
 
     /**
      * @param  Collection<int, \App\Models\Subject>  $subjects
      */
-    public static function presentSubjects(Collection $subjects, Request $request, bool $forPublic = true): void
+    public function presentSubjects(Collection $subjects, Request $request, bool $forPublic = true): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesToEagerLoadForReference();
+        $locales = $this->presenter->localesToEagerLoadForReference();
         $eloquent = \Illuminate\Database\Eloquent\Collection::make($subjects->all());
         if ($locales !== [] && $eloquent->isNotEmpty()) {
             $eloquent->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
         }
-        $adminExact = self::adminExactReference($request);
-        $eloquent->each(function (Subject $row) use ($presenter, $adminExact, $forPublic): void {
-            $presenter->attachNamed($row, \App\Support\TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $adminExact, $forPublic);
+        $adminExact = $this->adminExactReference($request);
+        $eloquent->each(function (Subject $row) use ( $adminExact, $forPublic): void {
+            $this->presenter->attachNamed($row, \App\Support\TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $adminExact, $forPublic);
             if ($forPublic) {
-                $presenter->applyFeaturedImageAlt($row, 'name');
+                $this->presenter->applyFeaturedImageAlt($row, 'name');
             }
         });
         $subjects->splice(0, $subjects->count(), $eloquent->all());
@@ -259,30 +250,30 @@ class TranslationApiHelper
     /**
      * @param  Collection<int, \App\Models\SchoolType>  $schoolTypes
      */
-    public static function presentSchoolTypes(Collection $schoolTypes, Request $request, bool $forPublic = true): void
+    public function presentSchoolTypes(Collection $schoolTypes, Request $request, bool $forPublic = true): void
     {
-        self::presentNamed($schoolTypes, $request, \App\Support\TranslationCompleteness::ENTITY_SCHOOL_TYPE, ['name', 'description'], $forPublic);
+        $this->presentNamed($schoolTypes, $request, \App\Support\TranslationCompleteness::ENTITY_SCHOOL_TYPE, ['name', 'description'], $forPublic);
     }
 
     /**
      * @param  Collection<int, \App\Models\Semester>  $semesters
      */
-    public static function presentSemesters(Collection $semesters, Request $request, bool $forPublic = true): void
+    public function presentSemesters(Collection $semesters, Request $request, bool $forPublic = true): void
     {
-        self::presentNamed($semesters, $request, \App\Support\TranslationCompleteness::ENTITY_SEMESTER, ['name'], $forPublic);
+        $this->presentNamed($semesters, $request, \App\Support\TranslationCompleteness::ENTITY_SEMESTER, ['name'], $forPublic);
     }
 
     /**
      * @param  Collection<int, \App\Models\Currency>  $currencies
      */
-    public static function presentCurrencies(Collection $currencies, Request $request, bool $forPublic = true): void
+    public function presentCurrencies(Collection $currencies, Request $request, bool $forPublic = true): void
     {
-        self::presentNamed($currencies, $request, \App\Support\TranslationCompleteness::ENTITY_CURRENCY, ['name', 'symbol'], $forPublic);
+        $this->presentNamed($currencies, $request, \App\Support\TranslationCompleteness::ENTITY_CURRENCY, ['name', 'symbol'], $forPublic);
     }
 
-    private static function eagerLoadReferenceTranslations(Collection $rows): void
+    private function eagerLoadReferenceTranslations(Collection $rows): void
     {
-        $locales = app(EntityTranslationPresenter::class)->localesToEagerLoadForReference();
+        $locales = $this->presenter->localesToEagerLoadForReference();
         if ($locales === [] || $rows->isEmpty()) {
             return;
         }
@@ -295,34 +286,32 @@ class TranslationApiHelper
      * @param  Collection<int, Model>  $rows
      * @param  list<string>  $fields
      */
-    private static function presentNamed(Collection $rows, Request $request, string $entityType, array $fields, bool $forPublic): void
+    private function presentNamed(Collection $rows, Request $request, string $entityType, array $fields, bool $forPublic): void
     {
-        $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesToEagerLoadForReference();
+        $locales = $this->presenter->localesToEagerLoadForReference();
         $eloquent = \Illuminate\Database\Eloquent\Collection::make($rows->all());
         if ($locales !== [] && $eloquent->isNotEmpty()) {
             $eloquent->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
         }
-        $adminExact = self::adminExactReference($request);
-        $eloquent->each(fn (Model $row) => $presenter->attachNamed($row, $entityType, $fields, $adminExact, $forPublic));
+        $adminExact = $this->adminExactReference($request);
+        $eloquent->each(fn (Model $row) => $this->presenter->attachNamed($row, $entityType, $fields, $adminExact, $forPublic));
         $rows->splice(0, $rows->count(), $eloquent->all());
     }
 
-    public static function presentCourseNestedRelations(
+    public function presentCourseNestedRelations(
         Course $course,
         Request $request,
         bool $adminExact,
         bool $forPublic,
     ): void {
-        $presenter = app(EntityTranslationPresenter::class);
-        $refLocales = $presenter->localesToEagerLoadForReference();
+        $refLocales = $this->presenter->localesToEagerLoadForReference();
 
         if ($course->relationLoaded('educationalStage') && $course->educationalStage) {
             $stage = $course->educationalStage;
             if ($refLocales !== []) {
                 $stage->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
             }
-            $presenter->attachEducationalStage($stage, $adminExact, $forPublic);
+            $this->presenter->attachEducationalStage($stage, $adminExact, $forPublic);
         }
 
         if ($course->relationLoaded('level') && $course->level) {
@@ -330,7 +319,7 @@ class TranslationApiHelper
             if ($refLocales !== []) {
                 $level->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
             }
-            $presenter->attachLevel($level, $adminExact, $forPublic);
+            $this->presenter->attachLevel($level, $adminExact, $forPublic);
         }
 
         if ($course->relationLoaded('educationalPaths')) {
@@ -338,7 +327,7 @@ class TranslationApiHelper
                 if ($refLocales !== []) {
                     $path->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
                 }
-                $presenter->attachEducationalPath($path, $adminExact, $forPublic);
+                $this->presenter->attachEducationalPath($path, $adminExact, $forPublic);
             }
         }
 
@@ -346,23 +335,23 @@ class TranslationApiHelper
             if ($refLocales !== []) {
                 $course->subject->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
             }
-            $presenter->attachNamed($course->subject, \App\Support\TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $adminExact, $forPublic);
+            $this->presenter->attachNamed($course->subject, \App\Support\TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $adminExact, $forPublic);
         }
 
         if ($course->relationLoaded('schoolType') && $course->schoolType) {
             if ($refLocales !== []) {
                 $course->schoolType->load(['translations' => fn ($q) => $q->whereIn('locale', $refLocales)]);
             }
-            $presenter->attachNamed($course->schoolType, \App\Support\TranslationCompleteness::ENTITY_SCHOOL_TYPE, ['name', 'description'], $adminExact, $forPublic);
+            $this->presenter->attachNamed($course->schoolType, \App\Support\TranslationCompleteness::ENTITY_SCHOOL_TYPE, ['name', 'description'], $adminExact, $forPublic);
         }
 
         if ($course->relationLoaded('quizzes')) {
-            $locales = $presenter->localesForLearning($course->language_code);
+            $locales = $this->presenter->localesForLearning($course->language_code);
             if ($locales !== []) {
                 $course->quizzes->load(['translations' => fn ($q) => $q->whereIn('locale', $locales)]);
             }
             $course->setRelation('quizzes', $course->quizzes->map(
-                fn (Quiz $quiz) => $presenter->attachQuizTranslation($quiz, $course->language_code, $adminExact, $forPublic)
+                fn (Quiz $quiz) => $this->presenter->attachQuizTranslation($quiz, $course->language_code, $adminExact, $forPublic)
             ));
         }
     }
@@ -373,25 +362,25 @@ class TranslationApiHelper
      *
      * @param  LengthAwarePaginator<int, Model>|Collection<int, Model>|iterable<int, Model>|Model  $roots
      */
-    public static function presentNestedLoaded(mixed $roots, Request $request, bool $forPublic = true): void
+    public function presentNestedLoaded(mixed $roots, Request $request, bool $forPublic = true): void
     {
-        $items = self::modelsFrom($roots);
+        $items = $this->modelsFrom($roots);
         $nested = [];
         $seen = [];
         $languages = [];
 
         foreach ($items as $root) {
-            self::collectNested($root, $nested, $seen, $languages, true, $root instanceof Course ? $root->language_code : null);
+            $this->collectNested($root, $nested, $seen, $languages, true, $root instanceof Course ? $root->language_code : null);
         }
 
-        self::presentCollected(array_values($nested), $languages, $request, $forPublic);
+        $this->presentCollected(array_values($nested), $languages, $request, $forPublic);
     }
 
     /**
      * @param  LengthAwarePaginator<int, Model>|Collection<int, Model>|iterable<int, Model>|Model  $roots
      * @return list<Model>
      */
-    private static function modelsFrom(mixed $roots): array
+    private function modelsFrom(mixed $roots): array
     {
         if ($roots instanceof Model) {
             return [$roots];
@@ -411,7 +400,7 @@ class TranslationApiHelper
      * @param  array<int, true>  $seen
      * @param  array<int, string|null>  $languages
      */
-    private static function collectNested(Model $model, array &$nested, array &$seen, array &$languages, bool $isRoot, ?string $courseLanguage): void
+    private function collectNested(Model $model, array &$nested, array &$seen, array &$languages, bool $isRoot, ?string $courseLanguage): void
     {
         $language = $courseLanguage;
         if ($model instanceof Course && is_string($model->language_code) && $model->language_code !== '') {
@@ -426,7 +415,7 @@ class TranslationApiHelper
                 return;
             }
             $seen[$objectKey] = true;
-            if (self::isTranslatable($model)) {
+            if ($this->isTranslatable($model)) {
                 $nested[$objectKey] = $model;
                 $languages[$objectKey] = $language;
             }
@@ -434,18 +423,18 @@ class TranslationApiHelper
 
         foreach ($model->getRelations() as $relation) {
             if ($relation instanceof Model) {
-                self::collectNested($relation, $nested, $seen, $languages, false, $language);
+                $this->collectNested($relation, $nested, $seen, $languages, false, $language);
             } elseif ($relation instanceof Collection) {
                 foreach ($relation as $child) {
                     if ($child instanceof Model) {
-                        self::collectNested($child, $nested, $seen, $languages, false, $language);
+                        $this->collectNested($child, $nested, $seen, $languages, false, $language);
                     }
                 }
             }
         }
     }
 
-    private static function isTranslatable(Model $model): bool
+    private function isTranslatable(Model $model): bool
     {
         return $model instanceof Course
             || $model instanceof Lesson
@@ -467,15 +456,14 @@ class TranslationApiHelper
      * @param  list<Model>  $models
      * @param  array<int, string|null>  $languages
      */
-    private static function presentCollected(array $models, array $languages, Request $request, bool $forPublic): void
+    private function presentCollected(array $models, array $languages, Request $request, bool $forPublic): void
     {
         if ($models === []) {
             return;
         }
 
-        $presenter = app(EntityTranslationPresenter::class);
-        $refLocales = $presenter->localesToEagerLoadForReference();
-        $adminTaxonomy = self::adminExactReference($request);
+        $refLocales = $this->presenter->localesToEagerLoadForReference();
+        $adminTaxonomy = $this->adminExactReference($request);
         $groups = [];
         foreach ($models as $model) {
             $groups[$model::class][] = $model;
@@ -484,10 +472,10 @@ class TranslationApiHelper
         foreach ($groups as $class => $rows) {
             $eloquent = \Illuminate\Database\Eloquent\Collection::make($rows);
             if ($class === Course::class) {
-                self::eagerLoadCourseTranslations($eloquent);
+                $this->eagerLoadCourseTranslations($eloquent);
                 foreach ($eloquent as $course) {
-                    $adminExact = self::canManageCourse($request, $course);
-                    $presenter->attachCourseTranslation($course, $adminExact, $forPublic && ! $adminExact);
+                    $adminExact = $this->canManageCourse($request, $course);
+                    $this->presenter->attachCourseTranslation($course, $adminExact, $forPublic && ! $adminExact);
                 }
                 continue;
             }
@@ -506,29 +494,29 @@ class TranslationApiHelper
             foreach ($eloquent as $row) {
                 $language = $languages[spl_object_id($row)] ?? null;
                 match (true) {
-                    $row instanceof EducationalStage => $presenter->attachEducationalStage($row, $adminTaxonomy, $forPublic),
-                    $row instanceof EducationalPath => $presenter->attachEducationalPath($row, $adminTaxonomy, $forPublic),
-                    $row instanceof Level => $presenter->attachLevel($row, $adminTaxonomy, $forPublic),
-                    $row instanceof Subject => $presenter->attachNamed($row, TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $adminTaxonomy, $forPublic),
-                    $row instanceof SchoolType => $presenter->attachNamed($row, TranslationCompleteness::ENTITY_SCHOOL_TYPE, ['name', 'description'], $adminTaxonomy, $forPublic),
-                    $row instanceof Semester => $presenter->attachNamed($row, TranslationCompleteness::ENTITY_SEMESTER, ['name'], $adminTaxonomy, $forPublic),
-                    $row instanceof Currency => $presenter->attachNamed($row, TranslationCompleteness::ENTITY_CURRENCY, ['name', 'symbol'], $adminTaxonomy, $forPublic),
-                    $row instanceof Content => $presenter->attachContentTranslation($row, self::adminExactContent($request, $row), $forPublic),
-                    $row instanceof ContentTopic => $presenter->attachNamed($row, TranslationCompleteness::ENTITY_CONTENT_TOPIC, ['name'], $adminTaxonomy, $forPublic),
-                    $row instanceof Lesson => $presenter->attachLessonTranslation(
+                    $row instanceof EducationalStage => $this->presenter->attachEducationalStage($row, $adminTaxonomy, $forPublic),
+                    $row instanceof EducationalPath => $this->presenter->attachEducationalPath($row, $adminTaxonomy, $forPublic),
+                    $row instanceof Level => $this->presenter->attachLevel($row, $adminTaxonomy, $forPublic),
+                    $row instanceof Subject => $this->presenter->attachNamed($row, TranslationCompleteness::ENTITY_SUBJECT, ['name', 'description'], $adminTaxonomy, $forPublic),
+                    $row instanceof SchoolType => $this->presenter->attachNamed($row, TranslationCompleteness::ENTITY_SCHOOL_TYPE, ['name', 'description'], $adminTaxonomy, $forPublic),
+                    $row instanceof Semester => $this->presenter->attachNamed($row, TranslationCompleteness::ENTITY_SEMESTER, ['name'], $adminTaxonomy, $forPublic),
+                    $row instanceof Currency => $this->presenter->attachNamed($row, TranslationCompleteness::ENTITY_CURRENCY, ['name', 'symbol'], $adminTaxonomy, $forPublic),
+                    $row instanceof Content => $this->presenter->attachContentTranslation($row, $this->adminExactContent($request, $row), $forPublic),
+                    $row instanceof ContentTopic => $this->presenter->attachNamed($row, TranslationCompleteness::ENTITY_CONTENT_TOPIC, ['name'], $adminTaxonomy, $forPublic),
+                    $row instanceof Lesson => $this->presenter->attachLessonTranslation(
                         $row,
                         $language,
-                        $row->relationLoaded('course') && $row->course ? self::canManageCourse($request, $row->course) : self::adminExactReference($request),
+                        $row->relationLoaded('course') && $row->course ? $this->canManageCourse($request, $row->course) : $this->adminExactReference($request),
                         $forPublic,
                     ),
-                    $row instanceof Quiz => $presenter->attachQuizTranslation(
+                    $row instanceof Quiz => $this->presenter->attachQuizTranslation(
                         $row,
                         $language,
-                        $row->relationLoaded('course') && $row->course ? self::canManageCourse($request, $row->course) : self::adminExactReference($request),
+                        $row->relationLoaded('course') && $row->course ? $this->canManageCourse($request, $row->course) : $this->adminExactReference($request),
                         $forPublic,
                     ),
-                    $row instanceof QuizQuestion => $presenter->attachQuizQuestionTranslation($row, $language, self::adminExactReference($request), $forPublic),
-                    $row instanceof QuizOption => $presenter->attachQuizOptionTranslation($row, $language, self::adminExactReference($request), $forPublic),
+                    $row instanceof QuizQuestion => $this->presenter->attachQuizQuestionTranslation($row, $language, $this->adminExactReference($request), $forPublic),
+                    $row instanceof QuizOption => $this->presenter->attachQuizOptionTranslation($row, $language, $this->adminExactReference($request), $forPublic),
                     default => null,
                 };
             }

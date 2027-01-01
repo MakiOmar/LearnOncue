@@ -8,12 +8,11 @@ use App\Models\Course;
 use App\Traits\ApiResponse;
 use App\Jobs\CancelUnpaidCoursePaymentsJob;
 use App\Models\Level;
-use App\Models\Payment;
-use App\Models\PaymentRequest;
 use App\Services\AcademicYearService;
 use App\Services\CourseDetailService;
 use App\Services\EnrollmentService;
 use App\Services\LessonAccessService;
+use App\Services\PaymentFulfilmentService;
 use App\Services\StudentCatalogService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
@@ -36,6 +35,8 @@ class CourseController extends Controller
         private TranslationWriteService $translations,
         private CourseDetailService $details,
         private EnrollmentService $enrollments,
+        private PaymentFulfilmentService $payments,
+        private TranslationApiHelper $translationApi,
     ) {
     }
 
@@ -147,11 +148,11 @@ class CourseController extends Controller
 
         $courses = $query->paginate(Pagination::perPage($request));
 
-        TranslationApiHelper::eagerLoadCourseTranslations($courses);
+        $this->translationApi->eagerLoadCourseTranslations($courses);
         $courses->setCollection(
-            TranslationApiHelper::presentCourses($courses->getCollection(), $request, $forPublic)
+            $this->translationApi->presentCourses($courses->getCollection(), $request, $forPublic)
         );
-        TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
+        $this->translationApi->presentNestedLoaded($courses, $request, $forPublic);
 
         if ($request->boolean('enrolled') && $user) {
             $this->details->attachEnrollmentProgress($courses->getCollection(), $user);
@@ -170,12 +171,7 @@ class CourseController extends Controller
             });
         }
 
-        $response = $this->successResponse(CourseResource::payload($courses), api_message('courses_retrieved_successfully'));
-        if (RoleHelper::isStudent($user)) {
-            $response->headers->set('Cache-Control', 'private, no-store');
-        }
-
-        return $response;
+        return $this->successResponse(CourseResource::payload($courses), api_message('courses_retrieved_successfully'));
     }
 
     /**
@@ -357,9 +353,9 @@ class CourseController extends Controller
         }
 
         $relatedCourses = $query->limit($limit)->get();
-        TranslationApiHelper::eagerLoadCourseTranslations($relatedCourses);
-        $relatedCourses = TranslationApiHelper::presentCourses($relatedCourses, $request, true);
-        TranslationApiHelper::presentNestedLoaded($relatedCourses, $request, true);
+        $this->translationApi->eagerLoadCourseTranslations($relatedCourses);
+        $relatedCourses = $this->translationApi->presentCourses($relatedCourses, $request, true);
+        $this->translationApi->presentNestedLoaded($relatedCourses, $request, true);
 
         return $this->successResponse(CourseResource::payload($relatedCourses), api_message('related_courses_retrieved_successfully'));
     }
@@ -567,11 +563,11 @@ class CourseController extends Controller
         }
         $courses = $coursesQuery->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request));
         $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && (int) $user->id === (int) $instructorId);
-        TranslationApiHelper::eagerLoadCourseTranslations($courses);
+        $this->translationApi->eagerLoadCourseTranslations($courses);
         $courses->setCollection(
-            TranslationApiHelper::presentCourses($courses->getCollection(), $request, $forPublic)
+            $this->translationApi->presentCourses($courses->getCollection(), $request, $forPublic)
         );
-        TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
+        $this->translationApi->presentNestedLoaded($courses, $request, $forPublic);
 
         return $this->successResponse(CourseResource::payload($courses), api_message('instructor_courses_retrieved_successfully'));
     }
@@ -596,9 +592,9 @@ class CourseController extends Controller
         $this->catalog->applyStudentScope($query, $request->user('sanctum'));
         $courses = $query->get();
 
-        TranslationApiHelper::eagerLoadCourseTranslations($courses);
-        $courses = TranslationApiHelper::presentCourses($courses, $request, true);
-        TranslationApiHelper::presentNestedLoaded($courses, $request, true);
+        $this->translationApi->eagerLoadCourseTranslations($courses);
+        $courses = $this->translationApi->presentCourses($courses, $request, true);
+        $this->translationApi->presentNestedLoaded($courses, $request, true);
 
         $courses->transform(function ($course) {
             unset($course->description);
@@ -637,12 +633,7 @@ class CourseController extends Controller
 
     private function courseDetailResponse(Request $request, Course $course)
     {
-        $response = $this->successResponse(CourseResource::payload($course), api_message('course_retrieved_successfully'));
-        if (RoleHelper::isStudent($request->user('sanctum') ?? $request->user())) {
-            $response->headers->set('Cache-Control', 'private, no-store');
-        }
-
-        return $response;
+        return $this->successResponse(CourseResource::payload($course), api_message('course_retrieved_successfully'));
     }
 
     private function assertLevelMatchesStage(?int $levelId, ?int $stageId): ?\Illuminate\Http\JsonResponse
@@ -669,9 +660,7 @@ class CourseController extends Controller
             ->where('academic_year', $year)
             ->whereIn('status', ['active', 'completed'])
             ->exists();
-        $hasInvoices = Payment::query()->where('course_id', $course->id)->where('academic_year', $year)->where('status', 'pending')->exists()
-            || PaymentRequest::query()->where('course_id', $course->id)->where('academic_year', $year)->where('status', 'pending')->exists();
 
-        return $hasEnrollments || $hasInvoices;
+        return $hasEnrollments || $this->payments->courseHasOpenInvoice($course, $year);
     }
 }

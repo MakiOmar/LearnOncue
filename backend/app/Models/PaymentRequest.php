@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PaymentRequest extends Model
 {
+    public const OPEN_SLOT = 'open';
+
     protected $fillable = [
         'user_id',
         'course_id',
@@ -47,5 +49,15 @@ class PaymentRequest extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function isOpen(): bool
+    {
+        return $this->open_slot === self::OPEN_SLOT && $this->status === 'pending';
+    }
+
+    public function scopeOpen($query)
+    {
+        return $query->where('open_slot', self::OPEN_SLOT)->where('status', 'pending');
     }
 }

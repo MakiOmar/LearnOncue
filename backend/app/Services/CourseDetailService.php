@@ -6,7 +6,6 @@ use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\CoursePurchase;
 use App\Models\LessonProgress;
-use App\Models\PaymentRequest;
 use App\Support\LocaleListing;
 use App\Support\RoleHelper;
 use App\Support\TranslationApiHelper;
@@ -20,6 +19,8 @@ class CourseDetailService
         private EnrollmentService $enrollments,
         private EntityTranslationPresenter $presenter,
         private LessonAccessService $access,
+        private PaymentFulfilmentService $payments,
+        private TranslationApiHelper $translationApi,
     ) {
     }
 
@@ -45,7 +46,7 @@ class CourseDetailService
     public function missingLocale(Request $request, Course $course): bool
     {
         $user = $request->user('sanctum') ?? $request->user();
-        if (TranslationApiHelper::canManageCourse($request, $course)) {
+        if ($this->translationApi->canManageCourse($request, $course)) {
             return false;
         }
         if ($user && $this->enrollments->isEnrolledById((int) $user->id, $course)) {
@@ -57,7 +58,7 @@ class CourseDetailService
 
     public function present(Request $request, Course $course): void
     {
-        $manager = TranslationApiHelper::canManageCourse($request, $course);
+        $manager = $this->translationApi->canManageCourse($request, $course);
         $instructorColumns = $manager ? 'instructor:id,name,email,profile_image' : 'instructor:id,name,profile_image';
 
         $course->load([
@@ -102,7 +103,7 @@ class CourseDetailService
             );
         }
 
-        $adminExact = TranslationApiHelper::canManageCourse($request, $course);
+        $adminExact = $this->translationApi->canManageCourse($request, $course);
         $forPublic = ! $adminExact;
         $locales = $this->presenter->localesToEagerLoadForLearning(collect([$course]));
         if ($locales !== []) {
@@ -121,7 +122,7 @@ class CourseDetailService
             }));
         }
 
-        TranslationApiHelper::presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
+        $this->translationApi->presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
 
         $viewer = $request->user('sanctum') ?? $request->user();
         $fullAccess = $this->access->hasFullAccess($viewer, $course);
@@ -142,13 +143,7 @@ class CourseDetailService
 
         $pending = null;
         if ($viewer && RoleHelper::isStudent($viewer) && ! $fullAccess) {
-            $pending = PaymentRequest::query()
-                ->where('user_id', $viewer->id)
-                ->where('course_id', $course->id)
-                ->when($year, fn ($query) => $query->where('academic_year', $year))
-                ->where('status', 'pending')
-                ->latest('id')
-                ->first(['id', 'status', 'payment_method', 'amount', 'created_at']);
+            $pending = $this->payments->pendingPaymentRequestFor($viewer, $course, $year);
         }
         $course->setAttribute('pending_payment_request', $pending);
 

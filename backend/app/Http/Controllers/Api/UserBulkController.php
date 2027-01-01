@@ -134,7 +134,7 @@ class UserBulkController extends Controller
         $validated = $request->validated();
 
         return $this->successResponse(
-            $importer->import($request->file('file'), (bool) ($validated['update_existing'] ?? false)), api_message('import_completed_successfully')
+            $importer->import($request->file('file'), (bool) ($validated['update_existing'] ?? false), $request->user()), api_message('import_completed_successfully')
         );
     }
 

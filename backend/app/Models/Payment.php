@@ -59,6 +59,11 @@ class Payment extends Model
         return $this->open_slot === self::OPEN_SLOT && $this->status === 'pending';
     }
 
+    public function scopeOpen($query)
+    {
+        return $query->where('open_slot', self::OPEN_SLOT)->where('status', 'pending');
+    }
+
     public function markTerminal(string $status): void
     {
         $this->update([

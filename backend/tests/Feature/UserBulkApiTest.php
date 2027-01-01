@@ -77,4 +77,22 @@ class UserBulkApiTest extends TestCase
 
         $this->assertNull(User::where('email', 'blocked@example.test')->first());
     }
+
+    public function test_importer_refuses_to_change_the_supplied_actor_account(): void
+    {
+        $admin = $this->makeUser('admin', ['email' => 'actor-admin@example.test', 'role' => 'admin']);
+        $file = UploadedFile::fake()->createWithContent(
+            'users.csv',
+            "\xEF\xBB\xBFname,email,role,password,is_active,email_verified\nActor,actor-admin@example.test,student,password123,1,1\n"
+        );
+
+        $result = app(\App\Services\UserCsvImporter::class)->import($file, true, $admin);
+
+        $this->assertSame(1, $result['failed_count']);
+        $this->assertSame('admin', $admin->fresh()->role);
+        $this->assertStringContainsString(
+            (string) \App\Http\Middleware\SetValidationLocale::message('cannot_change_own_account'),
+            (string) $result['errors'][0]['message']
+        );
+    }
 }

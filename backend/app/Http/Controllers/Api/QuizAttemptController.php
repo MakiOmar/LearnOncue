@@ -7,6 +7,9 @@ use App\Http\Middleware\SetValidationLocale;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
+use App\Services\EssayQueueService;
+use App\Services\LessonAccessService;
+use App\Services\QuizAttemptStartService;
 use App\Services\QuizGradingService;
 use App\Support\Pagination;
 use App\Traits\ApiResponse;
@@ -18,8 +21,12 @@ class QuizAttemptController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private QuizGradingService $gradingService)
-    {
+    public function __construct(
+        private QuizGradingService $gradingService,
+        private QuizAttemptStartService $starts,
+        private LessonAccessService $access,
+        private EssayQueueService $essays,
+    ) {
     }
 
     /**
@@ -27,61 +34,13 @@ class QuizAttemptController extends Controller
      */
     public function start(Request $request, Quiz $quiz)
     {
-        if (! $quiz->isPublished()) {
-            return $this->errorResponse(api_message('quiz_not_found'), 404);
-        }
-
-        $userId = $request->user()->id;
-
-        if ($quiz->status !== 'published') {
-            return $this->errorResponse(api_message('quiz_is_not_published'), 403);
-        }
-
-        if (! $quiz->is_available) {
-            return $this->errorResponse(api_message('quiz_is_not_available'), 403);
-        }
-
-        if (! $this->gradingService->userCanAccessQuiz($quiz, $userId)) {
-            return $this->errorResponse(api_message('access_denied_to_this_quiz'), 403);
-        }
-
         try {
-            return DB::transaction(function () use ($quiz, $userId) {
-                $existing = QuizAttempt::query()
-                    ->where('quiz_id', $quiz->id)
-                    ->where('user_id', $userId)
-                    ->where('status', 'in_progress')
-                    ->lockForUpdate()
-                    ->first();
+            $result = $this->starts->start($quiz, $request->user());
+            if (! isset($result['attempt'])) {
+                return $this->errorResponse($result['message'], $result['status']);
+            }
 
-                if ($existing) {
-                    $timedOut = $quiz->time_limit_minutes
-                        && $existing->started_at
-                        && $existing->started_at->diffInMinutes(now()) > $quiz->time_limit_minutes;
-                    if (! $timedOut) {
-                        return $this->successResponse($existing, api_message('resuming_existing_quiz_attempt'));
-                    }
-                    $existing->timeout();
-                }
-
-                if (! $quiz->canAttempt($userId)) {
-                    return $this->errorResponse(api_message('user_cannot_attempt_this_quiz'), 403);
-                }
-
-                $attemptNumber = ($quiz->attempts()->where('user_id', $userId)->max('attempt_number') ?? 0) + 1;
-
-                $attempt = QuizAttempt::create([
-                    'user_id' => $userId,
-                    'quiz_id' => $quiz->id,
-                    'attempt_number' => $attemptNumber,
-                    'status' => 'in_progress',
-                    'started_at' => now(),
-                ]);
-
-                $attempt->start();
-
-                return $this->successResponse($attempt, api_message('quiz_attempt_started_successfully'), 201);
-            });
+            return $this->successResponse($result['attempt'], $result['message'], $result['status']);
         } catch (\Exception $e) {
             report($e);
 
@@ -279,7 +238,7 @@ class QuizAttemptController extends Controller
      */
     public function gradeQueue(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+        if (! $this->access->canManageQuiz($request->user(), $quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -305,7 +264,7 @@ class QuizAttemptController extends Controller
             'quiz_id' => 'nullable|integer',
         ]);
 
-        $query = $this->gradingService->essayAttempts($request->user())->with([
+        $query = $this->essays->essayAttempts($request->user())->with([
             'user:id,name,email',
             'quiz:id,title,course_id,lesson_id',
             'quiz.course:id,title',
@@ -315,7 +274,7 @@ class QuizAttemptController extends Controller
         ]);
 
         if (! empty($filters['status'])) {
-            $this->gradingService->whereNeedsReview($query, $filters['status'] === 'ungraded');
+            $this->essays->whereNeedsReview($query, $filters['status'] === 'ungraded');
         }
         if (! empty($filters['quiz_id'])) {
             $query->where('quiz_id', $filters['quiz_id']);
@@ -347,7 +306,7 @@ class QuizAttemptController extends Controller
             return $this->errorResponse(api_message('question_does_not_belong_to_this_attempt'), 422);
         }
 
-        if (! $this->gradingService->userCanManageQuiz($attempt->quiz, (int) $request->user()->id)) {
+        if (! $this->access->canManageQuiz($request->user(), $attempt->quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_grade_quizzes_on_your_own_courses'), 403);
         }
 
@@ -413,7 +372,7 @@ class QuizAttemptController extends Controller
      */
     public function exportAttempts(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+        if (! $this->access->canManageQuiz($request->user(), $quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 

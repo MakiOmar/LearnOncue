@@ -8,7 +8,6 @@ use App\Models\Course;
 use App\Models\Quiz;
 use App\Services\AcademicYearService;
 use App\Services\LessonAccessService;
-use App\Services\QuizGradingService;
 use App\Support\NestedTranslations;
 use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
@@ -23,10 +22,10 @@ class QuizController extends Controller
     use ApiResponse;
 
     public function __construct(
-        private QuizGradingService $gradingService,
         private LessonAccessService $access,
         private AcademicYearService $years,
         private TranslationWriteService $translations,
+        private TranslationApiHelper $translationApi,
     ) {
     }
 
@@ -92,8 +91,8 @@ class QuizController extends Controller
 
         $quizzes = $query->paginate(Pagination::perPage($request));
         $forPublic = ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user);
-        TranslationApiHelper::presentQuizzes($quizzes, $request, $forPublic);
-        TranslationApiHelper::presentNestedLoaded($quizzes, $request, $forPublic);
+        $this->translationApi->presentQuizzes($quizzes, $request, $forPublic);
+        $this->translationApi->presentNestedLoaded($quizzes, $request, $forPublic);
 
         return $this->successResponse(QuizResource::payload($quizzes), api_message('quizzes_retrieved_successfully'));
     }
@@ -118,7 +117,7 @@ class QuizController extends Controller
         $courseModel = ! empty($validated['course_id'])
             ? Course::find($validated['course_id'])
             : \App\Models\Lesson::find($validated['lesson_id'])?->course;
-        if (! $this->gradingService->userCanManageQuiz(new Quiz(['course_id' => $courseModel?->id, 'lesson_id' => $validated['lesson_id'] ?? null]), (int) $request->user()->id)
+        if (! $this->access->canManageQuiz($request->user(), new Quiz(['course_id' => $courseModel?->id, 'lesson_id' => $validated['lesson_id'] ?? null]))
             && ! $this->access->canManageCourse($request->user(), $courseModel)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
@@ -150,9 +149,9 @@ class QuizController extends Controller
     public function show(Request $request, Quiz $quiz)
     {
         $user = $request->user('sanctum') ?? auth()->user();
-        $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
+        $isManager = $user && $this->access->canManageQuiz($user, $quiz);
 
-        if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
+        if (! $isManager && ! $this->access->canReadQuiz($user, $quiz)) {
             return $this->errorResponse(api_message('user_does_not_have_access_to_this_quiz'), 403);
         }
 
@@ -165,7 +164,7 @@ class QuizController extends Controller
             },
         ]);
 
-        $quiz = TranslationApiHelper::presentQuizModel($quiz, $request, $isManager, ! $isManager);
+        $quiz = $this->translationApi->presentQuizModel($quiz, $request, $isManager, ! $isManager);
 
         if (! $isManager) {
             $quizData = $quiz->toArray();
@@ -192,7 +191,7 @@ class QuizController extends Controller
     {
         $validated = $request->validated();
 
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+        if (! $this->access->canManageQuiz($request->user(), $quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -250,7 +249,7 @@ class QuizController extends Controller
      */
     public function stats(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+        if (! $this->access->canManageQuiz($request->user(), $quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -277,9 +276,9 @@ class QuizController extends Controller
     {
         $user = $request->user('sanctum') ?? $request->user();
         $course = Course::findOrFail($courseId);
-        $manager = $user && $this->gradingService->userCanManageQuiz(
+        $manager = $user && $this->access->canManageQuiz(
+            $user,
             Quiz::make(['course_id' => $course->id]),
-            (int) $user->id
         );
         if (! $manager) {
             $manager = $this->access->canManageCourse($user, $course);
@@ -294,8 +293,8 @@ class QuizController extends Controller
             $query->published();
         }
         $quizzes = $query->get();
-        TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
-        TranslationApiHelper::presentNestedLoaded($quizzes, $request, $user === null);
+        $this->translationApi->presentQuizzes($quizzes, $request, $user === null);
+        $this->translationApi->presentNestedLoaded($quizzes, $request, $user === null);
 
         return $this->successResponse(QuizResource::payload($quizzes), api_message('course_quizzes_retrieved_successfully'));
     }
@@ -315,8 +314,8 @@ class QuizController extends Controller
             $query->published();
         }
         $quizzes = $query->get();
-        TranslationApiHelper::presentQuizzes($quizzes, $request, $user === null);
-        TranslationApiHelper::presentNestedLoaded($quizzes, $request, $user === null);
+        $this->translationApi->presentQuizzes($quizzes, $request, $user === null);
+        $this->translationApi->presentNestedLoaded($quizzes, $request, $user === null);
 
         return $this->successResponse(QuizResource::payload($quizzes), api_message('lesson_quizzes_retrieved_successfully'));
     }

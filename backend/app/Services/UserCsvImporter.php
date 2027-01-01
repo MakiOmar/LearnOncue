@@ -18,7 +18,7 @@ class UserCsvImporter
 
     private const COLUMNS = ['name', 'email', 'phone', 'role', 'password', 'is_active', 'email_verified'];
 
-    public function import(UploadedFile $file, bool $updateExisting): array
+    public function import(UploadedFile $file, bool $updateExisting, User $actor): array
     {
         [$headers, $rows] = $this->read($file);
 
@@ -30,7 +30,7 @@ class UserCsvImporter
         $errors = [];
         $seen = [];
 
-        DB::transaction(function () use ($rows, $existing, $updateExisting, &$imported, &$updated, &$errors, &$seen) {
+        DB::transaction(function () use ($rows, $existing, $updateExisting, $actor, &$imported, &$updated, &$errors, &$seen) {
             foreach ($rows as ['line' => $line, 'data' => $data]) {
                 $fail = function (string $field, string $message) use (&$errors, $line, $data) {
                     $errors[] = ['row' => $line, 'field' => $field, 'message' => $message, 'data' => array_diff_key($data, ['password' => true])];
@@ -81,7 +81,7 @@ class UserCsvImporter
                     $attributes['is_active'] = filter_var($data['is_active'], FILTER_VALIDATE_BOOLEAN);
                 }
 
-                if ($user && $user->is(auth()->user()) && (($attributes['is_active'] ?? true) === false || ($attributes['role'] ?? $user->role) !== $user->role)) {
+                if ($user && $user->is($actor) && (($attributes['is_active'] ?? true) === false || ($attributes['role'] ?? $user->role) !== $user->role)) {
                     $fail('email', SetValidationLocale::message('cannot_change_own_account'));
 
                     continue;

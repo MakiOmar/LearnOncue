@@ -8,6 +8,7 @@ use App\Models\MenuItem;
 use App\Models\MenuItemTranslation;
 use Database\Seeders\HomepageChromeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\LmsWorld;
 use Tests\TestCase;
@@ -126,5 +127,54 @@ class SiteChromeTest extends TestCase
         $flagged = collect($detail)->firstWhere('target_ref', (string) $ghostCourseId);
         $this->assertIsArray($flagged);
         $this->assertTrue($flagged['target_missing']);
+    }
+
+    public function test_chrome_menu_query_count_does_not_grow_with_item_count(): void
+    {
+        $menu = Menu::where('key', 'primary')->firstOrFail();
+        $teacher = $this->makeUser('teacher');
+        $this->addCourseMenuItem($menu, $this->makeCourse($teacher, ['slug' => 'menu-course-1']), 40);
+
+        $one = $this->chromeQueryCount();
+
+        for ($i = 2; $i <= 6; $i++) {
+            $this->addCourseMenuItem($menu, $this->makeCourse($teacher, ['slug' => 'menu-course-'.$i]), 40 + $i);
+        }
+
+        $this->assertSame($one, $this->chromeQueryCount());
+    }
+
+    private function addCourseMenuItem(Menu $menu, Course $course, int $sortOrder): void
+    {
+        $item = MenuItem::create([
+            'menu_id' => $menu->id,
+            'sort_order' => $sortOrder,
+            'is_visible' => true,
+            'target_type' => 'course',
+            'target_ref' => (string) $course->id,
+        ]);
+        MenuItemTranslation::create([
+            'menu_item_id' => $item->id,
+            'locale' => 'ar',
+            'label' => $course->title,
+        ]);
+        MenuItemTranslation::create([
+            'menu_item_id' => $item->id,
+            'locale' => 'en',
+            'label' => $course->title,
+        ]);
+    }
+
+    private function chromeQueryCount(): int
+    {
+        $this->withHeader('X-Content-Locale', 'en')->getJson('/api/public/chrome?locale=en')->assertOk();
+        $this->app->forgetScopedInstances();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->withHeader('X-Content-Locale', 'en')->getJson('/api/public/chrome?locale=en')->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
     }
 }

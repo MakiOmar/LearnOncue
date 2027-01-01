@@ -24,6 +24,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
         // Remove 'admin' from the enum
         DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('student', 'teacher', 'parent', 'school_admin', 'school_teacher', 'school_student', 'platform_admin', 'content_moderator', 'support_staff') DEFAULT 'student'");
     }

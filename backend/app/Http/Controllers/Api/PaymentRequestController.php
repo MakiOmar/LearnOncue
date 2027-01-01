@@ -12,6 +12,7 @@ use App\Services\LessonAccessService;
 use App\Services\PaymentFulfilmentService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class PaymentRequestController extends Controller
         private LessonAccessService $access,
         private CheckoutService $checkout,
         private PaymentFulfilmentService $fulfilment,
+        private TranslationApiHelper $translationApi,
     ) {
     }
 
@@ -78,7 +80,7 @@ class PaymentRequestController extends Controller
 
         $default = Currency::defaultCode();
         $page->getCollection()->each(fn (PaymentRequest $item) => $item->setAttribute('currency_code', $item->course?->currency?->code ?? $default));
-        \App\Support\TranslationApiHelper::presentNestedLoaded($page, $request, false);
+        $this->translationApi->presentNestedLoaded($page, $request, false);
 
         return $this->successResponse($page, api_message('payment_requests_retrieved_successfully'));
     }
@@ -107,7 +109,7 @@ class PaymentRequestController extends Controller
         }
 
         $paymentRequest->load(['user:id,name,email', 'course:id,title,slug,instructor_id']);
-        \App\Support\TranslationApiHelper::presentNestedLoaded($paymentRequest, $request, false);
+        $this->translationApi->presentNestedLoaded($paymentRequest, $request, false);
 
         return $this->successResponse($paymentRequest);
     }

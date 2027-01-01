@@ -27,9 +27,11 @@ class MenuResolver
             ->sortBy('sort_order')
             ->values();
 
+        $lookups = $this->preloadTargets($this->visibleItems($roots));
+
         $items = [];
         foreach ($roots as $item) {
-            $resolved = $this->resolveItem($item, $locale, false);
+            $resolved = $this->resolveItem($item, $locale, false, $lookups);
             if ($resolved === null) {
                 continue;
             }
@@ -37,7 +39,7 @@ class MenuResolver
                 ->where('is_visible', true)
                 ->sortBy('sort_order')
                 ->values()
-                ->map(fn (MenuItem $child) => $this->resolveItem($child, $locale, true))
+                ->map(fn (MenuItem $child) => $this->resolveItem($child, $locale, true, $lookups))
                 ->filter()
                 ->values()
                 ->all();
@@ -51,14 +53,15 @@ class MenuResolver
     }
 
     /**
+     * @param  array{courses: Collection<int, Course>, stages: Collection<int, EducationalStage>}  $lookups
      * @return array<string, mixed>|null
      */
-    private function resolveItem(MenuItem $item, string $locale, bool $isChild): ?array
+    private function resolveItem(MenuItem $item, string $locale, bool $isChild, array $lookups): ?array
     {
         $label = trim((string) $item->translations->firstWhere('locale', $locale)?->label);
 
         if ($item->target_type === 'stage') {
-            $stage = $this->resolveStage((int) $item->target_ref, $locale);
+            $stage = $this->resolveStage((int) $item->target_ref, $locale, $lookups['stages']);
             if ($stage === null) {
                 return null;
             }
@@ -81,7 +84,7 @@ class MenuResolver
 
         return match ($item->target_type) {
             'page' => $this->resolvePageItem($item, $label),
-            'course' => $this->resolveCourseItem($item, $label, $locale),
+            'course' => $this->resolveCourseItem($item, $label, $locale, $lookups['courses']),
             'custom' => $this->resolveCustomItem($item, $label),
             default => null,
         };
@@ -104,16 +107,12 @@ class MenuResolver
     }
 
     /**
+     * @param  Collection<int, Course>  $courses
      * @return array<string, mixed>|null
      */
-    private function resolveCourseItem(MenuItem $item, string $label, string $locale): ?array
+    private function resolveCourseItem(MenuItem $item, string $label, string $locale, Collection $courses): ?array
     {
-        $course = Course::query()
-            ->with('translations')
-            ->where('id', $item->target_ref)
-            ->where('status', 'published')
-            ->first();
-
+        $course = $courses->get((int) $item->target_ref);
         if (! $course) {
             return null;
         }
@@ -152,18 +151,16 @@ class MenuResolver
     }
 
     /**
+     * @param  Collection<int, EducationalStage>  $stages
      * @return array{id: int, name: string}|null
      */
-    private function resolveStage(int $stageId, string $locale): ?array
+    private function resolveStage(int $stageId, string $locale, Collection $stages): ?array
     {
         if ($stageId <= 0) {
             return null;
         }
 
-        $query = EducationalStage::query()->whereKey($stageId)->where('is_active', true);
-        LocaleListing::constrainReference($query);
-
-        $stage = $query->with('translations')->first();
+        $stage = $stages->get($stageId);
         if (! $stage) {
             return null;
         }
@@ -185,10 +182,73 @@ class MenuResolver
      */
     public function resolveFlat(Collection $items, string $locale): array
     {
+        $lookups = $this->preloadTargets($items);
+
         return $items
-            ->map(fn (MenuItem $item) => $this->resolveItem($item, $locale, false))
+            ->map(fn (MenuItem $item) => $this->resolveItem($item, $locale, false, $lookups))
             ->filter()
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  Collection<int, MenuItem>  $roots
+     * @return Collection<int, MenuItem>
+     */
+    private function visibleItems(Collection $roots): Collection
+    {
+        $items = collect();
+        foreach ($roots as $item) {
+            $items->push($item);
+            foreach ($item->children->where('is_visible', true) as $child) {
+                $items->push($child);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param  Collection<int, MenuItem>  $items
+     * @return array{courses: Collection<int, Course>, stages: Collection<int, EducationalStage>}
+     */
+    private function preloadTargets(Collection $items): array
+    {
+        $courseIds = $items
+            ->where('target_type', 'course')
+            ->pluck('target_ref')
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->values();
+
+        $stageIds = $items
+            ->where('target_type', 'stage')
+            ->pluck('target_ref')
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->values();
+
+        $courses = $courseIds->isEmpty()
+            ? collect()
+            : Course::query()
+                ->with('translations')
+                ->whereIn('id', $courseIds)
+                ->where('status', 'published')
+                ->get()
+                ->keyBy('id');
+
+        $stages = collect();
+        if ($stageIds->isNotEmpty()) {
+            $query = EducationalStage::query()->whereIn('id', $stageIds)->where('is_active', true);
+            LocaleListing::constrainReference($query);
+            $stages = $query->with('translations')->get()->keyBy('id');
+        }
+
+        return [
+            'courses' => $courses,
+            'stages' => $stages,
+        ];
     }
 }

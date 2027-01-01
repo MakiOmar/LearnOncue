@@ -16,8 +16,10 @@ class ContentController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private TranslationWriteService $translations)
-    {
+    public function __construct(
+        private TranslationWriteService $translations,
+        private TranslationApiHelper $translationApi,
+    ) {
     }
 
     /**
@@ -57,8 +59,8 @@ class ContentController extends Controller
 
         $content = $query->paginate(Pagination::perPage($request));
         $forPublic = ! \App\Support\RoleHelper::isAdmin($user) && ! \App\Support\RoleHelper::isTeacher($user);
-        TranslationApiHelper::presentContent($content, $request, $forPublic);
-        TranslationApiHelper::presentNestedLoaded($content, $request, $forPublic);
+        $this->translationApi->presentContent($content, $request, $forPublic);
+        $this->translationApi->presentNestedLoaded($content, $request, $forPublic);
 
         return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
@@ -103,9 +105,9 @@ class ContentController extends Controller
         }
 
         $content->load(['subject', 'educationalStage', 'teacher']);
-        $adminExact = TranslationApiHelper::adminExactContent($request, $content);
-        TranslationApiHelper::presentContent(collect([$content]), $request, ! $adminExact);
-        TranslationApiHelper::presentNestedLoaded($content, $request, ! $adminExact);
+        $adminExact = $this->translationApi->adminExactContent($request, $content);
+        $this->translationApi->presentContent(collect([$content]), $request, ! $adminExact);
+        $this->translationApi->presentNestedLoaded($content, $request, ! $adminExact);
 
         return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
@@ -168,8 +170,8 @@ class ContentController extends Controller
             ->orderBy('created_at', 'desc');
         \App\Support\LocaleListing::constrainContent($contentQuery);
         $content = $contentQuery->paginate(Pagination::perPage($request));
-        TranslationApiHelper::presentContent($content, $request, true);
-        TranslationApiHelper::presentNestedLoaded($content, $request, true);
+        $this->translationApi->presentContent($content, $request, true);
+        $this->translationApi->presentNestedLoaded($content, $request, true);
 
         return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
@@ -185,8 +187,8 @@ class ContentController extends Controller
             ->orderBy('created_at', 'desc');
         \App\Support\LocaleListing::constrainContent($contentQuery);
         $content = $contentQuery->paginate(Pagination::perPage($request));
-        TranslationApiHelper::presentContent($content, $request, true);
-        TranslationApiHelper::presentNestedLoaded($content, $request, true);
+        $this->translationApi->presentContent($content, $request, true);
+        $this->translationApi->presentNestedLoaded($content, $request, true);
 
         return $this->successResponse($content, api_message('content_retrieved_successfully'));
     }
@@ -209,8 +211,8 @@ class ContentController extends Controller
         \App\Support\LocaleListing::searchAnyTranslation($contentQuery, ['title', 'description'], (string) $query);
         $content = $contentQuery->paginate(Pagination::perPage($request));
 
-        TranslationApiHelper::presentContent($content, $request, true);
-        TranslationApiHelper::presentNestedLoaded($content, $request, true);
+        $this->translationApi->presentContent($content, $request, true);
+        $this->translationApi->presentNestedLoaded($content, $request, true);
 
         return $this->successResponse($content, api_message('search_results_retrieved_successfully'));
     }

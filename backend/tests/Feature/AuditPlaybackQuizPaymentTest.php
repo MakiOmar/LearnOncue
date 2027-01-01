@@ -53,6 +53,25 @@ class AuditPlaybackQuizPaymentTest extends TestCase
         $this->postJson('/api/quizzes/'.$quiz->id.'/start')->assertStatus(403);
     }
 
+    public function test_expired_in_progress_attempt_is_timed_out_and_can_be_restarted(): void
+    {
+        [$student, $quiz] = $this->enrolledQuiz(['max_attempts' => 2, 'time_limit_minutes' => 10]);
+
+        Sanctum::actingAs($student);
+        $first = $this->postJson('/api/quizzes/'.$quiz->id.'/start')->assertCreated();
+        $attemptId = $first->json('data.id');
+
+        QuizAttempt::query()->whereKey($attemptId)->update([
+            'started_at' => now()->subMinutes(11),
+        ]);
+
+        $restart = $this->postJson('/api/quizzes/'.$quiz->id.'/start')->assertCreated();
+        $this->assertNotSame($attemptId, $restart->json('data.id'));
+        $this->assertSame('in_progress', $restart->json('data.status'));
+        $this->assertSame('timeout', QuizAttempt::query()->whereKey($attemptId)->value('status'));
+        $this->assertSame(2, QuizAttempt::query()->where('quiz_id', $quiz->id)->where('user_id', $student->id)->count());
+    }
+
     public function test_student_cannot_play_or_stream_self_hosted_video_without_a_session(): void
     {
         Storage::fake('lesson_videos');

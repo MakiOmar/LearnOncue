@@ -9,6 +9,7 @@ use App\Models\Lesson;
 use App\Services\AcademicYearService;
 use App\Services\EnrollmentService;
 use App\Support\Pagination;
+use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ class PaymentController extends Controller
     public function __construct(
         private EnrollmentService $enrollments,
         private AcademicYearService $years,
+        private TranslationApiHelper $translationApi,
     ) {
     }
 
@@ -244,7 +246,7 @@ class PaymentController extends Controller
             ->with(['course:id,title,slug', 'lesson:id,title'])
             ->orderBy('purchased_at', 'desc')
             ->paginate(Pagination::perPage($request));
-        \App\Support\TranslationApiHelper::presentNestedLoaded($purchases, $request, false);
+        $this->translationApi->presentNestedLoaded($purchases, $request, false);
 
         $courseIds = $purchases->getCollection()->pluck('course_id')->filter()->unique();
         $year = $this->years->current();

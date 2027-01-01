@@ -128,8 +128,8 @@ class MultiVendorUnitTest extends TestCase
         $grade = app(QuizGradingService::class)->gradeAttempt($quiz->fresh(), [$question->id => $correct->id]);
         $this->assertSame(100.0, (float) $grade['percentage']);
         $this->assertTrue($grade['passed']);
-        $this->assertFalse(app(QuizGradingService::class)->userCanManageQuiz($quiz, $other->id));
-        $this->assertTrue(app(QuizGradingService::class)->userCanManageQuiz($quiz, $owner->id));
+        $this->assertFalse(app(LessonAccessService::class)->canManageQuiz($other, $quiz));
+        $this->assertTrue(app(LessonAccessService::class)->canManageQuiz($owner, $quiz));
     }
 
     public function test_arabic_slug_is_never_empty(): void
@@ -165,8 +165,7 @@ class MultiVendorUnitTest extends TestCase
         $file = UploadedFile::fake()->image('cover.jpg', 200, 200);
         $media = app(\App\Services\MediaService::class)->upload($file, [
             'title' => 'Cover',
-            'uploaded_by' => $teacher->id,
-        ]);
+        ], $teacher);
 
         $this->assertSame('image', $media->type);
         $this->assertGreaterThan(0, $media->file_size);

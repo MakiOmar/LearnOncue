@@ -4,16 +4,9 @@ namespace App\Services;
 
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
-use App\Models\QuizQuestion;
-use App\Models\User;
-use App\Support\RoleHelper;
 
 class QuizGradingService
 {
-    public function __construct(private LessonAccessService $access)
-    {
-    }
-
     /**
      * Calculate score and build per-question results for an attempt.
      */
@@ -97,82 +90,5 @@ class QuizGradingService
         ]);
 
         return $attempt->fresh();
-    }
-
-    /**
-     * Sanitize questions for student take view (hide correct answers).
-     */
-    public function sanitizeQuestionsForStudent($questions): array
-    {
-        return $questions->map(function (QuizQuestion $question) {
-            return [
-                'id' => $question->id,
-                'question' => $question->display_question,
-                'type' => $question->type,
-                'points' => $question->points,
-                'order_index' => $question->order_index,
-                'media' => $question->media,
-                'settings' => $question->settings,
-                'is_required' => $question->is_required,
-                'options' => $question->options->map(function ($option) {
-                    return [
-                        'id' => $option->id,
-                        'option_text' => $option->display_option_text ?? $option->option_text,
-                        'order_index' => $option->order_index,
-                        'media' => $option->media,
-                    ];
-                })->values(),
-            ];
-        })->values()->all();
-    }
-
-    /**
-     * Check whether user has access to take/review a quiz.
-     */
-    public function userCanAccessQuiz(Quiz $quiz, ?int $userId): bool
-    {
-        $user = $userId ? \App\Models\User::find($userId) : null;
-
-        return $this->access->canReadQuiz($user, $quiz);
-    }
-
-    /**
-     * Check whether user can manage quiz (admin or course instructor).
-     */
-    public function essayAttempts(?User $user = null)
-    {
-        $query = QuizAttempt::query()
-            ->where('status', 'completed')
-            ->whereHas('quiz', fn ($quiz) => $quiz->whereHas('questions', fn ($q) => $q->where('type', 'essay')));
-
-        if ($user && ! RoleHelper::isAdmin($user)) {
-            $query->whereHas('quiz', fn ($quiz) => $quiz->where(fn ($q) => $q
-                ->whereHas('course', fn ($c) => $c->where('instructor_id', $user->id))
-                ->orWhereHas('lesson.course', fn ($c) => $c->where('instructor_id', $user->id))));
-        }
-
-        return $query;
-    }
-
-    public function whereNeedsReview($query, bool $pending = true)
-    {
-        // JSON columns render with or without a space after the colon depending on the driver.
-        $matches = fn ($q) => $q->where('results', 'like', '%"needs_review":true%')
-            ->orWhere('results', 'like', '%"needs_review": true%');
-
-        return $pending ? $query->where($matches) : $query->whereNot($matches);
-    }
-
-    public function userCanManageQuiz(Quiz $quiz, int $userId): bool
-    {
-        $user = \App\Models\User::find($userId);
-        if (! $user) {
-            return false;
-        }
-
-        $quiz->loadMissing(['course', 'lesson.course']);
-        $course = $quiz->course ?: $quiz->lesson?->course;
-
-        return $this->access->canManageCourse($user, $course);
     }
 }

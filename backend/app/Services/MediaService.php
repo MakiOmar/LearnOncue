@@ -7,6 +7,7 @@ use App\Jobs\ProcessMediaImageJob;
 use App\Models\Media;
 use App\Models\MediaFolder;
 use App\Models\MediaUsage;
+use App\Models\User;
 use App\Support\SvgSanitizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -24,7 +25,7 @@ class MediaService
     /**
      * Upload and process media file
      */
-    public function upload(UploadedFile $file, array $data = []): Media
+    public function upload(UploadedFile $file, array $data, User $actor): Media
     {
         $extension = strtolower($file->getClientOriginalExtension());
         $mimeType = $this->validateType($file, $extension);
@@ -77,7 +78,7 @@ class MediaService
             'caption' => $data['caption'] ?? null,
             'description' => $data['description'] ?? null,
             'folder_id' => $data['folder_id'] ?? null,
-            'uploaded_by' => $data['uploaded_by'] ?? auth()->id(),
+            'uploaded_by' => $actor->id,
         ]);
 
         if ($type === 'video') {
@@ -171,7 +172,7 @@ class MediaService
         return 'uploads/'.date('Y').'/'.date('m');
     }
 
-    public function createFolder(array $data): MediaFolder
+    public function createFolder(array $data, User $actor): MediaFolder
     {
         return MediaFolder::create([
             'name' => $data['name'],
@@ -179,7 +180,7 @@ class MediaService
             'parent_id' => $data['parent_id'] ?? null,
             'description' => $data['description'] ?? null,
             'order' => $data['order'] ?? 0,
-            'created_by' => $data['created_by'] ?? auth()->id(),
+            'created_by' => $actor->id,
         ]);
     }
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\PaymentGateway;
 use App\Jobs\SendPaymentReceiptJob;
+use App\Models\Course;
 use App\Models\CoursePurchase;
 use App\Models\Payment;
 use App\Models\PaymentRequest;
@@ -273,6 +274,31 @@ class PaymentFulfilmentService
             $this->enrollments->grantCurrentYear($student, $course);
             SendPaymentReceiptJob::dispatch($locked->id)->afterCommit();
         });
+    }
+
+    public function courseHasOpenInvoice(Course $course, string $year): bool
+    {
+        return Payment::query()
+            ->where('course_id', $course->id)
+            ->where('academic_year', $year)
+            ->open()
+            ->exists()
+            || PaymentRequest::query()
+                ->where('course_id', $course->id)
+                ->where('academic_year', $year)
+                ->open()
+                ->exists();
+    }
+
+    public function pendingPaymentRequestFor(User $student, Course $course, ?string $year): ?PaymentRequest
+    {
+        return PaymentRequest::query()
+            ->where('user_id', $student->id)
+            ->where('course_id', $course->id)
+            ->when($year, fn ($query) => $query->where('academic_year', $year))
+            ->open()
+            ->latest('id')
+            ->first(['id', 'status', 'payment_method', 'amount', 'created_at']);
     }
 
     public function recordOfflineRefund(CoursePurchase $purchase, User $admin, string $reason): void

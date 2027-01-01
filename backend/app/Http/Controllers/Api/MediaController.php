@@ -119,8 +119,7 @@ class MediaController extends Controller
                 'caption' => $validated['caption'] ?? null,
                 'description' => $validated['description'] ?? null,
                 'folder_id' => $folderId,
-                'uploaded_by' => $request->user()->id,
-            ]);
+            ], $request->user());
 
             return $this->successResponse($media, api_message('media_uploaded_successfully'), 201);
         } catch (\InvalidArgumentException $e) {
@@ -265,9 +264,7 @@ class MediaController extends Controller
             }
         }
 
-        $folder = $this->mediaService->createFolder(array_merge($request->validated(), [
-            'created_by' => $request->user()->id,
-        ]));
+        $folder = $this->mediaService->createFolder($request->validated(), $request->user());
 
         return $this->successResponse($folder, api_message('folder_created_successfully'), 201);
     }

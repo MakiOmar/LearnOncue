@@ -187,47 +187,6 @@ class QuizAttempt extends Model
         ]);
     }
 
-    public function calculateScore()
-    {
-        $quiz = $this->quiz;
-        $answers = $this->answers ?? [];
-        
-        $totalPoints = 0;
-        $earnedPoints = 0;
-        $correctAnswers = 0;
-        $totalQuestions = $quiz->questions()->count();
-
-        foreach ($quiz->questions as $question) {
-            $totalPoints += $question->points;
-            
-            if (isset($answers[$question->id])) {
-                $questionScore = $question->calculateScore($answers[$question->id]);
-                $earnedPoints += $questionScore;
-                
-                if ($questionScore > 0) {
-                    $correctAnswers++;
-                }
-            }
-        }
-
-        $percentage = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
-
-        $this->update([
-            'score' => $earnedPoints,
-            'percentage' => $percentage,
-            'correct_answers' => $correctAnswers,
-            'total_questions' => $totalQuestions,
-        ]);
-
-        return [
-            'score' => $earnedPoints,
-            'total_points' => $totalPoints,
-            'percentage' => $percentage,
-            'correct_answers' => $correctAnswers,
-            'total_questions' => $totalQuestions,
-        ];
-    }
-
     public function getAnswerForQuestion($questionId)
     {
         return $this->answers[$questionId] ?? null;

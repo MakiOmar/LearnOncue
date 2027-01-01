@@ -17,7 +17,7 @@ use App\Models\CoursePurchase;
 use App\Models\Currency;
 use App\Models\PaymentRequest;
 use App\Services\AcademicYearService;
-use App\Services\QuizGradingService;
+use App\Services\EssayQueueService;
 use App\Services\StudentDashboardStatsService;
 use App\Support\TranslationApiHelper;
 use App\Traits\ApiResponse;
@@ -27,14 +27,16 @@ class DashboardController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private AcademicYearService $years)
-    {
+    public function __construct(
+        private AcademicYearService $years,
+        private TranslationApiHelper $translationApi,
+    ) {
     }
 
     /**
      * Get dashboard statistics for admin.
      */
-    public function adminStats(Request $request, QuizGradingService $grading)
+    public function adminStats(Request $request, EssayQueueService $essays)
     {
         $request->validate(['period' => 'nullable|in:7d,30d,90d']);
 
@@ -62,8 +64,8 @@ class DashboardController extends Controller
                     ->take(5)
                     ->get(),
                 function ($content) use ($request) {
-                    \App\Support\TranslationApiHelper::presentContent($content, $request, false);
-                    \App\Support\TranslationApiHelper::presentNestedLoaded($content, $request, false);
+                    $this->translationApi->presentContent($content, $request, false);
+                    $this->translationApi->presentNestedLoaded($content, $request, false);
                 }
             ),
             'recent_courses' => tap(
@@ -73,13 +75,13 @@ class DashboardController extends Controller
                     ->take(5)
                     ->get(),
                 function ($courses) use ($request) {
-                    \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
-                    \App\Support\TranslationApiHelper::presentCourses($courses, $request, false);
-                    \App\Support\TranslationApiHelper::presentNestedLoaded($courses, $request, false);
+                    $this->translationApi->eagerLoadCourseTranslations($courses);
+                    $this->translationApi->presentCourses($courses, $request, false);
+                    $this->translationApi->presentNestedLoaded($courses, $request, false);
                 }
             ),
             'media_storage_bytes' => (int) Media::sum('file_size'),
-        ] + $this->counts($grading);
+        ] + $this->counts($essays);
 
         if ($request->filled('period')) {
             $stats += $this->trends((int) $request->input('period'));
@@ -88,17 +90,17 @@ class DashboardController extends Controller
         return $this->successResponse($stats, api_message('dashboard_statistics_retrieved_successfully'));
     }
 
-    public function queueCounts(QuizGradingService $grading)
+    public function queueCounts(EssayQueueService $essays)
     {
-        return $this->successResponse($this->counts($grading), api_message('queue_counts_retrieved_successfully'));
+        return $this->successResponse($this->counts($essays), api_message('queue_counts_retrieved_successfully'));
     }
 
-    private function counts(QuizGradingService $grading): array
+    private function counts(EssayQueueService $essays): array
     {
         return [
             'pending_teacher_approvals' => User::whereIn('role', ['teacher', 'school_teacher'])->where('approval_status', 'pending')->count(),
             'pending_payment_requests' => PaymentRequest::where('status', 'pending')->count(),
-            'ungraded_essays' => $grading->whereNeedsReview($grading->essayAttempts())->count(),
+            'ungraded_essays' => $essays->whereNeedsReview($essays->essayAttempts())->count(),
             'draft_courses' => Course::where('status', 'draft')->count(),
         ];
     }
@@ -167,8 +169,8 @@ class DashboardController extends Controller
                     ->take(5)
                     ->get(),
                 function ($content) {
-                    \App\Support\TranslationApiHelper::presentContent($content, request(), false);
-                    \App\Support\TranslationApiHelper::presentNestedLoaded($content, request(), false);
+                    $this->translationApi->presentContent($content, request(), false);
+                    $this->translationApi->presentNestedLoaded($content, request(), false);
                 }
             ),
             'recent_courses' => tap(
@@ -178,8 +180,8 @@ class DashboardController extends Controller
                     ->take(5)
                     ->get(),
                 function ($courses) {
-                    \App\Support\TranslationApiHelper::eagerLoadCourseTranslations($courses);
-                    \App\Support\TranslationApiHelper::presentCourses($courses, request(), false);
+                    $this->translationApi->eagerLoadCourseTranslations($courses);
+                    $this->translationApi->presentCourses($courses, request(), false);
                 }
             ),
         ];
@@ -205,8 +207,8 @@ class DashboardController extends Controller
                     ->take(5)
                     ->get(),
                 function ($courses) {
-                    TranslationApiHelper::eagerLoadCourseTranslations($courses);
-                    TranslationApiHelper::presentCourses($courses, request(), true);
+                    $this->translationApi->eagerLoadCourseTranslations($courses);
+                    $this->translationApi->presentCourses($courses, request(), true);
                 }
             ),
         ];
@@ -223,10 +225,10 @@ class DashboardController extends Controller
         $subjects = collect($payload['subjects'])->pluck('subject')->filter()->values();
         $stages = collect($payload['subjects'])->pluck('stage')->filter()->unique('id')->values();
         if ($subjects->isNotEmpty()) {
-            TranslationApiHelper::presentSubjects($subjects, $request, true);
+            $this->translationApi->presentSubjects($subjects, $request, true);
         }
         if ($stages->isNotEmpty()) {
-            TranslationApiHelper::presentEducationalStages($stages, $request, true);
+            $this->translationApi->presentEducationalStages($stages, $request, true);
         }
         $presentedSubjects = $subjects->keyBy('id');
         $presentedStages = $stages->keyBy('id');

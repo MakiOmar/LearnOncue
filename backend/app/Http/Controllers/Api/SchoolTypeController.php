@@ -13,126 +13,63 @@ use App\Models\SchoolType;
 use App\Support\LocaleListing;
 use App\Support\Pagination;
 use App\Support\TranslationApiHelper;
+use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SchoolTypeController extends Controller
 {
+    use ApiResponse;
+
     public function __construct(
         private readonly CreateSchoolType $createSchoolType,
         private readonly UpdateSchoolType $updateSchoolType,
         private readonly DeleteSchoolType $deleteSchoolType,
+        private readonly TranslationApiHelper $translationApi,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
-        try {
-            $schoolTypeQuery = SchoolType::query();
-            LocaleListing::constrainReference($schoolTypeQuery);
-            LocaleListing::orderByTranslation($schoolTypeQuery, 'school_type_translations', 'school_type_id', 'name', 'asc');
-            $schoolTypes = $schoolTypeQuery->orderByRaw('COALESCE(sort_order, 999999) ASC')->limit(Pagination::catalogCap())->get();
-            TranslationApiHelper::presentSchoolTypes($schoolTypes, $request);
+        $schoolTypeQuery = SchoolType::query();
+        LocaleListing::constrainReference($schoolTypeQuery);
+        LocaleListing::orderByTranslation($schoolTypeQuery, 'school_type_translations', 'school_type_id', 'name', 'asc');
+        $schoolTypes = $schoolTypeQuery->orderByRaw('COALESCE(sort_order, 999999) ASC')->limit(Pagination::catalogCap())->get();
+        $this->translationApi->presentSchoolTypes($schoolTypes, $request);
 
-            return response()->json([
-                'success' => true,
-                'message' => api_message('school_types_retrieved_successfully'),
-                'data' => SchoolTypeResource::collection($schoolTypes)->resolve(),
-            ]);
-        } catch (\Exception $e) {
-            report($e);
-
-            return response()->json([
-                'success' => false,
-                'message' => api_message('error_retrieving_school_types'),
-            ], 500);
-        }
+        return $this->successResponse(SchoolTypeResource::collection($schoolTypes)->resolve(), api_message('school_types_retrieved_successfully'));
     }
 
     public function store(StoreSchoolTypeRequest $request): JsonResponse
     {
-        try {
-            $schoolType = $this->createSchoolType->handle($request->validated());
-            TranslationApiHelper::presentSchoolTypes(collect([$schoolType]), $request, false);
+        $schoolType = $this->createSchoolType->handle($request->validated());
+        $this->translationApi->presentSchoolTypes(collect([$schoolType]), $request, false);
 
-            return response()->json([
-                'success' => true,
-                'message' => api_message('school_type_created_successfully'),
-                'data' => (new SchoolTypeResource($schoolType))->resolve(),
-            ], 201);
-        } catch (\Exception $e) {
-            report($e);
-
-            return response()->json([
-                'success' => false,
-                'message' => api_message('error_creating_school_type'),
-            ], 500);
-        }
+        return $this->successResponse((new SchoolTypeResource($schoolType))->resolve(), api_message('school_type_created_successfully'), 201);
     }
 
     public function show(Request $request, SchoolType $schoolType): JsonResponse
     {
-        try {
-            TranslationApiHelper::presentSchoolTypes(collect([$schoolType]), $request, false);
+        $this->translationApi->presentSchoolTypes(collect([$schoolType]), $request, false);
 
-            return response()->json([
-                'success' => true,
-                'message' => api_message('school_type_retrieved_successfully'),
-                'data' => (new SchoolTypeResource($schoolType))->resolve(),
-            ]);
-        } catch (\Exception $e) {
-            report($e);
-
-            return response()->json([
-                'success' => false,
-                'message' => api_message('error_retrieving_school_type'),
-            ], 500);
-        }
+        return $this->successResponse((new SchoolTypeResource($schoolType))->resolve(), api_message('school_type_retrieved_successfully'));
     }
 
     public function update(UpdateSchoolTypeRequest $request, SchoolType $schoolType): JsonResponse
     {
-        try {
-            $schoolType = $this->updateSchoolType->handle($schoolType, $request->validated());
-            TranslationApiHelper::presentSchoolTypes(collect([$schoolType]), $request, false);
+        $schoolType = $this->updateSchoolType->handle($schoolType, $request->validated());
+        $this->translationApi->presentSchoolTypes(collect([$schoolType]), $request, false);
 
-            return response()->json([
-                'success' => true,
-                'message' => api_message('school_type_updated_successfully'),
-                'data' => (new SchoolTypeResource($schoolType))->resolve(),
-            ]);
-        } catch (\Exception $e) {
-            report($e);
-
-            return response()->json([
-                'success' => false,
-                'message' => api_message('error_updating_school_type'),
-            ], 500);
-        }
+        return $this->successResponse((new SchoolTypeResource($schoolType))->resolve(), api_message('school_type_updated_successfully'));
     }
 
     public function destroy(SchoolType $schoolType): JsonResponse
     {
         $this->authorize('delete', $schoolType);
 
-        try {
-            if (! $this->deleteSchoolType->handle($schoolType)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => api_message('cannot_delete_school_type_with_associated_educational_stages'),
-                ], 400);
-            }
-
-            return response()->json([
-                'success' => true,
-                'message' => api_message('school_type_deleted_successfully'),
-            ]);
-        } catch (\Exception $e) {
-            report($e);
-
-            return response()->json([
-                'success' => false,
-                'message' => api_message('error_deleting_school_type'),
-            ], 500);
+        if (! $this->deleteSchoolType->handle($schoolType)) {
+            return $this->errorResponse(api_message('cannot_delete_school_type_with_associated_educational_stages'), 400);
         }
+
+        return $this->successResponse(null, api_message('school_type_deleted_successfully'));
     }
 }

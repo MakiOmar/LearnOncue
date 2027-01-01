@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Level;
+use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\LmsWorld;
@@ -91,5 +93,43 @@ class CourseApiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.id', $id)
             ->assertJsonPath('data.title', 'محدث');
+    }
+
+    public function test_stage_or_level_change_is_blocked_while_an_open_payment_exists(): void
+    {
+        $this->seedWorld();
+        $teacher = $this->makeUser('teacher');
+        $student = $this->makeUser('student');
+        $course = $this->makeCourse($teacher);
+        $otherLevel = $this->withTranslations(Level::create([
+            'name' => 'المستوى 2',
+            'educational_stage_id' => $course->educational_stage_id,
+            'level_number' => 2,
+            'sort_order' => 2,
+            'is_active' => true,
+        ]), ['name' => 'المستوى 2'], ['name' => 'Level 2']);
+
+        $payment = Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'academic_year' => '2026/2027',
+            'gateway' => 'fawry',
+            'merchant_ref_num' => 'lock-ref-1',
+            'amount' => 150,
+            'currency' => 'EGP',
+            'status' => 'pending',
+            'open_slot' => Payment::OPEN_SLOT,
+        ]);
+
+        Sanctum::actingAs($teacher);
+        $this->putJson('/api/courses/'.$course->id, ['level_id' => $otherLevel->id])
+            ->assertStatus(422)
+            ->assertJsonPath('message', api_message('stage_and_level_cannot_change_while_current_year_enrollments_or_unpaid_invoices_exist'));
+
+        $payment->markTerminal('cancelled');
+
+        $this->putJson('/api/courses/'.$course->id, ['level_id' => $otherLevel->id])
+            ->assertOk()
+            ->assertJsonPath('data.level_id', $otherLevel->id);
     }
 }

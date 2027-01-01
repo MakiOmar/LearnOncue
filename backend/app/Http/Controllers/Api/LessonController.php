@@ -28,6 +28,7 @@ class LessonController extends Controller
         private EnrollmentService $enrollments,
         private LessonAccessService $access,
         private TranslationWriteService $translations,
+        private TranslationApiHelper $translationApi,
     ) {
     }
 
@@ -79,8 +80,8 @@ class LessonController extends Controller
         $lessons = $query->paginate(Pagination::perPage($request));
         $user = $request->user('sanctum') ?? $request->user();
         $forPublic = ! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user);
-        TranslationApiHelper::presentLessons($lessons, $request, $forPublic);
-        TranslationApiHelper::presentNestedLoaded($lessons, $request, $forPublic);
+        $this->translationApi->presentLessons($lessons, $request, $forPublic);
+        $this->translationApi->presentNestedLoaded($lessons, $request, $forPublic);
         if ($forPublic) {
             $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
@@ -180,7 +181,7 @@ class LessonController extends Controller
 
         $lesson->load('course:id,title,instructor_id,language_code');
         $forPublic = ! $this->access->canManageCourse($user, $lesson->course);
-        $lesson = TranslationApiHelper::presentLessonModel($lesson, $request, $forPublic);
+        $lesson = $this->translationApi->presentLessonModel($lesson, $request, $forPublic);
         if ($forPublic && ! \App\Support\LocaleListing::courseHasLocale($lesson)) {
             $enrolled = $user && $lesson->course && $this->enrollments->isEnrolledById((int) $user->id, $lesson->course);
             if (! $enrolled) {
@@ -319,8 +320,8 @@ class LessonController extends Controller
                 return $lesson;
             });
 
-        TranslationApiHelper::presentLessons($lessons, $request, $user === null);
-        TranslationApiHelper::presentNestedLoaded($lessons, $request, $user === null);
+        $this->translationApi->presentLessons($lessons, $request, $user === null);
+        $this->translationApi->presentNestedLoaded($lessons, $request, $user === null);
         if (! $manager) {
             $lessons->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }
@@ -343,8 +344,8 @@ class LessonController extends Controller
             $this->scopeVisibleLessons($query, $user);
         }
         $lessons = $query->paginate(Pagination::perPage($request));
-        TranslationApiHelper::presentLessons($lessons, $request, $user === null);
-        TranslationApiHelper::presentNestedLoaded($lessons, $request, $user === null);
+        $this->translationApi->presentLessons($lessons, $request, $user === null);
+        $this->translationApi->presentNestedLoaded($lessons, $request, $user === null);
         if (! RoleHelper::isAdmin($user) && ! RoleHelper::isTeacher($user)) {
             $lessons->getCollection()->each(fn (Lesson $lesson) => $lesson->hideBodyFields());
         }

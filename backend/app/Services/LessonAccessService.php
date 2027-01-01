@@ -93,6 +93,14 @@ class LessonAccessService
         return false;
     }
 
+    public function canManageQuiz(?User $user, Quiz $quiz): bool
+    {
+        $quiz->loadMissing(['course', 'lesson.course']);
+        $course = $quiz->course ?: $quiz->lesson?->course;
+
+        return $this->canManageCourse($user, $course);
+    }
+
     public function canManageCourse(?User $user, ?Course $course): bool
     {
         if ($user === null || $course === null) {

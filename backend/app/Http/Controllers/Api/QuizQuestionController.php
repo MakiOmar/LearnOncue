@@ -10,8 +10,9 @@ use App\Http\Requests\UpdateQuizQuestionRequest;
 use App\Models\Quiz;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
-use App\Services\QuizGradingService;
+use App\Services\LessonAccessService;
 use App\Support\NestedTranslations;
+use App\Support\QuizQuestionPresenter;
 use App\Support\TranslationApiHelper;
 use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
@@ -24,8 +25,10 @@ class QuizQuestionController extends Controller
     use ApiResponse;
 
     public function __construct(
-        private QuizGradingService $gradingService,
+        private LessonAccessService $access,
+        private QuizQuestionPresenter $questions,
         private TranslationWriteService $translations,
+        private TranslationApiHelper $translationApi,
     ) {
     }
 
@@ -36,7 +39,7 @@ class QuizQuestionController extends Controller
     {
         $user = request()->user('sanctum') ?? auth()->user();
 
-        if (! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
+        if (! $this->access->canReadQuiz($user, $quiz)) {
             return $this->errorResponse(api_message('access_denied_to_this_quiz'), 403);
         }
 
@@ -50,7 +53,7 @@ class QuizQuestionController extends Controller
 
         $questions = $quiz->getQuestionsForAttempt();
         $quiz->loadMissing(['course:id,language_code']);
-        $questions = TranslationApiHelper::presentQuizQuestions(
+        $questions = $this->translationApi->presentQuizQuestions(
             $questions,
             $quiz->course?->language_code,
             false,
@@ -58,7 +61,7 @@ class QuizQuestionController extends Controller
         );
 
         return $this->successResponse(
-            $this->gradingService->sanitizeQuestionsForStudent($questions), api_message('quiz_questions_retrieved_successfully')
+            $this->questions->forStudent($questions), api_message('quiz_questions_retrieved_successfully')
         );
     }
 
@@ -68,12 +71,12 @@ class QuizQuestionController extends Controller
     public function questions(Request $request, Quiz $quiz)
     {
         $user = $request->user('sanctum') ?? auth()->user();
-        $isManager = $user && $this->gradingService->userCanManageQuiz($quiz, $user->id);
+        $isManager = $user && $this->access->canManageQuiz($user, $quiz);
         if (! $isManager && ! $quiz->isPublished()) {
             return $this->errorResponse(api_message('quiz_not_found'), 404);
         }
 
-        if (! $isManager && ! $this->gradingService->userCanAccessQuiz($quiz, $user?->id)) {
+        if (! $isManager && ! $this->access->canReadQuiz($user, $quiz)) {
             return $this->errorResponse(api_message('access_denied_to_this_quiz'), 403);
         }
 
@@ -81,7 +84,7 @@ class QuizQuestionController extends Controller
             ? $quiz->questions()->with(['options' => fn ($query) => $query->orderBy('order_index')])->orderBy('order_index')->get()
             : $quiz->getQuestionsForAttempt();
         $quiz->loadMissing(['course:id,language_code,instructor_id']);
-        $questions = TranslationApiHelper::presentQuizQuestions(
+        $questions = $this->translationApi->presentQuizQuestions(
             $questions,
             $quiz->course?->language_code,
             $isManager,
@@ -93,7 +96,7 @@ class QuizQuestionController extends Controller
         }
 
         return $this->successResponse(
-            $this->gradingService->sanitizeQuestionsForStudent($questions), api_message('quiz_questions_retrieved_successfully')
+            $this->questions->forStudent($questions), api_message('quiz_questions_retrieved_successfully')
         );
     }
 
@@ -150,7 +153,7 @@ class QuizQuestionController extends Controller
     public function destroyQuestion(QuizQuestion $question)
     {
         $question->loadMissing('quiz');
-        if (! $this->gradingService->userCanManageQuiz($question->quiz, (int) request()->user()->id)) {
+        if (! $this->access->canManageQuiz(request()->user(), $question->quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -165,7 +168,7 @@ class QuizQuestionController extends Controller
      */
     public function reorderQuestions(Request $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
+        if (! $this->access->canManageQuiz($request->user(), $quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -215,7 +218,7 @@ class QuizQuestionController extends Controller
     {
         $option = QuizOption::findOrFail($optionId);
         $option->loadMissing('question.quiz');
-        if (! $this->gradingService->userCanManageQuiz($option->question->quiz, (int) request()->user()->id)) {
+        if (! $this->access->canManageQuiz(request()->user(), $option->question->quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
         $option->delete();
