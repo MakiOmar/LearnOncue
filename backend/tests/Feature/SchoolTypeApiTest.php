@@ -98,7 +98,9 @@ class SchoolTypeApiTest extends TestCase
 
         $this->deleteJson("/api/school-types/{$id}")
             ->assertOk()
-            ->assertJsonPath('success', true);
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data', null)
+            ->assertJsonStructure(['success', 'message', 'data']);
         $this->assertNull(SchoolType::find($id));
     }
 

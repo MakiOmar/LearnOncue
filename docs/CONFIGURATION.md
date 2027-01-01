@@ -86,6 +86,8 @@ Fawry checkout writes the local payment intent before calling the gateway. A tim
 
 The public site lists a student's manual payment requests at `/payment-requests` and purchase history at `/purchases`. After a manual checkout the student is sent to `/payment-requests/{id}`. A reused transfer reference returns `409` with a translated message and never a database error.
 
+An invoice counts as open only when `status` is `pending` and `open_slot` is `open`. `php artisan migrate` backfills pending payment requests, Fawry payments, and course purchases that still have a null `open_slot` from before that column existed, so catalog locks and `pending_payment_request` keep seeing those unpaid rows. That backfill is irreversible; restore from backup if it must be undone.
+
 Named rate limits: checkout, payment refresh, Fawry webhook, login, and playback start. Numbers come from `config/http-rate-limits.php` and the matching `*_RATE_LIMIT_PER_MINUTE` env keys. Trusted proxies are enabled so limiter keys use the client IP.
 
 Bulk year rollover, pending expiry, and Fawry cancel run on the queue. Set `QUEUE_CONNECTION=database` and `DB_QUEUE_RETRY_AFTER=120`.

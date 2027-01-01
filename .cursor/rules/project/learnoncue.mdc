@@ -10,6 +10,7 @@ Follow `AGENTS.md` and `.cursor/rules/core/00-router.mdc`. For optimization, har
 
 - API code is under `backend/`. Apply the `laravel/` pack there, including `laravel/controller-integrity.mdc` when editing controllers, Actions, API Resources, services, jobs, or support helpers used by an endpoint.
 - Checkout, Fawry, playback lock, and quiz start follow `project/payments.mdc`, `project/playback.mdc`, and `project/quiz-attempts.mdc`.
+- `TranslationApiHelper` is constructor-injected. Call instance methods; a static `TranslationApiHelper::` call is a fatal error.
 - Public pages are under `public-website/`. Apply the `nuxt/` and `public-site/` packs there.
 - Dashboard code is under `frontend/src/`. Apply the `admin/` pack to `frontend/src/views/`, `frontend/src/layouts/`, and `frontend/src/components/`, even though those paths are not `pages/admin/`.
 - Dashboard production builds use `npm run build`.
