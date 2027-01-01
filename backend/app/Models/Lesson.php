@@ -249,9 +249,6 @@ class Lesson extends Model
                 'completed_at' => now(),
             ]);
         }
-
-        // Update course progress
-        $this->course->updateStats();
     }
 
     public function updateProgress($userId, $percentage, $timeSpent = 0)
@@ -276,13 +273,6 @@ class Lesson extends Model
                 'completed_at' => $percentage >= 100 ? now() : null,
             ]);
         }
-    }
-
-    public function canAccess($userId)
-    {
-        $user = $userId ? \App\Models\User::find($userId) : null;
-
-        return app(\App\Services\LessonAccessService::class)->canReadLesson($user, $this);
     }
 
     public function getNextLesson()

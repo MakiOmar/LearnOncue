@@ -16,6 +16,10 @@ class ContentController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(private TranslationWriteService $translations)
+    {
+    }
+
     /**
      * Display a listing of content.
      */
@@ -71,7 +75,7 @@ class ContentController extends Controller
         DB::beginTransaction();
         try {
             $content = Content::create($validated);
-            app(TranslationWriteService::class)->syncContent($content, $translations);
+            $this->translations->syncContent($content, $translations);
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -127,7 +131,7 @@ class ContentController extends Controller
         DB::beginTransaction();
         try {
             $content->update($validated);
-            app(TranslationWriteService::class)->syncContent($content, $translations);
+            $this->translations->syncContent($content, $translations);
             DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();

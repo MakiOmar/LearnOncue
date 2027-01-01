@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CoursePurchase;
 use App\Models\Lesson;
+use App\Services\EnrollmentService;
 use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,10 @@ use Illuminate\Support\Facades\Validator;
 class PaymentController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private EnrollmentService $enrollments)
+    {
+    }
 
     /**
      * Process course purchase with security validation.
@@ -157,7 +162,7 @@ class PaymentController extends Controller
         }
 
         // Security check: Check if user already has access through course enrollment
-        if ($lesson->course->isEnrolledBy($user->id)) {
+        if ($this->enrollments->isEnrolledById((int) $user->id, $lesson->course)) {
             return $this->errorResponse(api_message('you_already_have_access_to_this_lesson_through_course_enrollment'), 409);
         }
 

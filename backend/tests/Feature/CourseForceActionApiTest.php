@@ -95,6 +95,6 @@ class CourseForceActionApiTest extends TestCase
 
         $this->assertSame('draft', $course->fresh()->status);
         $this->assertFalse((bool) $course->fresh()->is_featured);
-        $this->assertFalse($course->fresh()->isEnrolledBy($student->id));
+        $this->assertFalse(app(\App\Services\EnrollmentService::class)->isEnrolledById($student->id, $course->fresh()));
     }
 }

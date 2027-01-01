@@ -14,6 +14,10 @@ class CourseForceActionController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(private EnrollmentService $enrollments)
+    {
+    }
+
     /**
      * Force enroll user in course (Admin only).
      */
@@ -27,12 +31,12 @@ class CourseForceActionController extends Controller
         $userId = $validated['user_id'];
         $student = \App\Models\User::findOrFail($userId);
 
-        if ($course->isEnrolledBy($userId)) {
+        if ($this->enrollments->isEnrolledById((int) $userId, $course)) {
             return $this->errorResponse(api_message('user_is_already_enrolled_in_this_course'), 400);
         }
 
         try {
-            $enrollment = app(EnrollmentService::class)->grantCurrentYear(
+            $enrollment = $this->enrollments->grantCurrentYear(
                 $student,
                 $course,
                 $validated['status'] ?? 'active'

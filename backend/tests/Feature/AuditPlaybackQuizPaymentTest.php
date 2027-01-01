@@ -134,7 +134,7 @@ class AuditPlaybackQuizPaymentTest extends TestCase
         $this->postJson('/api/payment-requests/'.$request->id.'/approve')->assertStatus(422);
         $this->assertSame('pending', Payment::find($paymentId)->status);
         $this->assertSame('pending', $request->fresh()->status);
-        $this->assertFalse($course->fresh()->isEnrolledBy($student->id));
+        $this->assertFalse(app(\App\Services\EnrollmentService::class)->isEnrolledById($student->id, $course->fresh()));
     }
 
     public function test_manual_approval_stops_when_fawry_cancel_times_out(): void
@@ -232,7 +232,7 @@ class AuditPlaybackQuizPaymentTest extends TestCase
 
         $this->postJson('/api/payments/fawry/webhook', $payload)->assertOk();
         $this->assertSame('paid_needs_review', $purchase->fresh()->payment_status);
-        $this->assertFalse($course->fresh()->isEnrolledBy($student->id));
+        $this->assertFalse(app(\App\Services\EnrollmentService::class)->isEnrolledById($student->id, $course->fresh()));
 
         $this->postJson('/api/payments/fawry/webhook', $payload)->assertOk();
         $this->assertSame('paid', $payment->fresh()->status);

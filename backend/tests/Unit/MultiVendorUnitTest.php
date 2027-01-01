@@ -148,12 +148,13 @@ class MultiVendorUnitTest extends TestCase
         $preview = $this->makeLesson($course, ['is_preview' => true]);
         $paid = $this->makeLesson($course, ['slug' => 'paid-access', 'order_index' => 2]);
 
-        $this->assertTrue($preview->canAccess(null));
-        $this->assertFalse($paid->canAccess(null));
-        $this->assertFalse($course->canAccess($student->id));
+        $access = app(LessonAccessService::class);
+        $this->assertTrue($access->canReadLesson(null, $preview));
+        $this->assertFalse($access->canReadLesson(null, $paid));
+        $this->assertFalse($access->canAccessCourse($student, $course));
         $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
-        $this->assertTrue($course->canAccess($student->id));
-        $this->assertTrue($paid->canAccess($student->id));
+        $this->assertTrue($access->canAccessCourse($student, $course));
+        $this->assertTrue($access->canReadLesson($student, $paid));
     }
 
     public function test_media_service_stores_image_on_fake_disk(): void

@@ -35,7 +35,7 @@ class CourseEnrollmentApiTest extends TestCase
             ->assertJsonPath('data.course_id', $course->id)
             ->assertJsonPath('data.status', 'active');
 
-        $this->assertTrue($course->fresh()->isEnrolledBy($student->id));
+        $this->assertTrue(app(\App\Services\EnrollmentService::class)->isEnrolledById($student->id, $course->fresh()));
 
         $this->postJson('/api/courses/'.$course->id.'/enroll')
             ->assertStatus(400)

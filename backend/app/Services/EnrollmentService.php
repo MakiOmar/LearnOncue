@@ -34,6 +34,17 @@ class EnrollmentService
         return $enrollment !== null && in_array($enrollment->status, ['active', 'completed'], true);
     }
 
+    public function isEnrolledById(int $userId, Course $course): bool
+    {
+        $year = $this->years->current();
+
+        return $course->enrollments()
+            ->where('user_id', $userId)
+            ->when($year, fn ($q) => $q->where('academic_year', $year))
+            ->whereIn('status', ['active', 'completed'])
+            ->exists();
+    }
+
     public function grantCurrentYear(User $user, Course $course, string $status = 'active'): CourseEnrollment
     {
         $year = $this->years->requireCurrent();
@@ -79,5 +90,13 @@ class EnrollmentService
             ->count();
 
         $course->update(['students_count' => $count]);
+    }
+
+    public function refreshCourseStats(Course $course): void
+    {
+        $this->recountStudents($course);
+        $course->update([
+            'lessons_count' => $course->lessons()->count(),
+        ]);
     }
 }

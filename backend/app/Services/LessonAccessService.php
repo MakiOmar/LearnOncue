@@ -139,4 +139,13 @@ class LessonAccessService
 
         return $this->enrollments->hasCurrentYearAccess($user, $course);
     }
+
+    public function canAccessCourse(?User $user, Course $course): bool
+    {
+        if ($this->canManageCourse($user, $course)) {
+            return true;
+        }
+
+        return $user !== null && $this->enrollments->isEnrolledById((int) $user->id, $course);
+    }
 }

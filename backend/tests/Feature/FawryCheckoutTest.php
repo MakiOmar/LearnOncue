@@ -154,7 +154,7 @@ class FawryCheckoutTest extends TestCase
         $payload['messageSignature'] = hash('sha256', $payload['fawryRefNumber'].$payload['merchantRefNumber'].'102.00'.'100.00'.'PAID'.'PAYATFAWRY'.'pay-1'.'test-fawry-key');
 
         $this->postJson('/api/payments/fawry/webhook', $payload)->assertOk();
-        $this->assertTrue($course->fresh()->isEnrolledBy($student->id));
+        $this->assertTrue(app(\App\Services\EnrollmentService::class)->isEnrolledById($student->id, $course->fresh()));
         $this->postJson('/api/payments/fawry/webhook', $payload)->assertOk();
         $this->assertSame(1, $course->enrollments()->where('user_id', $student->id)->count());
 
@@ -227,7 +227,7 @@ class FawryCheckoutTest extends TestCase
 
         $result = app(\App\Services\PaymentFulfilmentService::class)->confirmAndFulfil($payment);
         $this->assertSame('paid_needs_review', $result);
-        $this->assertFalse($course->fresh()->isEnrolledBy($student->id));
+        $this->assertFalse(app(\App\Services\EnrollmentService::class)->isEnrolledById($student->id, $course->fresh()));
         $this->assertSame('paid_needs_review', $purchase->fresh()->payment_status);
     }
 

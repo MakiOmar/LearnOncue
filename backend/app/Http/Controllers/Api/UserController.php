@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
+use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use Illuminate\Support\Facades\Password;
 use App\Models\User;
+use App\Services\AcademicYearService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Support\TranslationApiHelper;
@@ -14,12 +17,15 @@ use App\Support\UserListQuery;
 use App\Support\UserMail;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private AcademicYearService $years)
+    {
+    }
 
     /**
      * Display a listing of users (admin only).
@@ -58,24 +64,9 @@ class UserController extends Controller
     /**
      * Store a newly created user (admin only).
      */
-    public function store(Request $request)
+    public function store(StoreUserRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8',
-            'role' => ['required', Rule::in(RoleHelper::ASSIGNABLE_ROLES)],
-            'phone' => 'nullable|string|max:20',
-            'school_id' => 'prohibited',
-            'educational_stage_ids' => 'nullable|array',
-            'educational_stage_ids.*' => 'exists:educational_stages,id',
-            'subject_ids' => 'nullable|array',
-            'subject_ids.*' => 'exists:subjects,id',
-            'is_active' => 'boolean',
-            'approval_status' => 'nullable|in:pending,approved,rejected',
-            'educational_stage_id' => 'nullable|exists:educational_stages,id',
-            'level_id' => 'nullable|exists:levels,id',
-        ]);
+        $validated = $request->validated();
 
         if (! empty($validated['level_id'])) {
             $level = \App\Models\Level::find($validated['level_id']);
@@ -94,7 +85,7 @@ class UserController extends Controller
             'is_active' => $validated['is_active'] ?? true,
             'educational_stage_id' => $validated['educational_stage_id'] ?? null,
             'level_id' => $validated['level_id'] ?? null,
-            'level_confirmed_year' => ! empty($validated['level_id']) ? app(\App\Services\AcademicYearService::class)->current() : null,
+            'level_confirmed_year' => ! empty($validated['level_id']) ? $this->years->current() : null,
         ]);
 
         // Attach educational stages
@@ -128,30 +119,9 @@ class UserController extends Controller
     /**
      * Update the specified user.
      */
-    public function update(Request $request, User $user)
+    public function update(UpdateUserRequest $request, User $user)
     {
-        $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'email' => [
-                'sometimes',
-                'required',
-                'string',
-                'email',
-                'max:255',
-                Rule::unique('users')->ignore($user->id),
-            ],
-            'role' => ['sometimes', 'required', Rule::in(RoleHelper::ASSIGNABLE_ROLES)],
-            'phone' => 'nullable|string|max:20',
-            'school_id' => 'prohibited',
-            'educational_stage_ids' => 'nullable|array',
-            'educational_stage_ids.*' => 'exists:educational_stages,id',
-            'subject_ids' => 'nullable|array',
-            'subject_ids.*' => 'exists:subjects,id',
-            'is_active' => 'boolean',
-            'approval_status' => 'nullable|in:pending,approved,rejected',
-            'educational_stage_id' => 'nullable|exists:educational_stages,id',
-            'level_id' => 'nullable|exists:levels,id',
-        ]);
+        $validated = $request->validated();
 
         if ($user->is($request->user()) && ((isset($validated['is_active']) && ! $validated['is_active']) || (isset($validated['role']) && $validated['role'] !== $user->role))) {
             throw ValidationException::withMessages(['user' => SetValidationLocale::message('cannot_change_own_account')]);
@@ -163,7 +133,7 @@ class UserController extends Controller
             if (! $level || ! $stageId || (int) $level->educational_stage_id !== (int) $stageId) {
                 return $this->errorResponse(api_message('level_must_belong_to_the_selected_educational_stage'), 422);
             }
-            $validated['level_confirmed_year'] = app(\App\Services\AcademicYearService::class)->current();
+            $validated['level_confirmed_year'] = $this->years->current();
         }
 
         $user->update($validated);
@@ -239,7 +209,7 @@ class UserController extends Controller
     {
         $user = $request->user();
         $courseIds = \App\Models\Course::where('instructor_id', $user->id)->pluck('id');
-        $year = app(\App\Services\AcademicYearService::class)->current();
+        $year = $this->years->current();
         $studentIds = \App\Models\CourseEnrollment::whereIn('course_id', $courseIds)
             ->whereIn('status', ['active', 'completed'])
             ->when($year, fn ($query) => $query->where('academic_year', $year))

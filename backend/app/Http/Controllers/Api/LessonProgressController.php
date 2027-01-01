@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lesson;
+use App\Services\EnrollmentService;
 use App\Services\LessonAccessService;
 use App\Services\LessonProgressService;
 use App\Traits\ApiResponse;
@@ -13,6 +14,10 @@ use Illuminate\Support\Facades\DB;
 class LessonProgressController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private EnrollmentService $enrollments)
+    {
+    }
 
     /**
      * Get lesson progress for a user.
@@ -108,9 +113,14 @@ class LessonProgressController extends Controller
 
         $userId = $validated['user_id'];
 
+        $lesson->loadMissing('course');
+
         DB::beginTransaction();
         try {
             $lesson->markAsCompleted($userId);
+            if ($lesson->course) {
+                $this->enrollments->refreshCourseStats($lesson->course);
+            }
 
             DB::commit();
             return $this->successResponse(null, api_message('lesson_force_completed_for_user_successfully'));

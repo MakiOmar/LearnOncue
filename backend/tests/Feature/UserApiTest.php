@@ -81,4 +81,30 @@ class UserApiTest extends TestCase
         $this->assertArrayNotHasKey('password', $profile->json('data.user'));
         $this->assertArrayNotHasKey('data', $profile->json('data.user'));
     }
+
+    public function test_user_create_and_update_reject_invalid_payloads(): void
+    {
+        $this->seedWorld();
+        $admin = $this->makeUser('admin');
+        $student = $this->makeUser('student');
+        Sanctum::actingAs($admin);
+
+        $this->postJson('/api/users', [
+            'name' => 'Missing email',
+            'password' => 'password123',
+            'role' => 'student',
+        ])->assertStatus(422);
+
+        $this->putJson('/api/users/'.$student->id, [
+            'email' => 'not-an-email',
+        ])->assertStatus(422);
+
+        Sanctum::actingAs($student);
+        $this->postJson('/api/users', [
+            'name' => 'Blocked',
+            'email' => 'blocked@test.com',
+            'password' => 'password123',
+            'role' => 'student',
+        ])->assertForbidden();
+    }
 }

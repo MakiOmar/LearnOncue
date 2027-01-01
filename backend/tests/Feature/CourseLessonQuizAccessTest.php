@@ -55,8 +55,9 @@ class CourseLessonQuizAccessTest extends TestCase
 
         Sanctum::actingAs($student);
         $this->postJson('/api/courses/'.$free->id.'/enroll', ['user_id' => $other->id])->assertCreated();
-        $this->assertTrue($free->fresh()->isEnrolledBy($student->id));
-        $this->assertFalse($free->fresh()->isEnrolledBy($other->id));
+        $enrollments = app(\App\Services\EnrollmentService::class);
+        $this->assertTrue($enrollments->isEnrolledById($student->id, $free->fresh()));
+        $this->assertFalse($enrollments->isEnrolledById($other->id, $free->fresh()));
 
         $paidCourse->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
         $this->getJson('/api/lessons/'.$paidLesson->id)->assertOk();

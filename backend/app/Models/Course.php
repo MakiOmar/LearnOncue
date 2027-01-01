@@ -339,58 +339,11 @@ class Course extends Model
         }
     }
 
-    // Methods
-    public function updateStats()
-    {
-        app(\App\Services\EnrollmentService::class)->recountStudents($this);
-        $this->update([
-            'lessons_count' => $this->lessons()->count(),
-        ]);
-    }
-
     public function calculateRating()
     {
         // This would typically come from reviews table
         // For now, we'll keep the existing rating
         return $this->rating;
-    }
-
-    public function isEnrolledBy($userId)
-    {
-        $year = app(\App\Services\AcademicYearService::class)->current();
-
-        return $this->enrollments()
-            ->where('user_id', $userId)
-            ->when($year, fn ($q) => $q->where('academic_year', $year))
-            ->whereIn('status', ['active', 'completed'])
-            ->exists();
-    }
-
-    public function isPurchasedBy($userId)
-    {
-        $year = app(\App\Services\AcademicYearService::class)->current();
-
-        return $this->purchases()
-            ->where('user_id', $userId)
-            ->when($year, fn ($q) => $q->where('academic_year', $year))
-            ->where('payment_status', 'completed')
-            ->exists();
-    }
-
-    public function canAccess($userId)
-    {
-        $user = $userId ? \App\Models\User::find($userId) : null;
-        $access = app(\App\Services\LessonAccessService::class);
-
-        if ($access->canManageCourse($user, $this)) {
-            return true;
-        }
-
-        if ($this->pricing_type === 'free') {
-            return $user !== null && $this->isEnrolledBy($userId);
-        }
-
-        return $user !== null && $this->isEnrolledBy($userId);
     }
 
     /**

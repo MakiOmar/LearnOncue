@@ -11,13 +11,14 @@ use App\Models\Level;
 use App\Models\Payment;
 use App\Models\PaymentRequest;
 use App\Services\AcademicYearService;
+use App\Services\CourseDetailService;
+use App\Services\EnrollmentService;
 use App\Services\LessonAccessService;
 use App\Services\StudentCatalogService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
 use App\Support\Slug;
 use App\Support\TranslationApiHelper;
-use App\Services\EntityTranslationPresenter;
 use App\Services\TranslationWriteService;
 use App\Support\NestedTranslations;
 use Illuminate\Http\Request;
@@ -28,14 +29,23 @@ class CourseController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(
+        private StudentCatalogService $catalog,
+        private AcademicYearService $years,
+        private LessonAccessService $access,
+        private TranslationWriteService $translations,
+        private CourseDetailService $details,
+        private EnrollmentService $enrollments,
+    ) {
+    }
+
     /**
      * Display a listing of the courses.
      */
     public function index(Request $request)
     {
         $user = $request->user('sanctum');
-        $catalog = app(StudentCatalogService::class);
-        if (RoleHelper::isStudent($user) && app(AcademicYearService::class)->current() === null) {
+        if (RoleHelper::isStudent($user) && $this->years->current() === null) {
             return $this->errorResponse(api_message('current_academic_year_is_not_configured'), 422);
         }
         $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && $request->boolean('mine'));
@@ -66,16 +76,15 @@ class CourseController extends Controller
         }
 
         \App\Support\LocaleListing::constrainCourses($query);
-        if ($catalog->shouldScope($user)) {
-            $catalog->applyStudentScope($query, $user);
+        if ($this->catalog->shouldScope($user)) {
+            $this->catalog->applyStudentScope($query, $user);
         }
 
-        // Filters - only apply if value is not null/empty
         if ($request->filled('instructor_id')) {
             $query->where('instructor_id', $request->instructor_id);
         }
 
-        if ($request->filled('educational_stage_id') && ! $catalog->shouldScope($user)) {
+        if ($request->filled('educational_stage_id') && ! $this->catalog->shouldScope($user)) {
             $query->where('educational_stage_id', $request->educational_stage_id);
         }
 
@@ -83,7 +92,7 @@ class CourseController extends Controller
             $query->where('school_type_id', $request->school_type_id);
         }
 
-        if ($request->filled('level_id') && ! $catalog->shouldScope($user)) {
+        if ($request->filled('level_id') && ! $this->catalog->shouldScope($user)) {
             $query->where('level_id', $request->level_id);
         }
 
@@ -118,10 +127,10 @@ class CourseController extends Controller
 
         if ($request->boolean('enrolled')) {
             $user = $request->user('sanctum') ?? $request->user();
-            if (!$user) {
+            if (! $user) {
                 return $this->errorResponse(api_message('authentication_required_to_view_enrolled_courses'), 401);
             }
-            $year = app(AcademicYearService::class)->current();
+            $year = $this->years->current();
             $query->whereHas('enrollments', function ($q) use ($user, $year) {
                 $q->where('user_id', $user->id)
                     ->whereIn('status', ['active', 'completed'])
@@ -145,10 +154,9 @@ class CourseController extends Controller
         TranslationApiHelper::presentNestedLoaded($courses, $request, $forPublic);
 
         if ($request->boolean('enrolled') && $user) {
-            $this->attachEnrollmentProgress($courses->getCollection(), $user);
+            $this->details->attachEnrollmentProgress($courses->getCollection(), $user);
         }
 
-        // For public listings, exclude description fields to reduce payload
         if ($request->get('exclude_description', false)) {
             $courses->getCollection()->transform(function ($course) {
                 $course->makeHidden(['description', 'html_description']);
@@ -195,12 +203,12 @@ class CourseController extends Controller
 
         DB::beginTransaction();
         try {
-            // Generate slug if not provided
             $user = $request->user();
             if (RoleHelper::isTeacher($user)) {
                 $validated['instructor_id'] = $user->id;
             } elseif (empty($validated['instructor_id'])) {
                 DB::rollBack();
+
                 return $this->validationErrorResponse(['instructor_id' => [api_message('instructor_id_required')]]);
             }
 
@@ -229,18 +237,16 @@ class CourseController extends Controller
                 fn ($slug) => Course::where('slug', $slug)->exists(),
                 'course'
             );
-            
-            // Set default status if not provided
-            if (!isset($validated['status'])) {
+
+            if (! isset($validated['status'])) {
                 $validated['status'] = 'draft';
             }
-            
+
             $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
 
             $course = Course::create($validated);
-            app(TranslationWriteService::class)->syncCourse($course, $translations);
+            $this->translations->syncCourse($course, $translations);
 
-            // Attach educational paths if provided
             if (isset($validated['educational_path_ids']) && is_array($validated['educational_path_ids']) && count($validated['educational_path_ids']) > 0) {
                 $pathData = [];
                 foreach ($validated['educational_path_ids'] as $index => $pathId) {
@@ -248,7 +254,7 @@ class CourseController extends Controller
                         'is_required' => false,
                         'sort_order' => $index,
                         'created_at' => now(),
-                        'updated_at' => now()
+                        'updated_at' => now(),
                     ];
                 }
                 $course->educationalPaths()->attach($pathData);
@@ -260,10 +266,11 @@ class CourseController extends Controller
                 'schoolType:id,name',
                 'level:id,name,level_number',
                 'subject:id,name',
-                'educationalPaths:id,name,educational_stage_id'
+                'educationalPaths:id,name,educational_stage_id',
             ]);
 
             DB::commit();
+
             return $this->successResponse(CourseResource::payload($course), api_message('course_created_successfully'), 201);
         } catch (ValidationException $e) {
             DB::rollBack();
@@ -271,6 +278,7 @@ class CourseController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
+
             return $this->errorResponse(api_message('failed_to_create_course'), 500);
         }
     }
@@ -280,13 +288,13 @@ class CourseController extends Controller
      */
     public function show(Request $request, Course $course)
     {
-        if (! $this->canViewCourse($request, $course)) {
+        if (! $this->details->canView($request, $course)) {
             return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
-        $this->loadAndPresentCourse($request, $course);
-        if ($missing = $this->missingLocaleResponse($request, $course)) {
-            return $missing;
+        $this->details->present($request, $course);
+        if ($this->details->missingLocale($request, $course)) {
+            return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
         return $this->courseDetailResponse($request, $course);
@@ -298,189 +306,17 @@ class CourseController extends Controller
     public function showBySlug(Request $request, $slug)
     {
         $course = Course::where('slug', $slug)->first();
-        
-        if (!$course || ! $this->canViewCourse($request, $course)) {
+
+        if (! $course || ! $this->details->canView($request, $course)) {
             return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
-        $this->loadAndPresentCourse($request, $course);
-        if ($missing = $this->missingLocaleResponse($request, $course)) {
-            return $missing;
+        $this->details->present($request, $course);
+        if ($this->details->missingLocale($request, $course)) {
+            return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
         return $this->courseDetailResponse($request, $course);
-    }
-
-    private function missingLocaleResponse(Request $request, Course $course)
-    {
-        $user = $request->user('sanctum') ?? $request->user();
-        if (TranslationApiHelper::canManageCourse($request, $course)) {
-            return null;
-        }
-        if ($user && $course->isEnrolledBy($user->id)) {
-            return null;
-        }
-        if (\App\Support\LocaleListing::courseHasLocale($course)) {
-            return null;
-        }
-
-        return $this->errorResponse(api_message('course_not_found'), 404);
-    }
-
-    private function loadAndPresentCourse(Request $request, Course $course): void
-    {
-        $manager = TranslationApiHelper::canManageCourse($request, $course);
-        $instructorColumns = $manager ? 'instructor:id,name,email,profile_image' : 'instructor:id,name,profile_image';
-
-        $course->load([
-            $instructorColumns,
-            'educationalStage:id,name',
-            'schoolType:id,name',
-            'level:id,name,level_number',
-            'subject:id,name',
-            'language:code,name,native_name,is_rtl',
-            'educationalPaths:id,name,educational_stage_id',
-            'lessons' => function ($query) use ($manager) {
-                $query->orderBy('order_index');
-                if (! $manager) {
-                    $query->published()->select([
-                        'id', 'course_id', 'title', 'description',
-                        'slug', 'type', 'duration_minutes', 'order_index', 'is_preview', 'is_free', 'is_published', 'status',
-                    ]);
-                }
-            },
-            'quizzes' => function ($query) use ($manager) {
-                if (! $manager) {
-                    $query->published()->select([
-                        'id', 'course_id', 'lesson_id', 'title', 'type', 'status', 'time_limit_minutes', 'passing_score',
-                    ]);
-                }
-            },
-        ]);
-        $year = app(AcademicYearService::class)->current();
-        $course->loadCount(['enrollments as active_enrollments_count' => function ($query) use ($year) {
-            $query->whereIn('status', ['active', 'completed'])
-                ->when($year, fn ($inner) => $inner->where('academic_year', $year));
-        }]);
-        $course->setAttribute(
-            'lessons_duration_minutes',
-            (int) $course->lessons->sum('duration_minutes'),
-        );
-        if ($course->instructor) {
-            $course->instructor->setAttribute(
-                'courses_count',
-                Course::query()->publiclyListed()->where('instructor_id', $course->instructor_id)->count(),
-            );
-        }
-
-        $adminExact = TranslationApiHelper::canManageCourse($request, $course);
-        $forPublic = ! $adminExact;
-        $presenter = app(EntityTranslationPresenter::class);
-        $locales = $presenter->localesToEagerLoadForLearning(collect([$course]));
-        if ($locales !== []) {
-            $course->load(['translations' => fn ($query) => $query->whereIn('locale', $locales)]);
-            if ($course->relationLoaded('lessons')) {
-                $course->lessons->load(['translations' => fn ($query) => $query->whereIn('locale', $locales)]);
-            }
-        }
-
-        $presenter->attachCourseTranslation($course, $adminExact, $forPublic);
-        if ($course->relationLoaded('lessons')) {
-            $course->setRelation('lessons', $course->lessons->map(function ($lesson) use ($presenter, $course, $adminExact, $forPublic) {
-                $presented = $presenter->attachLessonTranslation($lesson, $course->language_code, $adminExact, $forPublic);
-
-                return $adminExact ? $presented : $presented->hideBodyFields();
-            }));
-        }
-
-        TranslationApiHelper::presentCourseNestedRelations($course, $request, $adminExact, $forPublic);
-
-        $viewer = $request->user('sanctum') ?? $request->user();
-        $fullAccess = app(LessonAccessService::class)->hasFullAccess($viewer, $course);
-        $course->setAttribute('has_access', $fullAccess);
-        $course->lessons->each(fn ($lesson) => $lesson->setAttribute('can_access', $fullAccess || (bool) $lesson->is_preview));
-        if ($viewer && $course->relationLoaded('lessons')) {
-            $progressByLesson = \App\Models\LessonProgress::query()
-                ->where('user_id', $viewer->id)
-                ->whereIn('lesson_id', $course->lessons->pluck('id'))
-                ->get()
-                ->keyBy('lesson_id');
-            $course->lessons->each(function ($lesson) use ($progressByLesson) {
-                $progress = $progressByLesson->get($lesson->id);
-                $lesson->setAttribute('user_progress', $progress);
-                $lesson->setAttribute('completed', $progress?->status === 'completed');
-            });
-        }
-
-        $pending = null;
-        if ($viewer && RoleHelper::isStudent($viewer) && ! $fullAccess) {
-            $year = app(AcademicYearService::class)->current();
-            $pending = PaymentRequest::query()
-                ->where('user_id', $viewer->id)
-                ->where('course_id', $course->id)
-                ->when($year, fn ($query) => $query->where('academic_year', $year))
-                ->where('status', 'pending')
-                ->latest('id')
-                ->first(['id', 'status', 'payment_method', 'amount', 'created_at']);
-        }
-        $course->setAttribute('pending_payment_request', $pending);
-
-        if ($viewer && $fullAccess) {
-            $this->attachEnrollmentProgress(collect([$course]), $viewer);
-        }
-    }
-
-    private function attachEnrollmentProgress($courses, $user): void
-    {
-        $courseIds = $courses->pluck('id')->filter()->values();
-        if ($courseIds->isEmpty()) {
-            return;
-        }
-
-        $year = app(AcademicYearService::class)->current();
-        $enrollments = \App\Models\CourseEnrollment::query()
-            ->where('user_id', $user->id)
-            ->whereIn('course_id', $courseIds)
-            ->when($year, fn ($query) => $query->where('academic_year', $year))
-            ->get()
-            ->keyBy('course_id');
-        $startedCourseIds = \App\Models\LessonProgress::query()
-            ->where('user_id', $user->id)
-            ->whereHas('lesson', fn ($query) => $query->whereIn('course_id', $courseIds))
-            ->with('lesson:id,course_id')
-            ->get()
-            ->pluck('lesson.course_id')
-            ->unique();
-        $paidCourseIds = \App\Models\CoursePurchase::query()
-            ->where('user_id', $user->id)
-            ->whereIn('course_id', $courseIds)
-            ->where('payment_status', 'completed')
-            ->when($year, fn ($query) => $query->where('academic_year', $year))
-            ->pluck('course_id');
-
-        foreach ($courses as $course) {
-            $enrollment = $enrollments->get($course->id);
-            if (! $enrollment) {
-                continue;
-            }
-            $course->setAttribute('progress_percentage', (float) $enrollment->progress_percentage);
-            $course->setAttribute('lessons_completed', (int) $enrollment->lessons_completed);
-            $course->setAttribute('total_lessons', (int) $enrollment->total_lessons);
-            $course->setAttribute('enrollment', [
-                'status' => $enrollment->status,
-                'progress_percentage' => (float) $enrollment->progress_percentage,
-                'lessons_completed' => (int) $enrollment->lessons_completed,
-                'total_lessons' => (int) $enrollment->total_lessons,
-                'enrolled_at' => $enrollment->enrolled_at,
-                'last_accessed_at' => $enrollment->last_accessed_at,
-            ]);
-            $course->setAttribute(
-                'payment_approved_unopened',
-                $paidCourseIds->contains($course->id)
-                    && $enrollment->last_accessed_at === null
-                    && ! $startedCourseIds->contains($course->id)
-            );
-        }
     }
 
     /**
@@ -491,31 +327,29 @@ class CourseController extends Controller
         $courseId = $request->get('course_id');
         $include = $request->get('include', '');
 
-        if (!$courseId) {
+        if (! $courseId) {
             return $this->errorResponse(api_message('course_id_is_required'), 400);
         }
 
-        // Get the current course to find related courses
         $limit = max(1, min(20, (int) $request->get('limit', 5)));
         $currentCourse = Course::find($courseId);
-        if (!$currentCourse || ! $this->canViewCourse($request, $currentCourse)) {
+        if (! $currentCourse || ! $this->details->canView($request, $currentCourse)) {
             return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
         $query = Course::where('id', '!=', $courseId)->publiclyListed();
         \App\Support\LocaleListing::constrainCourses($query);
-        app(StudentCatalogService::class)->applyStudentScope($query, $request->user('sanctum'));
+        $this->catalog->applyStudentScope($query, $request->user('sanctum'));
 
         $query->where('level_id', $currentCourse->level_id)
             ->where('educational_stage_id', $currentCourse->educational_stage_id);
 
-        // Include relationships if requested
         if ($include) {
             $includes = explode(',', $include);
             $allowedIncludes = ['instructor', 'subject', 'level', 'educationalStage', 'schoolType', 'currency', 'language'];
             $validIncludes = array_intersect($includes, $allowedIncludes);
-            
-            if (!empty($validIncludes)) {
+
+            if (! empty($validIncludes)) {
                 $query->with(array_map(function ($include) {
                     return $include === 'instructor' ? 'instructor:id,name,profile_image' : $include;
                 }, $validIncludes));
@@ -545,10 +379,10 @@ class CourseController extends Controller
 
         DB::beginTransaction();
         try {
-            // Handle slug update
             $user = $request->user();
-            if (! app(LessonAccessService::class)->canManageCourse($user, $course)) {
+            if (! $this->access->canManageCourse($user, $course)) {
                 DB::rollBack();
+
                 return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
             }
 
@@ -556,6 +390,7 @@ class CourseController extends Controller
                 unset($validated['instructor_id']);
                 if (($validated['status'] ?? null) === 'published' && ! $user->isApprovedTeacher()) {
                     DB::rollBack();
+
                     return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
                 }
             }
@@ -591,7 +426,7 @@ class CourseController extends Controller
                     fn ($slug) => Course::where('slug', $slug)->where('id', '!=', $course->id)->exists(),
                     'course'
                 );
-            } elseif (isset($validated['title']) && $validated['title'] !== $course->title && !$request->has('slug')) {
+            } elseif (isset($validated['title']) && $validated['title'] !== $course->title && ! $request->has('slug')) {
                 $validated['slug'] = Slug::unique(
                     \App\Support\NestedTranslations::defaultText($translations, 'title') ?: $course->title,
                     fn ($slug) => Course::where('slug', $slug)->where('id', '!=', $course->id)->exists(),
@@ -599,19 +434,17 @@ class CourseController extends Controller
                 );
             }
 
-            // Update published_at if status changed to published
-            if (isset($validated['status']) && $validated['status'] === 'published' && !$course->published_at) {
+            if (isset($validated['status']) && $validated['status'] === 'published' && ! $course->published_at) {
                 $validated['published_at'] = now();
             }
 
             $course->update($validated);
-            app(TranslationWriteService::class)->syncCourse($course, $translations);
-            $course->updateStats();
+            $this->translations->syncCourse($course, $translations);
+            $this->enrollments->refreshCourseStats($course);
             if ($priceChanged) {
                 CancelUnpaidCoursePaymentsJob::dispatch($course->id)->afterCommit();
             }
 
-            // Update educational paths if provided
             if (isset($validated['educational_path_ids'])) {
                 if (is_array($validated['educational_path_ids']) && count($validated['educational_path_ids']) > 0) {
                     $pathData = [];
@@ -619,26 +452,26 @@ class CourseController extends Controller
                         $pathData[$pathId] = [
                             'is_required' => false,
                             'sort_order' => $index,
-                            'updated_at' => now()
+                            'updated_at' => now(),
                         ];
                     }
                     $course->educationalPaths()->sync($pathData);
                 } else {
-                    // If empty array provided, detach all paths
                     $course->educationalPaths()->detach();
                 }
             }
-            
+
             $course->load([
                 'instructor:id,name,email',
                 'educationalStage:id,name',
                 'schoolType:id,name',
                 'level:id,name,level_number',
                 'subject:id,name',
-                'educationalPaths:id,name,educational_stage_id'
+                'educationalPaths:id,name,educational_stage_id',
             ]);
 
             DB::commit();
+
             return $this->successResponse(CourseResource::payload($course), api_message('course_updated_successfully'));
         } catch (ValidationException $e) {
             DB::rollBack();
@@ -646,6 +479,7 @@ class CourseController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
+
             return $this->errorResponse(api_message('failed_to_update_course'), 500);
         }
     }
@@ -663,15 +497,17 @@ class CourseController extends Controller
         try {
             $course->delete();
             DB::commit();
+
             return $this->successResponse(null, api_message('course_deleted_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
+
             return $this->errorResponse(api_message('failed_to_delete_course'), 500);
         }
     }
 
-    public function bulkOperations(Request $request, LessonAccessService $access)
+    public function bulkOperations(Request $request)
     {
         $validated = $request->validate([
             'action' => 'required|in:publish,unpublish,archive,feature,unfeature,delete',
@@ -683,7 +519,7 @@ class CourseController extends Controller
         $action = $validated['action'];
         $courses = Course::whereIn('id', $validated['course_ids'])->get();
 
-        if ($courses->contains(fn (Course $course) => ! $access->canManageCourse($user, $course))) {
+        if ($courses->contains(fn (Course $course) => ! $this->access->canManageCourse($user, $course))) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
         if (in_array($action, ['feature', 'unfeature'], true) && ! RoleHelper::isAdmin($user)) {
@@ -721,13 +557,13 @@ class CourseController extends Controller
             'educationalStage:id,name',
             'schoolType:id,name',
             'level:id,name,level_number',
-            'subject:id,name'
+            'subject:id,name',
         ])
-        ->where('instructor_id', $instructorId)
-        ->when($queryPublishedOnly, fn ($query) => $query->published());
+            ->where('instructor_id', $instructorId)
+            ->when($queryPublishedOnly, fn ($query) => $query->published());
         \App\Support\LocaleListing::constrainCourses($coursesQuery);
         if ($queryPublishedOnly) {
-            app(StudentCatalogService::class)->applyStudentScope($coursesQuery, $user);
+            $this->catalog->applyStudentScope($coursesQuery, $user);
         }
         $courses = $coursesQuery->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request));
         $forPublic = ! RoleHelper::isAdmin($user) && ! (RoleHelper::isTeacher($user) && (int) $user->id === (int) $instructorId);
@@ -750,24 +586,24 @@ class CourseController extends Controller
             'educationalStage:id,name',
             'schoolType:id,name',
             'level:id,name,level_number',
-            'subject:id,name'
+            'subject:id,name',
         ])
-        ->featured()
-        ->publiclyListed()
-        ->tap(fn ($inner) => \App\Support\LocaleListing::constrainCourses($inner))
-        ->orderBy('sort_order')
-        ->limit(10);
-        app(StudentCatalogService::class)->applyStudentScope($query, $request->user('sanctum'));
+            ->featured()
+            ->publiclyListed()
+            ->tap(fn ($inner) => \App\Support\LocaleListing::constrainCourses($inner))
+            ->orderBy('sort_order')
+            ->limit(10);
+        $this->catalog->applyStudentScope($query, $request->user('sanctum'));
         $courses = $query->get();
 
         TranslationApiHelper::eagerLoadCourseTranslations($courses);
         $courses = TranslationApiHelper::presentCourses($courses, $request, true);
         TranslationApiHelper::presentNestedLoaded($courses, $request, true);
 
-        // Exclude description fields for featured courses display
         $courses->transform(function ($course) {
             unset($course->description);
             unset($course->html_description);
+
             return $course;
         });
 
@@ -779,7 +615,7 @@ class CourseController extends Controller
      */
     public function stats(Request $request, Course $course)
     {
-        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+        if (! $this->access->canManageCourse($request->user(), $course)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -797,26 +633,6 @@ class CourseController extends Controller
         ];
 
         return $this->successResponse($stats, api_message('course_statistics_retrieved_successfully'));
-    }
-
-    private function canViewCourse(Request $request, Course $course): bool
-    {
-        $user = $request->user('sanctum') ?? $request->user();
-        $access = app(LessonAccessService::class);
-
-        if ($access->canManageCourse($user, $course)) {
-            return true;
-        }
-
-        if ($user && $access->isEnrolled($user, $course) && $course->isPublished()) {
-            return true;
-        }
-
-        if (RoleHelper::isStudent($user)) {
-            return $access->studentCourseVisible($user, $course);
-        }
-
-        return $course->isPubliclyListed();
     }
 
     private function courseDetailResponse(Request $request, Course $course)
@@ -844,7 +660,7 @@ class CourseController extends Controller
 
     private function courseHasCurrentYearLocks(Course $course): bool
     {
-        $year = app(AcademicYearService::class)->current();
+        $year = $this->years->current();
         if (! $year) {
             return false;
         }

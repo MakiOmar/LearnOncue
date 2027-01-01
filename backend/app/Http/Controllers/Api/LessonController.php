@@ -7,6 +7,7 @@ use App\Http\Resources\LessonResource;
 use App\Models\Lesson;
 use App\Models\Course;
 use App\Models\Quiz;
+use App\Services\EnrollmentService;
 use App\Services\LessonAccessService;
 use App\Support\Pagination;
 use App\Support\RoleHelper;
@@ -22,6 +23,10 @@ use Illuminate\Validation\ValidationException;
 class LessonController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private EnrollmentService $enrollments)
+    {
+    }
 
     /**
      * Display a listing of the lessons.
@@ -128,7 +133,7 @@ class LessonController extends Controller
             // Update course stats
             $courseModel = Course::find($validated['course_id']);
             if ($courseModel) {
-                $courseModel->updateStats();
+                $this->enrollments->refreshCourseStats($courseModel);
             }
 
             DB::commit();
@@ -174,7 +179,7 @@ class LessonController extends Controller
         $forPublic = ! app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
         $lesson = TranslationApiHelper::presentLessonModel($lesson, $request, $forPublic);
         if ($forPublic && ! \App\Support\LocaleListing::courseHasLocale($lesson)) {
-            $enrolled = $user && $lesson->course && $lesson->course->isEnrolledBy($user->id);
+            $enrolled = $user && $lesson->course && $this->enrollments->isEnrolledById((int) $user->id, $lesson->course);
             if (! $enrolled) {
                 return $this->errorResponse(api_message('lesson_not_found'), 404);
             }
@@ -264,7 +269,7 @@ class LessonController extends Controller
             // Update course stats
             $course = Course::find($courseId);
             if ($course) {
-                $course->updateStats();
+                $this->enrollments->refreshCourseStats($course);
             }
 
             DB::commit();

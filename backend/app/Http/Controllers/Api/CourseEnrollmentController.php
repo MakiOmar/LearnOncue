@@ -17,6 +17,10 @@ class CourseEnrollmentController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(private EnrollmentService $enrollments)
+    {
+    }
+
     /**
      * Enroll user in course.
      */
@@ -29,7 +33,7 @@ class CourseEnrollmentController extends Controller
             return $this->errorResponse(api_message('course_is_not_available_for_enrollment'), 422);
         }
 
-        if ($course->isEnrolledBy($userId)) {
+        if ($this->enrollments->isEnrolledById((int) $userId, $course)) {
             return $this->errorResponse(api_message('user_is_already_enrolled_in_this_course'), 400);
         }
 
@@ -48,7 +52,7 @@ class CourseEnrollmentController extends Controller
         }
 
         try {
-            $enrollment = app(EnrollmentService::class)->grantCurrentYear($user, $course);
+            $enrollment = $this->enrollments->grantCurrentYear($user, $course);
 
             return $this->successResponse($enrollment, api_message('user_enrolled_successfully'), 201);
         } catch (\Exception $e) {
