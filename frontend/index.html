@@ -2,13 +2,41 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>لوحة التحكم</title>
     <script src="/brand-paint.js"></script>
     <script>
       (function () {
+        var blankIcon = 'data:,'
+        function applyFavicon(url) {
+          var href = (url && String(url).trim()) || blankIcon
+          var rels = ['icon', 'apple-touch-icon']
+          for (var i = 0; i < rels.length; i++) {
+            var rel = rels[i]
+            var link = document.querySelector('link[rel="' + rel + '"]')
+            if (!link) {
+              link = document.createElement('link')
+              link.setAttribute('rel', rel)
+              document.head.appendChild(link)
+            }
+            if (link.getAttribute('href') !== href) link.setAttribute('href', href)
+          }
+        }
+        function apiBase() {
+          var base = '%VITE_API_URL%'
+          if (!base || base.charAt(0) === '%') return '/api'
+          return base.replace(/\/$/, '')
+        }
+        function applyBrand(brand) {
+          if (!brand) return
+          window.__SITE_BRAND__ = brand
+          if (window.__applyBrandPaint) window.__applyBrandPaint(brand)
+          var cachedName = brand.site_name || brand.site_name_ar
+          if (cachedName) document.title = cachedName
+          if (brand.favicon_url) applyFavicon(brand.favicon_url)
+        }
         try {
           var lang = localStorage.getItem('selectedLanguage') || localStorage.getItem('locale') || 'ar'
           var rtl = lang === 'ar'
@@ -17,17 +45,18 @@
           document.documentElement.classList.add(rtl ? 'rtl' : 'ltr')
           document.title = rtl ? 'لوحة التحكم' : 'Dashboard'
           var brand = JSON.parse(localStorage.getItem('site_brand') || 'null')
-          if (brand) {
-            window.__SITE_BRAND__ = brand
-            if (window.__applyBrandPaint) window.__applyBrandPaint(brand)
-            var cachedName = brand.site_name || brand.site_name_ar
-            if (cachedName) {
-              document.title = cachedName
-            }
-            if (brand.favicon_url) {
-              var icon = document.querySelector('link[rel="icon"]')
-              if (icon) icon.setAttribute('href', brand.favicon_url)
-            }
+          if (brand) applyBrand(brand)
+          if (!brand || !brand.favicon_url) {
+            fetch(apiBase() + '/settings', { headers: { Accept: 'application/json' } })
+              .then(function (response) { return response.ok ? response.json() : null })
+              .then(function (payload) {
+                var data = payload && payload.data ? payload.data : null
+                if (!data) return
+                try { localStorage.setItem('site_brand', JSON.stringify(data)) } catch (e) {}
+                applyBrand(data)
+                if (!data.favicon_url) applyFavicon('')
+              })
+              .catch(function () {})
           }
         } catch (e) {}
       })()

@@ -1,8 +1,8 @@
-export const DEFAULT_FAVICON_HREF = '/favicon.ico'
+export const BLANK_FAVICON_HREF = 'data:,'
 
 export const siteFaviconHref = (url?: string | null): string => {
   const href = String(url || '').trim()
-  return href || DEFAULT_FAVICON_HREF
+  return href || BLANK_FAVICON_HREF
 }
 
 const upsertLink = (rel: string, href: string) => {

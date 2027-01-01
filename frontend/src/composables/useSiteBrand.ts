@@ -46,7 +46,9 @@ const applyColors = () => {
 }
 
 applyColors()
-applySiteFavicon(brand.value.favicon_url)
+if (String(brand.value.favicon_url || '').trim()) {
+  applySiteFavicon(brand.value.favicon_url)
+}
 
 const persistBrand = () => {
   try {
@@ -75,6 +77,10 @@ const fetchBrand = () => {
     applyColors()
   })
   return loading
+}
+
+if (typeof window !== 'undefined') {
+  fetchBrand()
 }
 
 export { contrastWithWhite } from '@/lib/brandColors'
