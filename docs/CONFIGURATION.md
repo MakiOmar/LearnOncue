@@ -69,7 +69,7 @@ Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `
 
 Admin sets the current academic year as `YYYY/YYYY`. Student catalog, enroll, and checkout fail closed if the year is missing. After the first stage and level are saved, students cannot change them until the next academic year is started. Admins can update a student's stage and level from user management.
 
-Paid courses are one-time for the current academic year. Teachers choose `checkout_methods`: `manual`, `fawry`, or `both`. Default is `manual`. Fawry charges in EGP only.
+Paid courses are one-time for the current academic year. Teachers choose `checkout_methods`: `manual`, `fawry`, or `both`. Default is `manual`. Checkout accepts EGP only. A course whose `currency_id` is not EGP is rejected. A missing course currency is treated as EGP.
 
 Fawry keys live in the API `.env` and `config/fawry.php`:
 
@@ -80,7 +80,9 @@ Fawry keys live in the API `.env` and `config/fawry.php`:
 
 Register the callback with Fawry. Access is granted only after Notification V2 signature verification and Get Payment Status V2 `PAID`. Simulated purchase and refund stay disabled.
 
-Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. One student playback lock lasts about 120 seconds without a heartbeat. Self-hosted playback URLs are signed for 120 seconds and include the viewer id. `POST /api/admin/users/{user}/reset-sessions` deletes the student's tokens and playback lock, and a later stream request for that signed URL returns `403` once no token remains.
+Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. One student playback lock lasts about 120 seconds without a heartbeat. A student must start that lock and send the same `playback_session_id` before `GET /api/lessons/{lesson}/playback` issues a URL. Self-hosted stream URLs include the viewer id and, for students, the playback session id. Replacing the session invalidates the previous stream URL. Preview guests and staff playback stay available without a student lock. `POST /api/admin/users/{user}/reset-sessions` deletes the student's tokens and playback lock, and a later stream request for that signed URL returns `403` once no token remains.
+
+Fawry checkout writes the local payment intent before calling the gateway. A timeout that cannot be reconciled leaves that merchant reference in place so a later status check or webhook can still match it. Manual approval and student cancel mark a Fawry payment canceled only after the gateway confirms the unpaid invoice is canceled. A later `PAID` result on a canceled, expired, or failed payment is stored as `paid_needs_review` and does not grant access automatically.
 
 The public site lists a student's manual payment requests at `/payment-requests` and purchase history at `/purchases`. After a manual checkout the student is sent to `/payment-requests/{id}`. A reused transfer reference returns `409` with a translated message and never a database error.
 

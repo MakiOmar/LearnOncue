@@ -48,7 +48,12 @@ class PaidLessonAccessTest extends TestCase
     private function assertOpen(): void
     {
         $this->getJson("/api/lessons/{$this->lesson->id}")->assertOk();
-        $this->getJson("/api/lessons/{$this->lesson->id}/playback")->assertOk();
+        $playback = $this->getJson("/api/lessons/{$this->lesson->id}/playback");
+        if ($playback->status() === 409) {
+            $this->postJson("/api/lessons/{$this->lesson->id}/playback/start", ['playback_session_id' => 'paid-access'])->assertOk();
+            $playback = $this->getJson("/api/lessons/{$this->lesson->id}/playback?playback_session_id=paid-access");
+        }
+        $playback->assertOk();
         $this->getJson("/api/courses/{$this->course->id}")->assertOk()
             ->assertJsonPath('data.has_access', true)
             ->assertJsonPath('data.lessons.0.can_access', true);

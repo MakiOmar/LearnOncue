@@ -45,40 +45,46 @@ class QuizAttemptController extends Controller
             return $this->errorResponse(api_message('access_denied_to_this_quiz'), 403);
         }
 
-        if (! $quiz->canAttempt($userId)) {
-            return $this->errorResponse(api_message('user_cannot_attempt_this_quiz'), 403);
-        }
-
-        $existing = QuizAttempt::where('quiz_id', $quiz->id)
-            ->where('user_id', $userId)
-            ->where('status', 'in_progress')
-            ->first();
-
-        if ($existing) {
-            return $this->successResponse($existing, api_message('resuming_existing_quiz_attempt'));
-        }
-
-        DB::beginTransaction();
         try {
-            $attemptNumber = ($quiz->attempts()->where('user_id', $userId)->max('attempt_number') ?? 0) + 1;
+            return DB::transaction(function () use ($quiz, $userId) {
+                $existing = QuizAttempt::query()
+                    ->where('quiz_id', $quiz->id)
+                    ->where('user_id', $userId)
+                    ->where('status', 'in_progress')
+                    ->lockForUpdate()
+                    ->first();
 
-            $attempt = QuizAttempt::create([
-                'user_id' => $userId,
-                'quiz_id' => $quiz->id,
-                'attempt_number' => $attemptNumber,
-                'status' => 'in_progress',
-                'started_at' => now(),
-            ]);
+                if ($existing) {
+                    $timedOut = $quiz->time_limit_minutes
+                        && $existing->started_at
+                        && $existing->started_at->diffInMinutes(now()) > $quiz->time_limit_minutes;
+                    if (! $timedOut) {
+                        return $this->successResponse($existing, api_message('resuming_existing_quiz_attempt'));
+                    }
+                    $existing->timeout();
+                }
 
-            $attempt->start();
+                if (! $quiz->canAttempt($userId)) {
+                    return $this->errorResponse(api_message('user_cannot_attempt_this_quiz'), 403);
+                }
 
-            DB::commit();
+                $attemptNumber = ($quiz->attempts()->where('user_id', $userId)->max('attempt_number') ?? 0) + 1;
 
-            return $this->successResponse($attempt, api_message('quiz_attempt_started_successfully'), 201);
+                $attempt = QuizAttempt::create([
+                    'user_id' => $userId,
+                    'quiz_id' => $quiz->id,
+                    'attempt_number' => $attemptNumber,
+                    'status' => 'in_progress',
+                    'started_at' => now(),
+                ]);
+
+                $attempt->start();
+
+                return $this->successResponse($attempt, api_message('quiz_attempt_started_successfully'), 201);
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
-
             report($e);
+
             return $this->errorResponse(api_message('failed_to_start_quiz_attempt'), 500);
         }
     }

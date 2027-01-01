@@ -69,9 +69,11 @@ class PaymentFulfilmentService
             $student = User::query()->find($locked->user_id);
             $course = $locked->course()->lockForUpdate()->first();
 
-            if ($locked->status === 'paid' && $purchase && $purchase->payment_status === 'completed') {
+            if ($locked->status === 'paid') {
                 return 'already_fulfilled';
             }
+
+            $previousStatus = $locked->status;
 
             $locked->update([
                 'status' => 'paid',
@@ -86,6 +88,7 @@ class PaymentFulfilmentService
             ]);
 
             $year = $this->years->current();
+            $lateAfterTerminal = in_array($previousStatus, ['canceled', 'expired', 'failed'], true);
             $canGrant = $purchase
                 && $student
                 && $course
@@ -93,7 +96,8 @@ class PaymentFulfilmentService
                 && $locked->academic_year === $year
                 && $purchase->academic_year === $year
                 && $this->catalog->studentMatchesCourse($student, $course)
-                && in_array($purchase->payment_status, ['pending', 'completed'], true);
+                && $purchase->payment_status === 'pending'
+                && ! $lateAfterTerminal;
 
             if (! $canGrant) {
                 $purchase?->update([
@@ -122,13 +126,33 @@ class PaymentFulfilmentService
 
     public function fulfilManual(PaymentRequest $request, User $reviewer): void
     {
-        DB::transaction(function () use ($request, $reviewer) {
+        $preview = PaymentRequest::query()->whereKey($request->id)->first();
+        if (! $preview || $preview->status !== 'pending') {
+            throw new \RuntimeException(api_message('only_current_year_pending_requests_can_be_approved'));
+        }
+
+        $year = $this->years->requireCurrent();
+        if ($preview->academic_year && $preview->academic_year !== $year) {
+            throw new \RuntimeException(api_message('this_payment_request_is_not_for_the_current_academic_year'));
+        }
+
+        $openPayment = Payment::query()
+            ->where('user_id', $preview->user_id)
+            ->where('course_id', $preview->course_id)
+            ->where('academic_year', $year)
+            ->where('open_slot', Payment::OPEN_SLOT)
+            ->first();
+
+        if ($openPayment) {
+            $this->cancelOpenFawryPayment($openPayment);
+        }
+
+        DB::transaction(function () use ($request, $reviewer, $year) {
             $locked = PaymentRequest::query()->whereKey($request->id)->lockForUpdate()->first();
             if (! $locked || $locked->status !== 'pending') {
                 throw new \RuntimeException(api_message('only_current_year_pending_requests_can_be_approved'));
             }
 
-            $year = $this->years->requireCurrent();
             if (! $locked->academic_year) {
                 $locked->academic_year = $year;
                 $locked->save();
@@ -146,17 +170,10 @@ class PaymentFulfilmentService
                 ->first();
 
             if ($openPayment) {
-                $status = $this->gateway->getStatus($openPayment);
-                if ($status->ok && $status->isPaid()) {
+                if ($openPayment->status === 'paid') {
                     throw new \RuntimeException(api_message('fawry_already_marked_this_invoice_paid_review_the_fawry_payment_instead'));
                 }
-                if (! $status->ok || ! $status->isUnpaid()) {
-                    throw new \RuntimeException(api_message('could_not_confirm_the_open_fawry_payment_is_unpaid'));
-                }
-                if (filled($openPayment->gateway_reference)) {
-                    $this->gateway->cancelUnpaid($openPayment);
-                }
-                $openPayment->markTerminal('canceled');
+                throw new \RuntimeException(api_message('could_not_cancel_the_open_fawry_payment'));
             }
 
             $student = User::query()->findOrFail($locked->user_id);
@@ -202,6 +219,31 @@ class PaymentFulfilmentService
             $this->enrollments->grantCurrentYear($student, $course);
             SendPaymentReceiptJob::dispatch($purchase->id)->afterCommit();
         });
+    }
+
+    private function cancelOpenFawryPayment(Payment $payment): void
+    {
+        $status = $this->gateway->getStatus($payment);
+        if ($status->ok && $status->isPaid()) {
+            throw new \RuntimeException(api_message('fawry_already_marked_this_invoice_paid_review_the_fawry_payment_instead'));
+        }
+
+        $orderStatus = strtoupper((string) $status->orderStatus);
+        $alreadyClosed = $status->ok && in_array($orderStatus, ['EXPIRED', 'CANCELED', 'CANCELLED', 'FAILED'], true);
+        if (! $alreadyClosed && (! $status->ok || ! $status->isUnpaid())) {
+            throw new \RuntimeException(api_message('could_not_confirm_the_open_fawry_payment_is_unpaid'));
+        }
+
+        if (! filled($payment->gateway_reference) && filled($status->referenceNumber)) {
+            $payment->update(['gateway_reference' => $status->referenceNumber]);
+            $payment->refresh();
+        }
+
+        if (! $alreadyClosed && filled($payment->gateway_reference) && ! $this->gateway->cancelUnpaid($payment)) {
+            throw new \RuntimeException(api_message('could_not_cancel_the_open_fawry_payment'));
+        }
+
+        $payment->markTerminal($alreadyClosed && $orderStatus === 'EXPIRED' ? 'expired' : 'canceled');
     }
 
     public function grantReview(CoursePurchase $purchase, User $admin): void

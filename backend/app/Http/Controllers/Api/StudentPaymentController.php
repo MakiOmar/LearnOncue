@@ -59,7 +59,13 @@ class StudentPaymentController extends Controller
             return $this->errorResponse(api_message('only_unpaid_payments_can_be_canceled'), 422);
         }
 
-        $this->checkout->expireOrCancelPayment($payment);
+        try {
+            $this->checkout->expireOrCancelPayment($payment);
+        } catch (\RuntimeException $e) {
+            $code = in_array($e->getCode(), [400, 403, 404, 409, 422, 502], true) ? $e->getCode() : 422;
+
+            return $this->errorResponse($e->getMessage(), $code);
+        }
 
         return $this->successResponse($this->checkout->publicPayment($payment->fresh()), api_message('payment_canceled'));
     }

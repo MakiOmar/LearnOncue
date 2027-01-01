@@ -173,7 +173,8 @@ class AcceptanceFixesTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $token = $student->createToken('playback')->plainTextToken;
-        $play = $this->withToken($token)->getJson('/api/lessons/'.$lesson->id.'/playback')->assertOk();
+        $this->withToken($token)->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'reset-session'])->assertOk();
+        $play = $this->withToken($token)->getJson('/api/lessons/'.$lesson->id.'/playback?playback_session_id=reset-session')->assertOk();
         $url = $play->json('data.url');
         $this->assertStringContainsString('uid='.$student->id, $url);
         $this->get($url)->assertOk();

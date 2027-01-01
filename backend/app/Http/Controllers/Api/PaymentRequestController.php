@@ -188,11 +188,17 @@ class PaymentRequestController extends Controller
         }
 
         $pending = $items->where('status', 'pending');
-        DB::transaction(function () use ($pending, $validated, $user) {
-            foreach ($pending as $item) {
-                if ($validated['action'] === 'approve') {
+        if ($validated['action'] === 'approve') {
+            try {
+                foreach ($pending as $item) {
                     $this->fulfilment->fulfilManual($item, $user);
-                } else {
+                }
+            } catch (\RuntimeException $e) {
+                return $this->errorResponse($e->getMessage(), 422);
+            }
+        } else {
+            DB::transaction(function () use ($pending, $validated, $user) {
+                foreach ($pending as $item) {
                     $item->update([
                         'status' => 'rejected',
                         'open_slot' => null,
@@ -202,8 +208,8 @@ class PaymentRequestController extends Controller
                     ]);
                     $item->purchase?->update(['payment_status' => 'failed', 'open_slot' => null]);
                 }
-            }
-        });
+            });
+        }
 
         return $this->successResponse(['action' => $validated['action'], 'affected_count' => $pending->count()], api_message('payment_requests_reviewed_successfully'));
     }

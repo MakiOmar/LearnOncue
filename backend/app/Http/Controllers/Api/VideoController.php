@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lesson;
+use App\Models\User;
 use App\Services\LessonAccessService;
 use App\Services\Video\SelfHostedPlaybackSigner;
 use App\Services\Video\VideoProviderResolver;
@@ -86,7 +87,10 @@ class VideoController extends Controller
 
         $sessionId = (string) $request->query('playback_session_id', $request->header('X-Playback-Session', ''));
         if ($user && \App\Support\RoleHelper::isStudent($user)) {
-            if ($sessionId !== '' && ! app(\App\Services\PlaybackLockService::class)->heartbeat($user, $sessionId)) {
+            if ($sessionId === '') {
+                return $this->errorResponse(api_message('playback_session_is_required'), 409);
+            }
+            if (! app(\App\Services\PlaybackLockService::class)->heartbeat($user, $sessionId)) {
                 return $this->errorResponse(api_message('playback_is_already_active_on_another_device'), 409);
             }
         }
@@ -140,10 +144,16 @@ class VideoController extends Controller
             return $this->errorResponse(api_message('playback_session_was_replaced'), 403);
         }
 
-        if ($userId > 0 && $sessionId !== '') {
-            $lock = \App\Models\PlaybackLock::query()->where('user_id', $userId)->first();
-            if (! $lock || $lock->playback_session_id !== $sessionId) {
-                return $this->errorResponse(api_message('playback_session_was_replaced'), 403);
+        if ($userId > 0) {
+            $viewer = User::query()->find($userId);
+            if ($viewer && \App\Support\RoleHelper::isStudent($viewer)) {
+                if ($sessionId === '') {
+                    return $this->errorResponse(api_message('playback_session_is_required'), 403);
+                }
+                $lock = \App\Models\PlaybackLock::query()->where('user_id', $userId)->first();
+                if (! $lock || $lock->playback_session_id !== $sessionId) {
+                    return $this->errorResponse(api_message('playback_session_was_replaced'), 403);
+                }
             }
         }
 

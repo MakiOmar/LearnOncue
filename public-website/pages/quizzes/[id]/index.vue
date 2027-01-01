@@ -87,7 +87,12 @@ onMounted(async () => {
     await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
     return
   }
-  loadQuiz()
+  await loadQuiz()
+  const attempts = await useQuizApi().getAttempts(quizRouteId.value).catch(() => null)
+  const rows = attempts?.data?.data || attempts?.data || []
+  if (Array.isArray(rows) && rows.some((attempt: any) => attempt.status === 'in_progress')) {
+    await begin()
+  }
 })
 
 const begin = async () => {

@@ -344,6 +344,9 @@ const loadQuiz = async () => {
     if (quiz.value) {
       await loadQuestions()
       await loadPreviousAttempts()
+      if (previousAttempts.value.some((attempt: any) => attempt.status === 'in_progress')) {
+        await startQuiz()
+      }
     }
   } catch (error: any) {
     console.error('Error loading quiz:', error)

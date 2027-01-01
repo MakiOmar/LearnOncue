@@ -178,8 +178,11 @@ class OwnershipPaymentsVideoTest extends TestCase
         $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertStatus(403);
         $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
         $student->createToken('playback');
-        $play = $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertOk();
+        $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertStatus(409);
+        $this->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'student-session'])->assertOk();
+        $play = $this->getJson('/api/lessons/'.$lesson->id.'/playback?playback_session_id=student-session')->assertOk();
         $this->assertStringContainsString('signature=', $play->json('data.url'));
+        $this->assertStringContainsString('sid=student-session', $play->json('data.url'));
         $stream = $this->get($play->json('data.url'));
         $stream->assertOk();
         $this->assertNotSame('', $stream->streamedContent() ?: $stream->getContent());
@@ -191,7 +194,8 @@ class OwnershipPaymentsVideoTest extends TestCase
         $start = $this->postJson('/api/lessons/'.$gumletLesson->id.'/video/start', ['provider' => 'gumlet'])->assertOk();
         $this->assertArrayNotHasKey('api_key', $start->json('data'));
         Sanctum::actingAs($student);
-        $gumletPlay = $this->getJson('/api/lessons/'.$gumletLesson->id.'/playback')->assertOk();
+        $this->postJson('/api/lessons/'.$gumletLesson->id.'/playback/start', ['playback_session_id' => 'gumlet-session', 'takeover' => true])->assertOk();
+        $gumletPlay = $this->getJson('/api/lessons/'.$gumletLesson->id.'/playback?playback_session_id=gumlet-session')->assertOk();
         $this->assertStringContainsString('signed=1', $gumletPlay->json('data.url'));
         $this->assertStringNotContainsString('GUMLET', json_encode($gumletPlay->json()));
     }

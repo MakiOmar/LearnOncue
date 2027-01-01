@@ -286,6 +286,8 @@ class FawryCheckoutTest extends TestCase
 
         Sanctum::actingAs($student);
         $this->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'one'])->assertOk();
+        $this->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'two'])->assertStatus(409);
+        $this->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'two', 'takeover' => true])->assertOk();
         Sanctum::actingAs($other);
         $this->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'two'])->assertStatus(403);
 
