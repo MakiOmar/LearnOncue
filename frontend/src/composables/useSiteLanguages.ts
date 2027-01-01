@@ -1,6 +1,5 @@
 import { computed, ref } from 'vue'
-import axios from 'axios'
-import { rememberActiveContentLocales } from '@/lib/contentLocale'
+import { fetchSiteLanguages, rememberActiveContentLocales, type ContentLanguage } from '@/lib/contentLocale'
 
 export interface SiteLanguage {
   id: number
@@ -13,8 +12,6 @@ export interface SiteLanguage {
   is_default: boolean
   sort_order: number
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 const languages = ref<SiteLanguage[]>([])
 let loadPromise: Promise<void> | null = null
@@ -47,6 +44,22 @@ export function activeSiteLocaleCodes(): string[] {
   return stored ? [stored] : ['ar']
 }
 
+function asSiteLanguages(rows: ContentLanguage[]): SiteLanguage[] {
+  return rows
+    .filter((row): row is ContentLanguage & { code: string } => Boolean(row.code))
+    .map((row, index) => ({
+      id: Number(row.id) || index + 1,
+      code: row.code,
+      name: row.name || row.code,
+      native_name: row.native_name || row.name || row.code,
+      flag: row.flag || '',
+      is_rtl: Boolean(row.is_rtl ?? row.code === 'ar'),
+      is_active: row.is_active !== false,
+      is_default: Boolean(row.is_default),
+      sort_order: Number(row.sort_order) || index + 1,
+    }))
+}
+
 export function useSiteLanguages() {
   const loadLanguages = async () => {
     if (languages.value.length > 0) {
@@ -58,16 +71,9 @@ export function useSiteLanguages() {
     }
 
     loadPromise = (async () => {
-      try {
-        const token = localStorage.getItem('auth_token')
-        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {}
-        const response = await axios.get(`${API_BASE_URL}/languages`, config)
-        const list = response.data?.data as SiteLanguage[] | undefined
-        languages.value = Array.isArray(list) ? list : []
-        rememberActiveContentLocales(languages.value)
-      } catch {
-        languages.value = []
-      }
+      const rows = await fetchSiteLanguages()
+      languages.value = asSiteLanguages(rows)
+      rememberActiveContentLocales(languages.value)
     })()
 
     await loadPromise

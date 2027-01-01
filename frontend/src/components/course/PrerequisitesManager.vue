@@ -3,6 +3,7 @@
     <!-- Demo Button -->
     <div class="flex justify-end">
       <button
+        v-if="showDemoSeed"
         @click="generateDemoData"
         type="button"
         class="btn-ghost"
@@ -100,6 +101,7 @@ const prerequisites = defineModel<string[]>('prerequisites', { default: () => []
 const requirements = defineModel<string[]>('requirements', { default: () => [] })
 
 const { t } = useI18n()
+const showDemoSeed = import.meta.env.DEV
 
 const addPrerequisite = () => {
   if (!prerequisites.value) {

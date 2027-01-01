@@ -34,7 +34,7 @@ Local checkout may be on `master`. The server tracks `main`. Push the commit to 
 - API `.env`: `CORS_ALLOWED_ORIGINS=https://learnoncue.itqandev.com`. Then `php artisan config:cache`.
 - API `.env` also needs `FAWRY_MERCHANT_CODE`, `FAWRY_SECURITY_KEY`, `FAWRY_STAGING`, `FAWRY_CALLBACK_URL`, `QUEUE_CONNECTION=database`, and `DB_QUEUE_RETRY_AFTER=120`.
 - Hostinger cron, every minute: `php artisan schedule:run` in the API clone, and a locked `php artisan queue:work --stop-when-empty --max-time=50` so workers do not overlap.
-- Dashboard build: `VITE_API_URL=https://learnoncueapi.itqandev.com/api npm run build-only`. `npm run build` still fails `vue-tsc`; do not use it until that is fixed.
+- Dashboard build: `VITE_API_URL=https://learnoncueapi.itqandev.com/api npm run build`.
 - Nuxt production env comes from the Passenger file: `NUXT_PUBLIC_API_BASE` and `NUXT_PUBLIC_API_SERVER_BASE` are the API subdomain. Restart with `mkdir -p tmp && touch tmp/restart.txt` in `public-website`.
 - Local development still uses same-origin `/api`.
 
@@ -52,7 +52,7 @@ Local checkout may be on `master`. The server tracks `main`. Push the commit to 
    - `export PATH=/opt/alt/alt-nodejs20/root/bin:$PATH`
    - `git pull`
    - `cd public-website && npm ci && npm run build`
-   - `cd ../frontend && npm ci && VITE_API_URL=https://learnoncueapi.itqandev.com/api npm run build-only`
+   - `cd ../frontend && npm ci && VITE_API_URL=https://learnoncueapi.itqandev.com/api npm run build`
    - copy `deploy/learnoncue-public.htaccess` over `public_html/.htaccess` (includes dashboard security headers for `/dashboard`)
    - keep the `public_html/dashboard` symlink pointed at `frontend/dist`
    - `mkdir -p public-website/tmp && touch public-website/tmp/restart.txt`

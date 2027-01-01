@@ -4,6 +4,7 @@
       <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.faqs') }}</h3>
       <div class="flex flex-wrap gap-2">
         <button
+          v-if="showDemoSeed"
           @click="generateDemoFAQs"
           type="button"
           class="btn-ghost"
@@ -85,6 +86,7 @@ const faqs = defineModel<Array<{ question: string; answer: string }>>('faqs', {
 })
 
 const { t } = useI18n()
+const showDemoSeed = import.meta.env.DEV
 
 const addFAQ = () => {
   if (!faqs.value) {

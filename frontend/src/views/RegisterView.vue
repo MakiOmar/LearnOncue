@@ -9,7 +9,7 @@
         <CheckCircleIcon class="mx-auto h-12 w-12 text-emerald-600" aria-hidden="true" />
         <h1 ref="doneHeading" tabindex="-1" class="text-2xl font-bold text-slate-900 outline-none">{{ $t('auth.account_created') }}</h1>
         <p class="text-sm text-slate-600">{{ $t('auth.account_created_body', { name: form.name }) }}</p>
-        <button type="button" class="btn-primary w-full" @click="openStudentArea">{{ $t('auth.go_to_student_area') }}</button>
+        <button type="button" class="btn-primary w-full" @click="openStudentArea()">{{ $t('auth.go_to_student_area') }}</button>
       </div>
 
       <template v-else>

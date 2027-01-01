@@ -318,7 +318,7 @@ const nextLesson = computed(() => {
 const loadCourse = async () => {
   loading.value = true
   try {
-    const courseId = route.params.id
+    const courseId = Number(route.params.id)
     const response = await coursesAPI.getById(courseId)
     course.value = response.data?.data || response.data
   } catch (error: any) {
@@ -333,7 +333,7 @@ const loadCourse = async () => {
 const loadLessons = async () => {
   lessonsLoading.value = true
   try {
-    const courseId = route.params.id
+    const courseId = Number(route.params.id)
     const response = await lessonsAPI.getByCourse(courseId)
     lessons.value = response.data?.data?.data || response.data?.data || []
   } catch (error: any) {
@@ -347,7 +347,7 @@ const loadLessons = async () => {
 
 const loadQuizzes = async () => {
   try {
-    const courseId = route.params.id
+    const courseId = Number(route.params.id)
     const response = await quizzesAPI.getByCourse(courseId)
     quizzes.value = response.data?.data?.data || response.data?.data || []
   } catch (error: any) {

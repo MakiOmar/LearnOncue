@@ -106,14 +106,16 @@ import { apiErrorMessage, useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
 import { coursesAPI } from '@/services/api'
 import { optimizedApiService } from '@/services/optimizedApi'
+import { useAuthStore } from '@/stores/auth'
 import { localizedName } from '@/utils/format'
 import { publicCourseUrl } from '@/utils/publicSite'
 
 const route = useRoute()
 const { t } = useI18n()
 const { showToast } = useToast()
-const isTeacher = route.path.startsWith('/teacher')
-const courseBasePath = isTeacher ? '/teacher/courses' : '/admin/courses'
+const authStore = useAuthStore()
+const isTeacher = computed(() => authStore.isTeacher)
+const courseBasePath = computed(() => (isTeacher.value ? '/teacher/courses' : '/admin/courses'))
 const courseId = Number(route.params.id)
 
 const tabs = [
@@ -192,19 +194,18 @@ const filled = (items: string[]) => (items || []).filter((item) => item?.trim())
 
 const save = async () => {
   if (saving.value) return
-  const schema = courseSchema(form.value as CourseFields, isTeacher)
+  const schema = courseSchema(form.value as CourseFields, isTeacher.value)
   if (Object.keys(schema).some((key) => schema[key].some((rule) => rule((form.value as any)[key], form.value)))) activeTab.value = 'basic'
   if (!validate(form.value, schema)) return
   saving.value = true
   try {
     const payload = coursePayload(form.value, activeSiteLocaleCodes())
-    const previous = course.value
     await optimizedApiService.courses.update(courseId, {
       ...payload,
-      faqs: payload.faqs.filter((faq) => faq.question?.trim() || faq.answer?.trim()),
-      prerequisites: filled(payload.prerequisites),
-      learning_objectives: filled(payload.learning_objectives),
-      target_audience: filled(payload.target_audience),
+      faqs: form.value.faqs.filter((faq) => faq.question?.trim() || faq.answer?.trim()),
+      prerequisites: filled(form.value.prerequisites),
+      learning_objectives: filled(form.value.learning_objectives),
+      target_audience: filled(form.value.target_audience),
     })
     snapshot.value = JSON.stringify(form.value)
     showToast(t('courses.course_updated_successfully'), 'success')

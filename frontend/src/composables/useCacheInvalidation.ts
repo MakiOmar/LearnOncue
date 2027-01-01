@@ -28,7 +28,7 @@ export function useCacheInvalidation() {
   }
 
   // Specific cache invalidation
-  const invalidateSpecificCache = (patterns: string | string[]) => {
+  const invalidateSpecificCache = (patterns: string | readonly string[]) => {
     optimizedApiService.invalidateCache(patterns)
   }
 

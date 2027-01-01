@@ -99,21 +99,25 @@ class OptimizedApiService {
 
     const results = await Promise.all(promises)
     return results.reduce((acc, { key, data }) => {
-      acc[key] = data
+      ;(acc as Record<string, unknown>)[key] = data
       return acc
     }, {} as T)
   }
 
   // Cache invalidation helper
-  invalidateCache(pattern: string | string[]) {
+  invalidateCache(pattern: string | readonly string[]) {
     this.cache.invalidateCache(pattern)
+  }
+
+  getCacheStats() {
+    return this.cache.getCacheStats()
   }
 
   // Generic POST request with cache invalidation
   async postWithInvalidation<T>(
     endpoint: string,
     data: any,
-    invalidatePatterns: string[] = []
+    invalidatePatterns: readonly string[] = []
   ): Promise<T> {
     const response = await api.post(endpoint, data)
     
@@ -129,7 +133,7 @@ class OptimizedApiService {
   async putWithInvalidation<T>(
     endpoint: string,
     data: any,
-    invalidatePatterns: string[] = []
+    invalidatePatterns: readonly string[] = []
   ): Promise<T> {
     const response = await api.put(endpoint, data)
     
@@ -144,7 +148,7 @@ class OptimizedApiService {
   // Generic DELETE request with cache invalidation
   async deleteWithInvalidation<T>(
     endpoint: string,
-    invalidatePatterns: string[] = []
+    invalidatePatterns: readonly string[] = []
   ): Promise<T> {
     const response = await api.delete(endpoint)
     
@@ -235,9 +239,9 @@ export const optimizedApiService = {
   },
 
   // Utility methods
-  invalidateCache: (pattern: string | string[]) => optimizedApi.invalidateCache(pattern),
+  invalidateCache: (pattern: string | readonly string[]) => optimizedApi.invalidateCache(pattern),
   clearAllCache: () => optimizedApi.invalidateCache('*'),
-  getCacheStats: () => optimizedApi.cache.getCacheStats(),
+  getCacheStats: () => optimizedApi.getCacheStats(),
 }
 
 // Parallel data loading helpers

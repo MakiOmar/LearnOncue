@@ -305,6 +305,7 @@ return [
     'option_created_successfully' => 'تم إنشاء الخيار بنجاح.',
     'option_deleted_successfully' => 'تم حذف الخيار بنجاح.',
     'option_updated_successfully' => 'تم تحديث الخيار بنجاح.',
+    'option_does_not_belong_to_this_question' => 'هذا الخيار لا ينتمي إلى هذا السؤال.',
     'paid_courses_require_a_price_greater_than_zero' => 'الدورات المدفوعة تتطلب سعرًا أكبر من صفر.',
     'password_changed_successfully' => 'تم تغيير كلمة المرور بنجاح.',
     'password_reset_link_sent' => 'تم إرسال رابط إعادة تعيين كلمة المرور.',

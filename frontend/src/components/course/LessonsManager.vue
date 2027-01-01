@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-base font-semibold text-slate-900">{{ $t('courses.lessons') }}</h2>
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn-ghost" :disabled="generatingDemo" :title="$t('lessons.generate_demo_tooltip')" @click="generateDemoLessons">
+        <button v-if="showDemoSeed" type="button" class="btn-ghost" :disabled="generatingDemo" :title="$t('lessons.generate_demo_tooltip')" @click="generateDemoLessons">
           {{ generatingDemo ? $t('lessons.generating') : $t('lessons.generate_demo') }}
         </button>
         <button type="button" class="btn-secondary" @click="openCreateModal">
@@ -147,6 +147,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const { showToast } = useToast()
 const { loadLanguages } = useSiteLanguages()
+const showDemoSeed = import.meta.env.DEV
 
 const lessons = ref<any[]>([])
 const courseQuizzes = ref<any[]>([])

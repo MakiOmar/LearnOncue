@@ -117,8 +117,8 @@
               <td class="px-4 py-3">{{ localizedName(item.course, 'title') || '—' }}</td>
               <td class="px-4 py-3">{{ item.payment_status }}</td>
               <td class="px-4 py-3 space-x-2">
-                <button type="button" class="btn-primary text-xs" @click="grantReview(item.id)">{{ $t('queues.grant_review') }}</button>
-                <button type="button" class="btn-outline text-xs" @click="offlineRefund(item.id)">{{ $t('queues.offline_refund') }}</button>
+                <button type="button" class="btn-primary text-xs" :disabled="reviewBusy" @click="grantReview(item.id)">{{ $t('queues.grant_review') }}</button>
+                <button type="button" class="btn-outline text-xs" :disabled="reviewBusy" @click="offlineRefund(item.id)">{{ $t('queues.offline_refund') }}</button>
               </td>
             </tr>
           </tbody>
@@ -177,14 +177,46 @@ const loadGatewayQueues = async () => {
   }
 }
 
+const reviewBusy = ref(false)
+
 const grantReview = async (id: number) => {
-  await api.post(`/admin/purchases/${id}/grant-review`)
-  await loadGatewayQueues()
+  const result = await confirmAction({
+    title: t('queues.grant_review'),
+    text: t('queues.grant_review_confirm'),
+    confirmText: t('queues.grant_review'),
+    confirmColor: 'green',
+  })
+  if (!result.isConfirmed) return
+  reviewBusy.value = true
+  try {
+    await api.post(`/admin/purchases/${id}/grant-review`)
+    showToast(t('queues.grant_review_done'), 'success')
+    await loadGatewayQueues()
+  } catch (err) {
+    showToast(apiErrorMessage(err), 'error')
+  } finally {
+    reviewBusy.value = false
+  }
 }
 
 const offlineRefund = async (id: number) => {
-  await api.post(`/admin/purchases/${id}/offline-refund`, { reason: 'offline refund' })
-  await loadGatewayQueues()
+  const result = await confirmAction({
+    title: t('queues.offline_refund'),
+    text: t('queues.offline_refund_confirm'),
+    confirmText: t('queues.offline_refund'),
+    confirmColor: 'red',
+  })
+  if (!result.isConfirmed) return
+  reviewBusy.value = true
+  try {
+    await api.post(`/admin/purchases/${id}/offline-refund`, { reason: 'offline refund' })
+    showToast(t('queues.offline_refund_done'), 'success')
+    await loadGatewayQueues()
+  } catch (err) {
+    showToast(apiErrorMessage(err), 'error')
+  } finally {
+    reviewBusy.value = false
+  }
 }
 
 onMounted(loadGatewayQueues)

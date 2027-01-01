@@ -9,7 +9,7 @@
 
     <p v-if="loadError" class="text-red-600 mb-4">{{ $t('common.load_error') }}</p>
     <p v-if="menuDetail?.referenced_by_variants?.length" class="text-sm text-slate-600 mb-4">
-      {{ $t('chrome.menu_used_by_variants', { names: menuDetail.referenced_by_variants.map((v: { name: string }) => v.name).join(', ') }) }}
+      {{ $t('chrome.menu_used_by_variants', { names: referencedVariantNames }) }}
     </p>
 
     <div v-if="menuDetail && !loadError" class="space-y-4">
@@ -110,7 +110,10 @@ type MenuItemForm = {
   target_ref: string | null
   custom_url: string | null
   target_missing?: boolean
-  config: Record<string, unknown>
+  config: {
+    link_check?: { ok?: boolean; checked_at?: string; message?: string }
+    [key: string]: unknown
+  }
   translations: Record<string, { label: string }>
 }
 
@@ -141,6 +144,9 @@ const blankTranslations = () => {
   return map
 }
 
+const referencedVariantNames = computed(() =>
+  (menuDetail.value?.referenced_by_variants || []).map((variant: { name: string }) => variant.name).join(', '),
+)
 const supportsSubmenus = computed(() => !String(menuDetail.value?.key || '').startsWith('footer'))
 const hasChildren = (item: MenuItemForm) => items.value.some((other) => other._parent === item._key)
 const parentOptions = (item: MenuItemForm) => items.value.filter((other) => other._key !== item._key && !other._parent)

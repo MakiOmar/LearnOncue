@@ -88,7 +88,6 @@ const props = defineProps<{ regionKey: 'header' | 'footer' }>()
 
 const { t } = useI18n()
 const { showToast } = useToast()
-const route = useRoute()
 
 const region = ref<any>(null)
 const variantDetail = ref<any>(null)

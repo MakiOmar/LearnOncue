@@ -11,7 +11,7 @@ Follow `AGENTS.md` and `.cursor/rules/core/00-router.mdc`. For optimization, har
 - API code is under `backend/`. Apply the `laravel/` pack there, including `laravel/controller-integrity.mdc` when editing controllers, Actions, API Resources, services, jobs, or support helpers used by an endpoint.
 - Public pages are under `public-website/`. Apply the `nuxt/` and `public-site/` packs there.
 - Dashboard code is under `frontend/src/`. Apply the `admin/` pack to `frontend/src/views/`, `frontend/src/layouts/`, and `frontend/src/components/`, even though those paths are not `pages/admin/`.
-- Dashboard production builds use `npm run build-only`.
+- Dashboard production builds use `npm run build`.
 - Cloud agents must read committed `.cursor/rules` and `.cursor/skills`. Use Linux `ssh`/`scp` for Hostinger deploys.
 - Deploys dump the production database before any migration, following `learnoncue-deploy`. Do not dump production outside a deploy unless the user explicitly asks for a backup.
 - Dashboard lists clear the bulk selection whenever the search, filters, or page change, so bulk actions only reach visible rows. This overrides the keep-selection guidance in `admin/listings.mdc`.

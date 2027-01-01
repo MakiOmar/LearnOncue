@@ -37,26 +37,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import axios from 'axios'
 import { CheckIcon, ChevronDownIcon } from '@heroicons/vue/24/outline'
 
 defineProps<{ inverse?: boolean }>()
 import { useLanguage } from '@/composables/useLanguage'
-import { isMultilingualSite, useSiteLanguages } from '@/composables/useSiteLanguages'
+import { isMultilingualSite, useSiteLanguages, type SiteLanguage } from '@/composables/useSiteLanguages'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
-
-interface Language {
-  id: number
-  code: string
-  name: string
-  native_name: string
-  flag: string
-  is_rtl: boolean
-  is_active: boolean
-  is_default: boolean
-  sort_order: number
-}
+type Language = SiteLanguage
 
 const { 
   currentLanguage, 
@@ -70,7 +57,7 @@ const FALLBACK_LANGUAGES: Language[] = [
   { id: 1, code: 'ar', name: 'Arabic', native_name: 'العربية', flag: '🇪🇬', is_rtl: true, is_active: true, is_default: true, sort_order: 1 },
 ]
 
-const { loadLanguages: loadSiteLanguages } = useSiteLanguages()
+const { languages: siteLanguages, loadLanguages: loadSiteLanguages } = useSiteLanguages()
 const showSwitcher = isMultilingualSite
 
 const isOpen = ref(false)
@@ -95,14 +82,11 @@ const closeDropdown = (restore = false) => {
 }
 
 const selectLanguage = async (language: Language) => {
-  setLanguage(language.code)
+  await setLanguage(language.code)
   closeDropdown(true)
-  
-  // Emit event for parent components
+
   emit('languageChanged', language)
 }
-
-const LANGUAGES_CACHE_KEY = 'cached_languages_list'
 
 const applyLanguages = (list: Language[]) => {
   languages.value = list.length ? list : FALLBACK_LANGUAGES
@@ -110,44 +94,9 @@ const applyLanguages = (list: Language[]) => {
   initializeLanguage()
 }
 
-const readLanguagesCache = (): Language[] | null => {
-  try {
-    const raw = sessionStorage.getItem(LANGUAGES_CACHE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Language[]
-    return Array.isArray(parsed) && parsed.length ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-const writeLanguagesCache = (list: Language[]) => {
-  try {
-    sessionStorage.setItem(LANGUAGES_CACHE_KEY, JSON.stringify(list))
-  } catch {
-    // ignore quota / private mode
-  }
-}
-
 const loadLanguages = async () => {
-  const cached = readLanguagesCache()
-  if (cached) {
-    applyLanguages(cached)
-  }
-
-  try {
-    const token = localStorage.getItem('auth_token')
-    const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {}
-
-    const response = await axios.get(`${API_BASE_URL}/languages`, config)
-    const list = response.data.data?.length ? response.data.data : FALLBACK_LANGUAGES
-    writeLanguagesCache(list)
-    applyLanguages(list)
-  } catch {
-    if (!cached) {
-      applyLanguages(FALLBACK_LANGUAGES)
-    }
-  }
+  await loadSiteLanguages()
+  applyLanguages(siteLanguages.value.length ? siteLanguages.value : FALLBACK_LANGUAGES)
 }
 
 const handleClickOutside = (event: Event) => {
@@ -155,7 +104,6 @@ const handleClickOutside = (event: Event) => {
 }
 
 onMounted(async () => {
-  await loadSiteLanguages()
   await loadLanguages()
   document.addEventListener('click', handleClickOutside)
 })

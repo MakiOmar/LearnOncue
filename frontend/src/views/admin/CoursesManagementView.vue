@@ -95,7 +95,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { ArchiveBoxIcon, BookOpenIcon, CheckCircleIcon, EyeIcon, EyeSlashIcon, PencilSquareIcon, PlusIcon, StarIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import EmptyState from '@/components/EmptyState.vue'
 import BilingualName from '@/components/base/BilingualName.vue'
@@ -115,29 +115,30 @@ import { confirmAction, confirmDelete } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
 import { coursesAPI, educationalStagesAPI, subjectsAPI, usersAPI } from '@/services/api'
 import { optimizedApiService } from '@/services/optimizedApi'
+import { useAuthStore } from '@/stores/auth'
 import { formatCurrency, formatDate, formatNumber, localizedName } from '@/utils/format'
 import { courseTranslationsPayload } from '@/utils/translationPayload'
 import { publicCourseUrl } from '@/utils/publicSite'
 
 const { t, locale } = useI18n()
 const { showToast } = useToast()
-const route = useRoute()
 const router = useRouter()
-const isTeacherView = route.path.startsWith('/teacher')
-const courseBasePath = isTeacherView ? '/teacher/courses' : '/admin/courses'
-const showDemoSeed = !import.meta.env.PROD
+const authStore = useAuthStore()
+const isTeacherView = computed(() => authStore.isTeacher)
+const courseBasePath = computed(() => (isTeacherView.value ? '/teacher/courses' : '/admin/courses'))
+const showDemoSeed = import.meta.env.DEV
 const generatingDemo = ref(false)
 const busy = ref(false)
 
 const { items: instructors } = useLookup(() =>
-  isTeacherView ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
+  isTeacherView.value ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
 )
 const { items: stages } = useLookup(educationalStagesAPI.getAll)
 const { items: subjects } = useLookup(subjectsAPI.getAll)
 
 const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, selected, selectedRows, filtered, load, clear, removeFilter } = useListQuery({
   filters: { instructor_id: '', educational_stage_id: '', subject_id: '', status: '', pricing_type: '' },
-  fetch: (params) => coursesAPI.getAll({ ...params, mine: isTeacherView ? 1 : undefined, exclude_description: 1 }),
+  fetch: (params) => coursesAPI.getAll({ ...params, mine: isTeacherView.value ? 1 : undefined, exclude_description: 1 }),
   sortable: ['title', 'price', 'status', 'students_count', 'created_at'],
 })
 
@@ -161,7 +162,7 @@ const chips = computed(() =>
 
 const columns = computed<Column[]>(() => [
   { key: 'title', label: t('courses.course'), sortable: true },
-  ...(isTeacherView ? [] : [{ key: 'instructor', label: t('courses.instructor'), hideBelowLg: true }]),
+  ...(isTeacherView.value ? [] : [{ key: 'instructor', label: t('courses.instructor'), hideBelowLg: true }]),
   { key: 'subject', label: t('courses.subject'), hideBelowLg: true },
   { key: 'price', label: t('courses.price'), sortable: true },
   { key: 'status', label: t('common.status'), sortable: true },
@@ -196,7 +197,7 @@ const setPublishState = async (course: any, action: 'publish' | 'unpublish') => 
 }
 
 const actionsFor = (course: any): RowAction[] => [
-  { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => router.push(`${courseBasePath}/${course.id}/edit`) },
+  { key: 'edit', label: t('common.edit'), icon: PencilSquareIcon, onSelect: () => router.push(`${courseBasePath.value}/${course.id}/edit`) },
   { key: 'view', label: t('courses.view_course'), icon: EyeIcon, href: publicCourseUrl(course.slug), hidden: course.status !== 'published' || !course.slug },
   { key: 'publish', label: t('courses.bulk_publish'), icon: CheckCircleIcon, hidden: course.status === 'published', onSelect: () => setPublishState(course, 'publish') },
   { key: 'unpublish', label: t('courses.bulk_unpublish'), icon: EyeSlashIcon, hidden: course.status !== 'published', onSelect: () => setPublishState(course, 'unpublish') },
@@ -232,8 +233,8 @@ const bulkActions = computed<RowAction[]>(() => [
   { key: 'publish', label: t('courses.bulk_publish'), icon: CheckCircleIcon, onSelect: () => bulk('publish') },
   { key: 'unpublish', label: t('courses.bulk_unpublish'), icon: EyeSlashIcon, onSelect: () => bulk('unpublish') },
   { key: 'archive', label: t('courses.bulk_archive'), icon: ArchiveBoxIcon, onSelect: () => bulk('archive') },
-  { key: 'feature', label: t('courses.bulk_feature'), icon: StarIcon, hidden: isTeacherView, onSelect: () => bulk('feature') },
-  { key: 'unfeature', label: t('courses.bulk_unfeature'), icon: StarIcon, hidden: isTeacherView, onSelect: () => bulk('unfeature') },
+  { key: 'feature', label: t('courses.bulk_feature'), icon: StarIcon, hidden: isTeacherView.value, onSelect: () => bulk('feature') },
+  { key: 'unfeature', label: t('courses.bulk_unfeature'), icon: StarIcon, hidden: isTeacherView.value, onSelect: () => bulk('unfeature') },
   { key: 'delete', label: t('courses.bulk_delete'), icon: TrashIcon, danger: true, onSelect: () => bulk('delete') },
 ])
 

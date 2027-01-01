@@ -301,7 +301,7 @@ const passedResult = computed(() => {
 const loadQuizResults = async () => {
   loading.value = true
   try {
-    const quizId = route.params.id
+    const quizId = Number(route.params.id)
     const response = await quizzesAPI.getResults(quizId)
     const resultsData = response.data?.data || response.data
     
@@ -329,7 +329,7 @@ const loadQuizResults = async () => {
 
     if (!quiz.value && attempt?.quiz_id) {
       // Fallback: load quiz separately
-      const quizResponse = await quizzesAPI.getById(quizId)
+      const quizResponse = await quizzesAPI.getById(Number(quizId))
       quiz.value = quizResponse.data?.data || quizResponse.data
     }
   } catch (error: any) {

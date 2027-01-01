@@ -257,6 +257,12 @@ const router = createRouter({
           component: () => import('@/views/PaymentRequestsView.vue')
         },
         {
+          path: 'essay-grading',
+          name: 'teacher-essay-grading',
+          component: () => import('@/views/admin/EssayGradingQueue.vue'),
+          meta: { titleKey: 'navigation.essay_grading' }
+        },
+        {
           path: 'pending',
           name: 'teacher-pending',
           component: () => import('@/views/teacher/PendingApprovalView.vue')
@@ -389,6 +395,10 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
+  if (authStore.isAuthenticated && authStore.isTeacher) {
+    await authStore.fetchProfile()
+  }
+
   // Routes that require authentication
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next('/login')
@@ -407,6 +417,11 @@ router.beforeEach(async (to, from, next) => {
 
   if (authStore.isTeacher && authStore.user?.approval_status === 'pending' && to.name !== 'teacher-pending') {
     next('/teacher/pending')
+    return
+  }
+
+  if (authStore.isTeacher && authStore.user?.approval_status !== 'pending' && to.name === 'teacher-pending') {
+    next('/teacher/dashboard')
     return
   }
 

@@ -373,7 +373,7 @@ const nextLesson = computed(() => {
 const loadLesson = async () => {
   loading.value = true
   try {
-    const lessonId = route.params.id
+    const lessonId = Number(route.params.id)
     const response = await lessonsAPI.getById(lessonId)
     lesson.value = response.data?.data || response.data
     

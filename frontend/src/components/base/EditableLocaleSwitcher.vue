@@ -2,7 +2,6 @@
   <div
     role="group"
     class="inline-flex flex-wrap gap-1 rounded-control border border-slate-200 bg-slate-50 p-1"
-    :aria-label="ariaLabel"
   >
     <button
       v-for="language in languages"
@@ -29,7 +28,6 @@ import type { SiteLanguage } from '@/composables/useSiteLanguages'
 defineProps<{
   modelValue: string
   languages: SiteLanguage[]
-  ariaLabel: string
 }>()
 
 defineEmits<{

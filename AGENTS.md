@@ -22,8 +22,8 @@ Local checkout may be on `master`. Production tracks `main`. Push the release to
 # API tests (SQLite in-memory; no MySQL required)
 cd backend && php artisan test
 
-# Dashboard production build. `npm run build` still fails vue-tsc.
-cd frontend && npm run build-only
+# Dashboard production build
+cd frontend && npm run build
 
 # Public site
 cd public-website && npm run build

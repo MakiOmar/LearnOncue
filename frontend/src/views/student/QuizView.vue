@@ -337,7 +337,7 @@ const canRetake = computed(() => {
 const loadQuiz = async () => {
   loading.value = true
   try {
-    const quizId = route.params.id
+    const quizId = Number(route.params.id)
     const response = await quizzesAPI.getById(quizId)
     quiz.value = response.data?.data || response.data
     

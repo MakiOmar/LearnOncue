@@ -12,6 +12,8 @@ use App\Support\TranslationApiHelper;
 use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class QuizQuestionController extends Controller
 {
@@ -69,7 +71,9 @@ class QuizQuestionController extends Controller
             return $this->errorResponse(api_message('access_denied_to_this_quiz'), 403);
         }
 
-        $questions = $quiz->getQuestionsForAttempt();
+        $questions = $isManager
+            ? $quiz->questions()->with(['options' => fn ($query) => $query->orderBy('order_index')])->orderBy('order_index')->get()
+            : $quiz->getQuestionsForAttempt();
         $quiz->loadMissing(['course:id,language_code,instructor_id']);
         $questions = TranslationApiHelper::presentQuizQuestions(
             $questions,
@@ -100,21 +104,16 @@ class QuizQuestionController extends Controller
         $translations = NestedTranslations::pull($validated);
 
         $validated['question'] = NestedTranslations::defaultText($translations, 'question');
-        $question = $quiz->questions()->create($validated);
-        app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
+        $question = DB::transaction(function () use ($quiz, $validated, $translations, $request) {
+            $question = $quiz->questions()->create($validated);
+            app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
 
-        if ($request->has('options') && is_array($request->options)) {
-            foreach ($request->options as $index => $optionData) {
-                $optionTranslations = is_array($optionData['translations'] ?? null) ? $optionData['translations'] : null;
-                $option = $question->options()->create([
-                    'option_text' => NestedTranslations::defaultText($optionTranslations, 'option_text'),
-                    'is_correct' => $optionData['is_correct'] ?? false,
-                    'order_index' => $optionData['order_index'] ?? ($index + 1),
-                    'explanation' => NestedTranslations::defaultText($optionTranslations, 'explanation') ?: null,
-                ]);
-                app(TranslationWriteService::class)->syncQuizOption($option, $optionTranslations);
+            if ($request->has('options') && is_array($request->options)) {
+                $this->syncQuestionOptions($question, $request->options, false);
             }
-        }
+
+            return $question;
+        });
 
         return $this->successResponse($question->load('options'), api_message('question_created_successfully'), 201);
     }
@@ -131,22 +130,15 @@ class QuizQuestionController extends Controller
 
         $validated = $this->validateQuestionPayload($request, false);
         $translations = NestedTranslations::pull($validated);
-        $question->update($validated);
-        app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
 
-        if ($request->has('options') && is_array($request->options)) {
-            $question->options()->delete();
-            foreach ($request->options as $index => $optionData) {
-                $optionTranslations = is_array($optionData['translations'] ?? null) ? $optionData['translations'] : null;
-                $option = $question->options()->create([
-                    'option_text' => NestedTranslations::defaultText($optionTranslations, 'option_text'),
-                    'is_correct' => $optionData['is_correct'] ?? false,
-                    'order_index' => $optionData['order_index'] ?? ($index + 1),
-                    'explanation' => NestedTranslations::defaultText($optionTranslations, 'explanation') ?: null,
-                ]);
-                app(TranslationWriteService::class)->syncQuizOption($option, $optionTranslations);
+        DB::transaction(function () use ($question, $validated, $translations, $request) {
+            $question->update($validated);
+            app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
+
+            if ($request->has('options') && is_array($request->options)) {
+                $this->syncQuestionOptions($question, $request->options, true);
             }
-        }
+        });
 
         return $this->successResponse($question->fresh()->load('options'), api_message('question_updated_successfully'));
     }
@@ -256,6 +248,48 @@ class QuizQuestionController extends Controller
         $option->delete();
 
         return $this->successResponse(null, api_message('option_deleted_successfully'));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $options
+     */
+    private function syncQuestionOptions(QuizQuestion $question, array $options, bool $preserveIds): void
+    {
+        $keptIds = [];
+
+        foreach ($options as $index => $optionData) {
+            if (! is_array($optionData)) {
+                continue;
+            }
+
+            $optionTranslations = is_array($optionData['translations'] ?? null) ? $optionData['translations'] : null;
+            $attributes = [
+                'option_text' => NestedTranslations::defaultText($optionTranslations, 'option_text'),
+                'is_correct' => $optionData['is_correct'] ?? false,
+                'order_index' => $optionData['order_index'] ?? ($index + 1),
+                'explanation' => NestedTranslations::defaultText($optionTranslations, 'explanation') ?: null,
+            ];
+
+            $optionId = $preserveIds ? (int) ($optionData['id'] ?? 0) : 0;
+            if ($optionId > 0) {
+                $option = $question->options()->whereKey($optionId)->first();
+                if (! $option) {
+                    throw ValidationException::withMessages([
+                        'options' => api_message('option_does_not_belong_to_this_question'),
+                    ]);
+                }
+                $option->update($attributes);
+            } else {
+                $option = $question->options()->create($attributes);
+            }
+
+            app(TranslationWriteService::class)->syncQuizOption($option, $optionTranslations);
+            $keptIds[] = $option->id;
+        }
+
+        if ($preserveIds) {
+            $question->options()->whereNotIn('id', $keptIds ?: [0])->delete();
+        }
     }
 
     private function validateQuestionPayload(Request $request, bool $requireAll = true): array

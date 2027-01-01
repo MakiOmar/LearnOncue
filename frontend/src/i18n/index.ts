@@ -1,6 +1,4 @@
 import { createI18n } from 'vue-i18n'
-import en from './locales/en.json'
-import ar from './locales/ar.json'
 
 export type Locale = 'en' | 'ar'
 
@@ -18,6 +16,8 @@ export const locales: Record<Locale, { name: string; nativeName: string; dir: 'l
 }
 
 export const defaultLocale: Locale = 'ar'
+
+const loadedLocales = new Set<Locale>()
 
 // Get the stored locale or default to English
 const getStoredLocale = (): Locale => {
@@ -41,14 +41,30 @@ export const i18n = createI18n({
   fallbackLocale: 'en',
   missingWarn: false,
   fallbackWarn: false,
-  messages: {
-    en,
-    ar
-  }
+  messages: {}
 })
 
+const localeLoaders: Record<Locale, () => Promise<{ default: Record<string, unknown> }>> = {
+  en: () => import('./locales/en.json'),
+  ar: () => import('./locales/ar.json'),
+}
+
+export async function loadLocaleMessages(locale: Locale): Promise<void> {
+  if (loadedLocales.has(locale)) {
+    return
+  }
+  const messages = (await localeLoaders[locale]()).default
+  i18n.global.setLocaleMessage(locale, messages)
+  loadedLocales.add(locale)
+}
+
+export async function ensureUiLocales(locale: Locale = getStoredLocale()): Promise<void> {
+  await loadLocaleMessages(locale)
+}
+
 // Export a function to change locale
-export const setLocale = (locale: Locale) => {
+export const setLocale = async (locale: Locale) => {
+  await loadLocaleMessages(locale)
   i18n.global.locale.value = locale
   localStorage.setItem('locale', locale)
   localStorage.setItem('selectedLanguage', locale)
@@ -63,4 +79,4 @@ export const getCurrentLocale = (): Locale => {
 // Export current direction getter
 export const getCurrentDirection = (): 'ltr' | 'rtl' => {
   return locales[getCurrentLocale()].dir
-} 
+}

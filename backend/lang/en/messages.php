@@ -305,6 +305,7 @@ return [
     'option_created_successfully' => 'Option created successfully',
     'option_deleted_successfully' => 'Option deleted successfully',
     'option_updated_successfully' => 'Option updated successfully',
+    'option_does_not_belong_to_this_question' => 'That option does not belong to this question.',
     'paid_courses_require_a_price_greater_than_zero' => 'Paid courses require a price greater than zero.',
     'password_changed_successfully' => 'Password changed successfully',
     'password_reset_link_sent' => 'Password reset link sent',

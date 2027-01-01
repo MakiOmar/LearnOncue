@@ -110,7 +110,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { activeSiteLocaleCodes, isMultilingualSite, useSiteLanguages } from '@/composables/useSiteLanguages'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
 import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import EmptyState from '@/components/EmptyState.vue'
 import BilingualName from '@/components/base/BilingualName.vue'
@@ -144,9 +143,9 @@ onMounted(() => {
 const { items: subjects } = useLookup(subjectsAPI.getAll)
 const { items: stages } = useLookup(educationalStagesAPI.getAll)
 const auth = useAuthStore()
-const isTeacher = useRoute().path.startsWith('/teacher')
+const isTeacher = computed(() => auth.isTeacher)
 const { items: teachers } = useLookup(() =>
-  isTeacher ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
+  isTeacher.value ? Promise.resolve({ data: [] }) : usersAPI.getAll({ role: 'teacher', per_page: 100, sort_by: 'name', sort_order: 'asc' }),
 )
 
 const { search, filters, page, perPage, sort, rows, total, lastPage, loading, error, filtered, load, clear, removeFilter } = useListQuery({
@@ -261,7 +260,7 @@ const save = async () => {
         : editing.value?.duration && Math.round(editing.value.duration / 60) === Number(duration)
           ? editing.value.duration
           : Number(duration) * 60,
-    ...(isTeacher ? {} : { teacher_id: teacher_id || auth.user?.id }),
+    ...(isTeacher.value ? {} : { teacher_id: teacher_id || auth.user?.id }),
     ...(translations ? { translations } : {}),
   }
   try {

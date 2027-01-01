@@ -4,6 +4,7 @@
       <h3 class="text-lg font-medium text-gray-900">{{ $t('courses.quizzes') }}</h3>
       <div class="flex flex-wrap gap-2">
         <button
+          v-if="showDemoSeed"
           @click="generateDemoQuizzes"
           :disabled="generatingDemo"
           type="button" class="btn-ghost"
@@ -670,7 +671,7 @@
                 {{ $t('quizzes.export_attempts') }}
               </button>
               <router-link
-                :to="{ name: 'admin-essay-grading', query: { quiz_id: editingQuizId } }"
+                :to="{ name: essayGradingRoute, query: { quiz_id: editingQuizId } }"
                 class="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
               >
                 {{ $t('quizzes.essay_grading_queue') }}
@@ -717,6 +718,7 @@ import {
   translationField,
 } from '@/utils/translationPayload'
 import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
+import { useAuthStore } from '@/stores/auth'
 import Swal from 'sweetalert2'
 import QuizMarksSummary from '@/components/quiz/QuizMarksSummary.vue'
 import QuizPreview from '@/components/quiz/QuizPreview.vue'
@@ -726,6 +728,9 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const authStore = useAuthStore()
+const showDemoSeed = import.meta.env.DEV
+const essayGradingRoute = computed(() => (authStore.isAdmin ? 'admin-essay-grading' : 'teacher-essay-grading'))
 
 const loading = ref(false)
 const saving = ref(false)
@@ -733,6 +738,7 @@ const showModal = ref(false)
 const isEditing = ref(false)
 const quizzes = ref<any[]>([])
 const generatingDemo = ref(false)
+const removedQuestionIds = ref<number[]>([])
 
 const quizForm = ref({
   title: '',
@@ -826,6 +832,7 @@ const loadQuizzes = async () => {
 const openCreateModal = () => {
   isEditing.value = false
   editingQuizId.value = null
+  removedQuestionIds.value = []
   activeModalTab.value = 'info'
   quizForm.value = {
     title: '',
@@ -869,8 +876,10 @@ const addQuestion = () => {
 }
 
 const removeQuestion = (index: number) => {
-  quizForm.value.questions.splice(index, 1)
-  // Update order indices
+  const [removed] = quizForm.value.questions.splice(index, 1)
+  if (removed?.id) {
+    removedQuestionIds.value.push(removed.id)
+  }
   quizForm.value.questions.forEach((q, i) => {
     q.order_index = i + 1
   })
@@ -908,17 +917,18 @@ const setCorrectOption = (questionIndex: number, optionIndex: number) => {
 const editQuiz = async (quiz: any) => {
   isEditing.value = true
   editingQuizId.value = quiz.id
+  removedQuestionIds.value = []
   activeModalTab.value = 'info'
-  
-  // Load full quiz details
+
   try {
     const response = await api.get(`/quizzes/${quiz.id}`)
     const quizData = response.data?.data || response.data
-    
-    // Load questions
-    const questionsResponse = await api.get(`/quizzes/${quiz.id}/questions`)
-    const questions = questionsResponse.data?.data || questionsResponse.data || []
-    
+
+    const questionsResponse = await quizzesAPI.getQuestions(quiz.id)
+    const questions = (questionsResponse.data?.data || questionsResponse.data || [])
+      .slice()
+      .sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0))
+
     quizForm.value = {
       title: translationField(quizData, 'ar', 'title') || quizData.title || '',
       title_en: translationField(quizData, 'en', 'title'),
@@ -936,12 +946,14 @@ const editQuiz = async (quiz: any) => {
       status: quizData.status || 'draft',
       settings: quizData.settings || {},
       questions: questions.map((q: any) => ({
+        id: q.id,
         question: translationField(q, 'ar', 'question') || q.question || '',
         question_en: translationField(q, 'en', 'question'),
         type: q.type || 'multiple_choice',
         points: q.points || 10,
         explanation: translationField(q, 'ar', 'explanation') || q.explanation || '',
         explanation_en: translationField(q, 'en', 'explanation'),
+        settings: q.settings || {},
         options: (q.options || []).map((o: any) => ({
           ...o,
           option_text: translationField(o, 'ar', 'option_text') || o.option_text || '',
@@ -966,10 +978,32 @@ const closeModal = () => {
   showModal.value = false
   isEditing.value = false
   editingQuizId.value = null
+  removedQuestionIds.value = []
+}
+
+const questionPayload = (questionData: any, index: number) => {
+  const { options, id: _questionId, ...qData } = questionData
+  const questionTranslations = quizQuestionTranslationsPayload(questionData, activeSiteLocaleCodes())
+  return {
+    ...omitKeys(qData as Record<string, unknown>, ['question', 'question_en', 'explanation', 'explanation_en']),
+    order_index: index + 1,
+    ...(questionTranslations ? { translations: questionTranslations } : {}),
+    options: (options || []).map((o: any, j: number) => {
+      const optionTranslations = quizOptionTranslationsPayload(o, activeSiteLocaleCodes())
+      return {
+        ...omitKeys(o as Record<string, unknown>, ['option_text', 'option_text_en', 'explanation', 'explanation_en']),
+        order_index: j + 1,
+        is_correct:
+          questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
+        ...(optionTranslations ? { translations: optionTranslations } : {}),
+      }
+    }),
+  }
 }
 
 const saveQuiz = async () => {
   saving.value = true
+  const wasEditing = isEditing.value
   try {
     const { questions, ...quizData } = quizForm.value
     const translations = quizTranslationsPayload(quizForm.value, activeSiteLocaleCodes())
@@ -981,8 +1015,7 @@ const saveQuiz = async () => {
 
     let quizId: number
 
-    // Create or update quiz
-    if (isEditing.value && editingQuizId.value) {
+    if (wasEditing && editingQuizId.value) {
       await api.put(`/quizzes/${editingQuizId.value}`, data)
       quizId = editingQuizId.value
     } else {
@@ -990,47 +1023,60 @@ const saveQuiz = async () => {
       quizId = response.data?.data?.id || response.data?.id
     }
 
-    // Save questions if any
-    if (questions.length > 0 && quizId) {
-      for (let i = 0; i < questions.length; i++) {
-        const questionData = questions[i]
-        const { options, id: questionId, ...qData } = questionData
-        const questionTranslations = quizQuestionTranslationsPayload(questionData, activeSiteLocaleCodes())
-        const payload = {
-          ...omitKeys(qData as Record<string, unknown>, ['question', 'question_en', 'explanation', 'explanation_en']),
-          order_index: i + 1,
-          ...(questionTranslations ? { translations: questionTranslations } : {}),
-          options: (options || []).map((o: any, j: number) => {
-            const optionTranslations = quizOptionTranslationsPayload(o, activeSiteLocaleCodes())
-            return {
-              ...omitKeys(o as Record<string, unknown>, ['option_text', 'option_text_en', 'explanation', 'explanation_en']),
-              order_index: j + 1,
-              is_correct:
-                questionData.type === 'matching' || questionData.type === 'drag_drop' ? true : o.is_correct,
-              ...(optionTranslations ? { translations: optionTranslations } : {}),
-            }
-          }),
-        }
+    const failures: string[] = []
 
-        try {
-          if (questionId) {
-            await quizzesAPI.updateQuestion(questionId, payload)
-          } else {
-            await quizzesAPI.createQuestion(quizId, payload)
-          }
-        } catch (error) {
-          console.error('Failed to save question:', questionData.question, error)
-        }
+    for (const questionId of [...removedQuestionIds.value]) {
+      try {
+        await quizzesAPI.deleteQuestion(questionId)
+        removedQuestionIds.value = removedQuestionIds.value.filter((id) => id !== questionId)
+      } catch (error: any) {
+        failures.push(error.response?.data?.message || t('quizzes.error_saving'))
       }
     }
 
+    if (failures.length) {
+      await loadQuizzes()
+      Swal.fire({
+        icon: 'error',
+        title: t('common.error'),
+        text: t('quizzes.error_saving_questions', { count: failures.length }),
+      })
+      return
+    }
+
+    if (questions.length > 0 && quizId) {
+      await Promise.all(questions.map(async (questionData, i) => {
+        const payload = questionPayload(questionData, i)
+        try {
+          if (questionData.id) {
+            await quizzesAPI.updateQuestion(questionData.id, payload)
+          } else {
+            const created = await quizzesAPI.createQuestion(quizId, payload)
+            questionData.id = created.data?.data?.id || created.data?.id
+          }
+        } catch (error: any) {
+          failures.push(questionData.question || String(i + 1))
+        }
+      }))
+    }
+
     await loadQuizzes()
+
+    if (failures.length) {
+      Swal.fire({
+        icon: 'error',
+        title: t('common.error'),
+        text: t('quizzes.error_saving_questions', { count: failures.length }),
+      })
+      return
+    }
+
     closeModal()
-    
+
     Swal.fire({
       icon: 'success',
       title: t('common.success'),
-      text: isEditing.value ? t('quizzes.quiz_updated') : t('quizzes.quiz_created'),
+      text: wasEditing ? t('quizzes.quiz_updated') : t('quizzes.quiz_created'),
       toast: true,
       position: 'top-end',
       showConfirmButton: false,

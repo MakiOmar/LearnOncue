@@ -89,7 +89,7 @@ class CacheManager {
   }
 
   // Invalidate cache by key or pattern
-  invalidate(pattern: string | string[]): void {
+  invalidate(pattern: string | readonly string[]): void {
     const patterns = Array.isArray(pattern) ? pattern : [pattern]
     
     patterns.forEach(p => {
@@ -226,7 +226,7 @@ export function useCache() {
   }
 
   // Invalidate cache
-  const invalidateCache = (pattern: string | string[]) => {
+  const invalidateCache = (pattern: string | readonly string[]) => {
     cacheManager.invalidate(pattern)
   }
 

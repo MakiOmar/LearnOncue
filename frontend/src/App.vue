@@ -3,40 +3,21 @@ import { onMounted, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useLanguage } from '@/composables/useLanguage'
 import { useSiteBrand } from '@/composables/useSiteBrand'
-import { useEventBasedCacheInvalidation } from '@/composables/useCacheInvalidation'
-import { usePerformanceMonitor } from '@/composables/usePerformanceMonitor'
 import Toast from '@/components/Toast.vue'
 
 const authStore = useAuthStore()
 const { isRTL, currentLanguageCode } = useLanguage()
 const { load: loadBrand } = useSiteBrand()
 
-// Initialize performance monitoring
-const { trackApiStart, trackApiEnd, trackCacheHit, trackCacheMiss } = usePerformanceMonitor()
-
-// Initialize cache invalidation system
-const { setupCacheEventListeners } = useEventBasedCacheInvalidation()
-
 onMounted(() => {
   void loadBrand()
 
   // Initialize authentication on app start
   authStore.initializeAuth()
-  
-  // Setup cache invalidation event listeners
-  setupCacheEventListeners()
-  
+
   // Set initial body class for RTL/LTR
   const savedLanguage = localStorage.getItem('selectedLanguage') || localStorage.getItem('locale') || 'ar'
   document.body.classList.add(savedLanguage === 'ar' ? 'rtl' : 'ltr')
-  
-  // Make performance monitoring available globally
-  ;(window as any).performanceMonitor = {
-    trackApiStart,
-    trackApiEnd,
-    trackCacheHit,
-    trackCacheMiss
-  }
 })
 </script>
 

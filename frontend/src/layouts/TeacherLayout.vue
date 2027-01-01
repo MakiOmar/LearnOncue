@@ -53,6 +53,9 @@
             <router-link to="/teacher/payment-requests" class="block rounded-xl px-3 py-2 text-sm" :class="$route.name === 'teacher-payment-requests' ? 'bg-white/15' : 'hover:bg-white/10'">
               طلبات الدفع
             </router-link>
+            <router-link to="/teacher/essay-grading" class="block rounded-xl px-3 py-2 text-sm" :class="$route.name === 'teacher-essay-grading' ? 'bg-white/15' : 'hover:bg-white/10'">
+              {{ $t('navigation.essay_grading') }}
+            </router-link>
             <router-link to="/teacher/subjects" class="block rounded-xl px-3 py-2 text-sm" :class="$route.name === 'teacher-subjects' ? 'bg-white/15' : 'hover:bg-white/10'">
               {{ $t('navigation.my_subjects') }}
             </router-link>

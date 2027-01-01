@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import FormErrorSummary from '@/components/base/FormErrorSummary.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import SaveBar from '@/components/base/SaveBar.vue'
@@ -44,16 +44,15 @@ import { useToast } from '@/composables/useToast'
 import { optimizedApiService } from '@/services/optimizedApi'
 import { useAuthStore } from '@/stores/auth'
 
-const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
 const { showToast } = useToast()
 const auth = useAuthStore()
-const isTeacher = route.path.startsWith('/teacher')
-const courseBasePath = isTeacher ? '/teacher/courses' : '/admin/courses'
+const isTeacher = computed(() => auth.isTeacher)
+const courseBasePath = computed(() => (isTeacher.value ? '/teacher/courses' : '/admin/courses'))
 
 const initial = blankCourse(locale.value)
-if (isTeacher) initial.instructor_id = auth.user?.id ?? ''
+if (isTeacher.value) initial.instructor_id = auth.user?.id ?? ''
 const form = ref({ ...initial })
 const snapshot = ref(JSON.stringify(initial))
 const dirty = computed(() => JSON.stringify(form.value) !== snapshot.value)
@@ -67,7 +66,7 @@ const onInput = (event: Event) => {
 }
 
 const save = async (status?: string) => {
-  if (saving.value || !validate(form.value, courseSchema(form.value, isTeacher))) return
+  if (saving.value || !validate(form.value, courseSchema(form.value, isTeacher.value))) return
   saving.value = true
   try {
     const payload = coursePayload(
@@ -77,7 +76,7 @@ const save = async (status?: string) => {
     const response: any = await optimizedApiService.courses.create(payload)
     snapshot.value = JSON.stringify(form.value)
     showToast(t('courses.course_created_successfully'), 'success')
-    await router.push(`${courseBasePath}/${response.data.id}/edit`)
+    await router.push(`${courseBasePath.value}/${response.data.id}/edit`)
   } catch (error) {
     if (!applyServerErrors(error)) showToast(apiErrorMessage(error, t('courses.save_error')), 'error')
   } finally {

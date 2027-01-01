@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { loadLocaleMessages, type Locale } from '@/i18n'
 
 interface Language {
   id: number
@@ -36,9 +37,13 @@ export function useLanguage() {
     return currentLanguageCode.value === 'ar'
   })
 
-  const setLanguage = (languageCode: string) => {
+  const setLanguage = async (languageCode: string) => {
     const language = availableLanguages.value.find(lang => lang.code === languageCode)
     if (!language) return
+
+    if (languageCode === 'en' || languageCode === 'ar') {
+      await loadLocaleMessages(languageCode as Locale)
+    }
 
     currentLanguageCode.value = languageCode
     locale.value = languageCode
