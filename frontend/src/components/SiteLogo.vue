@@ -7,6 +7,7 @@ import {
   logoShowsImage,
   logoUsesDistinctMobileAsset,
   type LogoPresentationSettings,
+  type LogoSurface,
 } from '@/lib/siteLogo'
 
 const props = withDefaults(
@@ -17,6 +18,8 @@ const props = withDefaults(
     singleSize?: boolean
     /** Force a viewport for admin previews; default follows the screen. */
     viewport?: 'auto' | 'desktop' | 'mobile'
+    /** `dark` uses the light logo; `light` uses the dark logo on pale screens. */
+    surface?: LogoSurface
     imgClass?: string
     tileClass?: string
     tileBackground?: string
@@ -24,15 +27,16 @@ const props = withDefaults(
   {
     singleSize: false,
     viewport: 'auto',
+    surface: 'dark',
     imgClass: 'shrink-0 object-contain object-left',
     tileClass: 'shrink-0 flex items-center justify-center rounded-xl font-bold text-white',
     tileBackground: '',
   },
 )
 
-const showImage = computed(() => logoShowsImage(props.settings))
+const showImage = computed(() => logoShowsImage(props.settings, props.surface))
 const heights = computed(() => logoHeights(props.settings))
-const distinctMobile = computed(() => logoUsesDistinctMobileAsset(props.settings))
+const distinctMobile = computed(() => logoUsesDistinctMobileAsset(props.settings, props.surface))
 const forcedDesktop = computed(() => props.viewport === 'desktop' || (props.viewport === 'auto' && props.singleSize))
 const forcedMobile = computed(() => props.viewport === 'mobile')
 
@@ -54,8 +58,9 @@ const tileSize = computed(() => {
   return props.singleSize ? heights.value.desktop : heights.value.mobile
 })
 
+const desktopSrc = computed(() => logoDesktopSrc(props.settings, props.surface))
 const mobileSrc = computed(() =>
-  distinctMobile.value ? logoMobileSrc(props.settings) : logoDesktopSrc(props.settings),
+  distinctMobile.value ? logoMobileSrc(props.settings, props.surface) : desktopSrc.value,
 )
 </script>
 
@@ -63,7 +68,7 @@ const mobileSrc = computed(() =>
   <template v-if="showImage">
     <img
       v-if="forcedDesktop"
-      :src="logoDesktopSrc(settings)"
+      :src="desktopSrc"
       :alt="alt"
       :class="imgClass"
       :style="desktopStyle"
@@ -84,7 +89,7 @@ const mobileSrc = computed(() =>
         class="md:hidden"
       />
       <img
-        :src="logoDesktopSrc(settings)"
+        :src="desktopSrc"
         :alt="alt"
         :class="imgClass"
         :style="desktopStyle"

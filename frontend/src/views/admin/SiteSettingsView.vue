@@ -116,6 +116,18 @@
             :label="$t('site_settings.mobile_logo')"
             :help="$t('site_settings.mobile_logo_help')"
           />
+          <SettingsImageField
+            v-show="form.logo_display_mode === 'image'"
+            v-model="form.dark_logo_url"
+            :label="$t('site_settings.dark_logo')"
+            :help="$t('site_settings.dark_logo_help')"
+          />
+          <SettingsImageField
+            v-show="form.logo_display_mode === 'image'"
+            v-model="form.dark_mobile_logo_url"
+            :label="$t('site_settings.dark_mobile_logo')"
+            :help="$t('site_settings.dark_mobile_logo_help')"
+          />
           <div v-show="form.logo_display_mode === 'image'" class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SettingsField id="logo_height_desktop" :label="$t('site_settings.logo_height_desktop')" :error="errors.logo_height_desktop">
               <input
@@ -145,6 +157,11 @@
             v-model="form.logo_show_site_name"
             :label="$t('site_settings.logo_show_site_name')"
             :help="$t('site_settings.logo_show_site_name_help')"
+          />
+          <SettingsImageField
+            v-model="form.favicon_url"
+            :label="$t('site_settings.favicon')"
+            :help="$t('site_settings.favicon_help')"
           />
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SettingsField id="primary_color" :label="$t('site_settings.primary_color')" :error="errors.primary_color">
@@ -178,6 +195,7 @@
                   :settings="previewLogoSettings"
                   :alt="previewName"
                   viewport="desktop"
+                  :surface="previewHeaderSurface"
                   :tile-background="previewTileColor"
                 />
                 <span v-if="showPreviewName" class="font-bold">{{ previewName }}</span>
@@ -190,6 +208,33 @@
                   :settings="previewLogoSettings"
                   :alt="previewName"
                   viewport="mobile"
+                  :surface="previewHeaderSurface"
+                  :tile-background="previewTileColor"
+                />
+                <span v-if="showPreviewName" class="font-bold">{{ previewName }}</span>
+              </div>
+            </div>
+            <div class="border-t border-slate-200">
+              <p class="px-4 pt-2 text-xs font-medium text-slate-600">{{ $t('site_settings.preview_light_desktop') }}</p>
+              <div class="flex items-center gap-3 bg-white px-4 py-3 text-slate-900">
+                <SiteLogo
+                  :settings="previewLogoSettings"
+                  :alt="previewName"
+                  viewport="desktop"
+                  surface="light"
+                  :tile-background="previewTileColor"
+                />
+                <span v-if="showPreviewName" class="font-bold">{{ previewName }}</span>
+              </div>
+            </div>
+            <div>
+              <p class="px-4 pt-2 text-xs font-medium text-slate-600">{{ $t('site_settings.preview_light_mobile') }}</p>
+              <div class="flex items-center gap-3 bg-white px-4 py-3 text-slate-900">
+                <SiteLogo
+                  :settings="previewLogoSettings"
+                  :alt="previewName"
+                  viewport="mobile"
+                  surface="light"
                   :tile-background="previewTileColor"
                 />
                 <span v-if="showPreviewName" class="font-bold">{{ previewName }}</span>
@@ -369,7 +414,7 @@ import { useEditableContentLocale } from '@/composables/useEditableContentLocale
 import { apiErrorMessage, rules, useFormErrors, type Rule } from '@/composables/useFormErrors'
 import { PLATFORM_COLOR_DEFAULTS, foregroundOnBackground } from '@/lib/brandColors'
 import { contrastWithWhite, useSiteBrand } from '@/composables/useSiteBrand'
-import { shouldShowSiteNameBesideLogo, type LogoPresentationSettings } from '@/lib/siteLogo'
+import { logoSurfaceFromHeaderForeground, shouldShowSiteNameBesideLogo, type LogoPresentationSettings } from '@/lib/siteLogo'
 import { requestContentLocale, setStoredContentLocale } from '@/lib/contentLocale'
 import { confirmAction } from '@/composables/useSwal'
 import { useToast } from '@/composables/useToast'
@@ -388,6 +433,9 @@ type LocaleFields = Record<SettingsTranslatedFieldKey, string>
 type SiteSettingsScalars = {
   logo_url: string
   mobile_logo_url: string
+  dark_logo_url: string
+  dark_mobile_logo_url: string
+  favicon_url: string
   logo_display_mode: 'image' | 'text'
   logo_height_desktop: number
   logo_height_mobile: number
@@ -413,6 +461,9 @@ const emptyLocaleFields = (): LocaleFields => ({
 const emptyScalars = (): SiteSettingsScalars => ({
   logo_url: '',
   mobile_logo_url: '',
+  dark_logo_url: '',
+  dark_mobile_logo_url: '',
+  favicon_url: '',
   logo_display_mode: 'image',
   logo_height_desktop: 40,
   logo_height_mobile: 28,
@@ -432,6 +483,9 @@ const SECTION_SCALAR_FIELDS: Record<string, (keyof SiteSettingsScalars)[]> = {
   appearance: [
     'logo_url',
     'mobile_logo_url',
+    'dark_logo_url',
+    'dark_mobile_logo_url',
+    'favicon_url',
     'logo_display_mode',
     'logo_height_desktop',
     'logo_height_mobile',
@@ -554,11 +608,14 @@ const hexPattern = /^#[0-9A-Fa-f]{6}$/
 const previewPrimary = computed(() => (hexPattern.test(form.primary_color) ? form.primary_color : PLATFORM_COLOR_DEFAULTS.primary))
 const previewAccent = computed(() => (hexPattern.test(form.accent_color) ? form.accent_color : PLATFORM_COLOR_DEFAULTS.accent))
 const previewForeground = computed(() => foregroundOnBackground(previewPrimary.value))
+const previewHeaderSurface = computed(() => logoSurfaceFromHeaderForeground(previewForeground.value))
 const previewTileColor = computed(() => contrastWithWhite(previewAccent.value))
 
 const previewLogoSettings = computed<LogoPresentationSettings>(() => ({
   logo_url: form.logo_url,
   mobile_logo_url: form.mobile_logo_url,
+  dark_logo_url: form.dark_logo_url,
+  dark_mobile_logo_url: form.dark_mobile_logo_url,
   logo_display_mode: form.logo_display_mode,
   logo_height_desktop: form.logo_height_desktop,
   logo_height_mobile: form.logo_height_mobile,
@@ -598,6 +655,9 @@ const applyData = (data: Record<string, any>) => {
   Object.assign(form, emptyScalars(), {
     logo_url: data.logo_url || '',
     mobile_logo_url: data.mobile_logo_url || '',
+    dark_logo_url: data.dark_logo_url || '',
+    dark_mobile_logo_url: data.dark_mobile_logo_url || '',
+    favicon_url: data.favicon_url || '',
     logo_display_mode: data.logo_display_mode === 'text' ? 'text' : 'image',
     logo_height_desktop: Number(data.logo_height_desktop) || 40,
     logo_height_mobile: Number(data.logo_height_mobile) || 28,
@@ -773,6 +833,9 @@ const save = async () => {
     await api.put('/settings', {
       logo_url: form.logo_url,
       mobile_logo_url: form.mobile_logo_url,
+      dark_logo_url: form.dark_logo_url,
+      dark_mobile_logo_url: form.dark_mobile_logo_url,
+      favicon_url: form.favicon_url,
       logo_display_mode: form.logo_display_mode,
       logo_height_desktop: form.logo_height_desktop,
       logo_height_mobile: form.logo_height_mobile,

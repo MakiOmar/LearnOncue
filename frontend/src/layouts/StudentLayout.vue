@@ -10,6 +10,7 @@
               <SiteLogo
                 :settings="brand"
                 :alt="brandName"
+                surface="light"
                 :tile-background="tileColor"
                 tile-class="shrink-0 flex items-center justify-center rounded-lg text-sm font-bold text-white"
               />

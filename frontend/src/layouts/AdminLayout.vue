@@ -22,7 +22,7 @@
           >
             <Bars3Icon class="h-5 w-5" aria-hidden="true" />
           </button>
-          <SiteLogo :settings="brand" :alt="brandName" :tile-background="tileColor" />
+          <SiteLogo :settings="brand" :alt="brandName" :surface="headerLogoSurface" :tile-background="tileColor" />
           <span v-if="showBrandNameInHeader" class="truncate text-lg font-extrabold max-sm:sr-only sm:text-xl">{{ brandName }}</span>
           <span class="hidden shrink-0 rounded-full bg-white/15 px-2 py-1 text-xs font-medium sm:inline">{{ $t('roles.admin') }}</span>
         </div>
@@ -119,7 +119,7 @@ import {
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
 import SiteLogo from '@/components/SiteLogo.vue'
-import { shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
+import { logoSurfaceFromHeaderForeground, shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
 import { useQueueCounts, type QueueCounts } from '@/composables/useQueueReview'
 import { useSiteBrand } from '@/composables/useSiteBrand'
 import { useAuthStore } from '@/stores/auth'
@@ -179,6 +179,7 @@ const router = useRouter()
 const route = useRoute()
 const { brand, brandName, tileColor, headerForeground, load } = useSiteBrand()
 const showBrandNameInHeader = computed(() => shouldShowSiteNameBesideLogo(brand.value))
+const headerLogoSurface = computed(() => logoSurfaceFromHeaderForeground(headerForeground.value))
 const { counts, refresh } = useQueueCounts()
 const sidebarOpen = ref(false)
 const menuFilter = ref('')

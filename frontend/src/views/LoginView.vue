@@ -12,6 +12,7 @@
           :settings="brand"
           :alt="brandName"
           single-size
+          surface="light"
           :tile-background="tileColor"
           img-class="mx-auto shrink-0 object-contain"
           tile-class="mx-auto shrink-0 flex items-center justify-center rounded-2xl text-2xl font-bold text-white"

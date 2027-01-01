@@ -3,7 +3,7 @@
     <header class="bg-white border-b border-slate-100">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
         <NuxtLink to="/" class="font-extrabold text-lg text-primary-900">
-          <SiteBrand name-class="font-extrabold text-lg text-primary-900" />
+          <SiteBrand name-class="font-extrabold text-lg text-primary-900" surface="light" />
         </NuxtLink>
       </div>
     </header>
@@ -25,13 +25,15 @@
 </template>
 
 <script setup lang="ts">
+import { siteFaviconLinks } from '~/lib/siteFavicon'
+
 const props = defineProps<{
   error: { statusCode?: number; statusMessage?: string }
 }>()
 
 const statusCode = computed(() => props.error?.statusCode ?? 500)
 const route = useRoute()
-const { brandName, load } = useSiteSettings()
+const { settings, brandName, load } = useSiteSettings()
 const { localeFromPath } = useContentLocale()
 const { setLocale, t } = useLocale()
 
@@ -51,6 +53,7 @@ useHead({
     if (notFound === brand || notFound.endsWith(` - ${brand}`)) return notFound
     return `${notFound} - ${brand}`
   },
+  link: () => siteFaviconLinks(settings.value.favicon_url),
   htmlAttrs: {
     lang: () => errorLocale.value,
     dir: () => pageDir.value,

@@ -3,7 +3,7 @@
     <div class="sm:mx-auto sm:w-full sm:max-w-md">
       <div class="flex justify-center">
         <NuxtLink :to="localePath('/')" class="flex items-center gap-2">
-          <SiteBrand />
+          <SiteBrand surface="light" />
         </NuxtLink>
       </div>
       <h2 class="mt-6 text-center text-3xl font-bold text-gray-900">

@@ -37,6 +37,9 @@ class SettingsController extends Controller
         $validated = $request->validate(array_merge([
             'logo_url' => 'nullable|string|max:500',
             'mobile_logo_url' => 'nullable|string|max:500',
+            'dark_logo_url' => 'nullable|string|max:500',
+            'dark_mobile_logo_url' => 'nullable|string|max:500',
+            'favicon_url' => 'nullable|string|max:500',
             'logo_display_mode' => 'nullable|in:image,text',
             'logo_height_desktop' => 'nullable|integer|min:16|max:96',
             'logo_height_mobile' => 'nullable|integer|min:16|max:96',

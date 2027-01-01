@@ -7,6 +7,7 @@ import {
   logoShowsImage,
   logoUsesDistinctMobileAsset,
   type LogoPresentationSettings,
+  type LogoSurface,
 } from '~/lib/siteLogo'
 
 const props = withDefaults(
@@ -14,21 +15,24 @@ const props = withDefaults(
     settings: LogoPresentationSettings
     alt: string
     singleSize?: boolean
+    /** `dark` uses the light logo; `light` uses the dark logo on pale screens. */
+    surface?: LogoSurface
     imgClass?: string
     tileClass?: string
     tileBackground?: string
   }>(),
   {
     singleSize: false,
+    surface: 'dark',
     imgClass: 'shrink-0 object-contain object-left',
     tileClass: 'shrink-0 flex items-center justify-center rounded-xl font-bold text-white',
     tileBackground: '',
   },
 )
 
-const showImage = computed(() => logoShowsImage(props.settings))
+const showImage = computed(() => logoShowsImage(props.settings, props.surface))
 const heights = computed(() => logoHeights(props.settings))
-const distinctMobile = computed(() => logoUsesDistinctMobileAsset(props.settings))
+const distinctMobile = computed(() => logoUsesDistinctMobileAsset(props.settings, props.surface))
 
 const desktopStyle = computed(() => ({
   height: `${heights.value.desktop}px`,
@@ -42,8 +46,9 @@ const mobileStyle = computed(() => ({
   maxWidth: 'min(200px, 42vw)',
 }))
 
+const desktopSrc = computed(() => logoDesktopSrc(props.settings, props.surface))
 const mobileSrc = computed(() =>
-  distinctMobile.value ? logoMobileSrc(props.settings) : logoDesktopSrc(props.settings),
+  distinctMobile.value ? logoMobileSrc(props.settings, props.surface) : desktopSrc.value,
 )
 </script>
 
@@ -51,7 +56,7 @@ const mobileSrc = computed(() =>
   <template v-if="showImage">
     <img
       v-if="singleSize"
-      :src="logoDesktopSrc(settings)"
+      :src="desktopSrc"
       :alt="alt"
       :class="imgClass"
       :style="desktopStyle"
@@ -65,7 +70,7 @@ const mobileSrc = computed(() =>
         class="md:hidden"
       />
       <img
-        :src="logoDesktopSrc(settings)"
+        :src="desktopSrc"
         :alt="alt"
         :class="imgClass"
         :style="desktopStyle"

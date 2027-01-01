@@ -7,7 +7,7 @@
       <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
           <div class="flex items-center gap-3">
-            <SiteLogo :settings="brand" :alt="brandName" :tile-background="tileColor" />
+            <SiteLogo :settings="brand" :alt="brandName" :surface="headerLogoSurface" :tile-background="tileColor" />
             <span v-if="showBrandNameInHeader" class="text-xl font-extrabold">{{ brandName }}</span>
             <span class="px-2 py-1 text-xs bg-white/15 rounded-full font-medium">{{ $t('roles.teacher') }}</span>
           </div>
@@ -82,12 +82,13 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import ContentLocaleSwitcher from '@/components/ContentLocaleSwitcher.vue'
 import { useSiteBrand } from '@/composables/useSiteBrand'
 import SiteLogo from '@/components/SiteLogo.vue'
-import { shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
+import { logoSurfaceFromHeaderForeground, shouldShowSiteNameBesideLogo } from '@/lib/siteLogo'
 
 const authStore = useAuthStore()
 const router = useRouter()
 const { brand, brandName, tileColor, headerForeground, load } = useSiteBrand()
 const showBrandNameInHeader = computed(() => shouldShowSiteNameBesideLogo(brand.value))
+const headerLogoSurface = computed(() => logoSurfaceFromHeaderForeground(headerForeground.value))
 
 const logout = async () => {
   await authStore.logout()

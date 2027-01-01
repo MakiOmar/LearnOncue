@@ -5,10 +5,12 @@ withDefaults(
   defineProps<{
     nameClass?: string
     singleSize?: boolean
+    surface?: 'dark' | 'light'
   }>(),
   {
     nameClass: 'text-2xl font-extrabold text-slate-900',
     singleSize: true,
+    surface: 'light',
   },
 )
 
@@ -22,6 +24,7 @@ const showName = computed(() => shouldShowSiteNameBesideLogo(settings.value) && 
       :settings="settings"
       :alt="brandName"
       :single-size="singleSize"
+      :surface="surface"
       :tile-background="settings.primary_color || '#1E1B4B'"
     />
     <span v-if="showName" :class="nameClass">{{ brandName }}</span>

@@ -8,11 +8,15 @@ import {
   foregroundOnBackground,
 } from '@/lib/brandColors'
 import { syncDocumentTitleWithBrand } from '@/lib/brandTitle'
+import { applySiteFavicon } from '@/lib/siteFavicon'
 
 const defaultBrand = {
   site_name: '',
   logo_url: '',
   mobile_logo_url: '',
+  dark_logo_url: '',
+  dark_mobile_logo_url: '',
+  favicon_url: '',
   logo_display_mode: 'image',
   logo_height_desktop: 40,
   logo_height_mobile: 28,
@@ -42,6 +46,7 @@ const applyColors = () => {
 }
 
 applyColors()
+applySiteFavicon(brand.value.favicon_url)
 
 const persistBrand = () => {
   try {
@@ -64,6 +69,7 @@ const fetchBrand = () => {
     brand.value = { ...brand.value, ...(response.data?.data || {}) }
     persistBrand()
     applyColors()
+    applySiteFavicon(brand.value.favicon_url)
     syncDocumentTitleWithBrand()
   }).catch(() => {
     applyColors()

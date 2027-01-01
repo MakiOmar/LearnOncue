@@ -24,6 +24,8 @@ class LogoPresentationSettingsTest extends TestCase
             'logo_show_site_name' => false,
             'logo_url' => 'https://cdn.example.test/elzaitona-lockup.webp',
             'mobile_logo_url' => 'https://cdn.example.test/elzaitona-compact.webp',
+            'dark_logo_url' => 'https://cdn.example.test/elzaitona-lockup-dark.webp',
+            'dark_mobile_logo_url' => 'https://cdn.example.test/elzaitona-compact-dark.webp',
         ])->assertOk()
             ->assertJsonPath('data.logo_height_desktop', 44)
             ->assertJsonPath('data.logo_height_mobile', 30)
@@ -37,7 +39,34 @@ class LogoPresentationSettingsTest extends TestCase
             ->assertJsonPath('data.logo_height_desktop', 44)
             ->assertJsonPath('data.logo_height_mobile', 30)
             ->assertJsonPath('data.logo_show_site_name', false)
-            ->assertJsonPath('data.mobile_logo_url', 'https://cdn.example.test/elzaitona-compact.webp');
+            ->assertJsonPath('data.mobile_logo_url', 'https://cdn.example.test/elzaitona-compact.webp')
+            ->assertJsonPath('data.dark_logo_url', 'https://cdn.example.test/elzaitona-lockup-dark.webp')
+            ->assertJsonPath('data.dark_mobile_logo_url', 'https://cdn.example.test/elzaitona-compact-dark.webp');
+    }
+
+    public function test_dark_logo_urls_are_optional_and_reject_oversized_values(): void
+    {
+        $admin = $this->makeUser('admin');
+        Sanctum::actingAs($admin);
+
+        $this->putJson('/api/settings', [
+            'dark_logo_url' => '',
+            'dark_mobile_logo_url' => '',
+        ])->assertOk()
+            ->assertJsonPath('data.dark_logo_url', '')
+            ->assertJsonPath('data.dark_mobile_logo_url', '');
+
+        $this->putJson('/api/settings', [
+            'dark_logo_url' => 'https://cdn.example.test/'.str_repeat('a', 500),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['dark_logo_url']);
+    }
+
+    public function test_guest_cannot_update_dark_logo_settings(): void
+    {
+        $this->putJson('/api/settings', [
+            'dark_logo_url' => 'https://cdn.example.test/dark.webp',
+        ])->assertUnauthorized();
     }
 
     public function test_text_logo_mode_and_site_name_round_trip(): void

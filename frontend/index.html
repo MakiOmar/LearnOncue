@@ -24,6 +24,10 @@
             if (cachedName) {
               document.title = cachedName
             }
+            if (brand.favicon_url) {
+              var icon = document.querySelector('link[rel="icon"]')
+              if (icon) icon.setAttribute('href', brand.favicon_url)
+            }
           }
         } catch (e) {}
       })()

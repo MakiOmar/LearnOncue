@@ -7,6 +7,7 @@
             <SiteLogo
               :settings="settings"
               :alt="brandName"
+              :surface="headerOnDark ? 'dark' : 'light'"
               :tile-background="settings.primary_color || '#1E1B4B'"
             />
             <div v-if="showBrandTextBesideLogo" class="min-w-0" :dir="contentDir">
