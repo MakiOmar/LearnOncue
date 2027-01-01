@@ -6,6 +6,7 @@ use App\Jobs\SendPaymentReceiptJob;
 use App\Models\CoursePurchase;
 use App\Models\SiteSetting;
 use App\Models\SiteSettingTranslation;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -40,7 +41,7 @@ class PaymentReceiptBrandTest extends TestCase
             'academic_year' => '2026/2027',
         ]);
 
-        (new SendPaymentReceiptJob($purchase->id))->handle();
+        (new SendPaymentReceiptJob($purchase->id))->handle(app(SettingsService::class));
 
         $messages = Mail::mailer()->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);
@@ -70,7 +71,7 @@ class PaymentReceiptBrandTest extends TestCase
             'academic_year' => '2026/2027',
         ]);
 
-        (new SendPaymentReceiptJob($purchase->id))->handle();
+        (new SendPaymentReceiptJob($purchase->id))->handle(app(SettingsService::class));
 
         $messages = Mail::mailer()->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);

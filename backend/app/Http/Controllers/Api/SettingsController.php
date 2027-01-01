@@ -15,8 +15,10 @@ class SettingsController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private SettingsService $settings)
-    {
+    public function __construct(
+        private SettingsService $settings,
+        private TranslationWriteService $translations,
+    ) {
     }
 
     public function show(Request $request)
@@ -33,7 +35,7 @@ class SettingsController extends Controller
 
     public function update(Request $request)
     {
-        $writer = app(TranslationWriteService::class);
+        $writer = $this->translations;
         $validated = $request->validate(array_merge([
             'logo_url' => 'nullable|string|max:500',
             'mobile_logo_url' => 'nullable|string|max:500',
@@ -91,7 +93,7 @@ class SettingsController extends Controller
             return null;
         }
 
-        app(TranslationWriteService::class)->assertActiveLocales($raw);
+        $this->translations->assertActiveLocales($raw);
 
         $out = [];
         foreach ($raw as $locale => $fields) {

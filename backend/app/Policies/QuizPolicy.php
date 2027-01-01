@@ -9,14 +9,18 @@ use App\Services\LessonAccessService;
 
 class QuizPolicy
 {
+    public function __construct(private LessonAccessService $access)
+    {
+    }
+
     public function view(?User $user, Quiz $quiz): bool
     {
-        return app(LessonAccessService::class)->canReadQuiz($user, $quiz);
+        return $this->access->canReadQuiz($user, $quiz);
     }
 
     public function create(User $user, ?Course $course): bool
     {
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        return $this->access->canManageCourse($user, $course);
     }
 
     public function update(User $user, Quiz $quiz): bool
@@ -24,7 +28,7 @@ class QuizPolicy
         $quiz->loadMissing(['course', 'lesson.course']);
         $course = $quiz->course ?? $quiz->lesson?->course;
 
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        return $this->access->canManageCourse($user, $course);
     }
 
     public function delete(User $user, Quiz $quiz): bool

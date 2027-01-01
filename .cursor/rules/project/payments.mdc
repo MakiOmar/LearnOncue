@@ -1,0 +1,13 @@
+---
+description: LearnOnCue checkout currency, Fawry cancel, and late paid review
+globs: **/backend/app/Services/CheckoutService.php,**/backend/app/Services/PaymentFulfilmentService.php,**/backend/app/Services/Payments/**,**/backend/app/Http/Controllers/Api/*Payment*,**/backend/app/Http/Controllers/Api/CheckoutController.php,**/backend/tests/**,**/.cursor/rules/project/**
+alwaysApply: false
+---
+
+# Payments
+
+- Charge with the course or order currency. Reject checkout when that currency is unsupported. Store the charged currency on the purchase and payment.
+- Checkout accepts EGP only. A course whose `currency_id` is not EGP is rejected. A missing course currency is treated as EGP. Fawry checkout stays EGP-only.
+- Write the local Fawry payment intent and commit before calling the gateway. Keep the merchant reference if a timeout cannot be reconciled.
+- Manual approval cancels an open Fawry invoice only after status confirms it is unpaid, and only after cancel succeeds. If cancel fails or times out, leave the request pending.
+- A later `PAID` result on a canceled, expired, or failed payment is stored as `paid_needs_review` and does not grant access automatically.

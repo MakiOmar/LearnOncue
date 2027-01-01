@@ -30,6 +30,8 @@ Bulk update/delete must target the intended ids. Check eligibility on a clone or
 
 Prefer `DB::transaction()` for multi-step writes. If you edit a method that uses `beginTransaction()`, every return and throw path must commit or roll back. Never return while a transaction is still open.
 
+Keep gateway, mail, and other HTTP calls outside an open transaction (`laravel/external-io.mdc`).
+
 ## Truthful endpoints
 
 Return success only when the promised work ran or was accepted by a real job. Do not keep or translate placeholder success for unimplemented backup, optimize, payment, or delete actions. If the work is not implemented, return the project's unsuccessful API shape.
@@ -49,6 +51,10 @@ Validate request input before it reaches a query. Inline `validate()` is enough 
 
 Do not change a dashboard or revenue figure until the source records, statuses, refunds, and currency handling are confirmed. If the definition is unclear, report the ambiguity and leave the formula. Duplicate `count()` queries are optional cleanup, not a reason to rewrite a working stats method.
 
+## Continue and gate order
+
+When an endpoint can continue unfinished work, look up that open record before a "cannot start" or max-limit gate. Cover the continue path with a feature test.
+
 ## Verify
 
-Add or extend a feature test for the edited endpoint: success, validation failure, forbidden, and any destructive safeguard. Run `cd backend && php artisan test`.
+Add or extend a feature test for the edited endpoint: success, validation failure, forbidden, continue/resume when the endpoint supports it, and any destructive safeguard. Run `cd backend && php artisan test`.

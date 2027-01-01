@@ -11,6 +11,7 @@ alwaysApply: false
 - Never allow executable types (HTML, PHP, JS) in the media config.
 - Files that are rendered inline as SVG (icons) must be SVG-only and sanitized; raster images render through `<img>`.
 - Heavy post-processing (WebP, thumbnails) is queued (`laravel/queues.mdc`).
+- Keep upload orchestration on the media service. Image and video processing belong in dedicated processors.
 - Don't change the public URL shape of stored files without a dedicated migration.
 
 ```php

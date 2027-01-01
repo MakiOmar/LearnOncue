@@ -19,7 +19,7 @@ class SendPaymentReceiptJob implements ShouldQueue
     {
     }
 
-    public function handle(): void
+    public function handle(SettingsService $settings): void
     {
         $purchase = CoursePurchase::with(['user', 'course'])->find($this->purchaseId);
         if (! $purchase || ! $purchase->user?->email) {
@@ -27,7 +27,6 @@ class SendPaymentReceiptJob implements ShouldQueue
         }
 
         try {
-            $settings = app(SettingsService::class);
             $locale = (string) $settings->get('default_language', 'ar');
             $siteName = trim((string) ($settings->resolvedText($locale)['site_name'] ?? ''));
             $subject = $siteName !== '' ? $siteName.' payment receipt' : 'Payment receipt';

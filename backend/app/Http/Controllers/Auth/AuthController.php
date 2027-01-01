@@ -20,6 +20,12 @@ class AuthController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(
+        private AcademicYearService $years,
+        private StudentTokenService $tokens,
+    ) {
+    }
+
     /**
      * Register a new user
      */
@@ -51,7 +57,7 @@ class AuthController extends Controller
         }
 
         $phone = $request->phone ? (EgyptianPhone::normalize($request->phone) ?: $request->phone) : null;
-        $year = app(AcademicYearService::class)->current();
+        $year = $this->years->current();
 
         $user = User::create([
             'name' => $request->name,
@@ -67,7 +73,7 @@ class AuthController extends Controller
             'birth_date' => $request->birth_date,
         ]);
 
-        $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
+        $token = $this->tokens->issue($user)->plainTextToken;
 
         return $this->createdResponse([
             'user' => UserResource::payload($user->load(['educationalStage', 'level'])),
@@ -100,7 +106,7 @@ class AuthController extends Controller
             return $this->forbiddenResponse(api_message('account_is_deactivated'));
         }
 
-        $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
+        $token = $this->tokens->issue($user)->plainTextToken;
 
         return $this->successResponse([
             'user' => UserResource::payload($user->load(['educationalStage', 'level'])),
@@ -157,7 +163,7 @@ class AuthController extends Controller
         }
 
         if (RoleHelper::isStudent($user)) {
-            $year = app(AcademicYearService::class)->current();
+            $year = $this->years->current();
             $alreadySet = $user->educational_stage_id && $user->level_id;
             $yearConfirmed = $year && $user->level_confirmed_year === $year;
             $wantsLevelChange = $request->exists('educational_stage_id') || $request->exists('level_id') || $request->boolean('confirm_level');
@@ -230,7 +236,7 @@ class AuthController extends Controller
         $user = $request->user();
         
         // Revoke current token
-        $token = app(StudentTokenService::class)->issue($user)->plainTextToken;
+        $token = $this->tokens->issue($user)->plainTextToken;
 
         return $this->successResponse([
             'token' => $token,

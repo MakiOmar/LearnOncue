@@ -17,8 +17,12 @@ class CourseEnrollmentController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private EnrollmentService $enrollments)
-    {
+    public function __construct(
+        private EnrollmentService $enrollments,
+        private AcademicYearService $years,
+        private StudentCatalogService $catalog,
+        private LessonAccessService $access,
+    ) {
     }
 
     /**
@@ -44,10 +48,10 @@ class CourseEnrollmentController extends Controller
         if (! $this->canViewCourse($request, $course)) {
             return $this->errorResponse(api_message('course_not_found'), 404);
         }
-        if (app(AcademicYearService::class)->current() === null) {
+        if ($this->years->current() === null) {
             return $this->errorResponse(api_message('current_academic_year_is_not_configured'), 422);
         }
-        if (RoleHelper::isStudent($user) && ! app(StudentCatalogService::class)->studentMatchesCourse($user, $course)) {
+        if (RoleHelper::isStudent($user) && ! $this->catalog->studentMatchesCourse($user, $course)) {
             return $this->errorResponse(api_message('course_not_found'), 404);
         }
 
@@ -66,7 +70,7 @@ class CourseEnrollmentController extends Controller
      */
     public function enrolledUsers(Request $request, Course $course)
     {
-        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+        if (! $this->access->canManageCourse($request->user(), $course)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -81,18 +85,16 @@ class CourseEnrollmentController extends Controller
     private function canViewCourse(Request $request, Course $course): bool
     {
         $user = $request->user('sanctum') ?? $request->user();
-        $access = app(LessonAccessService::class);
-
-        if ($access->canManageCourse($user, $course)) {
+        if ($this->access->canManageCourse($user, $course)) {
             return true;
         }
 
-        if ($user && $access->isEnrolled($user, $course) && $course->isPublished()) {
+        if ($user && $this->access->isEnrolled($user, $course) && $course->isPublished()) {
             return true;
         }
 
         if (RoleHelper::isStudent($user)) {
-            return $access->studentCourseVisible($user, $course);
+            return $this->access->studentCourseVisible($user, $course);
         }
 
         return $course->isPubliclyListed();

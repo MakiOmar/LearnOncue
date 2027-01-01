@@ -23,6 +23,7 @@ class CheckoutService
         private StudentCatalogService $catalog,
         private EnrollmentService $enrollments,
         private PaymentGateway $gateway,
+        private PaymentFulfilmentService $fulfilment,
     ) {
     }
 
@@ -327,7 +328,7 @@ class CheckoutService
         if ($reconcileFirst) {
             $status = $this->gateway->getStatus($payment);
             if ($status->ok && $status->isPaid()) {
-                app(PaymentFulfilmentService::class)->handlePaidStatus($payment, $status);
+                $this->fulfilment->handlePaidStatus($payment, $status);
                 throw new RuntimeException(api_message('you_already_have_access_to_this_course_this_academic_year'), 400);
             }
             if ($status->ok && filled($status->referenceNumber)) {
@@ -390,7 +391,7 @@ class CheckoutService
 
         $status = $this->gateway->getStatus($payment);
         if ($status->ok && $status->isPaid()) {
-            app(PaymentFulfilmentService::class)->handlePaidStatus($payment, $status);
+            $this->fulfilment->handlePaidStatus($payment, $status);
 
             return;
         }

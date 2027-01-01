@@ -1,0 +1,12 @@
+---
+description: LearnOnCue quiz start resumes an in-progress attempt before max-attempt gates
+globs: **/backend/app/Http/Controllers/Api/QuizAttemptController.php,**/backend/app/Models/Quiz.php,**/backend/tests/**,**/.cursor/rules/project/**
+alwaysApply: false
+---
+
+# Quiz attempts
+
+- `POST /api/quizzes/{quiz}/start` looks up an in-progress attempt first and resumes it, including when `canAttempt()` is false because that attempt is already open.
+- Time out an expired in-progress attempt, then apply max-attempt limits.
+- After a completed attempt, max-attempt limits still block a new start.
+- Cover resume, complete-then-restart, and max-attempt with a feature test.

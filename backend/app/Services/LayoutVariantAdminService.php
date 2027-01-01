@@ -12,6 +12,10 @@ use Illuminate\Validation\ValidationException;
 
 class LayoutVariantAdminService
 {
+    public function __construct(private MenuResolver $menus)
+    {
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -168,7 +172,6 @@ class LayoutVariantAdminService
      */
     private function menuPreviews(LayoutVariant $variant): array
     {
-        $resolver = app(MenuResolver::class);
         $previews = [];
         $config = $variant->config ?? [];
         foreach ($config as $slot => $menuId) {
@@ -180,8 +183,8 @@ class LayoutVariantAdminService
                 'menu_id' => $menu->id,
                 'menu_key' => $menu->key,
                 'menu_name' => $menu->name,
-                'items_en' => $resolver->resolveMenu($menu, 'en'),
-                'items_ar' => $resolver->resolveMenu($menu, 'ar'),
+                'items_en' => $this->menus->resolveMenu($menu, 'en'),
+                'items_ar' => $this->menus->resolveMenu($menu, 'ar'),
             ];
         }
 

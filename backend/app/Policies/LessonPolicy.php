@@ -9,21 +9,25 @@ use App\Services\LessonAccessService;
 
 class LessonPolicy
 {
+    public function __construct(private LessonAccessService $access)
+    {
+    }
+
     public function view(?User $user, Lesson $lesson): bool
     {
-        return app(LessonAccessService::class)->canReadLesson($user, $lesson);
+        return $this->access->canReadLesson($user, $lesson);
     }
 
     public function create(User $user, Course $course): bool
     {
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        return $this->access->canManageCourse($user, $course);
     }
 
     public function update(User $user, Lesson $lesson): bool
     {
         $lesson->loadMissing('course');
 
-        return app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
+        return $this->access->canManageCourse($user, $lesson->course);
     }
 
     public function delete(User $user, Lesson $lesson): bool

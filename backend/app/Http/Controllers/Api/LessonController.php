@@ -24,8 +24,11 @@ class LessonController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private EnrollmentService $enrollments)
-    {
+    public function __construct(
+        private EnrollmentService $enrollments,
+        private LessonAccessService $access,
+        private TranslationWriteService $translations,
+    ) {
     }
 
     /**
@@ -102,7 +105,7 @@ class LessonController extends Controller
             }
 
             $courseModel = Course::find($validated['course_id'] ?? null);
-            if (! $courseModel || ! app(LessonAccessService::class)->canManageCourse($request->user(), $courseModel)) {
+            if (! $courseModel || ! $this->access->canManageCourse($request->user(), $courseModel)) {
                 DB::rollBack();
                 return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
             }
@@ -121,7 +124,7 @@ class LessonController extends Controller
             $validated['title'] = \App\Support\NestedTranslations::defaultText($translations, 'title');
             $this->clearUploadedVideoWhenUrlIsExternal($validated);
             $lesson = Lesson::create($validated);
-            app(TranslationWriteService::class)->syncLesson($lesson, $translations);
+            $this->translations->syncLesson($lesson, $translations);
             $lesson->load('course:id,title');
 
             if ($lesson->type === 'quiz') {
@@ -154,7 +157,7 @@ class LessonController extends Controller
     public function show(Request $request, Lesson $lesson)
     {
         $user = $request->user('sanctum') ?? $request->user();
-        $access = app(\App\Services\LessonAccessService::class);
+        $access = $this->access;
         if (! $access->canManageCourse($user, $lesson->course) && ! $lesson->isPublished()) {
             return $this->errorResponse(api_message('lesson_not_found'), 404);
         }
@@ -176,7 +179,7 @@ class LessonController extends Controller
         }
 
         $lesson->load('course:id,title,instructor_id,language_code');
-        $forPublic = ! app(LessonAccessService::class)->canManageCourse($user, $lesson->course);
+        $forPublic = ! $this->access->canManageCourse($user, $lesson->course);
         $lesson = TranslationApiHelper::presentLessonModel($lesson, $request, $forPublic);
         if ($forPublic && ! \App\Support\LocaleListing::courseHasLocale($lesson)) {
             $enrolled = $user && $lesson->course && $this->enrollments->isEnrolledById((int) $user->id, $lesson->course);
@@ -199,7 +202,7 @@ class LessonController extends Controller
             $lesson = Lesson::findOrFail($lesson);
         }
         $lesson->loadMissing('course');
-        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+        if (! $this->access->canManageCourse($request->user(), $lesson->course)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -225,7 +228,7 @@ class LessonController extends Controller
 
             $this->clearUploadedVideoWhenUrlIsExternal($validated);
             $lesson->update($validated);
-            app(TranslationWriteService::class)->syncLesson($lesson, $translations);
+            $this->translations->syncLesson($lesson, $translations);
             $lesson->load('course:id,title');
 
             if (($validated['type'] ?? $lesson->type) === 'quiz') {
@@ -288,7 +291,7 @@ class LessonController extends Controller
     {
         $course = Course::findOrFail($courseId);
         $user = $request->user('sanctum') ?? $request->user();
-        $access = app(LessonAccessService::class);
+        $access = $this->access;
         $manager = $access->canManageCourse($user, $course);
         if (! $manager) {
             $visibleCourse = $course->isPublished() && (
@@ -354,7 +357,7 @@ class LessonController extends Controller
      */
     public function reorder(Request $request, Course $course)
     {
-        if (! app(LessonAccessService::class)->canManageCourse($request->user(), $course)) {
+        if (! $this->access->canManageCourse($request->user(), $course)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -387,7 +390,7 @@ class LessonController extends Controller
     public function next(Request $request, Lesson $lesson)
     {
         $user = $request->user('sanctum') ?? $request->user();
-        if (! app(LessonAccessService::class)->canReadLesson($user, $lesson)) {
+        if (! $this->access->canReadLesson($user, $lesson)) {
             return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
@@ -397,12 +400,12 @@ class LessonController extends Controller
             return $this->successResponse(null, api_message('no_next_lesson_found'));
         }
 
-        if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course) && ! $nextLesson->isPublished()) {
+        if (! $this->access->canManageCourse($user, $lesson->course) && ! $nextLesson->isPublished()) {
             return $this->successResponse(null, api_message('no_next_lesson_found'));
         }
 
         $nextLesson->load(['quiz:id,lesson_id,title,type']);
-        if (! app(LessonAccessService::class)->canReadLesson($user, $nextLesson)) {
+        if (! $this->access->canReadLesson($user, $nextLesson)) {
             $nextLesson->hideBodyFields();
         }
         
@@ -415,7 +418,7 @@ class LessonController extends Controller
     public function previous(Request $request, Lesson $lesson)
     {
         $user = $request->user('sanctum') ?? $request->user();
-        if (! app(LessonAccessService::class)->canReadLesson($user, $lesson)) {
+        if (! $this->access->canReadLesson($user, $lesson)) {
             return $this->errorResponse(api_message('user_does_not_have_access_to_this_lesson'), 403);
         }
 
@@ -425,12 +428,12 @@ class LessonController extends Controller
             return $this->successResponse(null, api_message('no_previous_lesson_found'));
         }
 
-        if (! app(LessonAccessService::class)->canManageCourse($user, $lesson->course) && ! $previousLesson->isPublished()) {
+        if (! $this->access->canManageCourse($user, $lesson->course) && ! $previousLesson->isPublished()) {
             return $this->successResponse(null, api_message('no_previous_lesson_found'));
         }
 
         $previousLesson->load(['quiz:id,lesson_id,title,type']);
-        if (! app(LessonAccessService::class)->canReadLesson($user, $previousLesson)) {
+        if (! $this->access->canReadLesson($user, $previousLesson)) {
             $previousLesson->hideBodyFields();
         }
         
@@ -568,7 +571,7 @@ class LessonController extends Controller
                 'description' => $row->description,
             ];
         }
-        app(TranslationWriteService::class)->syncQuiz($quiz, $nested);
+        $this->translations->syncQuiz($quiz, $nested);
     }
 
     private function clearUploadedVideoWhenUrlIsExternal(array &$validated): void

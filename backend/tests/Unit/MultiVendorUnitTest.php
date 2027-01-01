@@ -45,7 +45,7 @@ class MultiVendorUnitTest extends TestCase
         $this->assertFalse($access->canReadLesson(null, $paid));
         $this->assertFalse($access->canReadQuiz(null, $quiz));
 
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
         $this->assertTrue($access->canReadLesson($student, $paid));
         $this->assertTrue($access->canReadQuiz($student, $quiz));
     }
@@ -152,7 +152,7 @@ class MultiVendorUnitTest extends TestCase
         $this->assertTrue($access->canReadLesson(null, $preview));
         $this->assertFalse($access->canReadLesson(null, $paid));
         $this->assertFalse($access->canAccessCourse($student, $course));
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
         $this->assertTrue($access->canAccessCourse($student, $course));
         $this->assertTrue($access->canReadLesson($student, $paid));
     }

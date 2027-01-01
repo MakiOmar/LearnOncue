@@ -33,6 +33,8 @@ class SubjectController extends Controller
         private readonly DeleteSubject $deleteSubject,
         private readonly DeleteSubjects $deleteSubjects,
         private readonly BulkSubjectOperations $bulkSubjectOperations,
+        private readonly AcademicYearService $years,
+        private readonly TranslationWriteService $translations,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -82,7 +84,7 @@ class SubjectController extends Controller
             TranslationApiHelper::presentNestedLoaded($subjects, $request, false);
 
             if ($teacherId) {
-                $year = app(AcademicYearService::class)->current();
+                $year = $this->years->current();
                 $courseIds = Course::query()->where('instructor_id', $teacherId)->pluck('id');
                 $studentCounts = CourseEnrollment::query()
                     ->whereIn('course_enrollments.course_id', $courseIds)
@@ -269,7 +271,7 @@ class SubjectController extends Controller
     {
         $validated = $request->validate(array_merge([
             'exclude_id' => 'nullable|integer|exists:subjects,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255)));
+        ], $this->translations->nestedTranslationRules(['name'], 255)));
 
         $excludeId = $validated['exclude_id'] ?? null;
         $duplicates = [];

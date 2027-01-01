@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Cache;
 
 class SettingsService
 {
+    public function __construct(
+        private TranslationWriteService $translations,
+        private AcademicYearService $years,
+    ) {
+    }
+
     public const TRANSLATED_FIELDS = [
         'site_name',
         'site_tagline',
@@ -84,7 +90,7 @@ class SettingsService
         }
 
         if (is_array($translations)) {
-            app(\App\Services\TranslationWriteService::class)->syncSettings($translations);
+            $this->translations->syncSettings($translations);
             Cache::forget('site_setting_translations');
             \App\Support\PublicCache::bump();
         }
@@ -186,7 +192,7 @@ class SettingsService
             'video_providers' => $this->enabledVideoProviders(),
             'search_indexing_enabled' => $this->isSearchIndexingEnabled(),
             'install_completed' => $this->isInstallCompleted(),
-            'current_academic_year' => app(AcademicYearService::class)->current(),
+            'current_academic_year' => $this->years->current(),
         ];
 
         if ($includeTranslations) {

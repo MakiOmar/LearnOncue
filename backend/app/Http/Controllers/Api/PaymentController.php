@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CoursePurchase;
 use App\Models\Lesson;
+use App\Services\AcademicYearService;
 use App\Services\EnrollmentService;
 use App\Support\Pagination;
 use App\Traits\ApiResponse;
@@ -17,8 +18,10 @@ class PaymentController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private EnrollmentService $enrollments)
-    {
+    public function __construct(
+        private EnrollmentService $enrollments,
+        private AcademicYearService $years,
+    ) {
     }
 
     /**
@@ -105,6 +108,7 @@ class PaymentController extends Controller
                 // Enroll user in course
                 $course->enrollments()->create([
                     'user_id' => $user->id,
+                    'academic_year' => $this->years->current(),
                     'status' => 'active',
                     'enrolled_at' => now(),
                 ]);
@@ -243,7 +247,7 @@ class PaymentController extends Controller
         \App\Support\TranslationApiHelper::presentNestedLoaded($purchases, $request, false);
 
         $courseIds = $purchases->getCollection()->pluck('course_id')->filter()->unique();
-        $year = app(\App\Services\AcademicYearService::class)->current();
+        $year = $this->years->current();
         $enrollments = \App\Models\CourseEnrollment::query()
             ->where('user_id', $user->id)
             ->whereIn('course_id', $courseIds)

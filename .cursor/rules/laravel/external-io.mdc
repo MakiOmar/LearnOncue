@@ -1,0 +1,24 @@
+---
+description: Keep gateway and HTTP calls outside DB transactions and fail closed on provider errors
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Jobs/**
+alwaysApply: false
+---
+
+# External I/O
+
+- Persist the local intent and commit before calling a payment gateway, mail API, or other HTTP service. Update status from the provider result after that call.
+- Keep a unique merchant or idempotency reference so a retry cannot create a second charge.
+- Check cancel, capture, refund, and status results. A missing, failed, or timed-out provider result stops the local success path and leaves the record pending for review.
+- Grant access, mark paid, or return success only after the provider confirms the expected outcome.
+
+```php
+// BAD — charge while the transaction is open
+DB::transaction(function () use ($student, $course) {
+    $payment = Payment::create([...]);
+    $this->gateway->createCharge($payment, $student);
+});
+
+// GOOD
+$payment = DB::transaction(fn () => Payment::create([...]));
+$charge = $this->gateway->createCharge($payment, $student);
+```

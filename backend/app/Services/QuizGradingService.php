@@ -10,6 +10,10 @@ use App\Support\RoleHelper;
 
 class QuizGradingService
 {
+    public function __construct(private LessonAccessService $access)
+    {
+    }
+
     /**
      * Calculate score and build per-question results for an attempt.
      */
@@ -129,7 +133,7 @@ class QuizGradingService
     {
         $user = $userId ? \App\Models\User::find($userId) : null;
 
-        return app(LessonAccessService::class)->canReadQuiz($user, $quiz);
+        return $this->access->canReadQuiz($user, $quiz);
     }
 
     /**
@@ -169,6 +173,6 @@ class QuizGradingService
         $quiz->loadMissing(['course', 'lesson.course']);
         $course = $quiz->course ?: $quiz->lesson?->course;
 
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        return $this->access->canManageCourse($user, $course);
     }
 }

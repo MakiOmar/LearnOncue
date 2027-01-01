@@ -54,7 +54,7 @@ class QuizApiTest extends TestCase
         $teacher = $this->makeUser('teacher');
         $student = $this->makeUser('student');
         $course = $this->makeCourse($teacher, ['pricing_type' => 'free', 'price' => 0]);
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
         $quiz = $this->makeQuiz($course);
         $question = QuizQuestion::create([
             'quiz_id' => $quiz->id,

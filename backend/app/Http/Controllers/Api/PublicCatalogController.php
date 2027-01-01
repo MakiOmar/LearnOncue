@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\User;
+use App\Services\AcademicYearService;
 use App\Services\PublicHomepageService;
 use App\Traits\ApiResponse;
 
@@ -13,8 +14,10 @@ class PublicCatalogController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private PublicHomepageService $homepage)
-    {
+    public function __construct(
+        private PublicHomepageService $homepage,
+        private AcademicYearService $years,
+    ) {
     }
 
     public function home()
@@ -46,7 +49,7 @@ class PublicCatalogController extends Controller
             ->whereIn('instructor_id', $teachers->pluck('id'))
             ->pluck('id', 'id');
 
-        $year = app(\App\Services\AcademicYearService::class)->current();
+        $year = $this->years->current();
         $studentCounts = CourseEnrollment::query()
             ->whereIn('course_enrollments.course_id', $publishedCourseIds->keys())
             ->whereIn('course_enrollments.status', ['active', 'completed'])

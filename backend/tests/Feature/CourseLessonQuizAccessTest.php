@@ -59,7 +59,7 @@ class CourseLessonQuizAccessTest extends TestCase
         $this->assertTrue($enrollments->isEnrolledById($student->id, $free->fresh()));
         $this->assertFalse($enrollments->isEnrolledById($other->id, $free->fresh()));
 
-        $paidCourse->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $paidCourse->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
         $this->getJson('/api/lessons/'.$paidLesson->id)->assertOk();
         $this->getJson('/api/quizzes/'.$quiz->id)->assertOk();
         $this->getJson('/api/courses/enrolled')->assertOk();
@@ -109,7 +109,7 @@ class CourseLessonQuizAccessTest extends TestCase
         $lesson = $this->makeLesson($course, ['is_free' => true]);
         Sanctum::actingAs($student);
         $this->postJson('/api/lessons/'.$lesson->id.'/progress', ['progress_percentage' => 50])->assertStatus(403);
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
         $this->postJson('/api/lessons/'.$lesson->id.'/progress', ['progress_percentage' => 50])->assertOk();
         $this->postJson('/api/lessons/'.$lesson->id.'/complete')->assertOk();
         $this->getJson('/api/lessons/'.$lesson->id.'/next')->assertOk();
@@ -121,7 +121,7 @@ class CourseLessonQuizAccessTest extends TestCase
         $teacher = $this->makeUser('teacher');
         $student = $this->makeUser('student');
         $course = $this->makeCourse($teacher, ['pricing_type' => 'free', 'price' => 0]);
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
 
         Sanctum::actingAs($teacher);
         $quizResponse = $this->postJson('/api/courses/'.$course->id.'/quizzes', [

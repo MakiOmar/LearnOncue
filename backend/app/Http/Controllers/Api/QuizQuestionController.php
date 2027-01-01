@@ -19,8 +19,10 @@ class QuizQuestionController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private QuizGradingService $gradingService)
-    {
+    public function __construct(
+        private QuizGradingService $gradingService,
+        private TranslationWriteService $translations,
+    ) {
     }
 
     /**
@@ -106,7 +108,7 @@ class QuizQuestionController extends Controller
         $validated['question'] = NestedTranslations::defaultText($translations, 'question');
         $question = DB::transaction(function () use ($quiz, $validated, $translations, $request) {
             $question = $quiz->questions()->create($validated);
-            app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
+            $this->translations->syncQuizQuestion($question, $translations);
 
             if ($request->has('options') && is_array($request->options)) {
                 $this->syncQuestionOptions($question, $request->options, false);
@@ -133,7 +135,7 @@ class QuizQuestionController extends Controller
 
         DB::transaction(function () use ($question, $validated, $translations, $request) {
             $question->update($validated);
-            app(TranslationWriteService::class)->syncQuizQuestion($question, $translations);
+            $this->translations->syncQuizQuestion($question, $translations);
 
             if ($request->has('options') && is_array($request->options)) {
                 $this->syncQuestionOptions($question, $request->options, true);
@@ -191,7 +193,7 @@ class QuizQuestionController extends Controller
             'explanation' => 'prohibited',
             'explanation_ar' => 'prohibited',
             'explanation_en' => 'prohibited',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['option_text', 'explanation'], 500, true, ['option_text'])));
+        ], $this->translations->nestedTranslationRules(['option_text', 'explanation'], 500, true, ['option_text'])));
 
         $question = QuizQuestion::findOrFail($questionId);
         $question->loadMissing('quiz');
@@ -205,7 +207,7 @@ class QuizQuestionController extends Controller
             'order_index' => $validated['order_index'],
             'explanation' => NestedTranslations::defaultText($translations, 'explanation') ?: null,
         ]);
-        app(TranslationWriteService::class)->syncQuizOption($option, $translations);
+        $this->translations->syncQuizOption($option, $translations);
 
         return $this->successResponse($option, api_message('option_created_successfully'), 201);
     }
@@ -221,7 +223,7 @@ class QuizQuestionController extends Controller
             'explanation' => 'prohibited',
             'explanation_ar' => 'prohibited',
             'explanation_en' => 'prohibited',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['option_text', 'explanation'], 500)));
+        ], $this->translations->nestedTranslationRules(['option_text', 'explanation'], 500)));
 
         $option = QuizOption::findOrFail($optionId);
         $option->loadMissing('question.quiz');
@@ -233,7 +235,7 @@ class QuizQuestionController extends Controller
             'is_correct' => $validated['is_correct'],
             'order_index' => $validated['order_index'],
         ]);
-        app(TranslationWriteService::class)->syncQuizOption($option, $translations);
+        $this->translations->syncQuizOption($option, $translations);
 
         return $this->successResponse($option, api_message('option_updated_successfully'));
     }
@@ -283,7 +285,7 @@ class QuizQuestionController extends Controller
                 $option = $question->options()->create($attributes);
             }
 
-            app(TranslationWriteService::class)->syncQuizOption($option, $optionTranslations);
+            $this->translations->syncQuizOption($option, $optionTranslations);
             $keptIds[] = $option->id;
         }
 
@@ -311,7 +313,7 @@ class QuizQuestionController extends Controller
 
         return $request->validate(array_merge(
             $rules,
-            app(TranslationWriteService::class)->nestedTranslationRules(['question', 'explanation'], 2000, $requireAll, ['question']),
+            $this->translations->nestedTranslationRules(['question', 'explanation'], 2000, $requireAll, ['question']),
         ));
     }
 }

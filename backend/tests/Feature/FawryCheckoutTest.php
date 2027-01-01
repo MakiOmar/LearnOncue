@@ -282,7 +282,7 @@ class FawryCheckoutTest extends TestCase
         $other = $this->makeUser('student');
         $course = $this->makeCourse($teacher);
         $lesson = $this->makeLesson($course, ['type' => 'video']);
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
 
         Sanctum::actingAs($student);
         $this->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'one'])->assertOk();

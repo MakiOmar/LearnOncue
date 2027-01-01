@@ -195,7 +195,7 @@ class SetupAdminMediaContentTaxonomyTest extends TestCase
 
         $course = $this->makeCourse($teacher, ['pricing_type' => 'free', 'price' => 0]);
         $lesson = $this->makeLesson($course, ['is_free' => true]);
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
         Sanctum::actingAs($student);
         $this->getJson('/api/lessons/'.$lesson->id)->assertOk();
     }

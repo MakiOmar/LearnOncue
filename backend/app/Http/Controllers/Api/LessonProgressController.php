@@ -15,8 +15,11 @@ class LessonProgressController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private EnrollmentService $enrollments)
-    {
+    public function __construct(
+        private EnrollmentService $enrollments,
+        private LessonAccessService $access,
+        private LessonProgressService $progress,
+    ) {
     }
 
     /**
@@ -43,22 +46,21 @@ class LessonProgressController extends Controller
 
         $userId = $request->user()->id;
         $lesson->loadMissing('course');
-        if (! app(LessonAccessService::class)->isEnrolled($request->user(), $lesson->course)
-            && ! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+        if (! $this->access->isEnrolled($request->user(), $lesson->course)
+            && ! $this->access->canManageCourse($request->user(), $lesson->course)) {
             return $this->errorResponse(api_message('user_is_not_enrolled_in_this_course'), 403);
         }
 
         DB::beginTransaction();
         try {
-            $progressService = app(LessonProgressService::class);
-            $progress = $progressService->record(
+            $progress = $this->progress->record(
                 $lesson,
                 $userId,
                 (float) $validated['progress_percentage'],
                 (int) ($validated['time_spent'] ?? 0),
                 (int) ($validated['watch_time'] ?? 0)
             );
-            $enrollment = $progressService->enrollmentFor($lesson, $userId);
+            $enrollment = $this->progress->enrollmentFor($lesson, $userId);
 
             DB::commit();
             return $this->successResponse([
@@ -79,16 +81,15 @@ class LessonProgressController extends Controller
     {
         $userId = $request->user()->id;
         $lesson->loadMissing('course');
-        if (! app(LessonAccessService::class)->isEnrolled($request->user(), $lesson->course)
-            && ! app(LessonAccessService::class)->canManageCourse($request->user(), $lesson->course)) {
+        if (! $this->access->isEnrolled($request->user(), $lesson->course)
+            && ! $this->access->canManageCourse($request->user(), $lesson->course)) {
             return $this->errorResponse(api_message('user_is_not_enrolled_in_this_course'), 403);
         }
 
         DB::beginTransaction();
         try {
-            $progressService = app(LessonProgressService::class);
-            $progress = $progressService->complete($lesson, $userId);
-            $enrollment = $progressService->enrollmentFor($lesson, $userId);
+            $progress = $this->progress->complete($lesson, $userId);
+            $enrollment = $this->progress->enrollmentFor($lesson, $userId);
 
             DB::commit();
             return $this->successResponse([

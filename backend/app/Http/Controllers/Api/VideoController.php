@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Services\LessonAccessService;
+use App\Services\PlaybackLockService;
 use App\Services\Video\SelfHostedPlaybackSigner;
 use App\Services\Video\VideoProviderResolver;
 use App\Support\RoleHelper;
@@ -22,6 +23,7 @@ class VideoController extends Controller
         private LessonAccessService $access,
         private VideoProviderResolver $resolver,
         private SelfHostedPlaybackSigner $signer,
+        private PlaybackLockService $locks,
     ) {
     }
 
@@ -90,7 +92,7 @@ class VideoController extends Controller
             if ($sessionId === '') {
                 return $this->errorResponse(api_message('playback_session_is_required'), 409);
             }
-            if (! app(\App\Services\PlaybackLockService::class)->heartbeat($user, $sessionId)) {
+            if (! $this->locks->heartbeat($user, $sessionId)) {
                 return $this->errorResponse(api_message('playback_is_already_active_on_another_device'), 409);
             }
         }

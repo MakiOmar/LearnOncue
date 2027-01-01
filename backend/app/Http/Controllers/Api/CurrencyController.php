@@ -29,6 +29,7 @@ class CurrencyController extends Controller
         private readonly CreateCurrency $createCurrency,
         private readonly UpdateCurrency $updateCurrency,
         private readonly DeleteCurrency $deleteCurrency,
+        private readonly CurrencyExchangeService $exchange,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -313,8 +314,7 @@ class CurrencyController extends Controller
             'to_currency_id' => 'required|exists:currencies,id',
         ]);
 
-        $exchangeService = app(CurrencyExchangeService::class);
-        $convertedAmount = $exchangeService->convertAmount(
+        $convertedAmount = $this->exchange->convertAmount(
             $validated['amount'],
             $validated['from_currency_id'],
             $validated['to_currency_id']
@@ -332,7 +332,7 @@ class CurrencyController extends Controller
             'converted_amount' => $convertedAmount,
             'from_currency' => $fromCurrency,
             'to_currency' => $toCurrency,
-            'rate' => $exchangeService->getExchangeRate($validated['from_currency_id'], $validated['to_currency_id']),
+            'rate' => $this->exchange->getExchangeRate($validated['from_currency_id'], $validated['to_currency_id']),
         ], api_message('amount_converted_successfully'));
     }
 }

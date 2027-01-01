@@ -1,0 +1,21 @@
+---
+description: Constructor injection, models without service lookups, detail workflows in services
+globs: **/app/Http/Controllers/**,**/app/Services/**,**/app/Models/**,**/app/Actions/**
+alwaysApply: false
+---
+
+# Service boundaries
+
+- Controllers and services take frequent collaborators in the constructor. Use method injection for a one-off dependency.
+- Resolve request-path services through injection. Keep `app()` out of controllers, models, and services.
+- Eloquent models hold relations, casts, and scopes. Access checks, enrollment, academic-year lookups, and stats updates live in services and are called from controllers, jobs, or actions.
+- Load-and-present work for a detail payload belongs in a service. The controller handles HTTP status and the response envelope.
+
+```php
+// BAD
+$year = app(AcademicYearService::class)->current();
+return app(LessonAccessService::class)->canReadLesson($user, $this);
+
+// GOOD
+public function __construct(private AcademicYearService $years, private LessonAccessService $access) {}
+```

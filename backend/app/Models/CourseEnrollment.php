@@ -28,9 +28,6 @@ class CourseEnrollment extends Model
     protected static function booted(): void
     {
         static::creating(function (CourseEnrollment $enrollment) {
-            if (! $enrollment->academic_year) {
-                $enrollment->academic_year = app(\App\Services\AcademicYearService::class)->current() ?? '2026/2027';
-            }
             if (! $enrollment->level_id && $enrollment->course_id) {
                 $enrollment->level_id = \App\Models\Course::query()->whereKey($enrollment->course_id)->value('level_id');
             }

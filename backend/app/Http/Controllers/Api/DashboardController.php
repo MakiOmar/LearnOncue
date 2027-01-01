@@ -16,6 +16,7 @@ use App\Models\CourseEnrollment;
 use App\Models\CoursePurchase;
 use App\Models\Currency;
 use App\Models\PaymentRequest;
+use App\Services\AcademicYearService;
 use App\Services\QuizGradingService;
 use App\Services\StudentDashboardStatsService;
 use App\Support\TranslationApiHelper;
@@ -25,6 +26,10 @@ use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private AcademicYearService $years)
+    {
+    }
 
     /**
      * Get dashboard statistics for admin.
@@ -188,7 +193,7 @@ class DashboardController extends Controller
     public function studentStats(StudentDashboardStatsService $studentStats)
     {
         $user = auth()->user();
-        $year = app(\App\Services\AcademicYearService::class)->current();
+        $year = $this->years->current();
         $stats = [
             'subjects' => $user->subjects()->count(),
             ...$studentStats->summary($user),

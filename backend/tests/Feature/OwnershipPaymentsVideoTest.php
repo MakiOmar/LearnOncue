@@ -176,7 +176,7 @@ class OwnershipPaymentsVideoTest extends TestCase
 
         Sanctum::actingAs($student);
         $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertStatus(403);
-        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $course->enrollments()->create(['user_id' => $student->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
         $student->createToken('playback');
         $this->getJson('/api/lessons/'.$lesson->id.'/playback')->assertStatus(409);
         $this->postJson('/api/lessons/'.$lesson->id.'/playback/start', ['playback_session_id' => 'student-session'])->assertOk();
@@ -208,8 +208,8 @@ class OwnershipPaymentsVideoTest extends TestCase
         $studentB = $this->makeUser('student');
         $courseA = $this->makeCourse($teacherA, ['pricing_type' => 'free', 'price' => 0]);
         $courseB = $this->makeCourse($teacherB, ['pricing_type' => 'free', 'price' => 0, 'slug' => 'b-free']);
-        $courseA->enrollments()->create(['user_id' => $studentA->id, 'status' => 'active', 'enrolled_at' => now()]);
-        $courseB->enrollments()->create(['user_id' => $studentB->id, 'status' => 'active', 'enrolled_at' => now()]);
+        $courseA->enrollments()->create(['user_id' => $studentA->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
+        $courseB->enrollments()->create(['user_id' => $studentB->id, 'status' => 'active', 'academic_year' => '2026/2027', 'enrolled_at' => now()]);
 
         Sanctum::actingAs($teacherA);
         $students = $this->getJson('/api/dashboard/teacher-students')->assertOk();

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\QuizResource;
 use App\Models\Course;
 use App\Models\Quiz;
+use App\Services\AcademicYearService;
+use App\Services\LessonAccessService;
 use App\Services\QuizGradingService;
 use App\Support\NestedTranslations;
 use App\Support\Pagination;
@@ -20,8 +22,12 @@ class QuizController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private QuizGradingService $gradingService)
-    {
+    public function __construct(
+        private QuizGradingService $gradingService,
+        private LessonAccessService $access,
+        private AcademicYearService $years,
+        private TranslationWriteService $translations,
+    ) {
     }
 
     /**
@@ -45,7 +51,7 @@ class QuizController extends Controller
                     ->orWhereHas('lesson.course', fn ($course) => $course->where('instructor_id', $user->id));
             });
         } elseif (! \App\Support\RoleHelper::isAdmin($user)) {
-            $year = app(\App\Services\AcademicYearService::class)->current();
+            $year = $this->years->current();
             $query->published()->where(function ($visible) use ($user, $year) {
                 $visible->whereHas('course.enrollments', function ($enrollment) use ($user, $year) {
                     $enrollment->where('user_id', $user->id)
@@ -113,7 +119,7 @@ class QuizController extends Controller
             ? Course::find($validated['course_id'])
             : \App\Models\Lesson::find($validated['lesson_id'])?->course;
         if (! $this->gradingService->userCanManageQuiz(new Quiz(['course_id' => $courseModel?->id, 'lesson_id' => $validated['lesson_id'] ?? null]), (int) $request->user()->id)
-            && ! app(\App\Services\LessonAccessService::class)->canManageCourse($request->user(), $courseModel)) {
+            && ! $this->access->canManageCourse($request->user(), $courseModel)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
@@ -121,7 +127,7 @@ class QuizController extends Controller
         try {
             $validated['title'] = NestedTranslations::defaultText($translations, 'title');
             $quiz = Quiz::create($validated);
-            app(TranslationWriteService::class)->syncQuiz($quiz, $translations);
+            $this->translations->syncQuiz($quiz, $translations);
             $quiz->load(['course:id,title', 'lesson:id,title']);
 
             DB::commit();
@@ -199,7 +205,7 @@ class QuizController extends Controller
             }
 
             $quiz->update($validated);
-            app(TranslationWriteService::class)->syncQuiz($quiz, $translations);
+            $this->translations->syncQuiz($quiz, $translations);
             $quiz->load(['course:id,title', 'lesson:id,title']);
 
             DB::commit();
@@ -276,13 +282,13 @@ class QuizController extends Controller
             (int) $user->id
         );
         if (! $manager) {
-            $manager = app(\App\Services\LessonAccessService::class)->canManageCourse($user, $course);
+            $manager = $this->access->canManageCourse($user, $course);
         }
         $query = Quiz::with(['lesson:id,title', 'course:id,language_code,instructor_id'])
             ->where('course_id', $courseId)
             ->orderBy('created_at', 'desc');
         if (! $manager) {
-            if (! $user || ! app(\App\Services\LessonAccessService::class)->isEnrolled($user, $course) || ! $course->isPublished()) {
+            if (! $user || ! $this->access->isEnrolled($user, $course) || ! $course->isPublished()) {
                 return $this->errorResponse(api_message('course_not_found'), 404);
             }
             $query->published();
@@ -298,8 +304,8 @@ class QuizController extends Controller
     {
         $user = $request->user('sanctum') ?? $request->user();
         $lesson = \App\Models\Lesson::with('course')->findOrFail($lessonId);
-        $manager = app(\App\Services\LessonAccessService::class)->canManageCourse($user, $lesson->course);
-        if (! $manager && ! app(\App\Services\LessonAccessService::class)->canReadLesson($user, $lesson)) {
+        $manager = $this->access->canManageCourse($user, $lesson->course);
+        if (! $manager && ! $this->access->canReadLesson($user, $lesson)) {
             return $this->errorResponse(api_message('lesson_not_found'), 404);
         }
         $query = Quiz::with(['course:id,language_code,instructor_id'])

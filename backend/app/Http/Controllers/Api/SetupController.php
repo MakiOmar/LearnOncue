@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\SettingsService;
+use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,10 @@ class SetupController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private SettingsService $settings)
-    {
+    public function __construct(
+        private SettingsService $settings,
+        private TranslationWriteService $translations,
+    ) {
     }
 
     public function status()
@@ -30,7 +33,7 @@ class SetupController extends Controller
 
     public function store(Request $request)
     {
-        $writer = app(\App\Services\TranslationWriteService::class);
+        $writer = $this->translations;
         $validator = Validator::make($request->all(), array_merge([
             'admin_name' => 'required|string|max:255',
             'admin_email' => 'required|email|max:255|unique:users,email',

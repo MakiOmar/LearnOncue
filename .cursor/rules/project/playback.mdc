@@ -1,0 +1,12 @@
+---
+description: LearnOnCue student playback lock, session id, and signed stream URLs
+globs: **/backend/app/Http/Controllers/Api/VideoController.php,**/backend/app/Http/Controllers/Api/PlaybackLockController.php,**/backend/app/Services/PlaybackLockService.php,**/backend/app/Services/Video/**,**/public-website/**,**/backend/tests/**,**/.cursor/rules/project/**
+alwaysApply: false
+---
+
+# Playback lock
+
+- A student must start a playback lock and send that `playback_session_id` before `GET /api/lessons/{lesson}/playback` issues a URL. An empty session is rejected.
+- Self-hosted signed stream URLs bind the viewer id and, for students, the playback session id. Stream requests without a matching live session fail closed.
+- Replacing the session invalidates the previous stream URL.
+- Preview guests and staff playback stay available without a student lock.

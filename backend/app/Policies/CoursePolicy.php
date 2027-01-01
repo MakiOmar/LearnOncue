@@ -9,9 +9,13 @@ use App\Support\RoleHelper;
 
 class CoursePolicy
 {
+    public function __construct(private LessonAccessService $access)
+    {
+    }
+
     public function view(?User $user, Course $course): bool
     {
-        return app(LessonAccessService::class)->canManageCourse($user, $course)
+        return $this->access->canManageCourse($user, $course)
             || $course->isPubliclyListed();
     }
 
@@ -22,7 +26,7 @@ class CoursePolicy
 
     public function update(User $user, Course $course): bool
     {
-        return app(LessonAccessService::class)->canManageCourse($user, $course);
+        return $this->access->canManageCourse($user, $course);
     }
 
     public function delete(User $user, Course $course): bool
