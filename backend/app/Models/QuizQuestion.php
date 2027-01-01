@@ -183,13 +183,22 @@ class QuizQuestion extends Model
     {
         if (!is_array($userAnswer)) return 0;
         
-        $correctMatches = $this->options()->where('is_correct', true)->get();
+        $correctMatches = $this->options()->where('is_correct', true)->with('translations')->get();
         $totalMatches = $correctMatches->count();
         $correctCount = 0;
-        
+        $matched = [];
+
+        // Students answer with the translated text they were shown.
         foreach ($userAnswer as $left => $right) {
-            $match = $correctMatches->where('option_text', $left)->first();
-            if ($match && $match->explanation === $right) {
+            if (! is_string($right) || $right === '') {
+                continue;
+            }
+            $match = $correctMatches->first(fn (QuizOption $option) => ! isset($matched[$option->id])
+                && collect([$option])->concat($option->translations)->contains(
+                    fn ($pair) => (string) $pair->option_text === (string) $left && $pair->explanation === $right
+                ));
+            if ($match) {
+                $matched[$match->id] = true;
                 $correctCount++;
             }
         }

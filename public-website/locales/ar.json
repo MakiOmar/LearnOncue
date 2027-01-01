@@ -123,6 +123,7 @@
     "seo_catalog": "تصفح جميع الدورات المتاحة على {name}. اعثر على الدورة المناسبة لاحتياجاتك التعليمية.",
     "seo_details": "تفاصيل الدورة على {name}",
     "quiz_start_failed": "تعذر بدء الاختبار",
+    "quiz_submit_failed": "تعذر إرسال الاختبار",
     "quiz_load_failed": "تعذر تحميل الاختبار",
     "students": "طالب",
     "lessons_count": "{count} درس",

@@ -369,6 +369,20 @@
         </SettingsSection>
 
         <SettingsSection
+          v-show="activeTab === 'users'"
+          id="users"
+          :title="$t('site_settings.users')"
+          :description="$t('site_settings.users_help')"
+        >
+          <SettingsToggle
+            id="delete_user_content"
+            v-model="form.delete_user_content"
+            :label="$t('site_settings.delete_user_content')"
+            :help="$t('site_settings.delete_user_content_help')"
+          />
+        </SettingsSection>
+
+        <SettingsSection
           v-show="activeTab === 'academic-year'"
           id="academic-year"
           :title="$t('site_settings.academic_year')"
@@ -448,6 +462,7 @@ type SiteSettingsScalars = {
   default_language: string
   video_providers: string[]
   search_indexing_enabled: boolean
+  delete_user_content: boolean
 }
 
 const emptyLocaleFields = (): LocaleFields => ({
@@ -476,6 +491,7 @@ const emptyScalars = (): SiteSettingsScalars => ({
   default_language: 'ar',
   video_providers: ['self_hosted', 'gumlet'],
   search_indexing_enabled: true,
+  delete_user_content: false,
 })
 
 const SECTION_SCALAR_FIELDS: Record<string, (keyof SiteSettingsScalars)[]> = {
@@ -497,6 +513,7 @@ const SECTION_SCALAR_FIELDS: Record<string, (keyof SiteSettingsScalars)[]> = {
   footer: [],
   contact: ['contact_phone', 'contact_email'],
   'video-search': ['video_providers', 'search_indexing_enabled'],
+  users: ['delete_user_content'],
 }
 
 const TRANSLATION_FIELD_SECTION: Record<SettingsTranslatedFieldKey, string> = {
@@ -507,7 +524,7 @@ const TRANSLATION_FIELD_SECTION: Record<SettingsTranslatedFieldKey, string> = {
   footer_text: 'footer',
 }
 
-const TAB_IDS = ['identity', 'appearance', 'homepage', 'footer', 'contact', 'video-search', 'academic-year'] as const
+const TAB_IDS = ['identity', 'appearance', 'homepage', 'footer', 'contact', 'video-search', 'users', 'academic-year'] as const
 type TabId = (typeof TAB_IDS)[number]
 
 const { t } = useI18n()
@@ -545,6 +562,7 @@ const sections = computed(() => [
   { id: 'footer' as const, label: t('site_settings.footer') },
   { id: 'contact' as const, label: t('site_settings.contact') },
   { id: 'video-search' as const, label: t('site_settings.video_search') },
+  { id: 'users' as const, label: t('site_settings.users') },
   { id: 'academic-year' as const, label: t('site_settings.academic_year') },
 ])
 
@@ -670,6 +688,7 @@ const applyData = (data: Record<string, any>) => {
     default_language: data.default_language || 'ar',
     video_providers: Array.isArray(data.video_providers) ? ['self_hosted', 'gumlet'].filter((item) => data.video_providers.includes(item)) : [],
     search_indexing_enabled: data.search_indexing_enabled !== false,
+    delete_user_content: data.delete_user_content === true,
   })
   loadTranslationsFromRecord(data)
   snapshot()
@@ -848,6 +867,7 @@ const save = async () => {
       default_language: form.default_language,
       video_providers: [...form.video_providers],
       search_indexing_enabled: form.search_indexing_enabled,
+      delete_user_content: form.delete_user_content,
       translations: singleLocaleTranslationsPayload(localeCode, localeFields, activeSiteLocaleCodes()),
     })
     snapshot()

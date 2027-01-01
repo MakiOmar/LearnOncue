@@ -1,12 +1,15 @@
 ---
 description: LearnOnCue quiz start resumes an in-progress attempt before max-attempt gates
-globs: **/backend/app/Http/Controllers/Api/QuizAttemptController.php,**/backend/app/Models/Quiz.php,**/backend/tests/**,**/.cursor/rules/project/**
+globs: **/backend/app/Http/Controllers/Api/QuizAttemptController.php,**/backend/app/Models/Quiz.php,**/backend/app/Models/QuizQuestion.php,**/backend/app/Services/QuizAttemptStartService.php,**/backend/app/Support/QuizQuestionPresenter.php,**/components/quiz/QuizQuestionRenderer.vue,**/backend/tests/**,**/.cursor/rules/project/**
 alwaysApply: false
 ---
 
 # Quiz attempts
 
 - `POST /api/quizzes/{quiz}/start` looks up an in-progress attempt first and resumes it, including when `canAttempt()` is false because that attempt is already open.
-- Time out an expired in-progress attempt, then apply max-attempt limits.
-- After a completed attempt, max-attempt limits still block a new start.
+- Close an expired in-progress attempt and return 409 without starting another. Grade answers autosaved before the deadline.
+- Completed, timed-out, and abandoned attempts all count toward `max_attempts`.
+- Clients derive the countdown from `remaining_seconds`. Keep the submit grace period and never let the attempt rate limit block resuming or submitting an open attempt.
 - Cover resume, complete-then-restart, and max-attempt with a feature test.
+- Every non-manager question payload goes through `QuizQuestionPresenter::forStudent`. Add student-visible settings to its allowlist only.
+- Matching and drag_drop store the right-hand side in the option `explanation`. Students get it only through the shuffled `match_targets` list.

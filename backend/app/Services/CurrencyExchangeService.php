@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Currency;
 use App\Models\ExchangeRate;
 use App\Models\CurrencySetting;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -95,6 +96,12 @@ class CurrencyExchangeService
         }
     }
 
+    private function http(): PendingRequest
+    {
+        return Http::timeout(config('services.http.timeout'))
+            ->connectTimeout(config('services.http.connect_timeout'));
+    }
+
     /**
      * Fetch rate from Fixer.io API.
      */
@@ -102,7 +109,7 @@ class CurrencyExchangeService
     {
         $settings = CurrencySetting::getSettings();
         
-        $response = Http::get('http://api.fixer.io/latest', [
+        $response = $this->http()->get('https://data.fixer.io/api/latest', [
             'access_key' => $settings->api_key,
             'base' => $fromCurrency,
             'symbols' => $toCurrency,
@@ -127,7 +134,7 @@ class CurrencyExchangeService
             ? "https://v6.exchangerate-api.com/v6/{$settings->api_key}/pair/{$fromCurrency}/{$toCurrency}"
             : "https://api.exchangerate-api.com/v4/latest/{$fromCurrency}";
 
-        $response = Http::get($url);
+        $response = $this->http()->get($url);
 
         if ($response->successful()) {
             $data = $response->json();
@@ -149,7 +156,7 @@ class CurrencyExchangeService
     {
         $settings = CurrencySetting::getSettings();
         
-        $response = Http::get('http://api.currencylayer.com/live', [
+        $response = $this->http()->get('https://api.currencylayer.com/live', [
             'access_key' => $settings->api_key,
             'source' => $fromCurrency,
             'currencies' => $toCurrency,

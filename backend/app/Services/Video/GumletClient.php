@@ -9,6 +9,8 @@ class GumletClient implements GumletClientInterface
     public function createUpload(array $payload): array
     {
         $response = Http::withToken((string) config('services.gumlet.api_key'))
+            ->timeout(config('services.http.timeout'))
+            ->connectTimeout(config('services.http.connect_timeout'))
             ->post(rtrim((string) config('services.gumlet.api_base'), '/').'/v1/video/assets', $payload);
 
         $response->throw();

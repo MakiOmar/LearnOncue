@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Quiz;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +22,11 @@ class RateLimitQuizAttempts
                 'success' => false,
                 'message' => api_message('unauthorized')
             ], 401);
+        }
+
+        $quiz = $request->route('quiz');
+        if ($quiz instanceof Quiz && $quiz->attempts()->where('user_id', $user->id)->inProgress()->exists()) {
+            return $next($request);
         }
 
         // Rate limit quiz attempts (max 10 attempts per hour)

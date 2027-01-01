@@ -8,11 +8,13 @@ export function useQuizApi() {
   const getResults = (id: number, attemptId?: number) =>
     api.get(`/quizzes/${id}/results`, { params: attemptId ? { attempt_id: attemptId } : {} })
   const getAttempts = (id: number) => api.get(`/quizzes/${id}/attempts`)
+  const autosave = (id: number, attemptId: number, answers: Record<number, any>) =>
+    api.post(`/quizzes/${id}/attempts/${attemptId}/autosave`, { answers })
 
-  return { getQuiz, getTakeQuestions, start, submit, getResults, getAttempts }
+  return { getQuiz, getTakeQuestions, start, submit, getResults, getAttempts, autosave }
 }
 
-export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
+export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number, onExpire?: () => void) {
   const api = useQuizApi()
   const quiz = ref<any>(null)
   const questions = ref<any[]>([])
@@ -23,6 +25,39 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
   const submitting = ref(false)
   const timeRemaining = ref(0)
   let timer: ReturnType<typeof setInterval> | null = null
+  let saveTimer: ReturnType<typeof setTimeout> | null = null
+  let deadline = 0
+
+  const stopTimer = () => {
+    if (timer) clearInterval(timer)
+    timer = null
+  }
+
+  const cancelSave = () => {
+    if (saveTimer) clearTimeout(saveTimer)
+    saveTimer = null
+  }
+
+  const saveAnswers = () => {
+    cancelSave()
+    if (!attempt.value?.id || submitting.value || !Object.keys(answers.value).length) return
+    // The next change or the final submit carries these answers again.
+    api.autosave(id.value, attempt.value.id, answers.value).catch(() => {})
+  }
+
+  watch(answers, () => {
+    if (!attempt.value?.id) return
+    cancelSave()
+    saveTimer = setTimeout(saveAnswers, 1000)
+  }, { deep: true })
+
+  const tick = () => {
+    timeRemaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    if (timeRemaining.value === 0) {
+      stopTimer()
+      onExpire?.()
+    }
+  }
 
   const id = computed(() => (typeof quizId === 'number' ? quizId : quizId.value))
 
@@ -50,33 +85,33 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
 
   const startAttempt = async () => {
     const res = await api.start(id.value)
-    attempt.value = res.data?.data || res.data
-    const limit = quiz.value?.time_limit_minutes || 0
-    timeRemaining.value = limit > 0 ? limit * 60 : 0
-    if (timeRemaining.value > 0) {
-      timer = setInterval(() => {
-        if (timeRemaining.value <= 0) {
-          clearInterval(timer!)
-          submitAttempt()
-        } else {
-          timeRemaining.value--
-        }
-      }, 1000)
-    }
+    const started = res.data?.data || res.data
+    const saved = started?.answers
+    answers.value = saved && !Array.isArray(saved) ? { ...saved } : {}
     await loadQuestions()
+    attempt.value = started
+
+    const remaining = started?.remaining_seconds
+    deadline = typeof remaining === 'number' ? Date.now() + remaining * 1000 : 0
+    stopTimer()
+    timeRemaining.value = 0
+    if (deadline) {
+      timer = setInterval(tick, 500)
+      tick()
+    }
   }
 
   const submitAttempt = async () => {
-    if (!attempt.value?.id) return null
+    if (!attempt.value?.id || submitting.value) return null
     submitting.value = true
-    if (timer) clearInterval(timer)
+    stopTimer()
+    cancelSave()
     try {
-      const limit = quiz.value?.time_limit_minutes || 0
       const res = await api.submit(id.value, {
         attempt_id: attempt.value.id,
         answers: answers.value,
-        time_taken_seconds: limit > 0 ? limit * 60 - timeRemaining.value : 0,
       })
+      attempt.value = null
       return res.data?.data || res.data
     } finally {
       submitting.value = false
@@ -89,8 +124,12 @@ export function useQuiz(quizId: Ref<number> | ComputedRef<number> | number) {
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
+  onMounted(() => window.addEventListener('pagehide', saveAnswers))
+
   onUnmounted(() => {
-    if (timer) clearInterval(timer)
+    window.removeEventListener('pagehide', saveAnswers)
+    stopTimer()
+    if (saveTimer) saveAnswers()
   })
 
   return {

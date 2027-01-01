@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Users\DeleteUsers;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
 use App\Http\Requests\ImportUsersRequest;
@@ -21,7 +22,7 @@ class UserBulkController extends Controller
     /**
      * Bulk operations for users (admin only).
      */
-    public function bulkOperations(Request $request)
+    public function bulkOperations(Request $request, DeleteUsers $deleteUsers)
     {
         $validated = $request->validate([
             'action' => 'required|in:verify,unverify,activate,deactivate,delete,notify',
@@ -61,8 +62,11 @@ class UserBulkController extends Controller
                 if ($adminUsers > 0) {
                     throw ValidationException::withMessages(['user_ids' => SetValidationLocale::message('cannot_delete_admins')]);
                 }
-                PersonalAccessToken::where('tokenable_type', (new User)->getMorphClass())->whereIn('tokenable_id', $validated['user_ids'])->delete();
-                $count = $users->delete();
+                $ids = (clone $users)->pluck('id')->all();
+                if ($refusal = $deleteUsers->handle($ids)) {
+                    return $this->errorResponse($refusal, 422);
+                }
+                $count = count($ids);
                 break;
 
             case 'notify':

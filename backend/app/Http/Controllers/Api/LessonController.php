@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Courses\DeleteLesson;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LessonResource;
 use App\Models\Lesson;
@@ -110,6 +111,11 @@ class LessonController extends Controller
                 DB::rollBack();
                 return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
             }
+            if ($this->access->cannotPublishContent($request->user(), $validated)) {
+                DB::rollBack();
+
+                return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
+            }
             $validated['slug'] = Slug::unique(
                 \App\Support\NestedTranslations::defaultText($translations, 'title'),
                 fn ($slug) => Lesson::where('slug', $slug)->exists(),
@@ -209,19 +215,14 @@ class LessonController extends Controller
 
         $validated = $request->validated();
 
+        if ($this->access->cannotPublishContent($request->user(), $validated)) {
+            return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
+        }
+
         $translations = NestedTranslations::pull($validated);
 
         DB::beginTransaction();
         try {
-            // Update slug if title changed
-            if (isset($validated['title']) && $validated['title'] !== $lesson->title) {
-                $validated['slug'] = Slug::unique(
-                    \App\Support\NestedTranslations::defaultText($translations, 'title'),
-                    fn ($slug) => Lesson::where('slug', $slug)->where('id', '!=', $lesson->id)->exists(),
-                    'lesson'
-                );
-            }
-
             // Update published_at if status changed to published
             if (isset($validated['status']) && $validated['status'] === 'published' && !$lesson->published_at) {
                 $validated['published_at'] = now();
@@ -233,8 +234,9 @@ class LessonController extends Controller
             $lesson->load('course:id,title');
 
             if (($validated['type'] ?? $lesson->type) === 'quiz') {
-                $this->syncLessonQuiz($lesson, $request->input('quiz_id'));
-                $this->publishLessonQuizIfNeeded($lesson);
+                $mayPublish = ! $this->access->cannotPublishContent($request->user(), ['status' => 'published']);
+                $this->syncLessonQuiz($lesson, $request->input('quiz_id'), $mayPublish);
+                $this->publishLessonQuizIfNeeded($lesson, $mayPublish);
                 $this->loadLessonQuiz($lesson);
             }
 
@@ -253,7 +255,7 @@ class LessonController extends Controller
     /**
      * Remove the specified lesson.
      */
-    public function destroy(Request $request, $course, $lesson = null)
+    public function destroy(Request $request, DeleteLesson $deleteLesson, $course, $lesson = null)
     {
         if ($lesson === null) {
             $lesson = Lesson::findOrFail($course);
@@ -265,22 +267,15 @@ class LessonController extends Controller
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
-        DB::beginTransaction();
         try {
-            $courseId = $lesson->course_id;
-            $lesson->delete();
-
-            // Update course stats
-            $course = Course::find($courseId);
-            if ($course) {
-                $this->enrollments->refreshCourseStats($course);
+            if ($refusal = $deleteLesson->handle($lesson)) {
+                return $this->errorResponse($refusal, 422);
             }
 
-            DB::commit();
             return $this->successResponse(null, api_message('lesson_deleted_successfully'));
         } catch (\Exception $e) {
-            DB::rollBack();
             report($e);
+
             return $this->errorResponse(api_message('failed_to_delete_lesson'), 500);
         }
     }
@@ -515,9 +510,9 @@ class LessonController extends Controller
     /**
      * Publish lesson-linked quizzes when the parent lesson is published.
      */
-    private function publishLessonQuizIfNeeded(Lesson $lesson): void
+    private function publishLessonQuizIfNeeded(Lesson $lesson, bool $mayPublish = true): void
     {
-        if ($lesson->type !== 'quiz' || ! $lesson->is_published) {
+        if (! $mayPublish || $lesson->type !== 'quiz' || ! $lesson->is_published) {
             return;
         }
 
@@ -532,7 +527,7 @@ class LessonController extends Controller
     /**
      * Link or auto-create a quiz for quiz-type lessons.
      */
-    private function syncLessonQuiz(Lesson $lesson, ?int $quizId = null): void
+    private function syncLessonQuiz(Lesson $lesson, ?int $quizId = null, bool $mayPublish = true): void
     {
         if ($quizId) {
             Quiz::where('id', $quizId)->where('course_id', $lesson->course_id)->update([
@@ -540,26 +535,27 @@ class LessonController extends Controller
                 'type' => 'lesson',
             ]);
 
-            $this->publishLessonQuizIfNeeded($lesson);
+            $this->publishLessonQuizIfNeeded($lesson, $mayPublish);
 
             return;
         }
 
         $existing = Quiz::where('lesson_id', $lesson->id)->first();
         if ($existing) {
-            $this->publishLessonQuizIfNeeded($lesson);
+            $this->publishLessonQuizIfNeeded($lesson, $mayPublish);
 
             return;
         }
 
+        $publish = $mayPublish && $lesson->is_published;
         $quiz = Quiz::create([
             'title' => $lesson->title,
             'description' => $lesson->description,
             'course_id' => $lesson->course_id,
             'lesson_id' => $lesson->id,
             'type' => 'lesson',
-            'status' => $lesson->is_published ? 'published' : 'draft',
-            'published_at' => $lesson->is_published ? now() : null,
+            'status' => $publish ? 'published' : 'draft',
+            'published_at' => $publish ? now() : null,
             'max_attempts' => 3,
             'passing_score' => 60,
         ]);

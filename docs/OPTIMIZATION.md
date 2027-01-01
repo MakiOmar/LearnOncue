@@ -31,6 +31,10 @@ Controller splits, Actions, and API Resources are in scope. Do them gradually, o
 - Users: `UserController` keeps CRUD, listing, account actions, and teacher-student reads. `UserTeacherReviewController` handles approve, reject, and bulk review. `UserBulkController` handles bulk operations, import, and export. Route paths stay the same. Tests live in `UserTeacherReviewApiTest` and `UserBulkApiTest`.
 - API Resources for course, lesson, quiz, and user payloads. Current keys stay the same, including paginated list envelopes. Resources sit inside `data`. Tests live in `CourseApiTest`, `LessonApiTest`, `QuizApiTest`, and `UserApiTest`.
 - Remaining store/update/upload actions validate through Form Requests. Translation rule helpers receive `TranslationWriteService` instead of resolving it with `app()`. Tests live in `FormRequestWriteValidationTest`.
+- Audit follow-up: student quiz payloads hide every answer key and carry `match_targets`; catalog deletes refuse to cascade into courses, money, enrollments, or grades; unapproved teachers cannot publish lessons or quizzes; simulated payment routes removed. Tests live in `QuizAnswerKeyTest`, `CatalogDeleteGuardTest`, and `AuditFollowUpTest`.
+- Quiz timing: server-reported remaining time, autosave, a submit grace period, and expired or abandoned attempts count toward `max_attempts`. Tests live in `QuizTimeLimitTest`.
+- Quiz and lesson deletes refuse to remove quiz attempts or purchases. Tests live in `CatalogDeleteGuardTest`.
+- User deletes refuse to remove content, money, or learning records unless the `delete_user_content` site setting is on. Tests live in `UserDeleteGuardTest`.
 
 ## Next
 

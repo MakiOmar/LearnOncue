@@ -300,6 +300,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { quizzesAPI, lessonsAPI } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import QuizQuestionRenderer from '@/components/quiz/QuizQuestionRenderer.vue'
+import { apiErrorMessage } from '@/composables/useFormErrors'
 import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
@@ -330,7 +331,8 @@ const currentQuestion = computed(() => {
 
 const canRetake = computed(() => {
   if (!quiz.value || !quizResult.value) return false
-  return quizResult.value.attempt_number < (quiz.value.max_attempts || 1)
+  const max = quiz.value.max_attempts || 0
+  return max <= 0 || quizResult.value.attempt_number < max
 })
 
 // Methods
@@ -387,27 +389,29 @@ const startQuiz = async () => {
   try {
     const response = await quizzesAPI.start(quiz.value.id)
     currentAttempt.value = response.data?.data || response.data
+    const remaining = currentAttempt.value?.remaining_seconds
+    const deadline = typeof remaining === 'number' ? Date.now() + remaining * 1000 : 0
+    const saved = currentAttempt.value?.answers
+    if (saved && !Array.isArray(saved)) answers.value = { ...saved }
     await loadQuestions()
     quizStarted.value = true
-    const limit = quiz.value.time_limit_minutes || 0
-    timeRemaining.value = limit > 0 ? limit * 60 : 0
-    if (timeRemaining.value > 0) startTimer()
+    if (deadline) startTimer(deadline)
   } catch (error: any) {
     console.error('Error starting quiz:', error)
-    showToast(t('student_app.error_starting_quiz'), 'error')
+    showToast(apiErrorMessage(error, t('student_app.error_starting_quiz')), 'error')
   } finally {
     startingQuiz.value = false
   }
 }
 
-const startTimer = () => {
-  timer.value = setInterval(() => {
-    if (timeRemaining.value <= 0) {
-      submitQuiz()
-      return
-    }
-    timeRemaining.value--
-  }, 1000)
+const startTimer = (deadline: number) => {
+  stopTimer()
+  const tick = () => {
+    timeRemaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    if (timeRemaining.value === 0) submitQuiz()
+  }
+  timer.value = setInterval(tick, 500)
+  tick()
 }
 
 const stopTimer = () => {
@@ -438,16 +442,14 @@ const goToQuestion = (index: number) => {
 }
 
 const submitQuiz = async () => {
+  if (submittingQuiz.value) return
   submittingQuiz.value = true
   stopTimer()
-  
+
   try {
-    const limit = quiz.value.time_limit_minutes || 0
-    const timeTaken = limit > 0 ? limit * 60 - timeRemaining.value : 0
     const response = await quizzesAPI.submit(quiz.value.id, {
       attempt_id: currentAttempt.value?.id,
       answers: answers.value,
-      time_taken_seconds: timeTaken,
     })
     
     const data = response.data?.data || response.data
@@ -468,7 +470,7 @@ const submitQuiz = async () => {
     }
   } catch (error: any) {
     console.error('Error submitting quiz:', error)
-    showToast(t('student_app.error_submitting_quiz'), 'error')
+    showToast(apiErrorMessage(error, t('student_app.error_submitting_quiz')), 'error')
   } finally {
     submittingQuiz.value = false
   }

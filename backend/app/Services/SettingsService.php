@@ -40,6 +40,7 @@ class SettingsService
         'default_language' => 'ar',
         'video_providers' => 'self_hosted,gumlet',
         'search_indexing_enabled' => '1',
+        'delete_user_content' => '0',
         'install_completed_at' => '',
         'current_academic_year' => '2026/2027',
     ];
@@ -162,6 +163,11 @@ class SettingsService
     public function isSearchIndexingEnabled(): bool
     {
         return filter_var($this->get('search_indexing_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public function deletesUserContent(): bool
+    {
+        return filter_var($this->get('delete_user_content', '0'), FILTER_VALIDATE_BOOLEAN);
     }
 
     public function publicSettings(bool $includeTranslations = false): array

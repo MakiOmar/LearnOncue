@@ -37,6 +37,7 @@ class UpdateSettingsRequest extends FormRequest
             'video_providers' => 'nullable|array',
             'video_providers.*' => 'in:self_hosted,gumlet',
             'search_indexing_enabled' => 'sometimes|boolean',
+            'delete_user_content' => 'sometimes|boolean',
         ], $translations->nestedTranslationRules(SettingsService::TRANSLATED_FIELDS, 500), $translations->prohibitedLegacyRules([
             'site_name', 'site_name_ar', 'site_tagline', 'site_tagline_ar',
             'hero_title', 'hero_title_ar', 'hero_subtitle', 'hero_subtitle_ar',

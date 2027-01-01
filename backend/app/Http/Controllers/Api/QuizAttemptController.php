@@ -55,7 +55,7 @@ class QuizAttemptController extends Controller
     {
         $validated = $request->validate([
             'attempt_id' => 'required|exists:quiz_attempts,id',
-            'answers' => 'required|array',
+            'answers' => 'present|array',
             'answers.*' => 'nullable',
             'time_taken_seconds' => 'nullable|integer|min:0',
         ]);
@@ -78,13 +78,10 @@ class QuizAttemptController extends Controller
             return $this->errorResponse(api_message('quiz_is_no_longer_available'), 403);
         }
 
-        if ($quiz->time_limit_minutes && $attempt->started_at) {
-            $elapsed = $attempt->started_at->diffInMinutes(now());
-            if ($elapsed > $quiz->time_limit_minutes) {
-                $attempt->timeout();
+        if ($this->starts->isPastDeadline($quiz, $attempt)) {
+            DB::transaction(fn () => $this->starts->closeExpired($quiz, $attempt));
 
-                return $this->errorResponse(api_message('time_limit_exceeded'), 408);
-            }
+            return $this->errorResponse(api_message('time_limit_exceeded'), 408);
         }
 
         $quizQuestionIds = $quiz->questions()->pluck('id')->toArray();
@@ -139,6 +136,10 @@ class QuizAttemptController extends Controller
 
         if ($attempt->status !== 'in_progress') {
             return $this->errorResponse(api_message('quiz_attempt_is_not_in_progress'), 400);
+        }
+
+        if ($this->starts->isPastDeadline($quiz, $attempt)) {
+            return $this->errorResponse(api_message('time_limit_exceeded'), 408);
         }
 
         $validated = $request->validate([
@@ -202,6 +203,7 @@ class QuizAttemptController extends Controller
         if (! $quiz->show_correct_answers) {
             $detailedResults = collect($detailedResults)->map(function ($result) {
                 unset($result['result']['is_correct'], $result['is_correct']);
+                $result['question']->makeHidden('settings');
 
                 return $result;
             })->all();
@@ -209,7 +211,8 @@ class QuizAttemptController extends Controller
 
         if (! $quiz->show_explanations) {
             $detailedResults = collect($detailedResults)->map(function ($result) {
-                unset($result['explanation']);
+                unset($result['explanation'], $result['result']['explanation']);
+                $result['question']->makeHidden('explanation');
 
                 return $result;
             })->all();

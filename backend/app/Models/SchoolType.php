@@ -34,6 +34,11 @@ class SchoolType extends Model
                     ->withTimestamps();
     }
 
+    public function courses(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Course::class);
+    }
+
     public function subjectRelations(): BelongsToMany
     {
         return $this->belongsToMany(Subject::class, 'subject_school_types')

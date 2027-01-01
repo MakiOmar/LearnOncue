@@ -13,12 +13,6 @@ class CoursePolicy
     {
     }
 
-    public function view(?User $user, Course $course): bool
-    {
-        return $this->access->canManageCourse($user, $course)
-            || $course->isPubliclyListed();
-    }
-
     public function create(User $user): bool
     {
         return RoleHelper::isAdmin($user) || RoleHelper::isTeacher($user);
@@ -32,10 +26,5 @@ class CoursePolicy
     public function delete(User $user, Course $course): bool
     {
         return $this->update($user, $course);
-    }
-
-    public function feature(User $user, Course $course): bool
-    {
-        return RoleHelper::isAdmin($user);
     }
 }

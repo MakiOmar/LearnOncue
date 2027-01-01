@@ -66,6 +66,10 @@ class SchoolTypeController extends Controller
     {
         $this->authorize('delete', $schoolType);
 
+        if ($this->deleteSchoolType->hasCourses($schoolType)) {
+            return $this->errorResponse(api_message('cannot_delete_school_type_with_associated_courses'), 422);
+        }
+
         if (! $this->deleteSchoolType->handle($schoolType)) {
             return $this->errorResponse(api_message('cannot_delete_school_type_with_associated_educational_stages'), 400);
         }

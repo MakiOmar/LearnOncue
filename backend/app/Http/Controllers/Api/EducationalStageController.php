@@ -76,6 +76,9 @@ class EducationalStageController extends Controller
         $this->authorize('delete', $educationalStage);
 
         $result = $this->deleteEducationalStage->handle($educationalStage);
+        if ($result === null) {
+            return $this->errorResponse(api_message('cannot_delete_educational_stage_with_associated_courses'), 422);
+        }
 
         $message = api_message('educational_stage_named_deleted_successfully', ['name' => $result['name']]);
         if ($result['deleted_related_data'] !== []) {

@@ -1,0 +1,11 @@
+---
+description: LearnOnCue user deletes go through DeleteUsers and respect the delete_user_content setting
+globs: **/backend/app/Actions/**,**/backend/app/Http/Controllers/Api/User*Controller.php,**/backend/app/Services/SettingsService.php,**/backend/database/migrations/**,**/backend/tests/**
+alwaysApply: false
+---
+
+# User deletes
+
+- Delete users through `App\Actions\Users\DeleteUsers`. Unless the admin setting `delete_user_content` is on, it refuses with 422 when a user owns content or holds learning or money records.
+- Keep `delete_user_content` out of the public settings payload.
+- When a new table cascades from `users` and holds content, money, or learning records, add it to `DeleteUsers`.

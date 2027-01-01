@@ -65,6 +65,7 @@ class AuditPlaybackQuizPaymentTest extends TestCase
             'started_at' => now()->subMinutes(11),
         ]);
 
+        $this->postJson('/api/quizzes/'.$quiz->id.'/start')->assertStatus(409);
         $restart = $this->postJson('/api/quizzes/'.$quiz->id.'/start')->assertCreated();
         $this->assertNotSame($attemptId, $restart->json('data.id'));
         $this->assertSame('in_progress', $restart->json('data.status'));

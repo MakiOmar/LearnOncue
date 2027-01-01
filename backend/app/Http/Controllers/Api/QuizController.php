@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Courses\DeleteQuiz;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\QuizResource;
 use App\Models\Course;
@@ -10,6 +11,7 @@ use App\Services\AcademicYearService;
 use App\Services\LessonAccessService;
 use App\Support\NestedTranslations;
 use App\Support\Pagination;
+use App\Support\QuizQuestionPresenter;
 use App\Support\TranslationApiHelper;
 use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
@@ -26,6 +28,7 @@ class QuizController extends Controller
         private AcademicYearService $years,
         private TranslationWriteService $translations,
         private TranslationApiHelper $translationApi,
+        private QuizQuestionPresenter $questions,
     ) {
     }
 
@@ -168,15 +171,7 @@ class QuizController extends Controller
 
         if (! $isManager) {
             $quizData = $quiz->toArray();
-            if (isset($quizData['questions'])) {
-                foreach ($quizData['questions'] as &$question) {
-                    if (isset($question['options'])) {
-                        foreach ($question['options'] as &$option) {
-                            unset($option['is_correct']);
-                        }
-                    }
-                }
-            }
+            $quizData['questions'] = $this->questions->forStudent($quiz->questions);
 
             return $this->successResponse(QuizResource::payload($quizData), api_message('quiz_retrieved_successfully'));
         }
@@ -193,6 +188,10 @@ class QuizController extends Controller
 
         if (! $this->access->canManageQuiz($request->user(), $quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
+        }
+
+        if ($this->access->cannotPublishContent($request->user(), $validated)) {
+            return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
         }
 
         $translations = NestedTranslations::pull($validated);
@@ -224,22 +223,21 @@ class QuizController extends Controller
     /**
      * Remove the specified quiz.
      */
-    public function destroy(Request $request, Quiz $quiz)
+    public function destroy(Request $request, Quiz $quiz, DeleteQuiz $deleteQuiz)
     {
         if ($request->user()->cannot('delete', $quiz)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
-        DB::beginTransaction();
         try {
-            $quiz->delete();
-            DB::commit();
+            if ($refusal = $deleteQuiz->handle($quiz)) {
+                return $this->errorResponse($refusal, 422);
+            }
 
             return $this->successResponse(null, api_message('quiz_deleted_successfully'));
         } catch (\Exception $e) {
-            DB::rollBack();
-
             report($e);
+
             return $this->errorResponse(api_message('failed_to_delete_quiz'), 500);
         }
     }

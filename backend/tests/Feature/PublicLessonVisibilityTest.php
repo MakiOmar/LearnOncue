@@ -157,13 +157,13 @@ class PublicLessonVisibilityTest extends TestCase
 
         Sanctum::actingAs($student);
         $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'changed mind'])
-            ->assertStatus(422);
+            ->assertNotFound();
         $this->assertSame('completed', $purchase->fresh()->payment_status);
         $this->assertSame('active', $enrollment->fresh()->status);
 
         Sanctum::actingAs($admin);
         $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'admin refund'])
-            ->assertStatus(422);
+            ->assertNotFound();
         $this->assertSame('completed', $purchase->fresh()->payment_status);
         $this->assertSame('active', $enrollment->fresh()->status);
     }

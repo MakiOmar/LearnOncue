@@ -27,6 +27,7 @@ class SettingsController extends Controller
         $payload = $this->settings->publicSettings($admin);
         if ($admin) {
             $payload['contact_email'] = $this->settings->get('contact_email');
+            $payload['delete_user_content'] = $this->settings->deletesUserContent();
         }
 
         return $this->successResponse($payload, api_message('settings_retrieved_successfully'));
@@ -44,6 +45,10 @@ class SettingsController extends Controller
             $validated['search_indexing_enabled'] = $request->boolean('search_indexing_enabled');
         }
 
+        if (array_key_exists('delete_user_content', $validated)) {
+            $validated['delete_user_content'] = $request->boolean('delete_user_content');
+        }
+
         if (array_key_exists('logo_show_site_name', $validated)) {
             $validated['logo_show_site_name'] = $request->boolean('logo_show_site_name');
         }
@@ -54,7 +59,10 @@ class SettingsController extends Controller
 
         $this->settings->setMany($validated);
 
-        return $this->successResponse($this->settings->publicSettings(true), api_message('settings_updated_successfully'));
+        $payload = $this->settings->publicSettings(true);
+        $payload['delete_user_content'] = $this->settings->deletesUserContent();
+
+        return $this->successResponse($payload, api_message('settings_updated_successfully'));
     }
 
     /**

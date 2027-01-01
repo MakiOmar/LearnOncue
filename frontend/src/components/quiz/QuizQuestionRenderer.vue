@@ -129,8 +129,10 @@ watch(
   { immediate: true }
 )
 
+// The teacher preview passes raw questions, which carry no match_targets.
 const matchTargets = computed(() =>
-  (props.question.options || []).map((o: any) => o.explanation).filter(Boolean)
+  props.question.match_targets
+    ?? (props.question.options || []).map((o: any) => o.explanation).filter(Boolean)
 )
 
 const categories = computed(() => props.question.settings?.categories || matchTargets.value)

@@ -44,6 +44,11 @@ return [
     | You can use the public Jitsi server (meet.jit.si) or self-host.
     |
     */
+    'http' => [
+        'timeout' => 10,
+        'connect_timeout' => 3,
+    ],
+
     'gumlet' => [
         'api_key' => env('GUMLET_API_KEY'),
         'signing_secret' => env('GUMLET_SIGNING_SECRET'),

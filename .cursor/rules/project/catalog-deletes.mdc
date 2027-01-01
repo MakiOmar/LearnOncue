@@ -1,0 +1,12 @@
+---
+description: LearnOnCue catalog deletes refuse to cascade into courses, money, enrollments, or grades
+globs: **/backend/app/Actions/**,**/backend/app/Http/Controllers/Api/CourseController.php,**/backend/app/Http/Controllers/Api/LessonController.php,**/backend/app/Http/Controllers/Api/QuizController.php,**/backend/database/migrations/**,**/backend/tests/**
+alwaysApply: false
+---
+
+# Catalog deletes
+
+- Delete courses through `App\Actions\Courses\DeleteCourses`. It refuses with 422 when enrollments, purchases, payments, payment requests, or quiz attempts exist.
+- Delete quizzes and lessons through `DeleteQuiz` and `DeleteLesson`, which refuse with 422 when attempts or purchases exist.
+- A taxonomy delete that would cascade to courses, directly or through levels, subjects, paths, or semesters, refuses with 422.
+- When a new table cascades from `courses`, `lessons`, or `quizzes` and holds money or grades, add it to the matching guards.

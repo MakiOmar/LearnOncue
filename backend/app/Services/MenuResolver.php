@@ -235,7 +235,7 @@ class MenuResolver
             : Course::query()
                 ->with('translations')
                 ->whereIn('id', $courseIds)
-                ->where('status', 'published')
+                ->publiclyListed()
                 ->get()
                 ->keyBy('id');
 

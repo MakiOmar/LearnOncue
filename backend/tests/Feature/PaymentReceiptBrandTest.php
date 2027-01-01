@@ -45,7 +45,7 @@ class PaymentReceiptBrandTest extends TestCase
 
         $messages = Mail::mailer()->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);
-        $this->assertSame('منصة الاختبار payment receipt', $messages[0]->getOriginalMessage()->getSubject());
+        $this->assertSame('إيصال الدفع من منصة الاختبار', $messages[0]->getOriginalMessage()->getSubject());
         $this->assertStringNotContainsString('LearnOnCue', (string) $messages[0]->getOriginalMessage()->getSubject());
     }
 
@@ -75,6 +75,6 @@ class PaymentReceiptBrandTest extends TestCase
 
         $messages = Mail::mailer()->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);
-        $this->assertSame('Payment receipt', $messages[0]->getOriginalMessage()->getSubject());
+        $this->assertSame('إيصال الدفع', $messages[0]->getOriginalMessage()->getSubject());
     }
 }

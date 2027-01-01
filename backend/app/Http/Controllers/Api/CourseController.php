@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Courses\DeleteCourses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CourseResource;
 use App\Models\Course;
@@ -422,12 +423,6 @@ class CourseController extends Controller
                     fn ($slug) => Course::where('slug', $slug)->where('id', '!=', $course->id)->exists(),
                     'course'
                 );
-            } elseif (isset($validated['title']) && $validated['title'] !== $course->title && ! $request->has('slug')) {
-                $validated['slug'] = Slug::unique(
-                    \App\Support\NestedTranslations::defaultText($translations, 'title') ?: $course->title,
-                    fn ($slug) => Course::where('slug', $slug)->where('id', '!=', $course->id)->exists(),
-                    'course'
-                );
             }
 
             if (isset($validated['status']) && $validated['status'] === 'published' && ! $course->published_at) {
@@ -483,27 +478,26 @@ class CourseController extends Controller
     /**
      * Remove the specified course.
      */
-    public function destroy(Request $request, Course $course)
+    public function destroy(Request $request, Course $course, DeleteCourses $deleteCourses)
     {
         if ($request->user()->cannot('delete', $course)) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
         }
 
-        DB::beginTransaction();
         try {
-            $course->delete();
-            DB::commit();
+            if ($refusal = $deleteCourses->handle(collect([$course]))) {
+                return $this->errorResponse($refusal, 422);
+            }
 
             return $this->successResponse(null, api_message('course_deleted_successfully'));
         } catch (\Exception $e) {
-            DB::rollBack();
             report($e);
 
             return $this->errorResponse(api_message('failed_to_delete_course'), 500);
         }
     }
 
-    public function bulkOperations(Request $request)
+    public function bulkOperations(Request $request, DeleteCourses $deleteCourses)
     {
         $validated = $request->validate([
             'action' => 'required|in:publish,unpublish,archive,feature,unfeature,delete',
@@ -525,6 +519,14 @@ class CourseController extends Controller
             return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
         }
 
+        if ($action === 'delete') {
+            if ($refusal = $deleteCourses->handle($courses)) {
+                return $this->errorResponse($refusal, 422);
+            }
+
+            return $this->successResponse(['action' => $action, 'affected_count' => $courses->count()], api_message('bulk_operation_completed'));
+        }
+
         DB::transaction(function () use ($courses, $action) {
             foreach ($courses as $course) {
                 match ($action) {
@@ -533,7 +535,6 @@ class CourseController extends Controller
                     'archive' => $course->update(['status' => 'archived']),
                     'feature' => $course->update(['is_featured' => true]),
                     'unfeature' => $course->update(['is_featured' => false]),
-                    'delete' => $course->delete(),
                 };
             }
         });

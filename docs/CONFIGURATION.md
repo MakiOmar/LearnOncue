@@ -33,6 +33,7 @@ Site branding lives in `site_settings`. Translated text is stored in `site_setti
 
 Social network URLs are no longer in settings. They live in the `footer_social` menu and are exposed on `GET /api/public/chrome` with the rest of the header and footer chrome.
 - `search_indexing_enabled` (boolean, default `true`)
+- `delete_user_content` (boolean, default `false`, admin-only)
 - `current_academic_year` (`YYYY/YYYY`, default `2026/2027`)
 
 `contact_email` stays admin-only and is not included in the public payload. Admins also receive a `translations` map keyed by locale. `PUT /api/settings` accepts that `translations` object for the text fields. Locale-suffixed keys such as `site_name_ar` return `422`. Logo, mobile logo, dark logo, dark mobile logo, favicon, and hero image URLs can be chosen from the media library on the site settings screen.
@@ -42,6 +43,8 @@ The public site, dashboard login, and admin/teacher/student layouts all read `si
 Currency settings are read with `GET /api/currencies/settings` and updated with `PUT /api/currencies/settings`. The payload includes `default_currency_id` and `api_key_set`. The stored `api_key` is never returned. Sending a blank `api_key` leaves the saved key unchanged.
 
 When `search_indexing_enabled` is `false`, the public site sends `noindex, nofollow` in the robots meta tag and `X-Robots-Tag`, and `/robots.txt` returns `Disallow: /`. The dashboard stays `noindex` in every case. `GET /api/settings` is not edge-cacheable (private `Cache-Control`) so toggling indexing updates the header immediately rather than after a CDN TTL.
+
+`delete_user_content` is on the **Users** tab of the dashboard site settings. While it is `false`, `DELETE /api/users/{id}` and the `delete` action of `POST /api/users/bulk-operations` return `422` when a user has courses, content, live lessons, uploaded media, enrollments, purchases, payments, payment requests, quiz attempts, lesson progress, or purchased or assigned content access. A refused bulk delete removes no one. Accounts without those records can still be deleted. When it is `true`, deleting a user permanently removes all of those records, including students' records in that teacher's courses.
 
 Public catalog helpers:
 
@@ -59,11 +62,27 @@ Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `
 
 `QUEUE_CONNECTION=database` is the default. Raster image resizing after `POST /api/media/upload` runs on the queue when `MEDIA_QUEUE_IMAGE_PROCESSING` is `true` (the default). `QUEUE_CONNECTION=sync` still finishes before the HTTP response. A database or redis queue needs `php artisan queue:work` so width, height, and resized copies are written. Set `MEDIA_QUEUE_IMAGE_PROCESSING=false` to resize inline on the request. SVG uploads are stored without resizing.
 
+`TELESCOPE_ENABLED` (default `false`) turns on Laravel Telescope request logging. Keep it off in production.
+
+Gumlet and exchange-rate requests time out after 10 seconds (3 seconds to connect), set in `config/services.php`. All exchange-rate providers are called over HTTPS.
+
 ## Lesson access
 
 `GET /api/lessons/{lesson}`, `GET /api/lessons/{lesson}/playback`, and lesson quizzes require an active enrollment, which a paid course grants only after a payment request is approved or an admin enrolls the student. Admins and the course's teacher can always open its lessons. Everyone else gets `403` unless the lesson has `is_preview` enabled ("Allow preview without enrollment" in the dashboard). The older `is_free` flag no longer grants access. A guest can open a published preview lesson and its playback URL without signing in. `POST /api/lessons/{lesson}/playback/start` stays authenticated.
 
 `GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson. For a signed-in student without access, the payload also includes `pending_payment_request` when a current-year request is waiting for review. Course payloads also include `lessons_duration_minutes` from the lesson durations, and the instructor object includes `courses_count` for publicly listed courses.
+
+Teachers whose account is not approved can draft lessons and quizzes but get `403` when publishing them, the same as for courses.
+
+Students receive the same question shape from `GET /api/quizzes/{quiz}`, `/take`, and `/questions`. It omits correct answers and explanations, keeps only the `section`, `pool_group`, `negative_points`, and `categories` settings, shuffles ordering questions, and adds a shuffled `match_targets` list to matching and drag_drop questions.
+
+Completed, expired, and abandoned attempts all count toward a quiz's `max_attempts`. `POST /api/quizzes/{quiz}/start` returns `remaining_seconds` (null without a time limit), and the public site autosaves answers. Submissions are accepted up to 30 seconds after the deadline. After that, answers saved in time are graded, or the attempt is marked `timeout` when none were saved. Returning to an expired attempt returns `409` once and does not start a new one. The hourly quiz limit applies only to starting new attempts. An admin can reset attempts with `POST /api/quizzes/{quiz}/reset-attempts`.
+
+## Catalog deletes
+
+Deleting a course, singly or in bulk, returns `422` and names the blocking records when it has enrollments, purchases, payments, payment requests, or quiz attempts. A bulk delete removes none of the selected courses in that case. Archive such courses instead. Deleting an educational stage, school type, or educational path returns `422` when the delete would cascade to courses.
+
+Deleting a quiz returns `422` when it has attempts, and deleting a lesson returns `422` when it has purchases or its quiz has attempts. Unpublish those instead. Lesson progress alone does not block a delete.
 
 ## Academic year, payments, and sessions
 
@@ -78,7 +97,7 @@ Fawry keys live in the API `.env` and `config/fawry.php`:
 - `FAWRY_STAGING` (`true` uses `https://atfawry.fawrystaging.com`)
 - `FAWRY_CALLBACK_URL=https://learnoncueapi.itqandev.com/api/payments/fawry/webhook`
 
-Register the callback with Fawry. Access is granted only after Notification V2 signature verification and Get Payment Status V2 `PAID`. Simulated purchase and refund stay disabled.
+Register the callback with Fawry. Access is granted only after Notification V2 signature verification and Get Payment Status V2 `PAID`. The old simulated purchase and refund endpoints are removed. Payment receipts use the student's language preference.
 
 Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. One student playback lock lasts about 120 seconds without a heartbeat. A student must start that lock and send the same `playback_session_id` before `GET /api/lessons/{lesson}/playback` issues a URL. Self-hosted stream URLs include the viewer id and, for students, the playback session id. Replacing the session invalidates the previous stream URL. Preview guests and staff playback stay available without a student lock. `POST /api/admin/users/{user}/reset-sessions` deletes the student's tokens and playback lock, and a later stream request for that signed URL returns `403` once no token remains.
 
@@ -101,6 +120,8 @@ Production CORS is deny-by-default. Set `CORS_ALLOWED_ORIGINS` only when a brows
 ## Public cache
 
 Guest `GET` responses on the allowlisted public catalogue routes send `Cache-Control: public, s-maxage=60, stale-while-revalidate=30` when the status is `200` **and** the request URL itself carries `?locale=` matching the resolved locale. `HTTP_CACHE_S_MAXAGE` and `HTTP_CACHE_STALE_WHILE_REVALIDATE` override those values. The API still sends `Vary: X-Content-Locale` on those shareable responses, but Hostinger CDN keys on the URL and ignores that custom header, so locale must be in the query string. Header-only locale requests, missing records, authenticated requests, requests whose `?locale=` disagrees with `X-Content-Locale`, and requests with query keys outside `config/http-cache.php` stay `private, no-store`. A bare invalid `Authorization` header does not disable the public cache.
+
+Saving or deleting currencies, currency settings, exchange rates, or site languages invalidates the cached public responses.
 
 ## Homepage content
 

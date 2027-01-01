@@ -48,7 +48,7 @@ class FawryCheckoutTest extends TestCase
             'academic_year' => '2026/2027',
         ]);
         Sanctum::actingAs($student);
-        $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'changed mind'])->assertStatus(422);
+        $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'changed mind'])->assertNotFound();
         $list = $this->getJson('/api/lessons')->assertOk()->getContent();
         $this->assertStringNotContainsString('SECRET BODY', $list);
     }

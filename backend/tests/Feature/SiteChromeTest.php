@@ -144,6 +144,22 @@ class SiteChromeTest extends TestCase
         $this->assertSame($one, $this->chromeQueryCount());
     }
 
+    public function test_menu_hides_courses_that_are_not_publicly_listed(): void
+    {
+        $menu = Menu::where('key', 'primary')->firstOrFail();
+        $teacher = $this->makeUser('teacher');
+        $this->addCourseMenuItem($menu, $this->makeCourse($teacher, ['slug' => 'menu-visible']), 40);
+        $this->addCourseMenuItem($menu, $this->makeCourse($teacher, ['slug' => 'menu-scheduled', 'published_at' => now()->addDay()]), 41);
+
+        $chrome = $this->withHeader('X-Content-Locale', 'en')->getJson('/api/public/chrome?locale=en')->assertOk()->getContent();
+        $this->assertStringContainsString('menu-visible', $chrome);
+        $this->assertStringNotContainsString('menu-scheduled', $chrome);
+
+        $teacher->update(['approval_status' => 'rejected']);
+        $chrome = $this->withHeader('X-Content-Locale', 'en')->getJson('/api/public/chrome?locale=en')->assertOk()->getContent();
+        $this->assertStringNotContainsString('menu-visible', $chrome);
+    }
+
     private function addCourseMenuItem(Menu $menu, Course $course, int $sortOrder): void
     {
         $item = MenuItem::create([

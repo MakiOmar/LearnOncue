@@ -123,6 +123,7 @@
     "seo_catalog": "Browse all available courses on {name}. Find the perfect course for your educational needs.",
     "seo_details": "Course details on {name}",
     "quiz_start_failed": "Failed to start quiz",
+    "quiz_submit_failed": "Failed to submit quiz",
     "quiz_load_failed": "Failed to load quiz",
     "students": "students",
     "lessons_count": "{count} lessons",

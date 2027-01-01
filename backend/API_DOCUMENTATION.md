@@ -374,4 +374,8 @@ curl -X POST http://localhost:8000/api/login \
 # Get educational stages (with token)
 curl -X GET http://localhost:8000/api/educational-stages \
   -H "Authorization: Bearer {your_token}"
-``` 
+```
+
+## Quiz payloads and catalog deletes
+
+Student quiz questions carry `match_targets` for matching and drag_drop questions and never include answers. Catalog deletes that would remove courses, money, enrollments, or grades return `422`. See `docs/CONFIGURATION.md` for details.

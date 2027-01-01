@@ -370,10 +370,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/{quiz}/grade-queue', [QuizAttemptController::class, 'gradeQueue'])->middleware('role:admin,teacher');
 
         // Quiz attempts
-        Route::middleware('rate.limit.quiz')->group(function () {
-            Route::post('/{quiz}/start', [QuizAttemptController::class, 'start']);
-            Route::post('/{quiz}/submit', [QuizAttemptController::class, 'submit']);
-        });
+        Route::post('/{quiz}/start', [QuizAttemptController::class, 'start'])->middleware('rate.limit.quiz');
+        Route::post('/{quiz}/submit', [QuizAttemptController::class, 'submit']);
         Route::post('/{quiz}/attempts/{attempt}/autosave', [QuizAttemptController::class, 'autosave']);
         Route::post('/{quiz}/attempts/{attempt}/abandon', [QuizAttemptController::class, 'abandon']);
         Route::get('/{quiz}/attempts', [QuizAttemptController::class, 'attempts']);
@@ -437,10 +435,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Payment routes
     Route::prefix('payments')->group(function () {
-        Route::post('/courses/{course}/purchase', [PaymentController::class, 'purchaseCourse']);
-        Route::post('/lessons/{lesson}/purchase', [PaymentController::class, 'purchaseLesson']);
         Route::get('/purchase-history', [PaymentController::class, 'purchaseHistory']);
-        Route::post('/purchases/{purchase}/refund', [PaymentController::class, 'refund']);
     });
 
     // Currency routes (protected routes - additional functionality)

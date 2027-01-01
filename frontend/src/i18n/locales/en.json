@@ -937,6 +937,10 @@
     "import_data": "Import Data"
   },
   "site_settings": {
+    "users": "Users",
+    "users_help": "Choose what happens when an admin deletes a user or teacher.",
+    "delete_user_content": "Delete user content along with the account",
+    "delete_user_content_help": "When off, accounts that have courses, content, media, enrollments, payments, or learning records can't be deleted. When on, deleting an account permanently removes all of those records, including students' enrollments and payments in a teacher's courses.",
     "title": "Site settings",
     "description": "Control the public site name, branding, homepage, contact details, and indexing.",
     "load_error": "Could not load site settings.",

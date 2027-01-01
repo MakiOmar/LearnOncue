@@ -22,6 +22,7 @@
         <div><p class="text-xl font-bold text-green-600">{{ quiz.time_limit_minutes || 0 }}</p><p class="text-sm text-gray-500">{{ $t('courses.minutes') }}</p></div>
         <div><p class="text-xl font-bold text-blue-600">{{ quiz.passing_score }}%</p><p class="text-sm text-gray-500">{{ $t('courses.quiz_passing') }}</p></div>
       </div>
+      <p v-if="notice" role="alert" class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ notice }}</p>
       <button class="btn-primary w-full py-3" :disabled="starting" @click="begin">
         {{ starting ? $t('courses.quiz_starting') : $t('courses.quiz_start') }}
       </button>
@@ -31,10 +32,11 @@
     <div v-else-if="started && !submitted && currentQuestion" class="bg-white rounded-xl shadow-sm border p-6">
       <div class="flex justify-between items-center mb-4">
         <span class="text-sm text-gray-500">{{ $t('courses.quiz_question') }} {{ currentIndex + 1 }} / {{ questions.length }}</span>
-        <span v-if="timeRemaining > 0" class="font-mono text-primary-600">{{ formatTime(timeRemaining) }}</span>
+        <span v-if="quiz.time_limit_minutes > 0" class="font-mono text-primary-600">{{ formatTime(timeRemaining) }}</span>
       </div>
       <h2 class="text-lg font-semibold mb-4">{{ currentQuestion.question }}</h2>
       <QuizQuestionRenderer :question="currentQuestion" v-model="answers[currentQuestion.id]" />
+      <p v-if="notice" role="alert" class="mt-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ notice }}</p>
       <div class="flex justify-between mt-8 pt-4 border-t">
         <button class="btn-secondary" :disabled="currentIndex === 0" @click="currentIndex--">{{ $t('courses.quiz_previous') }}</button>
         <button v-if="currentIndex < questions.length - 1" class="btn-primary" @click="currentIndex++">{{ $t('courses.quiz_next') }}</button>
@@ -64,7 +66,9 @@ const resultsLink = computed(() => `/quizzes/${quizRouteId.value}/results${redir
 const {
   quiz, questions, answers, loading, error, submitting, timeRemaining,
   loadQuiz, startAttempt, submitAttempt, formatTime,
-} = useQuiz(quizRouteId)
+} = useQuiz(quizRouteId, () => finish())
+const { t } = useLocale()
+const notice = ref('')
 
 const started = ref(false)
 const starting = ref(false)
@@ -97,18 +101,29 @@ onMounted(async () => {
 
 const begin = async () => {
   starting.value = true
+  notice.value = ''
   try {
     await startAttempt()
     started.value = true
   } catch (err: any) {
-    error.value = err.response?.data?.message || err.message || useLocale().t('courses.quiz_start_failed')
+    const message = err.response?.data?.message || err.message || t('courses.quiz_start_failed')
+    if (err.response?.status === 409) notice.value = message
+    else error.value = message
   } finally {
     starting.value = false
   }
 }
 
 const finish = async () => {
-  result.value = await submitAttempt()
-  submitted.value = true
+  if (submitting.value) return
+  notice.value = ''
+  try {
+    result.value = await submitAttempt()
+    submitted.value = true
+  } catch (err: any) {
+    const message = err.response?.data?.message || err.message || t('courses.quiz_submit_failed')
+    if (err.response?.status === 408) error.value = message
+    else notice.value = message
+  }
 }
 </script>

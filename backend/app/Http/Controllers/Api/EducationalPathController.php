@@ -82,6 +82,10 @@ class EducationalPathController extends Controller
     {
         $this->authorize('delete', $educationalPath);
 
+        if ($this->deleteEducationalPath->cascadesToCourses($educationalPath)) {
+            return $this->errorResponse(api_message('cannot_delete_educational_path_with_associated_courses'), 422);
+        }
+
         if (! $this->deleteEducationalPath->handle($educationalPath)) {
             return $this->errorResponse(api_message('cannot_delete_educational_path_with_associated_content'), 422);
         }

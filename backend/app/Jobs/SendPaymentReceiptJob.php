@@ -21,18 +21,30 @@ class SendPaymentReceiptJob implements ShouldQueue
 
     public function handle(SettingsService $settings): void
     {
-        $purchase = CoursePurchase::with(['user', 'course'])->find($this->purchaseId);
+        $purchase = CoursePurchase::with(['user', 'course.translations'])->find($this->purchaseId);
         if (! $purchase || ! $purchase->user?->email) {
             return;
         }
 
         try {
-            $locale = (string) $settings->get('default_language', 'ar');
+            $default = (string) $settings->get('default_language', 'ar');
+            $locale = match ($purchase->user->language_preference) {
+                'Arabic' => 'ar',
+                'English' => 'en',
+                default => $default,
+            };
             $siteName = trim((string) ($settings->resolvedText($locale)['site_name'] ?? ''));
-            $subject = $siteName !== '' ? $siteName.' payment receipt' : 'Payment receipt';
+            if ($siteName === '' && $locale !== $default) {
+                $siteName = trim((string) ($settings->resolvedText($default)['site_name'] ?? ''));
+            }
+            $subject = $siteName !== ''
+                ? __('messages.payment_receipt_subject_named', ['site' => $siteName], $locale)
+                : __('messages.payment_receipt_subject', [], $locale);
+            $course = $purchase->course?->translations->firstWhere('locale', $locale)?->title
+                ?: ($purchase->course?->title ?? __('messages.payment_receipt_fallback_course', [], $locale));
 
             Mail::raw(
-                'Your payment for '.($purchase->course?->title ?? 'a course').' was confirmed for academic year '.$purchase->academic_year.'.',
+                __('messages.payment_receipt_body', ['course' => $course, 'year' => $purchase->academic_year], $locale),
                 function ($message) use ($purchase, $subject) {
                     $message->to($purchase->user->email)->subject($subject);
                 }

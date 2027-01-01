@@ -80,7 +80,7 @@ watch(() => props.question, (q) => {
   }
 }, { immediate: true })
 
-const matchTargets = computed(() => (props.question.options || []).map((o: any) => o.explanation).filter(Boolean))
+const matchTargets = computed<string[]>(() => props.question.match_targets ?? [])
 const emitAnswer = (val: any) => { if (!props.readonly) emit('update:modelValue', val) }
 const matchingValue = (left: string) => (props.modelValue || {})[left] || ''
 const setMatch = (left: string, right: string) => { if (!props.readonly) emit('update:modelValue', { ...(props.modelValue || {}), [left]: right }) }

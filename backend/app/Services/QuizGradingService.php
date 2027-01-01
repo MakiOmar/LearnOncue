@@ -85,7 +85,7 @@ class QuizGradingService
             'correct_answers' => $gradeData['correct_answers'],
             'total_questions' => $gradeData['total_questions'],
             'time_taken_seconds' => $attempt->started_at
-                ? $attempt->started_at->diffInSeconds(now())
+                ? (int) $attempt->started_at->diffInSeconds(now())
                 : 0,
         ]);
 

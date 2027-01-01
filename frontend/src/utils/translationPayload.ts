@@ -198,12 +198,14 @@ export function quizOptionTranslationsPayload(
   input: {
     option_text?: string
     option_text_en?: string
+    explanation?: string | null
   },
   activeLocales: string[] = ['ar', 'en'],
 ): NestedTranslationsPayload | undefined {
+  const explanation = input.explanation || ''
   return buildNestedTranslations({
-    ar: { option_text: input.option_text || '' },
-    en: { option_text: input.option_text_en || '' },
+    ar: { option_text: input.option_text || '', explanation },
+    en: { option_text: input.option_text_en || '', explanation: input.option_text_en ? explanation : '' },
   }, activeLocales)
 }
 

@@ -958,6 +958,7 @@ const editQuiz = async (quiz: any) => {
           ...o,
           option_text: translationField(o, 'ar', 'option_text') || o.option_text || '',
           option_text_en: translationField(o, 'en', 'option_text'),
+          explanation: translationField(o, 'ar', 'explanation') || o.explanation || '',
         })),
         order_index: q.order_index || 0
       }))

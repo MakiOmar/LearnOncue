@@ -114,6 +114,21 @@ class LessonAccessService
         return RoleHelper::isTeacher($user) && RoleHelper::ownsCourse($user, $course->instructor_id);
     }
 
+    /**
+     * Unapproved teachers may draft lessons and quizzes but may not publish them.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function cannotPublishContent(?User $user, array $attributes): bool
+    {
+        if (! RoleHelper::isTeacher($user) || RoleHelper::isApprovedTeacher($user)) {
+            return false;
+        }
+
+        return ($attributes['status'] ?? null) === 'published'
+            || filter_var($attributes['is_published'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
     public function studentCourseVisible(?User $user, ?Course $course): bool
     {
         if ($course === null) {

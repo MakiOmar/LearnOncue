@@ -63,7 +63,7 @@ class CourseLessonQuizAccessTest extends TestCase
         $this->getJson('/api/lessons/'.$paidLesson->id)->assertOk();
         $this->getJson('/api/quizzes/'.$quiz->id)->assertOk();
         $this->getJson('/api/courses/enrolled')->assertOk();
-        $this->postJson('/api/payments/courses/'.$paidCourse->id.'/purchase', ['payment_method' => 'cash'])->assertStatus(422);
+        $this->postJson('/api/payments/courses/'.$paidCourse->id.'/purchase', ['payment_method' => 'cash'])->assertNotFound();
         $purchase = \App\Models\CoursePurchase::create([
             'user_id' => $student->id,
             'course_id' => $paidCourse->id,
@@ -72,7 +72,7 @@ class CourseLessonQuizAccessTest extends TestCase
             'payment_status' => 'completed',
             'currency' => 'EGP',
         ]);
-        $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'no'])->assertStatus(422);
+        $this->postJson('/api/payments/purchases/'.$purchase->id.'/refund', ['reason' => 'no'])->assertNotFound();
     }
 
     public function test_course_and_lesson_crud_for_owner(): void
@@ -127,7 +127,7 @@ class CourseLessonQuizAccessTest extends TestCase
         $quizResponse = $this->postJson('/api/courses/'.$course->id.'/quizzes', [
             'translations' => ['ar' => ['title' => 'اختبار قصير']],
             'type' => 'practice',
-            'max_attempts' => 1,
+            'max_attempts' => 2,
             'passing_score' => 50,
         ])->assertCreated();
         $quizId = $quizResponse->json('data.id');
@@ -162,6 +162,6 @@ class CourseLessonQuizAccessTest extends TestCase
 
         Sanctum::actingAs($teacher);
         $this->deleteJson('/api/quiz-questions/'.$question->json('data.id'))->assertOk();
-        $this->deleteJson('/api/quizzes/'.$quizId)->assertOk();
+        $this->deleteJson('/api/quizzes/'.$quizId)->assertStatus(422);
     }
 }

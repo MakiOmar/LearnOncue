@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Users\DeleteUsers;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
 use App\Http\Requests\StoreUserRequest;
@@ -166,14 +167,16 @@ class UserController extends Controller
     /**
      * Remove the specified user.
      */
-    public function destroy(Request $request, User $user)
+    public function destroy(Request $request, User $user, DeleteUsers $deleteUsers)
     {
         if ($user->is($request->user())) {
             throw ValidationException::withMessages(['user' => SetValidationLocale::message('cannot_change_own_account')]);
         }
 
-        $user->tokens()->delete();
-        $user->delete();
+        if ($refusal = $deleteUsers->handle([$user->id])) {
+            return $this->errorResponse($refusal, 422);
+        }
+
         return $this->successResponse(null, api_message('user_deleted_successfully'));
     }
 
