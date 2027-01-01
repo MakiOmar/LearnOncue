@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
+use App\Http\Requests\ImportUsersRequest;
 use App\Models\User;
 use App\Services\UserCsvImporter;
 use App\Support\UserListQuery;
@@ -128,16 +129,9 @@ class UserBulkController extends Controller
     /**
      * Import users from CSV (admin only).
      */
-    public function import(Request $request, UserCsvImporter $importer)
+    public function import(ImportUsersRequest $request, UserCsvImporter $importer)
     {
-        if ($request->has('update_existing')) {
-            $request->merge(['update_existing' => filter_var($request->input('update_existing'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $request->input('update_existing')]);
-        }
-
-        $validated = $request->validate([
-            'file' => 'required|file|extensions:csv|mimes:csv,txt|max:2048',
-            'update_existing' => 'boolean',
-        ]);
+        $validated = $request->validated();
 
         return $this->successResponse(
             $importer->import($request->file('file'), (bool) ($validated['update_existing'] ?? false)), api_message('import_completed_successfully')

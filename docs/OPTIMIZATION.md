@@ -30,6 +30,7 @@ Controller splits, Actions, and API Resources are in scope. Do them gradually, o
 - Courses: `CourseController` keeps catalog, CRUD, listing, stats, and bulk operations. `CourseEnrollmentController` handles enroll and enrolled users. `CourseForceActionController` handles force-enroll, force-publish, and force-feature. Route paths stay the same. Tests live in `CourseEnrollmentApiTest` and `CourseForceActionApiTest`.
 - Users: `UserController` keeps CRUD, listing, account actions, and teacher-student reads. `UserTeacherReviewController` handles approve, reject, and bulk review. `UserBulkController` handles bulk operations, import, and export. Route paths stay the same. Tests live in `UserTeacherReviewApiTest` and `UserBulkApiTest`.
 - API Resources for course, lesson, quiz, and user payloads. Current keys stay the same, including paginated list envelopes. Resources sit inside `data`. Tests live in `CourseApiTest`, `LessonApiTest`, `QuizApiTest`, and `UserApiTest`.
+- Remaining store/update/upload actions validate through Form Requests. Translation rule helpers receive `TranslationWriteService` instead of resolving it with `app()`. Tests live in `FormRequestWriteValidationTest`.
 
 ## Next
 

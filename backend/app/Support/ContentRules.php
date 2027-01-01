@@ -10,7 +10,7 @@ class ContentRules
     /**
      * @return array<string, mixed>
      */
-    public static function rules(bool $partial, ?User $user): array
+    public static function rules(bool $partial, ?User $user, TranslationWriteService $translations): array
     {
         $required = $partial ? 'sometimes|required' : 'required';
 
@@ -50,6 +50,6 @@ class ContentRules
             $rules['teacher_id'] = 'nullable|integer';
         }
 
-        return array_merge($rules, app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 5000, ! $partial, ['title']));
+        return array_merge($rules, $translations->nestedTranslationRules(['title', 'description'], 5000, ! $partial, ['title']));
     }
 }

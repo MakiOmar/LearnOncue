@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveHomepageSectionLocaleRequest;
+use App\Http\Requests\StoreHomepageSectionRequest;
+use App\Http\Requests\UpdateHomepageSectionRequest;
 use App\Models\HomepageSection;
 use App\Services\Homepage\HomepageSectionAdminService;
 use App\Support\Homepage\SectionTypeRegistry;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class AdminHomepageSectionController extends Controller
 {
@@ -32,14 +34,9 @@ class AdminHomepageSectionController extends Controller
         return $this->successResponse($this->sections->show($homepageSection), api_message('homepage_section_retrieved_successfully'));
     }
 
-    public function store(Request $request)
+    public function store(StoreHomepageSectionRequest $request)
     {
-        $validated = $request->validate([
-            'type' => ['required', Rule::in(array_keys(SectionTypeRegistry::all()))],
-            'key' => 'sometimes|string|max:120',
-            'sort_order' => 'sometimes|integer|min:0',
-            'config' => 'sometimes|array',
-        ]);
+        $validated = $request->validated();
 
         $section = $this->sections->create($validated['type'], $validated);
 
@@ -49,13 +46,9 @@ class AdminHomepageSectionController extends Controller
         );
     }
 
-    public function update(Request $request, HomepageSection $homepageSection)
+    public function update(UpdateHomepageSectionRequest $request, HomepageSection $homepageSection)
     {
-        $validated = $request->validate([
-            'sort_order' => 'sometimes|integer|min:0',
-            'is_visible' => 'sometimes|boolean',
-            'config' => 'sometimes|array',
-        ]);
+        $validated = $request->validated();
 
         $section = $this->sections->update($homepageSection, $validated);
 
@@ -75,13 +68,9 @@ class AdminHomepageSectionController extends Controller
         return $this->successResponse(null, api_message('homepage_sections_reordered_successfully'));
     }
 
-    public function saveLocale(Request $request, HomepageSection $homepageSection)
+    public function saveLocale(SaveHomepageSectionLocaleRequest $request, HomepageSection $homepageSection)
     {
-        $validated = $request->validate([
-            'locale' => 'required|string|max:5',
-            'fields' => 'required|array',
-            'items' => 'sometimes|array',
-        ]);
+        $validated = $request->validated();
 
         $this->sections->saveLocale(
             $homepageSection,

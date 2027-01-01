@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Course;
+use App\Services\TranslationWriteService;
 use App\Support\CourseRules;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,7 +23,7 @@ class UpdateCourseRequest extends FormRequest
         }
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         $course = $this->route('course');
 
@@ -30,7 +31,8 @@ class UpdateCourseRequest extends FormRequest
             true,
             $course instanceof Course ? $course : null,
             $this->user(),
-            $this->input('school_type_id') ?: ($course instanceof Course ? $course->school_type_id : null)
+            $this->input('school_type_id') ?: ($course instanceof Course ? $course->school_type_id : null),
+            $translations
         );
     }
 }

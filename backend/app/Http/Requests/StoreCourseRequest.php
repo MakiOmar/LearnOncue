@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Course;
+use App\Services\TranslationWriteService;
 use App\Support\CourseRules;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -20,8 +21,8 @@ class StoreCourseRequest extends FormRequest
         }
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
-        return CourseRules::rules(false, null, $this->user(), $this->input('school_type_id'));
+        return CourseRules::rules(false, null, $this->user(), $this->input('school_type_id'), $translations);
     }
 }

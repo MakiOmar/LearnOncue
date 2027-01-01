@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StartLessonVideoUploadRequest;
+use App\Http\Requests\StoreSelfHostedVideoRequest;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Services\LessonAccessService;
@@ -27,18 +29,10 @@ class VideoController extends Controller
     ) {
     }
 
-    public function startUpload(Request $request, Lesson $lesson)
+    public function startUpload(StartLessonVideoUploadRequest $request, Lesson $lesson)
     {
-        $validated = $request->validate([
-            'provider' => 'required|in:self_hosted,gumlet',
-        ]);
-
+        $validated = $request->validated();
         $user = $request->user();
-        $lesson->loadMissing('course');
-
-        if (! $this->access->canManageCourse($user, $lesson->course)) {
-            return $this->errorResponse(api_message('access_denied'), 403);
-        }
 
         if (RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
             return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
@@ -53,18 +47,9 @@ class VideoController extends Controller
         return $this->successResponse($provider->startUpload($user, $lesson, $validated), api_message('upload_started'));
     }
 
-    public function storeSelfHosted(Request $request, Lesson $lesson)
+    public function storeSelfHosted(StoreSelfHostedVideoRequest $request, Lesson $lesson)
     {
-        $request->validate([
-            'file' => 'required|file|extensions:mp4,webm,mov|mimetypes:video/mp4,application/mp4,video/webm,video/quicktime|max:512000',
-        ]);
-
         $user = $request->user();
-        $lesson->loadMissing('course');
-
-        if (! $this->access->canManageCourse($user, $lesson->course)) {
-            return $this->errorResponse(api_message('access_denied'), 403);
-        }
 
         if (RoleHelper::isTeacher($user) && ! $user->isApprovedTeacher()) {
             return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);

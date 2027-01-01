@@ -15,7 +15,7 @@ class UpdateQuizRequest extends FormRequest
         return $quiz instanceof Quiz && ($this->user()?->can('update', $quiz) ?? false);
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'title' => 'prohibited',
@@ -39,6 +39,6 @@ class UpdateQuizRequest extends FormRequest
             'available_until' => 'nullable|date|after:available_from',
             'lesson_id' => 'nullable|exists:lessons,id',
             'school_id' => 'prohibited',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535));
+        ], $translations->nestedTranslationRules(['title', 'description'], 65535));
     }
 }

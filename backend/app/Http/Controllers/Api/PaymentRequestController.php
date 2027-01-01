@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreManualPaymentRequest;
 use App\Models\Course;
 use App\Models\Currency;
 use App\Models\PaymentRequest;
@@ -82,13 +83,9 @@ class PaymentRequestController extends Controller
         return $this->successResponse($page, api_message('payment_requests_retrieved_successfully'));
     }
 
-    public function store(Request $request, Course $course)
+    public function store(StoreManualPaymentRequest $request, Course $course)
     {
-        $validated = $request->validate([
-            'payment_method' => 'required|in:instapay,vodafone_cash,bank_transfer',
-            'reference' => 'required|string|max:120',
-            'notes' => 'nullable|string|max:500',
-        ]);
+        $validated = $request->validated();
 
         try {
             $result = $this->checkout->checkout($request->user(), $course, array_merge($validated, ['method' => 'manual']));

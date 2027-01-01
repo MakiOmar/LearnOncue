@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Subject;
+use App\Services\TranslationWriteService;
 use App\Support\SubjectRules;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,10 +16,10 @@ class UpdateSubjectRequest extends FormRequest
         return $subject instanceof Subject && ($this->user()?->can('update', $subject) ?? false);
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         $subject = $this->route('subject');
 
-        return SubjectRules::rules(true, $subject instanceof Subject ? $subject->id : null);
+        return SubjectRules::rules(true, $subject instanceof Subject ? $subject->id : null, $translations);
     }
 }

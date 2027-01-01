@@ -18,7 +18,7 @@ class UpdateLevelRequest extends FormRequest
             && ($this->user()?->can('update', $level) ?? false);
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'name' => 'prohibited',
@@ -28,7 +28,7 @@ class UpdateLevelRequest extends FormRequest
             'level_number' => 'sometimes|required|integer|min:1',
             'sort_order' => 'integer|min:0',
             'is_active' => 'boolean',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255));
+        ], $translations->nestedTranslationRules(['name'], 255));
     }
 
     public function withValidator(Validator $validator): void

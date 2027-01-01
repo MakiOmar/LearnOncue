@@ -13,7 +13,7 @@ class StoreSchoolTypeRequest extends FormRequest
         return $this->user()?->can('create', SchoolType::class) ?? false;
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'name' => 'prohibited',
@@ -26,6 +26,6 @@ class StoreSchoolTypeRequest extends FormRequest
             'teaching_language' => 'nullable|string|max:255',
             'is_active' => 'boolean',
             'sort_order' => 'nullable|integer|min:0',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535, true, ['name']));
+        ], $translations->nestedTranslationRules(['name', 'description'], 65535, true, ['name']));
     }
 }

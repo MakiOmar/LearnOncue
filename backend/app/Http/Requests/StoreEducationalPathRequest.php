@@ -13,7 +13,7 @@ class StoreEducationalPathRequest extends FormRequest
         return $this->user()?->can('create', EducationalPath::class) ?? false;
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'name' => 'prohibited',
@@ -30,6 +30,6 @@ class StoreEducationalPathRequest extends FormRequest
             'level_ids.*' => 'exists:levels,id',
             'required_levels' => 'nullable|array',
             'required_levels.*' => 'exists:levels,id',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255, true, ['name']));
+        ], $translations->nestedTranslationRules(['name'], 255, true, ['name']));
     }
 }

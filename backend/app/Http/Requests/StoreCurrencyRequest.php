@@ -13,7 +13,7 @@ class StoreCurrencyRequest extends FormRequest
         return $this->user()?->can('create', Currency::class) ?? false;
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'code' => 'required|string|max:3|unique:currencies,code',
@@ -29,6 +29,6 @@ class StoreCurrencyRequest extends FormRequest
             'is_default' => 'boolean',
             'is_base' => 'boolean',
             'sort_order' => 'integer|min:0',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'symbol'], 255, true, ['name', 'symbol']));
+        ], $translations->nestedTranslationRules(['name', 'symbol'], 255, true, ['name', 'symbol']));
     }
 }

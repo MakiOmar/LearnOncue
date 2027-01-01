@@ -3,11 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreMediaFolderRequest;
+use App\Http\Requests\UpdateMediaFolderRequest;
+use App\Http\Requests\UpdateMediaRequest;
+use App\Http\Requests\UploadMediaRequest;
 use App\Models\Media;
 use App\Models\MediaFolder;
 use App\Models\MediaTag;
 use App\Services\MediaService;
 use App\Support\Pagination;
+use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -92,26 +97,13 @@ class MediaController extends Controller
     /**
      * Upload media
      */
-    public function upload(Request $request)
+    public function upload(UploadMediaRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'file' => 'required|file|max:' . ($this->mediaService->getMaxFileSize() / 1024),
-            'title' => 'nullable|string|max:255',
-            'alt_text' => 'nullable|string',
-            'caption' => 'nullable|string',
-            'description' => 'nullable|string',
-            'folder_id' => 'nullable|exists:media_folders,id'
-        ]);
-
-        if ($validator->fails()) {
-            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
-        }
-
-        if (! \App\Support\RoleHelper::isAdmin($request->user()) && ! $request->user()->isApprovedTeacher()) {
+        $validated = $request->validated();
+        if (! RoleHelper::isAdmin($request->user()) && ! $request->user()->isApprovedTeacher()) {
             return $this->errorResponse(api_message('only_approved_teachers_and_admins_can_upload_media'), 403);
         }
 
-        $validated = $validator->validated();
         $folderId = $validated['folder_id'] ?? null;
         if ($folderId !== null) {
             $folder = MediaFolder::find($folderId);
@@ -122,12 +114,12 @@ class MediaController extends Controller
 
         try {
             $media = $this->mediaService->upload($request->file('file'), [
-                'title' => $request->title,
-                'alt_text' => $request->alt_text,
-                'caption' => $request->caption,
-                'description' => $request->description,
+                'title' => $validated['title'] ?? null,
+                'alt_text' => $validated['alt_text'] ?? null,
+                'caption' => $validated['caption'] ?? null,
+                'description' => $validated['description'] ?? null,
                 'folder_id' => $folderId,
-                'uploaded_by' => auth()->id()
+                'uploaded_by' => $request->user()->id,
             ]);
 
             return $this->successResponse($media, api_message('media_uploaded_successfully'), 201);
@@ -142,26 +134,14 @@ class MediaController extends Controller
     /**
      * Update media details
      */
-    public function update(Request $request, $id)
+    public function update(UpdateMediaRequest $request, $id)
     {
         $media = Media::findOrFail($id);
         if (! $this->canManageMedia($request->user(), $media)) {
             return $this->errorResponse(api_message('media_not_found'), 404);
         }
 
-        $validator = Validator::make($request->all(), [
-            'title' => 'nullable|string|max:255',
-            'alt_text' => 'nullable|string',
-            'caption' => 'nullable|string',
-            'description' => 'nullable|string',
-            'folder_id' => 'nullable|exists:media_folders,id'
-        ]);
-
-        if ($validator->fails()) {
-            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
-        }
-
-        $validated = $validator->validated();
+        $validated = $request->validated();
         if (array_key_exists('folder_id', $validated) && $validated['folder_id'] !== null) {
             $folder = MediaFolder::find($validated['folder_id']);
             if (! $folder || ! $this->canManageFolder($request->user(), $folder)) {
@@ -275,19 +255,9 @@ class MediaController extends Controller
     /**
      * Create folder
      */
-    public function createFolder(Request $request)
+    public function createFolder(StoreMediaFolderRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'parent_id' => 'nullable|exists:media_folders,id',
-            'description' => 'nullable|string'
-        ]);
-
-        if ($validator->fails()) {
-            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
-        }
-
-        $parentId = $validator->validated()['parent_id'] ?? null;
+        $parentId = $request->validated()['parent_id'] ?? null;
         if ($parentId !== null) {
             $parent = MediaFolder::find($parentId);
             if (! $parent || ! $this->canManageFolder($request->user(), $parent)) {
@@ -295,7 +265,7 @@ class MediaController extends Controller
             }
         }
 
-        $folder = $this->mediaService->createFolder(array_merge($request->all(), [
+        $folder = $this->mediaService->createFolder(array_merge($request->validated(), [
             'created_by' => $request->user()->id,
         ]));
 
@@ -305,23 +275,14 @@ class MediaController extends Controller
     /**
      * Update folder
      */
-    public function updateFolder(Request $request, $id)
+    public function updateFolder(UpdateMediaFolderRequest $request, $id)
     {
         $folder = MediaFolder::findOrFail($id);
         if (! $this->canManageFolder($request->user(), $folder)) {
             return $this->errorResponse(api_message('folder_not_found'), 404);
         }
 
-        $validator = Validator::make($request->all(), [
-            'name' => 'string|max:255',
-            'description' => 'nullable|string'
-        ]);
-
-        if ($validator->fails()) {
-            return $this->errorResponse(api_message('validation_failed'), 422, $validator->errors());
-        }
-
-        $folder->update($request->only(['name', 'description']));
+        $folder->update($request->safe()->only(['name', 'description']));
 
         return $this->successResponse($folder, api_message('folder_updated_successfully'));
     }

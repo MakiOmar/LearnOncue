@@ -17,7 +17,7 @@ class UpdateCurrencyRequest extends FormRequest
             && ($this->user()?->can('update', $currency) ?? false);
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         $currency = $this->route('currency');
         $currencyId = $currency instanceof Currency ? $currency->id : null;
@@ -36,6 +36,6 @@ class UpdateCurrencyRequest extends FormRequest
             'is_default' => 'boolean',
             'is_base' => 'boolean',
             'sort_order' => 'integer|min:0',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'symbol'], 255));
+        ], $translations->nestedTranslationRules(['name', 'symbol'], 255));
     }
 }

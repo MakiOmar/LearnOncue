@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreQuizOptionRequest;
+use App\Http\Requests\StoreQuizQuestionRequest;
+use App\Http\Requests\UpdateQuizOptionRequest;
+use App\Http\Requests\UpdateQuizQuestionRequest;
 use App\Models\Quiz;
 use App\Models\QuizOption;
 use App\Models\QuizQuestion;
@@ -96,22 +100,20 @@ class QuizQuestionController extends Controller
     /**
      * Store a new question for a quiz.
      */
-    public function storeQuestion(Request $request, Quiz $quiz)
+    public function storeQuestion(StoreQuizQuestionRequest $request, Quiz $quiz)
     {
-        if (! $this->gradingService->userCanManageQuiz($quiz, (int) $request->user()->id)) {
-            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
-        }
-
-        $validated = $this->validateQuestionPayload($request);
+        $validated = $request->validated();
         $translations = NestedTranslations::pull($validated);
+        $options = $validated['options'] ?? null;
+        unset($validated['options']);
 
         $validated['question'] = NestedTranslations::defaultText($translations, 'question');
-        $question = DB::transaction(function () use ($quiz, $validated, $translations, $request) {
+        $question = DB::transaction(function () use ($quiz, $validated, $translations, $options) {
             $question = $quiz->questions()->create($validated);
             $this->translations->syncQuizQuestion($question, $translations);
 
-            if ($request->has('options') && is_array($request->options)) {
-                $this->syncQuestionOptions($question, $request->options, false);
+            if (is_array($options)) {
+                $this->syncQuestionOptions($question, $options, false);
             }
 
             return $question;
@@ -123,22 +125,19 @@ class QuizQuestionController extends Controller
     /**
      * Update a quiz question.
      */
-    public function updateQuestion(Request $request, QuizQuestion $question)
+    public function updateQuestion(UpdateQuizQuestionRequest $request, QuizQuestion $question)
     {
-        $question->loadMissing('quiz');
-        if (! $this->gradingService->userCanManageQuiz($question->quiz, (int) $request->user()->id)) {
-            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
-        }
-
-        $validated = $this->validateQuestionPayload($request, false);
+        $validated = $request->validated();
         $translations = NestedTranslations::pull($validated);
+        $options = $validated['options'] ?? null;
+        unset($validated['options']);
 
-        DB::transaction(function () use ($question, $validated, $translations, $request) {
+        DB::transaction(function () use ($question, $validated, $translations, $options) {
             $question->update($validated);
             $this->translations->syncQuizQuestion($question, $translations);
 
-            if ($request->has('options') && is_array($request->options)) {
-                $this->syncQuestionOptions($question, $request->options, true);
+            if (is_array($options)) {
+                $this->syncQuestionOptions($question, $options, true);
             }
         });
 
@@ -182,24 +181,10 @@ class QuizQuestionController extends Controller
         return $this->successResponse($quiz->questions()->with('options')->orderBy('order_index')->get(), api_message('questions_reordered'));
     }
 
-    public function storeOption(Request $request, $questionId)
+    public function storeOption(StoreQuizOptionRequest $request, $questionId)
     {
-        $validated = $request->validate(array_merge([
-            'option_text' => 'prohibited',
-            'option_text_ar' => 'prohibited',
-            'option_text_en' => 'prohibited',
-            'is_correct' => 'required|boolean',
-            'order_index' => 'required|integer|min:1',
-            'explanation' => 'prohibited',
-            'explanation_ar' => 'prohibited',
-            'explanation_en' => 'prohibited',
-        ], $this->translations->nestedTranslationRules(['option_text', 'explanation'], 500, true, ['option_text'])));
-
+        $validated = $request->validated();
         $question = QuizQuestion::findOrFail($questionId);
-        $question->loadMissing('quiz');
-        if (! $this->gradingService->userCanManageQuiz($question->quiz, (int) $request->user()->id)) {
-            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
-        }
         $translations = NestedTranslations::pull($validated);
         $option = $question->options()->create([
             'option_text' => NestedTranslations::defaultText($translations, 'option_text'),
@@ -212,24 +197,10 @@ class QuizQuestionController extends Controller
         return $this->successResponse($option, api_message('option_created_successfully'), 201);
     }
 
-    public function updateOption(Request $request, $optionId)
+    public function updateOption(UpdateQuizOptionRequest $request, $optionId)
     {
-        $validated = $request->validate(array_merge([
-            'option_text' => 'prohibited',
-            'option_text_ar' => 'prohibited',
-            'option_text_en' => 'prohibited',
-            'is_correct' => 'required|boolean',
-            'order_index' => 'required|integer|min:1',
-            'explanation' => 'prohibited',
-            'explanation_ar' => 'prohibited',
-            'explanation_en' => 'prohibited',
-        ], $this->translations->nestedTranslationRules(['option_text', 'explanation'], 500)));
-
+        $validated = $request->validated();
         $option = QuizOption::findOrFail($optionId);
-        $option->loadMissing('question.quiz');
-        if (! $this->gradingService->userCanManageQuiz($option->question->quiz, (int) $request->user()->id)) {
-            return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_courses'), 403);
-        }
         $translations = NestedTranslations::pull($validated);
         $option->update([
             'is_correct' => $validated['is_correct'],
@@ -292,28 +263,5 @@ class QuizQuestionController extends Controller
         if ($preserveIds) {
             $question->options()->whereNotIn('id', $keptIds ?: [0])->delete();
         }
-    }
-
-    private function validateQuestionPayload(Request $request, bool $requireAll = true): array
-    {
-        $rules = [
-            'question' => 'prohibited',
-            'question_ar' => 'prohibited',
-            'question_en' => 'prohibited',
-            'type' => ($requireAll ? 'required' : 'sometimes') . '|in:multiple_choice,true_false,fill_blank,essay,matching,ordering,drag_drop',
-            'points' => ($requireAll ? 'required' : 'sometimes') . '|numeric|min:0|max:1000',
-            'explanation' => 'prohibited',
-            'explanation_ar' => 'prohibited',
-            'explanation_en' => 'prohibited',
-            'order_index' => ($requireAll ? 'required' : 'sometimes') . '|integer|min:1',
-            'settings' => 'nullable|array',
-            'media' => 'nullable|array',
-            'is_required' => 'boolean',
-        ];
-
-        return $request->validate(array_merge(
-            $rules,
-            $this->translations->nestedTranslationRules(['question', 'explanation'], 2000, $requireAll, ['question']),
-        ));
     }
 }

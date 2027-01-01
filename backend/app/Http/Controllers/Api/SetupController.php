@@ -3,24 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreSetupRequest;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\SettingsService;
-use App\Services\TranslationWriteService;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 
 class SetupController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(
-        private SettingsService $settings,
-        private TranslationWriteService $translations,
-    ) {
+    public function __construct(private SettingsService $settings)
+    {
     }
 
     public function status()
@@ -31,24 +27,12 @@ class SetupController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreSetupRequest $request)
     {
-        $writer = $this->translations;
-        $validator = Validator::make($request->all(), array_merge([
-            'admin_name' => 'required|string|max:255',
-            'admin_email' => 'required|email|max:255|unique:users,email',
-            'admin_password' => 'required|string|min:8|confirmed',
-            'default_language' => 'nullable|in:ar,en',
-            'site_name' => 'prohibited',
-            'site_name_ar' => 'prohibited',
-        ], $writer->nestedTranslationRules(['site_name'], 255, true, ['site_name'])));
-
-        if ($validator->fails()) {
-            return $this->validationErrorResponse($validator->errors());
-        }
+        $validated = $request->validated();
 
         try {
-            $result = DB::transaction(function () use ($request) {
+            $result = DB::transaction(function () use ($validated) {
                 if ($this->settings->isInstallCompleted()) {
                     return null;
                 }
@@ -70,9 +54,9 @@ class SetupController extends Controller
                 }
 
                 $admin = User::create([
-                    'name' => $request->admin_name,
-                    'email' => $request->admin_email,
-                    'password' => Hash::make($request->admin_password),
+                    'name' => $validated['admin_name'],
+                    'email' => $validated['admin_email'],
+                    'password' => Hash::make($validated['admin_password']),
                     'role' => 'admin',
                     'approval_status' => 'approved',
                     'language_preference' => 'Arabic',
@@ -80,8 +64,8 @@ class SetupController extends Controller
                 ]);
 
                 $this->settings->setMany([
-                    'translations' => $request->input('translations'),
-                    'default_language' => $request->default_language ?: 'ar',
+                    'translations' => $validated['translations'],
+                    'default_language' => ($validated['default_language'] ?? null) ?: 'ar',
                     'install_completed_at' => now()->toIso8601String(),
                     'current_academic_year' => '2026/2027',
                 ]);

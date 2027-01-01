@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateLessonProgressRequest;
 use App\Models\Lesson;
 use App\Services\EnrollmentService;
 use App\Services\LessonAccessService;
@@ -36,13 +37,9 @@ class LessonProgressController extends Controller
     /**
      * Update lesson progress for a user.
      */
-    public function updateProgress(Request $request, Lesson $lesson)
+    public function updateProgress(UpdateLessonProgressRequest $request, Lesson $lesson)
     {
-        $validated = $request->validate([
-            'progress_percentage' => 'required|numeric|min:0|max:100',
-            'time_spent' => 'nullable|integer|min:0',
-            'watch_time' => 'nullable|integer|min:0',
-        ]);
+        $validated = $request->validated();
 
         $userId = $request->user()->id;
         $lesson->loadMissing('course');

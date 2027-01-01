@@ -8,6 +8,8 @@ use App\Actions\Currencies\UpdateCurrency;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCurrencyRequest;
 use App\Http\Requests\UpdateCurrencyRequest;
+use App\Http\Requests\UpdateCurrencySettingsRequest;
+use App\Http\Requests\UpdateExchangeRateRequest;
 use App\Http\Resources\CurrencyResource;
 use App\Models\Currency;
 use App\Models\CurrencySetting;
@@ -185,17 +187,9 @@ class CurrencyController extends Controller
     /**
      * Update currency settings.
      */
-    public function updateSettings(Request $request)
+    public function updateSettings(UpdateCurrencySettingsRequest $request)
     {
-        $validated = $request->validate([
-            'multi_currency_enabled' => 'boolean',
-            'default_currency_id' => 'nullable|exists:currencies,id',
-            'exchange_rate_source' => 'required|in:manual,api',
-            'api_provider' => 'nullable|string|max:50',
-            'api_key' => 'nullable|string|max:255',
-            'update_interval_hours' => 'integer|min:1|max:168', // Max 1 week
-            'auto_update_enabled' => 'boolean',
-        ]);
+        $validated = $request->validated();
 
         // Validate API settings if API source is selected
         if ($validated['exchange_rate_source'] === 'api') {
@@ -233,15 +227,9 @@ class CurrencyController extends Controller
     /**
      * Update exchange rate.
      */
-    public function updateExchangeRate(Request $request)
+    public function updateExchangeRate(UpdateExchangeRateRequest $request)
     {
-        $validated = $request->validate([
-            'from_currency_id' => 'required|exists:currencies,id',
-            'to_currency_id' => 'required|exists:currencies,id',
-            'rate' => 'required|numeric|min:0',
-            'source' => 'required|in:manual,api',
-            'api_provider' => 'nullable|string|max:50',
-        ]);
+        $validated = $request->validated();
 
         if ($validated['from_currency_id'] === $validated['to_currency_id']) {
             return $this->errorResponse(api_message('from_and_to_currencies_cannot_be_the_same'), 422);

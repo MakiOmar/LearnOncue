@@ -13,7 +13,7 @@ class StoreEducationalStageRequest extends FormRequest
         return $this->user()?->can('create', EducationalStage::class) ?? false;
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'name' => 'prohibited',
@@ -28,6 +28,6 @@ class StoreEducationalStageRequest extends FormRequest
             'order' => 'required|integer|min:1',
             'is_active' => 'boolean',
             'image_url' => 'nullable|url:http,https|max:500',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535, true, ['name']));
+        ], $translations->nestedTranslationRules(['name', 'description'], 65535, true, ['name']));
     }
 }

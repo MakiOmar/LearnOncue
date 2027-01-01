@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
+use App\Http\Requests\StoreSiteLanguageRequest;
+use App\Http\Requests\UpdateSiteLanguageRequest;
 use App\Models\SiteLanguage;
 use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
@@ -78,18 +80,9 @@ class SiteLanguageController extends Controller
     /**
      * Store a newly created language (Admin only).
      */
-    public function store(Request $request)
+    public function store(StoreSiteLanguageRequest $request)
     {
-        $validated = $request->validate([
-            'code' => 'required|string|max:5|unique:site_languages,code',
-            'name' => 'required|string|max:255',
-            'native_name' => 'required|string|max:255',
-            'flag' => 'nullable|string|max:10',
-            'is_rtl' => 'boolean',
-            'is_active' => 'boolean',
-            'is_default' => 'boolean',
-            'sort_order' => 'integer|min:0',
-        ]);
+        $validated = $request->validated();
 
         $language = DB::transaction(function () use ($validated) {
             if ($validated['is_default'] ?? false) {
@@ -106,17 +99,9 @@ class SiteLanguageController extends Controller
     /**
      * Update the specified language (Admin only).
      */
-    public function update(Request $request, SiteLanguage $siteLanguage)
+    public function update(UpdateSiteLanguageRequest $request, SiteLanguage $siteLanguage)
     {
-        $validated = $request->validate([
-            'name' => 'sometimes|required|string|max:255',
-            'native_name' => 'sometimes|required|string|max:255',
-            'flag' => 'nullable|string|max:10',
-            'is_rtl' => 'boolean',
-            'is_active' => 'boolean',
-            'is_default' => 'boolean',
-            'sort_order' => 'integer|min:0',
-        ]);
+        $validated = $request->validated();
 
         if ($siteLanguage->is_default && (array_key_exists('is_default', $validated) && ! $validated['is_default'] || array_key_exists('is_active', $validated) && ! $validated['is_active'])) {
             throw ValidationException::withMessages(['is_default' => SetValidationLocale::message('default_language_locked')]);

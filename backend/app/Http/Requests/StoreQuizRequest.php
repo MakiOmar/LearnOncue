@@ -23,7 +23,7 @@ class StoreQuizRequest extends FormRequest
         return $this->user()?->can('create', [Quiz::class, $course]) ?? false;
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'title' => 'prohibited',
@@ -47,6 +47,6 @@ class StoreQuizRequest extends FormRequest
             'available_from' => 'nullable|date',
             'available_until' => 'nullable|date|after:available_from',
             'school_id' => 'prohibited',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535, true, ['title']));
+        ], $translations->nestedTranslationRules(['title', 'description'], 65535, true, ['title']));
     }
 }

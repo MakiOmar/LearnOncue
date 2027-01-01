@@ -16,7 +16,7 @@ class UpdateSchoolTypeRequest extends FormRequest
             && ($this->user()?->can('update', $schoolType) ?? false);
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'name' => 'prohibited',
@@ -29,6 +29,6 @@ class UpdateSchoolTypeRequest extends FormRequest
             'teaching_language' => 'nullable|string|max:255',
             'is_active' => 'boolean',
             'sort_order' => 'nullable|integer|min:0',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 65535));
+        ], $translations->nestedTranslationRules(['name', 'description'], 65535));
     }
 }

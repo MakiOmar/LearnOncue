@@ -2,12 +2,14 @@
 
 namespace App\Support;
 
+use App\Services\TranslationWriteService;
+
 class SubjectRules
 {
     /**
      * @return array<string, mixed>
      */
-    public static function rules(bool $partial, ?int $subjectId): array
+    public static function rules(bool $partial, ?int $subjectId, TranslationWriteService $translations): array
     {
         $code = 'nullable|string|max:20|unique:subjects,code';
         if ($subjectId) {
@@ -39,6 +41,6 @@ class SubjectRules
             'educational_path_ids.*' => 'exists:educational_paths,id',
             'required_paths' => 'nullable|array',
             'required_paths.*' => 'exists:educational_paths,id',
-        ], app(\App\Services\TranslationWriteService::class)->nestedTranslationRules(['name', 'description'], 5000, ! $partial, ['name']));
+        ], $translations->nestedTranslationRules(['name', 'description'], 5000, ! $partial, ['name']));
     }
 }

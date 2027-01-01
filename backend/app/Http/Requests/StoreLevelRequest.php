@@ -15,7 +15,7 @@ class StoreLevelRequest extends FormRequest
         return $this->user()?->can('create', Level::class) ?? false;
     }
 
-    public function rules(): array
+    public function rules(TranslationWriteService $translations): array
     {
         return array_merge([
             'name' => 'prohibited',
@@ -25,7 +25,7 @@ class StoreLevelRequest extends FormRequest
             'level_number' => 'required|integer|min:1',
             'sort_order' => 'integer|min:0',
             'is_active' => 'boolean',
-        ], app(TranslationWriteService::class)->nestedTranslationRules(['name'], 255, true, ['name']));
+        ], $translations->nestedTranslationRules(['name'], 255, true, ['name']));
     }
 
     public function withValidator(Validator $validator): void

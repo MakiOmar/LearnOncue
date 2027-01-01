@@ -13,7 +13,7 @@ class CourseRules
     /**
      * @return array<string, mixed>
      */
-    public static function rules(bool $partial, ?Course $course, ?User $user, mixed $schoolTypeId): array
+    public static function rules(bool $partial, ?Course $course, ?User $user, mixed $schoolTypeId, TranslationWriteService $translations): array
     {
         $required = $partial ? 'sometimes|required' : 'required';
         $slugUnique = Rule::unique('courses', 'slug');
@@ -93,6 +93,6 @@ class CourseRules
             $rules['is_featured'] = 'sometimes|boolean';
         }
 
-        return array_merge($rules, app(TranslationWriteService::class)->nestedTranslationRules(['title', 'description'], 65535, ! $partial, ['title']));
+        return array_merge($rules, $translations->nestedTranslationRules(['title', 'description'], 65535, ! $partial, ['title']));
     }
 }

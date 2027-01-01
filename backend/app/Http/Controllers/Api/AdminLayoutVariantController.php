@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreLayoutVariantRequest;
+use App\Http\Requests\UpdateLayoutVariantRequest;
 use App\Models\LayoutRegion;
 use App\Models\LayoutVariant;
 use App\Services\LayoutVariantAdminService;
 use App\Support\SitePageRegistry;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class AdminLayoutVariantController extends Controller
 {
@@ -29,11 +29,9 @@ class AdminLayoutVariantController extends Controller
         return $this->successResponse($this->variants->variantDetail($layoutVariant), api_message('layout_variant_retrieved_successfully'));
     }
 
-    public function store(Request $request, LayoutRegion $layoutRegion)
+    public function store(StoreLayoutVariantRequest $request, LayoutRegion $layoutRegion)
     {
-        $data = $this->validateVariant($request, $layoutRegion);
-
-        $variant = $this->variants->createVariant($layoutRegion, $data);
+        $variant = $this->variants->createVariant($layoutRegion, $request->validated());
 
         return $this->successResponse(
             $this->variants->variantDetail($variant), api_message('layout_variant_created_successfully'),
@@ -41,11 +39,9 @@ class AdminLayoutVariantController extends Controller
         );
     }
 
-    public function update(Request $request, LayoutVariant $layoutVariant)
+    public function update(UpdateLayoutVariantRequest $request, LayoutVariant $layoutVariant)
     {
-        $data = $this->validateVariant($request, $layoutVariant->region, $layoutVariant);
-
-        $variant = $this->variants->updateVariant($layoutVariant, $data);
+        $variant = $this->variants->updateVariant($layoutVariant, $request->validated());
 
         return $this->successResponse($this->variants->variantDetail($variant), api_message('layout_variant_updated_successfully'));
     }
@@ -69,21 +65,5 @@ class AdminLayoutVariantController extends Controller
         return $this->successResponse([
             'pages' => SitePageRegistry::options(),
         ], api_message('chrome_metadata_retrieved_successfully'));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validateVariant(Request $request, ?LayoutRegion $region, ?LayoutVariant $existing = null): array
-    {
-        return $request->validate([
-            'name' => [$existing ? 'sometimes' : 'required', 'string', 'max:120'],
-            'sort_order' => 'sometimes|integer|min:0',
-            'style' => 'sometimes|array',
-            'config' => 'sometimes|array',
-            'translations' => 'sometimes|array',
-            'translations.*.tagline' => 'nullable|string|max:255',
-            'translations.*.footer_line' => 'nullable|string|max:2000',
-        ]);
     }
 }
