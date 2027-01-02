@@ -677,6 +677,7 @@
                 {{ $t('quizzes.essay_grading_queue') }}
               </router-link>
             </div>
+            <QuizAttemptAllowances v-if="isEditing && editingQuizId" :key="editingQuizId" :quiz-id="editingQuizId" />
           </div>
         </div>
 
@@ -720,6 +721,7 @@ import {
 import { activeSiteLocaleCodes } from '@/composables/useSiteLanguages'
 import { useAuthStore } from '@/stores/auth'
 import Swal from 'sweetalert2'
+import QuizAttemptAllowances from '@/components/quiz/QuizAttemptAllowances.vue'
 import QuizMarksSummary from '@/components/quiz/QuizMarksSummary.vue'
 import QuizPreview from '@/components/quiz/QuizPreview.vue'
 

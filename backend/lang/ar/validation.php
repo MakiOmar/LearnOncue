@@ -186,6 +186,7 @@ return [
         'difficulty_level' => 'مستوى الصعوبة',
         'passing_score' => 'درجة النجاح',
         'max_attempts' => 'الحد الأقصى للمحاولات',
+        'extra_attempts' => 'المحاولات الإضافية',
         'time_limit_minutes' => 'المدة الزمنية',
         'points_earned' => 'الدرجة',
         'feedback' => 'الملاحظات',

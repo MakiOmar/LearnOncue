@@ -82,6 +82,11 @@ class Quiz extends Model
         return $this->hasMany(QuizAttempt::class);
     }
 
+    public function attemptAllowances(): HasMany
+    {
+        return $this->hasMany(QuizAttemptAllowance::class);
+    }
+
     // Scopes
     public function scopePublished($query)
     {

@@ -31,6 +31,11 @@ class QuizPolicy
         return $this->access->canManageCourse($user, $course);
     }
 
+    public function manageAttemptAllowances(User $user, Quiz $quiz): bool
+    {
+        return $this->access->canManageQuiz($user, $quiz);
+    }
+
     public function delete(User $user, Quiz $quiz): bool
     {
         return $this->update($user, $quiz);

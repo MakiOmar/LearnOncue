@@ -246,6 +246,7 @@
     "quiz_starting": "جاري البدء...",
     "quiz_questions": "الأسئلة",
     "quiz_passing": "درجة النجاح",
+    "quiz_remaining_attempts": "المحاولات المتبقية",
     "quiz_question": "سؤال",
     "quiz_previous": "السابق",
     "quiz_next": "التالي",

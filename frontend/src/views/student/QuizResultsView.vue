@@ -246,6 +246,10 @@
         </div>
       </div>
 
+      <p v-if="typeof remainingAttempts === 'number'" class="mt-8 text-center text-sm text-gray-600">
+        {{ $t('quizzes.remaining_attempts') }}: {{ remainingAttempts }}
+      </p>
+
       <!-- Action Buttons -->
       <div class="flex flex-col sm:flex-row gap-4 justify-center mt-8">
         <button @click="goBack" class="btn-secondary">
@@ -285,11 +289,12 @@ const quizResult = ref<any>(null)
 const loading = ref(false)
 
 // Computed
+// null means unlimited; undefined means the count is unknown.
+const remainingAttempts = ref<number | null | undefined>()
+
 const canRetake = computed(() => {
   if (!quiz.value || !quizResult.value) return false
-  const max = quiz.value.max_attempts
-  if (max <= 0) return true
-  return (quizResult.value.attempt_number || 1) < max
+  return remainingAttempts.value === null || (remainingAttempts.value ?? 0) > 0
 })
 
 const passedResult = computed(() => {
@@ -327,10 +332,14 @@ const loadQuizResults = async () => {
       explanation: item.explanation,
     }))
 
-    if (!quiz.value && attempt?.quiz_id) {
-      // Fallback: load quiz separately
-      const quizResponse = await quizzesAPI.getById(Number(quizId))
-      quiz.value = quizResponse.data?.data || quizResponse.data
+    try {
+      const quizResponse = await quizzesAPI.getById(quizId)
+      const quizData = quizResponse.data?.data || quizResponse.data
+      remainingAttempts.value = quizData?.remaining_attempts
+      if (!quiz.value && attempt?.quiz_id) quiz.value = quizData
+    } catch (error) {
+      if (!quiz.value) throw error
+      console.error('Error loading remaining attempts:', error)
     }
   } catch (error: any) {
     console.error('Error loading quiz results:', error)

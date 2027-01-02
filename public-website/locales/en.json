@@ -246,6 +246,7 @@
     "quiz_starting": "Starting...",
     "quiz_questions": "Questions",
     "quiz_passing": "Passing score",
+    "quiz_remaining_attempts": "Attempts left",
     "quiz_question": "Question",
     "quiz_previous": "Previous",
     "quiz_next": "Next",

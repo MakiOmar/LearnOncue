@@ -47,8 +47,8 @@
             <div class="text-sm text-gray-600">{{ $t('quizzes.minutes') }}</div>
           </div>
           <div class="text-center">
-            <div class="text-2xl font-bold text-blue-600">{{ quiz.max_attempts || 0 }}</div>
-            <div class="text-sm text-gray-600">{{ $t('quizzes.max_attempts') }}</div>
+            <div class="text-2xl font-bold text-blue-600">{{ remainingAttempts === null ? $t('quizzes.allowances.unlimited') : remainingAttempts ?? '—' }}</div>
+            <div class="text-sm text-gray-600">{{ $t('quizzes.remaining_attempts') }}</div>
           </div>
         </div>
 
@@ -273,6 +273,10 @@
           </div>
         </div>
 
+        <p v-if="typeof remainingAttempts === 'number'" class="mb-4 text-sm text-gray-600">
+          {{ $t('quizzes.remaining_attempts') }}: {{ remainingAttempts }}
+        </p>
+
         <!-- Action Buttons -->
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
           <button @click="goBack" class="btn-secondary">
@@ -329,11 +333,23 @@ const currentQuestion = computed(() => {
   return questions.value[currentQuestionIndex.value] || null
 })
 
+// null means unlimited; undefined means the count is unknown.
+const remainingAttempts = ref<number | null | undefined>()
+
 const canRetake = computed(() => {
   if (!quiz.value || !quizResult.value) return false
-  const max = quiz.value.max_attempts || 0
-  return max <= 0 || quizResult.value.attempt_number < max
+  return remainingAttempts.value === null || (remainingAttempts.value ?? 0) > 0
 })
+
+const refreshRemainingAttempts = async () => {
+  remainingAttempts.value = undefined
+  try {
+    const response = await quizzesAPI.getById(quiz.value.id)
+    remainingAttempts.value = (response.data?.data || response.data)?.remaining_attempts
+  } catch (error) {
+    console.error('Error refreshing remaining attempts:', error)
+  }
+}
 
 // Methods
 const loadQuiz = async () => {
@@ -344,6 +360,7 @@ const loadQuiz = async () => {
     quiz.value = response.data?.data || response.data
     
     if (quiz.value) {
+      remainingAttempts.value = quiz.value.remaining_attempts
       await loadQuestions()
       await loadPreviousAttempts()
       if (previousAttempts.value.some((attempt: any) => attempt.status === 'in_progress')) {
@@ -399,6 +416,7 @@ const startQuiz = async () => {
   } catch (error: any) {
     console.error('Error starting quiz:', error)
     showToast(apiErrorMessage(error, t('student_app.error_starting_quiz')), 'error')
+    await refreshRemainingAttempts()
   } finally {
     startingQuiz.value = false
   }
@@ -460,6 +478,7 @@ const submitQuiz = async () => {
     }
     quizSubmitted.value = true
     showToast(t('student_app.quiz_submitted'), 'success')
+    refreshRemainingAttempts()
 
     if (data.score_data?.passed && quiz.value?.lesson_id) {
       try {

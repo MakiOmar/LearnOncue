@@ -12,7 +12,7 @@ class QuizAttemptStartService
     // Covers network delay and the client's automatic submit at the deadline.
     private const SUBMIT_GRACE_SECONDS = 30;
 
-    public function __construct(private LessonAccessService $access, private QuizGradingService $grading)
+    public function __construct(private LessonAccessService $access, private QuizGradingService $grading, private QuizAttemptLimitService $limits)
     {
     }
 
@@ -87,17 +87,11 @@ class QuizAttemptStartService
 
     private function canStartNewAttempt(Quiz $quiz, int $userId): bool
     {
-        $attempts = $quiz->getUserAttempts($userId);
-
-        if ($attempts->where('status', 'in_progress')->count() > 0) {
+        if ($quiz->attempts()->where('user_id', $userId)->where('status', 'in_progress')->exists()) {
             return false;
         }
 
-        if ($quiz->max_attempts <= 0) {
-            return true;
-        }
-
-        return $attempts->whereIn('status', ['completed', 'timeout', 'abandoned'])->count() < $quiz->max_attempts;
+        return $this->limits->hasAttemptLeft($quiz, $userId);
     }
 
     public function isPastDeadline(Quiz $quiz, QuizAttempt $attempt): bool

@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\Quiz;
 use App\Services\AcademicYearService;
 use App\Services\LessonAccessService;
+use App\Services\QuizAttemptLimitService;
 use App\Support\NestedTranslations;
 use App\Support\Pagination;
 use App\Support\QuizQuestionPresenter;
@@ -149,7 +150,7 @@ class QuizController extends Controller
     /**
      * Display the specified quiz.
      */
-    public function show(Request $request, Quiz $quiz)
+    public function show(Request $request, Quiz $quiz, QuizAttemptLimitService $limits)
     {
         $user = $request->user('sanctum') ?? auth()->user();
         $isManager = $user && $this->access->canManageQuiz($user, $quiz);
@@ -172,6 +173,9 @@ class QuizController extends Controller
         if (! $isManager) {
             $quizData = $quiz->toArray();
             $quizData['questions'] = $this->questions->forStudent($quiz->questions);
+            if ($user) {
+                $quizData['remaining_attempts'] = $limits->remaining($quiz, $user->id);
+            }
 
             return $this->successResponse(QuizResource::payload($quizData), api_message('quiz_retrieved_successfully'));
         }

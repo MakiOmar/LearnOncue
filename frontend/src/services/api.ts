@@ -225,6 +225,9 @@ export const quizzesAPI = {
   getByCourse: (courseId: number) => api.get(`/quizzes/by-course/${courseId}`),
   getByLesson: (lessonId: number) => api.get(`/quizzes/by-lesson/${lessonId}`),
   getStats: (id: number) => api.get(`/quizzes/${id}/stats`),
+  getAttemptAllowances: (id: number, page = 1) => api.get(`/quizzes/${id}/attempt-allowances`, { params: { page } }),
+  setAttemptAllowance: (id: number, userId: number, extraAttempts: number) =>
+    api.put(`/quizzes/${id}/attempt-allowances/${userId}`, { extra_attempts: extraAttempts }),
   getQuestions: (id: number) => api.get(`/quizzes/${id}/questions`),
   getTakeQuestions: (id: number) => api.get(`/quizzes/${id}/take`),
   start: (id: number) => api.post(`/quizzes/${id}/start`),

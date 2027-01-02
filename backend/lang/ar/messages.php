@@ -419,6 +419,8 @@ return [
     'this_payment_method_is_not_available_for_this_course' => 'طريقة الدفع هذه غير متاحة لهذه الدورة.',
     'this_payment_reference_has_already_been_used' => 'رقم عملية التحويل هذا مستخدم بالفعل.',
     'this_payment_request_is_not_for_the_current_academic_year' => 'طلب الدفع هذا ليس للعام الدراسي الحالي.',
+    'quiz_attempt_allowances_retrieved' => 'تم جلب المحاولات الإضافية للطلاب بنجاح.',
+    'quiz_attempt_allowance_updated' => 'تم حفظ المحاولات الإضافية بنجاح.',
     'quiz_attempt_expired' => 'انتهى وقت محاولتك السابقة. تم تصحيح الإجابات المحفوظة إن وُجدت، وتُحتسب المحاولة ضمن الحد المسموح.',
     'time_limit_exceeded' => 'انتهى الوقت المحدد.',
     'token_is_valid' => 'الرمز صالح.',

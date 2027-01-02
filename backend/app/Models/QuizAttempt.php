@@ -248,14 +248,4 @@ class QuizAttempt extends Model
     {
         return $this->quiz->allow_review && $this->is_completed;
     }
-
-    public function canRetake()
-    {
-        if (!$this->is_completed) return false;
-        
-        $quiz = $this->quiz;
-        $attempts = $quiz->attempts()->where('user_id', $this->user_id)->count();
-        
-        return $quiz->max_attempts === 0 || $attempts < $quiz->max_attempts;
-    }
 }

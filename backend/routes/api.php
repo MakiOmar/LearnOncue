@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\CourseEnrollmentController;
 use App\Http\Controllers\Api\CourseForceActionController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\LessonProgressController;
+use App\Http\Controllers\Api\QuizAttemptAllowanceController;
 use App\Http\Controllers\Api\QuizAttemptController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\QuizQuestionController;
@@ -384,6 +385,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/{quiz}/questions', [QuizQuestionController::class, 'storeQuestion']);
             Route::put('/{quiz}/questions/reorder', [QuizQuestionController::class, 'reorderQuestions']);
             Route::get('/{quiz}/export-attempts', [QuizAttemptController::class, 'exportAttempts']);
+            Route::get('/{quiz}/attempt-allowances', [QuizAttemptAllowanceController::class, 'index']);
+            Route::put('/{quiz}/attempt-allowances/{user}', [QuizAttemptAllowanceController::class, 'update']);
         });
 
         Route::middleware('role:admin')->group(function () {

@@ -22,6 +22,9 @@
         <div><p class="text-xl font-bold text-green-600">{{ quiz.time_limit_minutes || 0 }}</p><p class="text-sm text-gray-500">{{ $t('courses.minutes') }}</p></div>
         <div><p class="text-xl font-bold text-blue-600">{{ quiz.passing_score }}%</p><p class="text-sm text-gray-500">{{ $t('courses.quiz_passing') }}</p></div>
       </div>
+      <p v-if="typeof quiz.remaining_attempts === 'number'" class="mb-4 text-center text-sm font-medium text-gray-700">
+        {{ $t('courses.quiz_remaining_attempts') }}: {{ quiz.remaining_attempts }}
+      </p>
       <p v-if="notice" role="alert" class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ notice }}</p>
       <button class="btn-primary w-full py-3" :disabled="starting" @click="begin">
         {{ starting ? $t('courses.quiz_starting') : $t('courses.quiz_start') }}
@@ -107,8 +110,10 @@ const begin = async () => {
     started.value = true
   } catch (err: any) {
     const message = err.response?.data?.message || err.message || t('courses.quiz_start_failed')
-    if (err.response?.status === 409) notice.value = message
-    else error.value = message
+    if (err.response?.status === 409) {
+      notice.value = message
+      await loadQuiz()
+    } else error.value = message
   } finally {
     starting.value = false
   }

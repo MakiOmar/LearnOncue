@@ -419,6 +419,8 @@ return [
     'this_payment_method_is_not_available_for_this_course' => 'This payment method is not available for this course.',
     'this_payment_reference_has_already_been_used' => 'This payment reference has already been used',
     'this_payment_request_is_not_for_the_current_academic_year' => 'This payment request is not for the current academic year.',
+    'quiz_attempt_allowances_retrieved' => 'Student attempt allowances retrieved successfully',
+    'quiz_attempt_allowance_updated' => 'Extra attempts saved successfully',
     'quiz_attempt_expired' => 'Time ran out on your previous attempt. Any saved answers were graded, and the attempt counts toward your limit.',
     'time_limit_exceeded' => 'Time limit exceeded',
     'token_is_valid' => 'Token is valid',
