@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Content;
+use App\Services\LessonAccessService;
 use App\Services\TranslationWriteService;
 use App\Support\NestedTranslations;
 use App\Support\Pagination;
@@ -19,6 +20,7 @@ class ContentController extends Controller
     public function __construct(
         private TranslationWriteService $translations,
         private TranslationApiHelper $translationApi,
+        private LessonAccessService $access,
     ) {
     }
 
@@ -27,7 +29,7 @@ class ContentController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Content::with(['subject', 'educationalStage', 'teacher']);
+        $query = Content::with(['subject', 'educationalStage', 'teacher:id,name,profile_image']);
         $user = $request->user();
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user)) {
             $query->where('teacher_id', $user->id);
@@ -71,6 +73,10 @@ class ContentController extends Controller
     public function store(\App\Http\Requests\StoreContentRequest $request)
     {
         $validated = $request->validated();
+        if ($this->access->cannotPublishContent($request->user(), $validated)) {
+            return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
+        }
+
         $translations = NestedTranslations::pull($validated);
         $validated['teacher_id'] = $this->ownerId($request, $validated) ?? $request->user()->id;
 
@@ -85,7 +91,7 @@ class ContentController extends Controller
         }
 
         return $this->successResponse(
-            $content->load(['subject', 'educationalStage', 'teacher']),
+            $content->load(['subject', 'educationalStage', 'teacher:id,name,profile_image']),
             api_message('content_created_successfully'),
             201
         );
@@ -104,7 +110,7 @@ class ContentController extends Controller
             return $this->errorResponse(api_message('content_not_found'), 404);
         }
 
-        $content->load(['subject', 'educationalStage', 'teacher']);
+        $content->load(['subject', 'educationalStage', 'teacher:id,name,profile_image']);
         $adminExact = $this->translationApi->adminExactContent($request, $content);
         $this->translationApi->presentContent(collect([$content]), $request, ! $adminExact);
         $this->translationApi->presentNestedLoaded($content, $request, ! $adminExact);
@@ -129,6 +135,9 @@ class ContentController extends Controller
         if (\App\Support\RoleHelper::isTeacher($user) && ! \App\Support\RoleHelper::isAdmin($user) && (int) $content->teacher_id !== (int) $user->id) {
             return $this->errorResponse(api_message('access_denied_you_can_only_manage_your_own_content'), 403);
         }
+        if ($this->access->cannotPublishContent($user, $validated)) {
+            return $this->errorResponse(api_message('teacher_account_is_pending_approval'), 403);
+        }
 
         DB::beginTransaction();
         try {
@@ -141,7 +150,7 @@ class ContentController extends Controller
         }
 
         return $this->successResponse(
-            $content->load(['subject', 'educationalStage', 'teacher']),
+            $content->load(['subject', 'educationalStage', 'teacher:id,name,profile_image']),
             api_message('content_updated_successfully')
         );
     }
@@ -165,7 +174,7 @@ class ContentController extends Controller
     public function bySubject(Request $request, $subjectId)
     {
         $contentQuery = Content::where('subject_id', $subjectId)
-            ->with(['subject', 'educationalStage', 'teacher'])
+            ->with(['subject', 'educationalStage', 'teacher:id,name,profile_image'])
             ->where('status', 'published')
             ->orderBy('created_at', 'desc');
         \App\Support\LocaleListing::constrainContent($contentQuery);
@@ -182,7 +191,7 @@ class ContentController extends Controller
     public function byStage(Request $request, $stageId)
     {
         $contentQuery = Content::where('educational_stage_id', $stageId)
-            ->with(['subject', 'educationalStage', 'teacher'])
+            ->with(['subject', 'educationalStage', 'teacher:id,name,profile_image'])
             ->where('status', 'published')
             ->orderBy('created_at', 'desc');
         \App\Support\LocaleListing::constrainContent($contentQuery);
@@ -205,7 +214,7 @@ class ContentController extends Controller
         }
 
         $contentQuery = Content::where('status', 'published')
-            ->with(['subject', 'educationalStage', 'teacher'])
+            ->with(['subject', 'educationalStage', 'teacher:id,name,profile_image'])
             ->orderBy('created_at', 'desc');
         \App\Support\LocaleListing::constrainContent($contentQuery);
         \App\Support\LocaleListing::searchAnyTranslation($contentQuery, ['title', 'description'], (string) $query);

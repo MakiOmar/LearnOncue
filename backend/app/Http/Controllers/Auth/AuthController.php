@@ -17,7 +17,9 @@ use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -174,14 +176,14 @@ class AuthController extends Controller
             return $this->errorResponse(api_message('current_password_is_incorrect'), 400);
         }
 
-        $user->update([
-            'password' => Hash::make($validated['new_password'])
-        ]);
+        DB::transaction(function () use ($user, $validated) {
+            $user->update([
+                'password' => Hash::make($validated['new_password'])
+            ]);
 
-        if (RoleHelper::isStudent($user)) {
             $currentId = $user->currentAccessToken()?->id;
             $user->tokens()->when($currentId, fn ($q) => $q->where('id', '!=', $currentId))->delete();
-        }
+        });
 
         return $this->successResponse(null, api_message('password_changed_successfully'));
     }
@@ -192,9 +194,20 @@ class AuthController extends Controller
     public function refresh(Request $request): JsonResponse
     {
         $user = $request->user();
-        
-        // Revoke current token
-        $token = $this->tokens->issue($user)->plainTextToken;
+        $current = $user->currentAccessToken();
+
+        $token = DB::transaction(function () use ($user, $current) {
+            // A concurrent refresh with the same token must not mint a second replacement.
+            if ($current instanceof PersonalAccessToken && ! $user->tokens()->whereKey($current->id)->delete()) {
+                return null;
+            }
+
+            return $this->tokens->issue($user)->plainTextToken;
+        });
+
+        if ($token === null) {
+            return $this->unauthorizedResponse(api_message('unauthenticated'));
+        }
 
         return $this->successResponse([
             'token' => $token,

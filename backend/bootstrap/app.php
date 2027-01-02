@@ -33,9 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi();
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
-            'sanitize.input' => \App\Http\Middleware\SanitizeInput::class,
             'rate.limit.quiz' => \App\Http\Middleware\RateLimitQuizAttempts::class,
-            'validate.uploads' => \App\Http\Middleware\ValidateFileUploads::class,
             'large.uploads' => \App\Http\Middleware\HandleLargeFileUploads::class,
         ]);
     })

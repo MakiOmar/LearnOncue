@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
@@ -21,7 +22,7 @@ class PasswordResetController extends Controller
     public function sendResetLink(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required|email|exists:users,email',
+            'email' => 'required|email',
         ]);
 
         if ($validator->fails()) {
@@ -32,7 +33,8 @@ class PasswordResetController extends Controller
             $request->only('email')
         );
 
-        if ($status === Password::RESET_LINK_SENT) {
+        // Unknown and recently requested addresses get the same answer so accounts cannot be enumerated.
+        if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED], true)) {
             return $this->successResponse(null, api_message('password_reset_link_sent_to_your_email'));
         }
 
@@ -46,7 +48,7 @@ class PasswordResetController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'token' => 'required|string',
-            'email' => 'required|email|exists:users,email',
+            'email' => 'required|email',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
@@ -57,13 +59,13 @@ class PasswordResetController extends Controller
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {
-                $user->forceFill([
-                    'password' => Hash::make($password),
-                    'remember_token' => Str::random(60),
-                ])->save();
-                if (\App\Support\RoleHelper::isStudent($user)) {
+                DB::transaction(function () use ($user, $password) {
+                    $user->forceFill([
+                        'password' => Hash::make($password),
+                        'remember_token' => Str::random(60),
+                    ])->save();
                     $user->tokens()->delete();
-                }
+                });
             }
         );
 
@@ -81,23 +83,17 @@ class PasswordResetController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'token' => 'required|string',
-            'email' => 'required|email|exists:users,email',
+            'email' => 'required|email',
         ]);
 
         if ($validator->fails()) {
             return $this->validationErrorResponse($validator->errors());
         }
 
-        $record = \DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->first();
+        $broker = Password::broker();
+        $user = $broker->getUser($request->only('email'));
 
-        $tokenExists = $record && (
-            hash_equals((string) $record->token, (string) $request->token)
-            || \Illuminate\Support\Facades\Hash::check($request->token, $record->token)
-        );
-
-        if ($tokenExists) {
+        if ($user && $broker->tokenExists($user, $request->token)) {
             return $this->successResponse(null, api_message('token_is_valid'));
         }
 

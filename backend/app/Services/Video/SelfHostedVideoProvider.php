@@ -49,6 +49,21 @@ class SelfHostedVideoProvider implements VideoProviderInterface
         ];
     }
 
+    /**
+     * Locate the stored file from the lesson and asset ids alone.
+     */
+    public function storedPath(int $lessonId, string $assetId): ?string
+    {
+        // Older uploads kept the client's extension casing, so match on the asset id only.
+        foreach (Storage::disk('lesson_videos')->files('lesson-videos/'.$lessonId) as $path) {
+            if (pathinfo($path, PATHINFO_FILENAME) === $assetId) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
     public function playback(Lesson $lesson): array
     {
         return [

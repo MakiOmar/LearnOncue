@@ -105,7 +105,7 @@ To verify CORS is working correctly:
 
 2. **Test API Call**: Make a test request from your frontend:
    ```javascript
-   fetch('http://localhost:8000/api/test')
+   fetch('http://localhost:8000/api/languages')
      .then(response => response.json())
      .then(data => console.log(data))
      .catch(error => console.error('CORS Error:', error));
@@ -145,13 +145,13 @@ You can test CORS configuration using cURL:
 
 ```bash
 # Test preflight request
-curl -X OPTIONS http://localhost:8000/api/test \
+curl -X OPTIONS http://localhost:8000/api/languages \
   -H "Origin: http://localhost:3000" \
   -H "Access-Control-Request-Method: GET" \
   -v
 
 # Test actual request
-curl -X GET http://localhost:8000/api/test \
+curl -X GET http://localhost:8000/api/languages \
   -H "Origin: http://localhost:3000" \
   -v
 ```

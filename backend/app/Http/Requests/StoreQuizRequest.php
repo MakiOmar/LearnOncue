@@ -7,6 +7,7 @@ use App\Models\Lesson;
 use App\Models\Quiz;
 use App\Services\TranslationWriteService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreQuizRequest extends FormRequest
 {
@@ -25,6 +26,13 @@ class StoreQuizRequest extends FormRequest
 
     public function rules(TranslationWriteService $translations): array
     {
+        $course = $this->route('course');
+        $courseId = $course instanceof Course ? $course->id : $this->input('course_id');
+        $lessonRule = Rule::exists('lessons', 'id');
+        if (is_scalar($courseId) && ! empty($courseId)) {
+            $lessonRule->where('course_id', $courseId);
+        }
+
         return array_merge([
             'title' => 'prohibited',
             'title_ar' => 'prohibited',
@@ -33,7 +41,7 @@ class StoreQuizRequest extends FormRequest
             'description_ar' => 'prohibited',
             'description_en' => 'prohibited',
             'course_id' => 'nullable|exists:courses,id',
-            'lesson_id' => 'nullable|exists:lessons,id',
+            'lesson_id' => ['nullable', $lessonRule],
             'type' => 'required|in:lesson,course,final_exam,practice,graded,survey,assessment',
             'time_limit_minutes' => 'nullable|integer|min:0',
             'max_attempts' => 'nullable|integer|min:-1',

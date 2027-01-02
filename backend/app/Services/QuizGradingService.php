@@ -71,6 +71,37 @@ class QuizGradingService
     }
 
     /**
+     * Remove per-question details the quiz settings keep from students.
+     */
+    public function visibleResults(Quiz $quiz, array $results): array
+    {
+        $hidden = [];
+        if (! $quiz->allow_review || ! $quiz->show_correct_answers) {
+            $hidden = ['is_correct', 'points_earned', 'explanation'];
+        } elseif (! $quiz->show_explanations) {
+            $hidden = ['explanation'];
+        }
+
+        if ($hidden === []) {
+            return $results;
+        }
+
+        $hidden = array_flip($hidden);
+
+        return array_map(fn ($result) => is_array($result) ? array_diff_key($result, $hidden) : $result, $results);
+    }
+
+    public function forStudent(Quiz $quiz, QuizAttempt $attempt): QuizAttempt
+    {
+        if (is_array($attempt->results)) {
+            $attempt->setAttribute('results', $this->visibleResults($quiz, $attempt->results));
+            $attempt->syncOriginalAttribute('results');
+        }
+
+        return $attempt;
+    }
+
+    /**
      * Persist graded scores on the attempt record.
      */
     public function completeAttempt(QuizAttempt $attempt, array $answers, array $gradeData): QuizAttempt

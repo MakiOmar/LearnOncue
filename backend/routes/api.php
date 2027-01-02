@@ -54,15 +54,6 @@ use App\Http\Controllers\Api\AdminHomepageSectionController;
 |
 */
 
-// Test route to verify API is working
-Route::get('/test', function () {
-    return response()->json([
-        'success' => true,
-        'message' => api_message('api_is_working'),
-        'timestamp' => now()
-    ]);
-});
-
 // Auth routes: throttle per email+IP instead of the general API limiter.
 Route::middleware(['throttle:auth'])->withoutMiddleware('throttle:api')->group(function () {
     Route::post('/auth/register', [AuthController::class, 'register']);

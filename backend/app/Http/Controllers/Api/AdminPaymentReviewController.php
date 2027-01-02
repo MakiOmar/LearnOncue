@@ -9,6 +9,7 @@ use App\Services\PaymentFulfilmentService;
 use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AdminPaymentReviewController extends Controller
 {
@@ -58,12 +59,10 @@ class AdminPaymentReviewController extends Controller
 
     public function resetSessions(Request $request, \App\Models\User $user)
     {
-        if (! RoleHelper::isStudent($user)) {
-            return $this->errorResponse(api_message('session_reset_is_available_for_student_accounts_only'), 422);
-        }
-
-        $user->tokens()->delete();
-        \App\Models\PlaybackLock::query()->where('user_id', $user->id)->delete();
+        DB::transaction(function () use ($user) {
+            $user->tokens()->delete();
+            \App\Models\PlaybackLock::query()->where('user_id', $user->id)->delete();
+        });
 
         return $this->successResponse(null, api_message('student_sessions_reset'));
     }

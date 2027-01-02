@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\LessonAccessService;
 use App\Services\PlaybackLockService;
 use App\Services\Video\SelfHostedPlaybackSigner;
+use App\Services\Video\SelfHostedVideoProvider;
 use App\Services\Video\VideoProviderResolver;
 use App\Support\RoleHelper;
 use App\Traits\ApiResponse;
@@ -113,7 +114,7 @@ class VideoController extends Controller
         return $this->successResponse($payload, api_message('playback_url_issued'));
     }
 
-    public function streamSelfHosted(Request $request, Lesson $lesson, string $assetId)
+    public function streamSelfHosted(Request $request, SelfHostedVideoProvider $selfHosted, Lesson $lesson, string $assetId)
     {
         $expires = (int) $request->query('expires');
         $signature = (string) $request->query('signature');
@@ -148,10 +149,11 @@ class VideoController extends Controller
             return $this->errorResponse(api_message('video_not_found'), 404);
         }
 
-        if (! Storage::disk('lesson_videos')->exists($lesson->video_url)) {
+        $path = $selfHosted->storedPath($lesson->id, $assetId);
+        if ($path === null) {
             return $this->errorResponse(api_message('video_not_found'), 404);
         }
 
-        return Storage::disk('lesson_videos')->response($lesson->video_url);
+        return Storage::disk('lesson_videos')->response($path);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Quiz;
 use App\Services\TranslationWriteService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateQuizRequest extends FormRequest
 {
@@ -17,6 +18,9 @@ class UpdateQuizRequest extends FormRequest
 
     public function rules(TranslationWriteService $translations): array
     {
+        $quiz = $this->route('quiz');
+        $courseId = $quiz->course_id ?? $quiz->lesson?->course_id;
+
         return array_merge([
             'title' => 'prohibited',
             'title_ar' => 'prohibited',
@@ -37,7 +41,7 @@ class UpdateQuizRequest extends FormRequest
             'settings' => 'nullable|array',
             'available_from' => 'nullable|date',
             'available_until' => 'nullable|date|after:available_from',
-            'lesson_id' => 'nullable|exists:lessons,id',
+            'lesson_id' => ['nullable', Rule::exists('lessons', 'id')->where('course_id', $courseId)],
             'school_id' => 'prohibited',
         ], $translations->nestedTranslationRules(['title', 'description'], 65535));
     }

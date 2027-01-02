@@ -35,6 +35,7 @@ Controller splits, Actions, and API Resources are in scope. Do them gradually, o
 - Quiz timing: server-reported remaining time, autosave, a submit grace period, and expired or abandoned attempts count toward `max_attempts`. Tests live in `QuizTimeLimitTest`.
 - Quiz and lesson deletes refuse to remove quiz attempts or purchases. Tests live in `CatalogDeleteGuardTest`.
 - User deletes refuse to remove content, money, or learning records unless the `delete_user_content` site setting is on. Tests live in `UserDeleteGuardTest`.
+- API security fixes: quiz lessons stay in their course, unapproved teachers cannot publish content, token revocation covers every role, graded results follow quiz settings, self-hosted video paths are derived server-side, password reset hides account existence, and login has a per-account limit. Tests live in `ApiSecurityFixesTest`.
 
 ## Next
 

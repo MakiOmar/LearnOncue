@@ -11,6 +11,7 @@ use App\Services\EssayQueueService;
 use App\Services\LessonAccessService;
 use App\Services\QuizAttemptStartService;
 use App\Services\QuizGradingService;
+use App\Support\Csv;
 use App\Support\Pagination;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
@@ -108,14 +109,14 @@ class QuizAttemptController extends Controller
             DB::commit();
 
             return $this->successResponse([
-                'attempt' => $attempt,
+                'attempt' => $this->gradingService->forStudent($quiz, $attempt),
                 'score_data' => [
                     'earned_points' => $gradeData['earned_points'],
                     'total_points' => $gradeData['total_points'],
                     'percentage' => $gradeData['percentage'],
                     'passed' => $gradeData['passed'],
                 ],
-                'results' => $gradeData['results'],
+                'results' => $this->gradingService->visibleResults($quiz, $gradeData['results']),
             ], api_message('quiz_submitted_successfully'));
         } catch (\Exception $e) {
             DB::rollBack();
@@ -174,7 +175,8 @@ class QuizAttemptController extends Controller
      */
     public function attempts(Request $request, Quiz $quiz)
     {
-        $attempts = $quiz->getUserAttempts($request->user()->id);
+        $attempts = $quiz->getUserAttempts($request->user()->id)
+            ->each(fn (QuizAttempt $attempt) => $this->gradingService->forStudent($quiz, $attempt));
 
         return $this->successResponse($attempts, api_message('quiz_attempts_retrieved_successfully'));
     }
@@ -198,12 +200,12 @@ class QuizAttemptController extends Controller
             return $this->errorResponse(api_message('quiz_results_are_not_available_for_review'), 403);
         }
 
-        $detailedResults = $attempt->getDetailedResults();
+        $detailedResults = $this->gradingService->forStudent($quiz, $attempt)->getDetailedResults();
 
         if (! $quiz->show_correct_answers) {
             $detailedResults = collect($detailedResults)->map(function ($result) {
-                unset($result['result']['is_correct'], $result['is_correct']);
-                $result['question']->makeHidden('settings');
+                unset($result['is_correct'], $result['points_earned'], $result['explanation']);
+                $result['question']->makeHidden(['settings', 'explanation']);
 
                 return $result;
             })->all();
@@ -211,7 +213,7 @@ class QuizAttemptController extends Controller
 
         if (! $quiz->show_explanations) {
             $detailedResults = collect($detailedResults)->map(function ($result) {
-                unset($result['explanation'], $result['result']['explanation']);
+                unset($result['explanation']);
                 $result['question']->makeHidden('explanation');
 
                 return $result;
@@ -385,11 +387,12 @@ class QuizAttemptController extends Controller
             ->orderBy('completed_at', 'desc')
             ->get();
 
-        $rows = ["Attempt ID,User Name,Email,Score,Percentage,Passed,Attempt #,Time Taken (s),Started At,Completed At"];
+        $file = fopen('php://temp', 'r+');
+        fwrite($file, "Attempt ID,User Name,Email,Score,Percentage,Passed,Attempt #,Time Taken (s),Started At,Completed At\n");
         foreach ($attempts as $attempt) {
-            $rows[] = implode(',', [
+            fputcsv($file, array_map(Csv::safe(...), [
                 $attempt->id,
-                '"' . str_replace('"', '""', $attempt->user->name ?? '') . '"',
+                $attempt->user->name ?? '',
                 $attempt->user->email ?? '',
                 $attempt->score ?? 0,
                 $attempt->percentage ?? 0,
@@ -398,10 +401,12 @@ class QuizAttemptController extends Controller
                 $attempt->time_taken_seconds ?? 0,
                 $attempt->started_at?->toDateTimeString() ?? '',
                 $attempt->completed_at?->toDateTimeString() ?? '',
-            ]);
+            ]), escape: '');
         }
 
-        $csv = implode("\n", $rows);
+        rewind($file);
+        $csv = rtrim(stream_get_contents($file), "\n");
+        fclose($file);
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',

@@ -40,16 +40,10 @@ class RateLimitQuizAttempts
             ], 429);
         }
 
-        // Increment attempt counter
-        Cache::put($key, $attempts + 1, 3600); // 1 hour
-
         $response = $next($request);
 
-        // If quiz was successfully started, increment counter
-        if ($response->getStatusCode() === 201 && 
-            $request->isMethod('POST') && 
-            str_contains($request->path(), 'quizzes') && 
-            str_contains($request->path(), 'start')) {
+        if ($response->getStatusCode() === 201) {
+            Cache::add($key, 0, 3600);
             Cache::increment($key);
         }
 

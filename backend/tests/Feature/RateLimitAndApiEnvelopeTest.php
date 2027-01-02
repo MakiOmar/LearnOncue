@@ -95,7 +95,7 @@ class RateLimitAndApiEnvelopeTest extends TestCase
 
     public function test_api_responses_include_security_headers(): void
     {
-        $response = $this->getJson('/api/test');
+        $response = $this->getJson('/api/languages');
 
         $response->assertOk();
         $response->assertHeader('X-Content-Type-Options', 'nosniff');

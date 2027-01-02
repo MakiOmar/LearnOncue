@@ -212,6 +212,7 @@ const onTimeUpdate = (event: Event) => {
 }
 
 const route = useRoute()
+const { localePath } = useLocalizedRoute()
 const { t, getCurrentLocale } = useLocale()
 const runtimeConfig = useRuntimeConfig()
 
@@ -223,7 +224,7 @@ const quizId = computed(() => {
 
 const quizTakeUrl = computed(() =>
   quizId.value
-    ? `/quizzes/${quizId.value}?redirect=${encodeURIComponent(route.fullPath)}`
+    ? `${localePath(`/quizzes/${quizId.value}`)}?redirect=${encodeURIComponent(route.fullPath)}`
     : ''
 )
 

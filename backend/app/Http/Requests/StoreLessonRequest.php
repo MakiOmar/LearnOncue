@@ -32,7 +32,7 @@ class StoreLessonRequest extends FormRequest
             'content' => 'prohibited',
             'course_id' => 'nullable|exists:courses,id',
             'type' => 'required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'video_url' => 'nullable|string',
+            'video_url' => ['nullable', 'string', 'url:http,https', 'regex:#^https?://#i'],
             'audio_url' => 'nullable|string',
             'document_url' => 'nullable|string',
             'interactive_content' => 'nullable|string',

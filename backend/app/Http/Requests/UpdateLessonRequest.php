@@ -10,16 +10,19 @@ class UpdateLessonRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $lesson = $this->route('lesson') ?? $this->route('course');
-        if (! $lesson instanceof Lesson) {
-            $lesson = Lesson::find($lesson);
-        }
+        $lesson = $this->lesson();
 
         return $lesson instanceof Lesson && ($this->user()?->can('update', $lesson) ?? false);
     }
 
     public function rules(TranslationWriteService $translations): array
     {
+        // Clients may echo the stored value, including the path of an uploaded video.
+        $stored = $this->lesson()?->video_url;
+        $videoRules = $stored !== null && $this->input('video_url') === $stored
+            ? ['nullable', 'string']
+            : ['nullable', 'string', 'url:http,https', 'regex:#^https?://#i'];
+
         return array_merge([
             'title' => 'prohibited',
             'title_ar' => 'prohibited',
@@ -29,7 +32,7 @@ class UpdateLessonRequest extends FormRequest
             'description_en' => 'prohibited',
             'content' => 'prohibited',
             'type' => 'sometimes|required|in:text,video,live,audio,document,interactive,assignment,quiz,file',
-            'video_url' => 'nullable|string',
+            'video_url' => $videoRules,
             'audio_url' => 'nullable|string',
             'document_url' => 'nullable|string',
             'file_url' => 'nullable|string',
@@ -49,5 +52,12 @@ class UpdateLessonRequest extends FormRequest
             'quiz_id' => 'nullable|exists:quizzes,id',
             'school_id' => 'prohibited',
         ], $translations->nestedTranslationRules(['title', 'description', 'content'], 65535));
+    }
+
+    private function lesson(): ?Lesson
+    {
+        $lesson = $this->route('lesson') ?? $this->route('course');
+
+        return $lesson instanceof Lesson ? $lesson : Lesson::find($lesson);
     }
 }

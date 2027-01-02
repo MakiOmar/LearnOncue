@@ -83,12 +83,20 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth', function (Request $request) {
             $limit = max(1, (int) config('http-rate-limits.auth_per_minute', 5));
-            $email = strtolower(substr((string) $request->input('email', ''), 0, 255));
+            $email = $request->input('email', '');
+            $email = is_string($email) ? strtolower(substr(trim($email), 0, 255)) : '';
 
-            return [
+            $limits = [
                 Limit::perMinute($limit)->by($email.'|'.$request->ip()),
                 Limit::perMinute(max($limit * 4, 20))->by('auth-ip:'.$request->ip()),
             ];
+
+            if ($email !== '') {
+                $limits[] = Limit::perMinute(max(1, (int) config('http-rate-limits.auth_email_per_minute', 10)))
+                    ->by('auth-email:'.$email);
+            }
+
+            return $limits;
         });
 
         RateLimiter::for('writes', function (Request $request) {

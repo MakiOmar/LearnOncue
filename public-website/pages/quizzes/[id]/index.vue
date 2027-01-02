@@ -51,7 +51,7 @@
     <div v-else-if="submitted && result" class="bg-white rounded-xl shadow-sm border p-8 text-center">
       <h2 class="text-2xl font-bold mb-2">{{ result.score_data?.passed ? $t('courses.quiz_passed') : $t('courses.quiz_failed') }}</h2>
       <p class="text-4xl font-bold text-primary-600 mb-4">{{ result.score_data?.percentage ?? 0 }}%</p>
-      <NuxtLink :to="resultsLink" class="btn-primary inline-block mr-2">{{ $t('courses.quiz_view_results') }}</NuxtLink>
+      <NuxtLink v-if="quiz.allow_review !== false" :to="resultsLink" class="btn-primary inline-block mr-2">{{ $t('courses.quiz_view_results') }}</NuxtLink>
       <NuxtLink v-if="redirectPath" :to="redirectPath" class="btn-secondary inline-block">{{ $t('courses.back_to_lesson') }}</NuxtLink>
     </div>
   </div>
@@ -59,12 +59,13 @@
 
 <script setup lang="ts">
 const route = useRoute()
+const { localePath } = useLocalizedRoute()
 
 definePageMeta({ layout: 'default' })
 
 const quizRouteId = computed(() => Number(route.params.id))
 const redirectPath = computed(() => (route.query.redirect as string) || '')
-const resultsLink = computed(() => `/quizzes/${quizRouteId.value}/results${redirectPath.value ? `?redirect=${encodeURIComponent(redirectPath.value)}` : ''}`)
+const resultsLink = computed(() => `${localePath(`/quizzes/${quizRouteId.value}/results`)}${redirectPath.value ? `?redirect=${encodeURIComponent(redirectPath.value)}` : ''}`)
 
 const {
   quiz, questions, answers, loading, error, submitting, timeRemaining,
@@ -91,7 +92,7 @@ onMounted(async () => {
   const { init, token } = useAuth()
   await init()
   if (!token.value) {
-    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    await navigateTo(`${localePath('/login')}?redirect=${encodeURIComponent(route.fullPath)}`)
     return
   }
   await loadQuiz()

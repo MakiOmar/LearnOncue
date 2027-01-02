@@ -60,6 +60,8 @@ Gumlet secrets stay on the server:
 
 Self-hosted lesson videos use the private `lesson_videos` disk. Uploads accept `mp4`, `webm`, and `mov` only when the extension matches the detected type. The file is stored by stream, and playback streams the private file through a signed URL with range requests. Media library uploads require the same extension and detected-type match.
 
+PHP upload limits must be set in `php.ini` or the hosting panel, because the API cannot raise them at runtime: `upload_max_filesize` of at least `500M` and `post_max_size` of at least `512M` for self-hosted videos (media library uploads alone need `100M`).
+
 `QUEUE_CONNECTION=database` is the default. Raster image resizing after `POST /api/media/upload` runs on the queue when `MEDIA_QUEUE_IMAGE_PROCESSING` is `true` (the default). `QUEUE_CONNECTION=sync` still finishes before the HTTP response. A database or redis queue needs `php artisan queue:work` so width, height, and resized copies are written. Set `MEDIA_QUEUE_IMAGE_PROCESSING=false` to resize inline on the request. SVG uploads are stored without resizing.
 
 `TELESCOPE_ENABLED` (default `false`) turns on Laravel Telescope request logging. Keep it off in production.
@@ -72,11 +74,15 @@ Gumlet and exchange-rate requests time out after 10 seconds (3 seconds to connec
 
 `GET /api/courses/{course}` and `GET /api/courses/slug/{slug}` include `has_access` for the viewer and `can_access` on each lesson. For a signed-in student without access, the payload also includes `pending_payment_request` when a current-year request is waiting for review. Course payloads also include `lessons_duration_minutes` from the lesson durations, and the instructor object includes `courses_count` for publicly listed courses.
 
-Teachers whose account is not approved can draft lessons and quizzes but get `403` when publishing them, the same as for courses.
+Teachers whose account is not approved can draft lessons, quizzes, and content but get `403` when publishing them, the same as for courses.
+
+A quiz's `lesson_id` must belong to the quiz's course, or the write returns `422`. A lesson's `video_url` accepts only `http` and `https` links; an update may resend the stored value unchanged. Self-hosted streams locate the file from the lesson and asset ids. Content responses include only the teacher's `id`, `name`, and `profile_image`.
 
 Students receive the same question shape from `GET /api/quizzes/{quiz}`, `/take`, and `/questions`. It omits correct answers and explanations, keeps only the `section`, `pool_group`, `negative_points`, and `categories` settings, shuffles ordering questions, and adds a shuffled `match_targets` list to matching and drag_drop questions.
 
-Completed, expired, and abandoned attempts all count toward a quiz's `max_attempts`. `POST /api/quizzes/{quiz}/start` returns `remaining_seconds` (null without a time limit), and the public site autosaves answers. Submissions are accepted up to 30 seconds after the deadline. After that, answers saved in time are graded, or the attempt is marked `timeout` when none were saved. Returning to an expired attempt returns `409` once and does not start a new one. The hourly quiz limit applies only to starting new attempts. An admin can reset attempts with `POST /api/quizzes/{quiz}/reset-attempts`.
+After grading, `POST /api/quizzes/{quiz}/submit`, `GET /api/quizzes/{quiz}/attempts`, and `GET /api/quizzes/{quiz}/results` omit each question's `is_correct`, `points_earned`, and `explanation` when `show_correct_answers` is off, and omit `explanation` when `show_explanations` is off. When `allow_review` is off, submit and attempts omit all three and results returns `403`. Totals stay visible.
+
+Completed, expired, and abandoned attempts all count toward a quiz's `max_attempts`. `POST /api/quizzes/{quiz}/start` returns `remaining_seconds` (null without a time limit), and the public site autosaves answers. Submissions are accepted up to 30 seconds after the deadline. After that, answers saved in time are graded, or the attempt is marked `timeout` when none were saved. Returning to an expired attempt returns `409` once and does not start a new one. The hourly quiz limit allows 10 successful starts per user and applies only to starting new attempts. An admin can reset attempts with `POST /api/quizzes/{quiz}/reset-attempts`.
 
 Admins and the course's teacher can give one student extra attempts on top of `max_attempts` from the quiz's analytics tab. `GET /api/quizzes/{quiz}/attempt-allowances` lists, paginated, every user with attempts or an allowance on the quiz. `PUT /api/quizzes/{quiz}/attempt-allowances/{user}` sets `extra_attempts` from `0` to `100` for a listed user. Only the latest change (who and when) is stored. Lowering an allowance keeps attempts already taken and leaves an open attempt running; it only affects the next start. A reset keeps allowances. A signed-in non-manager gets `remaining_attempts` from `GET /api/quizzes/{quiz}`. When `max_attempts` is `0` or less, attempts are unlimited, allowances have no effect, and `remaining_attempts` is `null`.
 
@@ -101,7 +107,7 @@ Fawry keys live in the API `.env` and `config/fawry.php`:
 
 Register the callback with Fawry. Access is granted only after Notification V2 signature verification and Get Payment Status V2 `PAID`. The old simulated purchase and refund endpoints are removed. Payment receipts use the student's language preference.
 
-Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. One student playback lock lasts about 120 seconds without a heartbeat. A student must start that lock and send the same `playback_session_id` before `GET /api/lessons/{lesson}/playback` issues a URL. Self-hosted stream URLs include the viewer id and, for students, the playback session id. Replacing the session invalidates the previous stream URL. Preview guests and staff playback stay available without a student lock. `POST /api/admin/users/{user}/reset-sessions` deletes the student's tokens and playback lock, and a later stream request for that signed URL returns `403` once no token remains.
+Student login keeps one live token, about 7 days. Teachers and admins keep multiple sessions. For every role, `POST /api/auth/refresh` revokes the token it replaces, a password change revokes all other tokens, and a password reset revokes every token. One student playback lock lasts about 120 seconds without a heartbeat. A student must start that lock and send the same `playback_session_id` before `GET /api/lessons/{lesson}/playback` issues a URL. Self-hosted stream URLs include the viewer id and, for students, the playback session id. Replacing the session invalidates the previous stream URL. Preview guests and staff playback stay available without a student lock. `POST /api/admin/users/{user}/reset-sessions` deletes any user's tokens and playback lock, and a later stream request for that signed URL returns `403` once no token remains.
 
 Fawry checkout writes the local payment intent before calling the gateway. A timeout that cannot be reconciled leaves that merchant reference in place so a later status check or webhook can still match it. Manual approval and student cancel mark a Fawry payment canceled only after the gateway confirms the unpaid invoice is canceled. A later `PAID` result on a canceled, expired, or failed payment is stored as `paid_needs_review` and does not grant access automatically.
 
@@ -146,6 +152,7 @@ Named limiters live in `config/http-rate-limits.php`.
 | Limiter | Env | Default | Key |
 |---|---|---|---|
 | `auth` | `HTTP_RATE_LIMIT_AUTH_PER_MINUTE` | 5 | email + client IP, plus a separate IP cap, on login / register / forgot-password / reset-password |
+| `auth` (per account) | `HTTP_RATE_LIMIT_AUTH_EMAIL_PER_MINUTE` | 10 | email across all client IPs on the same routes; keep it above the per-IP limit so one IP cannot lock an account out |
 | `api` | `HTTP_RATE_LIMIT_API_PER_MINUTE` | 60 | authenticated reads, keyed by user id or guest IP |
 | `public` | `HTTP_RATE_LIMIT_PUBLIC_PER_MINUTE` | 60 | client IP on public catalogue reads (courses, lessons, quizzes, settings, languages, home, etc.) |
 | `writes` | `HTTP_RATE_LIMIT_WRITES_PER_MINUTE` | 30 | mutating API requests that are not auth, upload, or bulk |
@@ -182,7 +189,7 @@ Production must set `APP_DEBUG=false` so exception details, including SQL, never
 
 School types, educational stages, levels, educational paths, subjects, courses, lessons, quizzes, and content store names and titles in translation tables. Writes send `translations.{locale}.{field}` and reject locale-suffixed fields such as `name_ar` and `title_en` with `422`. Reads return the requested content locale on `name` or `title`. Admin edit responses also include a `translations` map. Listings include a row only when that locale has a translation. Educational stages store `order` as `sort_order`. Invalid input returns `422` with an `errors` object.
 
-Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including `/dashboard`. Password reset emails link to `{DASHBOARD_URL}/reset-password`. When it is unset, the API falls back to `{APP_URL}/dashboard`. Delivery requires a configured mailer.
+Set `DASHBOARD_URL` in `backend/.env` to the public dashboard address, including `/dashboard`. Password reset emails link to `{DASHBOARD_URL}/reset-password`. When it is unset, the API falls back to `{APP_URL}/dashboard`. Delivery requires a configured mailer. `POST /api/auth/forgot-password` gives the same success response for unknown addresses and for repeats inside the 60-second resend window.
 
 `GET /api/users`, `GET /api/courses`, and `GET /api/content` accept `sort_by` and `sort_order` (`asc` or `desc`). Unknown columns fall back to newest first.
 

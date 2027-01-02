@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Csv;
 use App\Actions\Users\DeleteUsers;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetValidationLocale;
@@ -122,7 +123,7 @@ class UserBulkController extends Controller
                         $user->is_active ? 1 : 0, $user->email_verified_at ? 1 : 0,
                         $user->created_at?->toDateString(),
                     ];
-                    fputcsv($file, array_map(fn ($value) => $this->csvSafe($value), $row), escape: '');
+                    fputcsv($file, array_map(Csv::safe(...), $row), escape: '');
                 }
             });
 
@@ -140,13 +141,5 @@ class UserBulkController extends Controller
         return $this->successResponse(
             $importer->import($request->file('file'), (bool) ($validated['update_existing'] ?? false), $request->user()), api_message('import_completed_successfully')
         );
-    }
-
-    private function csvSafe($value)
-    {
-        // Keep spreadsheet apps from evaluating user-supplied values as formulas.
-        return is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) && ! preg_match('/^\+?[\d\s()-]+$/', $value)
-            ? "'".$value
-            : $value;
     }
 }
